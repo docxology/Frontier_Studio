@@ -2,12 +2,14 @@
 // The ui layer may not import rules or content, so the studio hands it these.
 
 import type { Project } from '../../content/project.ts';
+import { moveNameKey, speciesNameKey } from '../../core/textkeys.ts';
 import { moveDetails, statsOf, type MoveData } from '../../rules/creature.ts';
 import { useItem, usableInField, type ItemData } from '../../rules/items.ts';
 import { changeItem } from '../../sim/flags.ts';
 import { noteFlag } from '../../sim/script.ts';
 import { type Change, moveToStorage, release, reorder, type Roster } from '../../rules/party.ts';
 import type { GameState } from '../../sim/state.ts';
+import { tr } from '../../ui/strings.ts';
 import type { PauseEnv } from '../../ui/screens/pause.ts';
 import type { BagEntry } from '../../ui/screens/bag.ts';
 import type { CreatureCard } from '../../ui/screens/party.ts';
@@ -20,17 +22,21 @@ export function pauseEnv(project: Project, state: () => GameState): PauseEnv {
     if (!found) throw new Error(`the party holds a creature of '${id}', which this project does not have`);
     return found;
   };
+  const moveName = (id: string): string => {
+    const found = project.moves.find(m => m.id === id);
+    return found ? tr(moveNameKey(id), found.name) : id;
+  };
   const card = (c: GameState['party'][number]): CreatureCard => {
     const species = speciesOf(c.species);
     const stats = statsOf(c, species);
     return {
-      name: species.name,
+      name: tr(speciesNameKey(species.id), species.name),
       hue: species.hue,
       level: c.level,
       vigor: c.vigor,
       maxVigor: stats.vigor,
       stats,
-      moves: c.moves.map(m => ({ name: project.moves.find(d => d.id === m.id)?.name ?? m.id, uses: m.uses, maxUses: moveDetails(moves[m.id] ?? { id: m.id, hue: null, power: 0 }).uses })),
+      moves: c.moves.map(m => ({ name: moveName(m.id), uses: m.uses, maxUses: moveDetails(moves[m.id] ?? { id: m.id, hue: null, power: 0 }).uses })),
     };
   };
   const apply = (change: (r: Roster) => Change): string | null => {
@@ -72,10 +78,10 @@ export function pauseEnv(project: Project, state: () => GameState): PauseEnv {
       state,
       species: project.species.map(s => ({
         id: s.id,
-        name: s.name,
+        name: tr(speciesNameKey(s.id), s.name),
         hue: s.hue,
         stats: s.stats,
-        moves: s.moves.map(id => project.moves.find(m => m.id === id)?.name ?? id),
+        moves: s.moves.map(moveName),
       })),
     },
   };

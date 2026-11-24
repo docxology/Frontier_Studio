@@ -66,7 +66,8 @@ export class ExportError extends Error {
 /** The project folders that ship, besides maps/: those the game names, whether or not they hold a file. */
 function exportFolders(dir, stored) {
   const art = atlasNames(stored).length > 0 ? ['art'] : [];
-  return [...new Set(['maps', ...art, ...referencedFolders(dir, stored)])].filter(f => existsSync(join(dir, f)));
+  const strings = stored.languages ? ['strings'] : []; // Q-04: the tables of a project's other languages
+  return [...new Set(['maps', ...art, ...strings, ...referencedFolders(dir, stored)])].filter(f => existsSync(join(dir, f)));
 }
 
 /** Folders whose files are assets the game ships: every exported folder but maps/ that holds a file other than JSON. */

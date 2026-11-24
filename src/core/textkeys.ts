@@ -1,0 +1,50 @@
+// The grammar of text keys. A key says where a piece of player-visible text lives in a
+// project, so an author never invents ids: `species.mistling.name`, `events.basin-lit.steps[0].pages[1]`.
+// The text written in the project itself is the default language; a string table for another
+// language overrides it by key (docs/PROJECT_FORMAT.md, "Text in more than one language").
+// These helpers are shared by the content layer (which lists and checks keys), the simulation
+// (which says which key a spoken line came from) and the interface (which translates at the
+// moment text is shown), so they live in core.
+
+/** A language's strings: keys to text. */
+export type StringTable = Readonly<Record<string, string>>;
+
+/** The text for a key in a table, or `fallback` (the default language's text) when the table has no usable entry. */
+export function lookup(table: StringTable | undefined, key: string, fallback: string): string {
+  const found = table !== undefined && Object.hasOwn(table, key) ? table[key] : undefined;
+  return typeof found === 'string' && found !== '' ? found : fallback;
+}
+
+export const speciesNameKey = (id: string): string => `species.${id}.name`;
+export const moveNameKey = (id: string): string => `moves.${id}.name`;
+export const taskNameKey = (id: string): string => `tasks.${id}.name`;
+
+/** A region's name: in a map file for an authored world (`map` is its name), in the project for a generated one (`map` null). */
+export const regionKey = (map: string | null, index: number): string => (map === null ? `world.regions[${index}].name` : `maps.${map}.regions[${index}].name`);
+
+/** The text an entity says when interacted with and has no script of its own. */
+export const entityTextKey = (map: string, entity: string): string => `maps.${map}.entities.${entity}.text`;
+
+/**
+ * The key of the step a running script is on, from the script's id (as `compileStory` names it:
+ * `<entity>#<case>`, `<entity>#text`, `event:<id>`, `task:<id>`) and the step's position. Null when
+ * the script has no place in the project to point at (an entity script of a generated world).
+ */
+export function stepKey(scriptId: string, step: number, map: string | null): string | null {
+  if (scriptId.startsWith('event:')) return `events.${scriptId.slice(6)}.steps[${step}]`;
+  if (scriptId.startsWith('task:')) return `tasks.${scriptId.slice(5)}.done[${step}]`;
+  const hash = scriptId.indexOf('#');
+  if (hash < 0 || map === null) return null;
+  const entity = scriptId.slice(0, hash);
+  const part = scriptId.slice(hash + 1);
+  return part === 'text' ? entityTextKey(map, entity) : `maps.${map}.entities.${entity}.script[${part}].steps[${step}]`;
+}
+
+/** A sign's text is one string under its own key; every other `say` step keeps its pages and speaker under the step's key. */
+const isText = (key: string): boolean => key.endsWith('.text');
+
+/** The key of page `index` of the line a `dialogue-requested` event came from. */
+export const pageKey = (key: string, index: number): string => (isText(key) ? key : `${key}.pages[${index}]`);
+
+/** The key of the speaker's name, or null when that line has none (a sign). */
+export const speakerKey = (key: string): string | null => (isText(key) ? null : `${key}.speaker`);

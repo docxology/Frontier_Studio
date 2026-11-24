@@ -10,11 +10,13 @@ import { createFrame, type Frame, type View } from '../render/frame.ts';
 import { createMomentsOverlay } from '../render/moments.ts';
 import { drawTopDown } from '../render/topdown.ts';
 import { createTransitionController, drawTransition } from '../render/transition.ts';
+import { type Languages, languageNames, resolveLanguage } from '../content/strings.ts';
 import { bootProject, mapNames } from '../runtime/boot.ts';
 import { loadAtlases } from '../web/atlasLoader.ts';
 import { createEventBus } from '../sim/events.ts';
 import { createBattleSession } from '../ui/battle-session.ts';
 import { createSpeaker } from '../ui/speech.ts';
+import { localizeSpeech, setLanguage, setProjectStrings } from '../ui/strings.ts';
 import type { ViewMode } from '../sim/state.ts';
 import { step } from '../sim/step.ts';
 
@@ -41,7 +43,12 @@ async function main(): Promise<void> {
   const stored = await fetchJson('./project.json', 'The game (project.json)');
   const maps: Record<string, unknown> = {};
   for (const name of mapNames(stored)) maps[name] = await fetchJson(`./maps/${name}.json`, `The map file maps/${name}.json`);
-  const { state } = bootProject(stored, { maps, atlases: await loadAtlases(stored, './') });
+  const strings: Record<string, Record<string, string>> = {};
+  for (const code of languageNames(stored)) strings[code] = (await fetchJson(`./strings/${code}.json`, `The string table strings/${code}.json`)) as Record<string, string>;
+  const { state } = bootProject(stored, { maps, atlases: await loadAtlases(stored, './'), strings });
+  // The language is the project's default unless the page address asks for another it has: index.html?lang=es
+  setProjectStrings(strings);
+  setLanguage(resolveLanguage(new URLSearchParams(window.location.search).get('lang'), stored as { languages?: Languages }));
 
   const canvas = document.getElementById('view');
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error("The page has no canvas with the id 'view'.");
@@ -60,7 +67,10 @@ async function main(): Promise<void> {
   const advanceKey = (code: string) => code === 'Enter' || code === 'Space' || code === 'KeyE';
   window.addEventListener('keydown', e => { if (advanceKey(e.code)) advanceHeld = true; });
   window.addEventListener('keyup', e => { if (advanceKey(e.code)) advanceHeld = false; });
-  bus.on('dialogue-requested', e => speaker.say(e.pages, VIEWS[state.view].frame.width, e.speaker));
+  bus.on('dialogue-requested', e => {
+    const said = localizeSpeech(e);
+    speaker.say(said.pages, VIEWS[state.view].frame.width, said.speaker);
+  });
   // A battle takes the keys, replaces the intent and is drawn over the view (src/ui/battle.ts).
   const battle = createBattleSession(() => state);
   bus.on('battle-turn', e => battle.feed(e));

@@ -74,7 +74,7 @@ test('conditions: comparisons, all, any, not, and the built-in names', () => {
 test('say raises dialogue-requested and waits for a confirm; the player does not move meanwhile', () => {
   const { state } = build({ events: [start('hello', [{ ...say('One.', 'Two.'), speaker: 'Ada' }, { do: 'set', flag: 'a' }])] });
   const asked = drain(state).filter(e => e.type === 'dialogue-requested');
-  assert.deepEqual(asked, [{ type: 'dialogue-requested', speaker: 'Ada', pages: ['One.', 'Two.'] }], 'the start script ran as the game was made');
+  assert.deepEqual(asked, [{ type: 'dialogue-requested', speaker: 'Ada', pages: ['One.', 'Two.'], key: 'events.hello.steps[0]' }], 'the start script ran as the game was made');
   assert.match(describeEvent(asked[0]!), /Ada says 2 pages/);
   const where = { ...state.player };
   run(state, 30, { ...IDLE, axisX: 1 });
@@ -357,7 +357,7 @@ test('a game saved mid-script loads back mid-script, asks for its box again, and
   assert.deepEqual(back.entities.map(e => e.id), ['road-sign', 'tarn-angler']);
   assert.deepEqual(back.progress.hidden.map(e => e.id), ['keeper'], 'a hidden entity is saved and stays hidden');
   const asked = drain(back).filter(e => e.type === 'dialogue-requested');
-  assert.deepEqual(asked, [{ type: 'dialogue-requested', speaker: null, pages: ['Second.'] }]);
+  assert.deepEqual(asked, [{ type: 'dialogue-requested', speaker: null, pages: ['Second.'], key: 'events.talk.steps[3]' }]);
   step(back, { ...IDLE, confirm: true }, DT);
   assert.equal(getFlag(back, 'b'), 1);
   assert.equal(back.progress.runner.script, null);

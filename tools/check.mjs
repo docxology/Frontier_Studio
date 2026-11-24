@@ -52,6 +52,8 @@ run('backlog: docs/BACKLOG.md parses and its references resolve', () => checkBac
 
 run('schema: docs/project.schema.json matches src/content/schema.ts', () => checkSchema());
 
+run('strings: every project that lists languages has a table for each, and no table holds a key that matches nothing', () => readdirSync(join(ROOT, 'projects'), { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(join(ROOT, 'projects', d.name, 'strings'))).flatMap(d => checkFolder(join(ROOT, 'projects', d.name)).map(p => `projects/${d.name}: ${p}`)));
+
 run('templates: every folder under templates/ is a valid project', () => templateNames().filter(n => existsSync(join(ROOT, 'templates', n))).flatMap(n => checkFolder(join(ROOT, 'templates', n)).map(p => `templates/${n}: ${p}`)));
 
 {

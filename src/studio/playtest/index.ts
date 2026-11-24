@@ -7,6 +7,7 @@ import { createLoopGuard } from './guard.ts';
 import { createToolsPanel } from './panel.ts'; // S-09
 import { bootCarrying, needsReboot } from './tools.ts'; // S-09
 import { installAudio } from '../../audio/hookup.ts';
+import { regionKey, speciesNameKey } from '../../core/textkeys.ts';
 import { createGamepad } from '../../input/gamepad.ts';
 import { createKeyboard } from '../../input/keyboard.ts';
 import { mergeIntents } from '../../input/merge.ts';
@@ -17,6 +18,7 @@ import { createFrame, type Frame, type View } from '../../render/frame.ts';
 import { drawHud } from '../../render/hud.ts';
 import { createMomentsOverlay } from '../../render/moments.ts';
 import { drawPrompt } from '../../render/prompt.ts';
+import { setMissingGlyphHandler } from '../../render/text.ts';
 import { drawTopDown } from '../../render/topdown.ts';
 import { createTransitionController, drawTransition } from '../../render/transition.ts'; // P-05
 import { drawWorldMap } from '../../render/worldmap.ts';
@@ -33,6 +35,7 @@ import { step } from '../../sim/step.ts';
 import { createBattleSession } from '../../ui/battle-session.ts';
 import { type Dialogue, drawDialogue, openDialogue, stepDialogue } from '../../ui/dialogue.ts';
 import { openSpeech } from '../../ui/speech.ts';
+import { localizeSpeech, onLanguage, reopenDialogue, setLanguage, t as words, tr } from '../../ui/strings.ts';
 import { drawMenu, MENU_BUTTONS, MENU_KEYS, MENU_OPEN_KEYS, menuOpen, type MenuButton, type MenuInput, type MenuStack, NO_MENU_INPUT, openMenu, pausesWorld, stepMenu, topScreen } from '../../ui/menu.ts';
 import { createPauseMenu } from '../../ui/screens/pause.ts';
 import { pauseEnv } from './pause-env.ts';
@@ -136,6 +139,8 @@ function createSession(ctx: WorkshopContext): Session {
   // C-03: the battle screen (src/ui/battle.ts). While a battle is on it takes the keys, replaces the intent and is drawn over the view.
   const battle = createBattleSession(() => game?.state ?? null);
   bus.on('battle-turn', e => battle.feed(e));
+  let remake: (() => Dialogue) | null = null; // Q-04: builds the open box again, so a change of language re-renders it
+  setMissingGlyphHandler(ch => console.warn(`The font has no glyph for ${JSON.stringify(ch)}; a box is drawn in its place (docs/PROJECT_FORMAT.md lists what is supported).`));
   let recorder: Recorder | null = null;
   let attached = false;
   // Saved games: autosave every 30 s of play and when the page is hidden; resume on boot.
@@ -147,7 +152,8 @@ function createSession(ctx: WorkshopContext): Session {
   let confirmNext = false;
   bus.on('dialogue-requested', e => {
     if (!game) return;
-    dialogue = openSpeech(e.pages, VIEWS[game.state.view].frame.width, e.speaker);
+    remake = () => { const s = localizeSpeech(e); return openSpeech(s.pages, VIEWS[need().state.view].frame.width, s.speaker); };
+    dialogue = remake();
     scripted = true;
   });
 
@@ -158,8 +164,9 @@ function createSession(ctx: WorkshopContext): Session {
     const t = game.state.time;
     if (t >= lastStir && t - lastStir < 8) return;
     lastStir = t;
-    const name = e.known ? (game.project.species.find(s => s.id === e.species)?.name ?? e.species) : 'an unknown shape';
-    dialogue = openDialogue(`Something stirs in the grass: ${name}`, VIEWS[game.state.view].frame.width);
+    const written = game.project.species.find(s => s.id === e.species)?.name ?? e.species;
+    remake = () => openDialogue(words('playtest.stirs', { name: e.known ? tr(speciesNameKey(e.species), written) : words('playtest.unknownShape') }), VIEWS[need().state.view].frame.width);
+    dialogue = remake();
   });
 
   const ctx2d = canvas.getContext('2d');
@@ -218,6 +225,8 @@ function createSession(ctx: WorkshopContext): Session {
     menu = openMenu(createPauseMenu(pauseEnv(need().project, () => need().state)));
     pointer.release();
   };
+  // Q-04: a change of language rebuilds what was baked in the language it was made in: the open box and the pause menu.
+  onLanguage(() => { if (dialogue && remake) dialogue = reopenDialogue(dialogue, remake()); if (menu) openPause(); draw(); });
   window.addEventListener('keydown', e => {
     if (!attached || !game || e.repeat) return;
     if (menu) {
@@ -248,7 +257,7 @@ function createSession(ctx: WorkshopContext): Session {
     if (moving) drawTransition(state, v.frame, moving, { reducedMotion: settings.get().reducedMotion }); else
     v.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion });
     moments.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion }); // R-10
-    if (state.view === 'firstperson') drawHud(v.frame, state, { reducedMotion: settings.get().reducedMotion });
+    if (state.view === 'firstperson') drawHud(v.frame, state, { reducedMotion: settings.get().reducedMotion, regionName: (id, name) => tr(regionKey(state.story.map, id), name) });
     if (state.view === 'topdown') drawPrompt(v.frame, state);
     battle.draw(v.frame);
     tools.paint(v.frame, state); // S-09: overlays, never part of a golden frame
@@ -456,6 +465,7 @@ function createSession(ctx: WorkshopContext): Session {
       return summarizeBattle(need().state);
     },
     say(text: string | string[]) {
+      remake = null;
       dialogue = openDialogue(text, VIEWS[need().state.view].frame.width);
       draw();
     },
@@ -465,6 +475,8 @@ function createSession(ctx: WorkshopContext): Session {
       stepBox(false, 0);
       draw();
     },
+    /** Q-04: show the game in another language for this session: `__frontier.language('es')`. The settings panel's choice is kept in settings; this is not. */
+    language(code: string) { setLanguage(code); return code; },
     /** Everything that went wrong in the page since it loaded (installed by the app). */
     errors: () => (window as unknown as { __frontierErrors?: () => unknown[] }).__frontierErrors?.() ?? [],
     /** Render a sound cue offline and return its peak, RMS and length: `await __frontier.audioCheck('beacon-lit')`. */

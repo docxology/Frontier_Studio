@@ -77,8 +77,8 @@ export type SimEvent =
   | { readonly type: 'encounter'; readonly species: string; readonly level: number; readonly x: number; readonly y: number; readonly zone: number; readonly known: boolean }
   /** The player interacted with the entity they face. `x`, `y` are its tile. */
   | { readonly type: 'entity-interacted'; readonly id: string; readonly kind: string; readonly x: number; readonly y: number; readonly text: string }
-  /** A script says something. The script waits until the player's `confirm` arrives. */
-  | { readonly type: 'dialogue-requested'; readonly speaker: string | null; readonly pages: readonly string[] }
+  /** A script says something. The script waits until the player's `confirm` arrives. `pages` and `speaker` are the default language's text; `key` (src/core/textkeys.ts) says where the line lives in the project, so the presentation can show it in another language. */
+  | { readonly type: 'dialogue-requested'; readonly speaker: string | null; readonly pages: readonly string[]; readonly key?: string }
   /** A script starts a battle. The resolver, when there is one, answers; the script waits only if it asked to. */
   | {
     readonly type: 'battle-requested'; readonly opponent: { readonly species: string; readonly level: number };

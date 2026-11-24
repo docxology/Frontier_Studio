@@ -11,6 +11,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { validateProject } from '../src/content/project.ts';
+import { checkStrings, languageNames } from '../src/content/strings.ts';
 import { mapNames } from '../src/runtime/boot.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 import { ROOT, isMain, requireNode } from './lib.mjs';
@@ -43,7 +44,19 @@ export function checkProject(stored, dir) {
       problems.push(`maps/${name}.json cannot be read: ${error.message}`);
     }
   }
-  for (const p of validateProject(stored, generatorNames(), maps)) problems.push(`${p.path || '(project)'}: ${p.message}`);
+  const found = validateProject(stored, generatorNames(), maps);
+  for (const p of found) problems.push(`${p.path || '(project)'}: ${p.message}`);
+  // String tables (docs/PROJECT_FORMAT.md): a listed language with no table, and a key that matches nothing, are problems.
+  const strings = {};
+  for (const language of languageNames(stored)) {
+    try {
+      strings[language] = JSON.parse(readFileSync(join(dir, 'strings', `${language}.json`), 'utf8'));
+    } catch (error) {
+      problems.push(`strings/${language}.json cannot be read: ${error.message}`);
+    }
+  }
+  // Only a project that is otherwise valid can have its keys listed.
+  if (found.length === 0) for (const p of checkStrings(stored, maps, strings)) problems.push(`${p.path}: ${p.message}`);
   return problems;
 }
 

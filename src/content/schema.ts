@@ -222,6 +222,8 @@ export function projectSchema(version: number): Node {
     flags: { kind: 'optional', of: { kind: 'custom', json: STORY_FIELDS.flags, message: 'a list of flags is required' } },
     tasks: { kind: 'optional', of: { kind: 'custom', json: STORY_FIELDS.tasks, message: 'a list of tasks is required' } },
     events: { kind: 'optional', of: { kind: 'custom', json: STORY_FIELDS.events, message: 'a list of events is required' } },
+    // Text in more than one language (docs/PROJECT_FORMAT.md): the language the project's own text is written in, and the others it has string tables for.
+    languages: { kind: 'optional', of: object({ default: { kind: 'string', pattern: '^[a-z]{2,3}(-[a-z0-9]{2,8})?$', message: 'a language code such as en, es or pt-br is required' }, others: { kind: 'array', min: 0, max: 32, uniqueItems: true, message: 'a list of language codes is required', items: { kind: 'string', pattern: '^[a-z]{2,3}(-[a-z0-9]{2,8})?$', message: 'a language code such as en, es or pt-br is required' } } }) },
   }, 'a project is a JSON object');
 }
 

@@ -39,7 +39,7 @@ test('font: every printable ASCII character has a well-formed glyph, and the ass
     if (ch !== ' ') assert.ok(g.some(r => r.includes('#')), `${ch} is blank`);
   }
   const seen = new Set(Object.values(GLYPHS).map(g => g.join('/')));
-  assert.equal(seen.size, 95, 'every glyph is distinct');
+  assert.equal(seen.size, Object.keys(GLYPHS).length, 'every glyph is distinct, accented letters included');
   const asset = JSON.parse(readFileSync(new URL('../assets/fonts/frontier-5x8.json', import.meta.url), 'utf8'));
   assert.deepEqual(asset.glyphs, GLYPHS);
   assert.equal(asset.advance, ADVANCE);
@@ -53,7 +53,8 @@ test('wrapText: breaks at spaces, splits long words, keeps newlines, and never e
   for (const l of lines) assert.ok(lineWidth(l) <= width, `"${l}" is ${lineWidth(l)} wide`);
   assert.equal(lines.join(' ').replace(/ +/g, ' ').includes('next paragraph'), true);
   assert.deepEqual(wrapText('a\n\nb', 100), ['a', '', 'b']);
-  assert.throws(() => wrapText('héllo', 100), /no glyph/);
+  assert.throws(() => wrapText('Привет', 100, 1, true), /no glyph/);
+  assert.deepEqual(wrapText('héllo', 100), ['héllo'], 'accented Latin letters are in the font');
 });
 
 test('drawText: a wrapped paragraph is drawn inside the bounds it reports', () => {

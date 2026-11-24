@@ -2,6 +2,7 @@
 // Pure on purpose: storage and the media-query reader are passed in, so Node tests can drive it.
 
 import { DEFAULT_BINDINGS, type ActionId, type Bindings, parseBindings, rebind } from '../input/bindings.ts';
+import { LANGUAGE_CODE } from '../content/strings.ts';
 import type { ViewMode } from '../sim/state.ts';
 
 export interface Settings {
@@ -11,6 +12,8 @@ export interface Settings {
   /** 0 to 1. Stored only; there is no audio yet. */
   readonly volume: number;
   readonly muted: boolean;
+  /** The language the player chose for the game's text, or null for the project's default (src/content/strings.ts `resolveLanguage`). */
+  readonly language: string | null;
 }
 
 export interface KeyValueStorage {
@@ -62,6 +65,7 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
     highContrast: asked(HIGH_CONTRAST_QUERY),
     volume: 1,
     muted: false,
+    language: null,
   };
 
   if (storage) {
@@ -146,6 +150,11 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     if (typeof r.volume === 'number' && Number.isFinite(r.volume) && r.volume >= 0 && r.volume <= 1) volume = r.volume;
     else notes.push("Saved 'volume' was not a number from 0 to 1; using the default.");
   }
+  let language = base.language;
+  if (r.language !== undefined) {
+    if (r.language === null || (typeof r.language === 'string' && LANGUAGE_CODE.test(r.language))) language = r.language;
+    else notes.push("Saved 'language' was not a language code such as en or es; using the project's default.");
+  }
   const parsed = parseBindings(r.bindings);
   notes.push(...parsed.notes);
   return {
@@ -154,5 +163,6 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     highContrast: flag('highContrast', base.highContrast),
     volume,
     muted: flag('muted', base.muted),
+    language,
   };
 }
