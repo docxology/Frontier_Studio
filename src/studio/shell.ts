@@ -184,10 +184,11 @@ export function mountShell(options: ShellOptions): Shell {
   };
   const save = async () => {
     if (folder.handlesSave()) {
-      const message = await folder.save();
-      if (message === null) return;
-      fileNote.textContent = message;
-      store.markSaved();
+      const result = await folder.save();
+      if (result === null) return;
+      fileNote.textContent = result.message;
+      // Refused art stays unsaved: marking it saved would hide the changes that were not written.
+      if (result.complete) store.markSaved();
       return;
     }
     const saved = await saveProjectFile(store.serialise(), fileName, handle);

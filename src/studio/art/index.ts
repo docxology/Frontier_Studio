@@ -6,9 +6,7 @@
 // model.ts and is tested in Node; this file is the page.
 
 import { regionHues } from '../identity.ts';
-import { atlasNames } from '../../runtime/boot.ts';
 import { decodeImage } from '../../web/imageCodec.ts';
-import { loadAtlases } from '../../web/atlasLoader.ts';
 import { commandsFor } from '../commands.ts';
 import type { Workshop, WorkshopContext } from '../workshop.ts';
 import { artFilesToSave, canSave } from './files.ts';
@@ -18,8 +16,6 @@ import {
   shiftCommand, strokeCommand, strokePoints, toHex,
 } from './model.ts';
 
-/** Where the studio page serves the open project's files from, as src/app/main.ts loads them. */
-const PROJECT_BASE = './projects/starter/';
 const ZOOM = 20;
 type Tool = 'pencil' | 'erase' | 'fill' | 'pick';
 const TOOLS: readonly [Tool, string][] = [['pencil', 'Pencil'], ['erase', 'Erase'], ['fill', 'Fill'], ['pick', 'Pick colour']];
@@ -31,7 +27,6 @@ interface Kept {
   color: Rgba;
   hue: number | null;
   focusDone: string | undefined;
-  loading: boolean;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: { className?: string; text?: string; title?: string } = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
@@ -90,7 +85,7 @@ export const art: Workshop = {
   status: 'live',
   mount(host, ctx) {
     const { store } = ctx;
-    const s = ctx.keep<Kept>('art', () => ({ tileset: 0, cell: null, tool: 'pencil', color: [200, 60, 60, 255], hue: null, focusDone: undefined, loading: false }));
+    const s = ctx.keep<Kept>('art', () => ({ tileset: 0, cell: null, tool: 'pencil', color: [200, 60, 60, 255], hue: null, focusDone: undefined }));
     const stack = commandsFor(store);
     const root = el('div', { className: 'art' });
     host.append(root);
@@ -108,27 +103,6 @@ export const art: Workshop = {
         message = error instanceof Error ? error.message : String(error);
         render();
       }
-    };
-
-    // The images the project's atlases name come from the page's project folder the first time the workshop opens.
-    const ensureArt = () => {
-      const missing = atlasNames(store.value).filter(f => store.art[f] === undefined);
-      if (missing.length === 0 || s.loading || artFilesToSave(store).files.length > 0) return;
-      s.loading = true;
-      void (async () => {
-        try {
-          const images = await loadAtlases(store.value, PROJECT_BASE);
-          const response = await fetch(`${PROJECT_BASE}art/PROVENANCE.json`);
-          if (!response.ok) throw new Error(`art/PROVENANCE.json could not be loaded (HTTP ${response.status}).`);
-          const records = ((await response.json()) as { files?: Record<string, never> }).files ?? {};
-          store.setArt({ ...store.art, ...images }, { ...store.provenance, ...records });
-        } catch (error) {
-          ctx.fail(error);
-        } finally {
-          s.loading = false;
-          render();
-        }
-      })();
     };
 
     const drawGrid = (preview?: Point[]) => {
@@ -182,8 +156,7 @@ export const art: Workshop = {
         return;
       }
       if (!image) {
-        ensureArt();
-        root.append(el('p', { className: 'dim', text: s.loading ? `Loading art/${atlas.file}...` : `The image art/${atlas.file} is not open in the studio.` }));
+        root.append(el('p', { className: 'dim', text: `The image art/${atlas.file} is not open in the studio, so this tileset is drawn with procedural textures. Open the folder that holds it, or start a blank atlas or import an image.` }));
         return;
       }
       if (!s.cell || !atlas.cells.some(c => c.name === s.cell)) s.cell = focusCell(ts, atlas) ?? atlas.cells[0]?.name ?? null;

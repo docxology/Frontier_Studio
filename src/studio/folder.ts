@@ -5,13 +5,14 @@
 // src/studio/projectFolder.ts; this file only reads and writes. A cancelled dialog gives null;
 // any other failure is thrown.
 
-import { setPageAtlases } from '../runtime/boot.ts';
+import { decodeImage, encodeImage } from '../web/imageCodec.ts';
 import type { AtlasImage } from '../world/art.ts';
-import { type FileText, PROJECT_FILE, type Snapshot, assembleProject, neededPaths, planSave, snapshotOf, stripRoot } from './projectFolder.ts';
+import { artFilesToSave } from './art/files.ts';
+import { type FileText, type FolderFile, PROJECT_FILE, PROVENANCE_PATH, type Snapshot, assembleArt, assembleProject, neededArtPaths, neededPaths, planArtSave, planSave, snapshotOf, stripRoot } from './projectFolder.ts';
 import type { ProjectStore } from './store.ts';
 
 interface WritableLike {
-  write(data: string): Promise<void>;
+  write(data: string | Uint8Array): Promise<void>;
   close(): Promise<void>;
 }
 interface FileHandleLike {
@@ -52,12 +53,12 @@ const readFromDirectory = (root: DirectoryLike): Reader => async (path) => {
   }
 };
 
-async function writeToDirectory(root: DirectoryLike, file: FileText): Promise<void> {
+async function writeToDirectory(root: DirectoryLike, file: FolderFile): Promise<void> {
   const parts = file.path.split('/');
   let at = root;
   for (const part of parts.slice(0, -1)) at = await at.getDirectoryHandle(part, { create: true });
   const writable = await (await at.getFileHandle(parts[parts.length - 1]!, { create: true })).createWritable();
-  await writable.write(file.text);
+  await writable.write(file.bytes ?? file.text ?? '');
   await writable.close();
 }
 
@@ -95,24 +96,37 @@ async function pickFolder(): Promise<Picked | null> {
   });
 }
 
-/** Decode a PNG the way the page's loader does: no premultiplying, no colour conversion, so the bytes in the file are the bytes drawn. */
-async function decodeAtlas(blob: Blob): Promise<AtlasImage> {
-  const bitmap = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) throw new Error('the page has no 2D canvas to decode with');
-  context.drawImage(bitmap, 0, 0);
-  const { width, height, data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-  return { width, height, data };
+/** The PNG bytes of an image, through the page's canvas. */
+const encodePng = async (image: AtlasImage): Promise<Uint8Array> => new Uint8Array(await (await encodeImage(image)).arrayBuffer());
+
+/** Hand a file over as a download of its own. */
+function download(file: FolderFile): void {
+  const part = file.bytes ?? file.text ?? '';
+  const type = file.path.endsWith('.png') ? 'image/png' : 'application/json';
+  const url = URL.createObjectURL(new Blob([part as BlobPart], { type }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.path.split('/').pop()!;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export interface SaveResult {
+  /** What was done, in a sentence the header shows. */
+  readonly message: string;
+  /** True when every change is on disk (or downloaded); false when the art was refused, so the store must stay unsaved. */
+  readonly complete: boolean;
 }
 
 export interface FolderSession {
   /** Ask for a folder and open the project in it. `confirmLoss` is asked first when the open project has unsaved changes. Resolves false when nothing was opened. */
   openFolder(confirmLoss: () => boolean): Promise<boolean>;
-  /** True when Save should go through here: the project has map files, which a single project.json cannot hold. */
+  /** True when Save should go through here: the project has map files or changed art, which a single project.json cannot hold. */
   handlesSave(): boolean;
-  /** Write what changed. Returns a sentence saying what was done, or null when the dialog was cancelled. */
-  save(): Promise<string | null>;
+  /** Write what changed. Returns what was done, or null when the dialog was cancelled. */
+  save(): Promise<SaveResult | null>;
   /** Call after a single file was opened: later Saves must not write into a folder opened earlier. */
   forget(): void;
 }
@@ -121,6 +135,7 @@ export function createFolderSession(store: ProjectStore): FolderSession {
   let directory: DirectoryLike | null = null;
   let baseline: Snapshot = snapshotOf(store.value, store.maps);
   const hasMaps = () => Object.keys(store.maps).length > 0;
+  const artChanged = () => artFilesToSave(store).files.length > 0;
 
   const rebase = () => {
     baseline = snapshotOf(store.value, store.maps);
@@ -142,56 +157,46 @@ export function createFolderSession(store: ProjectStore): FolderSession {
         if (blob) files.push({ path, text: await blob.text() });
       }
       const assembled = assembleProject(files);
-      const images: Record<string, AtlasImage> = {};
-      const notes: string[] = [];
-      for (const path of need.art) {
-        const file = path.slice('art/'.length);
+      const artFiles: FolderFile[] = [];
+      for (const path of neededArtPaths(assembled.stored)) {
         const blob = await picked.read(path);
-        if (!blob) {
-          notes.push(`${path} is not in the folder`);
-          continue;
-        }
-        try {
-          images[file] = await decodeAtlas(blob);
-        } catch (error) {
-          notes.push(`${path} could not be decoded (${error instanceof Error ? error.message : String(error)})`);
-        }
+        if (!blob) continue;
+        artFiles.push(path === PROVENANCE_PATH ? { path, text: await blob.text() } : { path, bytes: new Uint8Array(await blob.arrayBuffer()) });
       }
-      // Always replace the page's images, so the last project's art is never drawn for this one.
-      setPageAtlases(images);
-      artNote = notes.length > 0 ? `${notes.join('; ')}, so this project is drawn with the procedural textures.` : null;
+      const art = await assembleArt(assembled.stored, artFiles, bytes => decodeImage(new Blob([bytes as BlobPart])));
+      // An image or record that is missing is said here and the project still opens, drawn with the procedural textures.
+      artNote = art.notes.length > 0 ? `${art.notes.join('; ')}, so what lacks art is drawn with the procedural textures.` : null;
       store.replace(assembled.stored, assembled.maps);
+      // setArt hands the page the images too, and replaces the last project's, so its art is never drawn for this one.
+      store.setArt(art.images, art.provenance);
       directory = picked.directory;
       rebase();
       return true;
     },
-    handlesSave: hasMaps,
+    handlesSave: () => hasMaps() || artChanged(),
     async save() {
       const plan = planSave(baseline, store.value, store.maps);
+      const art = await planArtSave(store, encodePng);
       const left = plan.left.length > 0 ? ` ${plan.left.join(', ')} ${plan.left.length === 1 ? 'is' : 'are'} no longer listed and ${plan.left.length === 1 ? 'was' : 'were'} left in the folder.` : '';
-      if (plan.writes.length === 0) {
+      // The project and maps are saved even when the art is refused: they are valid on their own, and losing an hour of map work over a missing author name would be worse than a note.
+      const refused = art.refused === null ? '' : ` ${art.refused} The project and map files were saved; fix this and Save again to write the art.`;
+      const writes: FolderFile[] = [...plan.writes, ...art.writes];
+      const complete = art.refused === null;
+      if (writes.length === 0) {
         rebase();
-        return `Nothing to write: every file is as it was opened or last saved.${left}`;
+        return { message: `${art.refused === null ? 'Nothing to write: every file is as it was opened or last saved.' : art.refused}${left}`, complete };
       }
-      const names = plan.writes.map(f => f.path).join(', ');
+      const names = writes.map(f => f.path).join(', ');
       if (directory) {
-        for (const file of plan.writes) await writeToDirectory(directory, file);
+        for (const file of writes) await writeToDirectory(directory, file);
         rebase();
-        return `Saved ${names} into the folder '${directory.name}'.${left}`;
+        return { message: `Saved ${names} into the folder '${directory.name}'.${left}${refused}`, complete };
       }
       // No folder to write into: hand over each changed file by itself.
-      for (const file of plan.writes) {
-        const url = URL.createObjectURL(new Blob([file.text], { type: 'application/json' }));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = file.path.split('/').pop()!;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-      }
+      for (const file of writes) download(file);
       rebase();
-      return `This browser cannot write into a folder, so each changed file was downloaded by itself: ${names}. Put the map files in the project's maps folder, beside project.json.${left}`;
+      const where = art.writes.length > 0 ? ` Put the map files in the project's maps folder and the images and ${PROVENANCE_PATH} in its art folder, beside project.json.` : ` Put the map files in the project's maps folder, beside project.json.`;
+      return { message: `This browser cannot write into a folder, so each changed file was downloaded by itself: ${names}.${where}${left}${refused}`, complete };
     },
     forget() {
       directory = null;
