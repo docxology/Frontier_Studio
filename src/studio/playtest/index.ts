@@ -14,6 +14,8 @@ import { drawTopDown } from '../../render/topdown.ts';
 import { drawWorldMap } from '../../render/worldmap.ts';
 import { REVEAL_STAGES, reveal } from '../../reveal/reveal.ts';
 import { bootProject } from '../../runtime/boot.ts';
+import { SaveStorageError, SLOTS, type SlotId, createAutosave, createSaveStore } from '../../runtime/storage.ts';
+import { loadGame } from '../../sim/save.ts';
 import { createEventBus } from '../../sim/events.ts';
 import { record, restart, type Recorder } from '../../sim/replay.ts';
 import { IDLE, type GameState, type Intent, type ViewMode } from '../../sim/state.ts';
@@ -113,6 +115,10 @@ function createSession(ctx: WorkshopContext): Session {
   let dialogue: Dialogue | null = null;
   let recorder: Recorder | null = null;
   let attached = false;
+  // Saved games: autosave every 30 s of play and when the page is hidden; resume on boot.
+  const saves = createSaveStore(() => window.localStorage);
+  const autosave = createAutosave(saves, (m) => queueMicrotask(() => { notice.textContent = m; notice.hidden = false; }));
+  const slotOf = (slot: number | string): SlotId => { const s = String(slot); if ((SLOTS as readonly string[]).includes(s)) return s as SlotId; throw new SaveStorageError('bad-slot', `'${s}' is not a save slot; use ${SLOTS.join(', ')}.`); };
 
   const ctx2d = canvas.getContext('2d');
   if (!ctx2d) throw new Error('This browser gave no 2D canvas context.');
@@ -187,6 +193,7 @@ function createSession(ctx: WorkshopContext): Session {
   // alone (a save) change nothing. A recording or dialogue in progress is dropped.
   const sync = () => {
     if (store.value === booted) return;
+    autosave.flush(game);
     booted = store.value;
     recorder = null;
     dialogue = null;
@@ -197,6 +204,7 @@ function createSession(ctx: WorkshopContext): Session {
     } else {
       try {
         game = bootProject(store.value, { maps: store.maps });
+        game.state = autosave.resume(game);
         notice.textContent = '';
       } catch (error) {
         notice.textContent = 'The project is valid but could not be booted. The error is in the banner above.';
@@ -232,6 +240,7 @@ function createSession(ctx: WorkshopContext): Session {
       if (game) {
         if (view === 'topdown' || !attached) pointer.release();
         advance(attached ? intent : IDLE);
+        if (attached) autosave.tick(game, STEP);
         stepBox(attached && advanceHeld, STEP);
       }
       owed -= STEP;
@@ -280,6 +289,22 @@ function createSession(ctx: WorkshopContext): Session {
       recorder = null;
       return json;
     },
+    /** Save the game into slot 1, 2, 3 or 'auto'. */
+    save(slot: number | string) { const g = need(); saves.write(slotOf(slot), g.state, g.project); },
+    /** Replace the game with the one in a slot; throws a sentence when the slot is empty, corrupt or from another world. */
+    load(slot: number | string) {
+      const g = need();
+      const data = saves.read(g.project.id, slotOf(slot));
+      if (!data) throw new Error(`Slot ${slot} is empty.`);
+      g.state = loadGame(data, g.project, g.state.map, g.state.tuning);
+      recorder = null;
+      draw();
+    },
+    /** What each slot of the open project holds. */
+    saves() { return saves.list(need().project.id); },
+    deleteSave(slot: number | string) { saves.remove(need().project.id, slotOf(slot)); },
+    exportSave(slot: number | string): string { return saves.exportSlot(need().project.id, slotOf(slot)); },
+    importSave(slot: number | string, text: string) { saves.importSlot(need().project.id, slotOf(slot), text); },
     say(text: string | string[]) {
       dialogue = openDialogue(text, VIEWS[need().state.view].frame.width);
       draw();
@@ -298,6 +323,8 @@ function createSession(ctx: WorkshopContext): Session {
     },
   };
   (window as unknown as { __frontier: typeof hooks }).__frontier = hooks;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autosave.flush(game); });
+  window.addEventListener('pagehide', () => autosave.flush(game));
 
   sync();
   requestAnimationFrame(tick);
