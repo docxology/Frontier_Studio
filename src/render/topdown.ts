@@ -13,7 +13,7 @@ const INK: Rgb = [0.08, 0.08, 0.08];
 const PAPER: Rgb = [1, 1, 1];
 
 export const drawTopDown: View = (state, frame, options = {}) => {
-  const { map, field, player, time } = state;
+  const { map, field, player, time, tuning } = state;
   const left = player.x - frame.width / (2 * TILE_PX);
   const top = player.y - frame.height / (2 * TILE_PX);
   for (let py = 0; py < frame.height; py++) {
@@ -22,7 +22,7 @@ export const drawTopDown: View = (state, frame, options = {}) => {
     for (let px = 0; px < frame.width; px++) {
       const wx = left + (px + 0.5) / TILE_PX;
       const tx = Math.floor(wx);
-      const p = reveal(valueAt(field, tx, ty));
+      const p = reveal(valueAt(field, tx, ty), tuning);
       const u = quantize(wx - tx, p.texels);
       const v = quantize(wy - ty, p.texels);
       const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;

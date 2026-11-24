@@ -61,8 +61,16 @@ These hold for every view and are tested.
 ## Extending it
 
 - New things to draw (sprites, text, particles) call the same two functions with the exploration of the tile they stand on.
-- Per-project tuning of the curves belongs in the project format, read into `reveal()` (R-01). The invariants above still hold for any tuning the validator accepts.
+- A new parameter gets a range in `RevealTuning`, a value in `DEFAULT_TUNING`, a line in `checkTuning` for every invariant it takes part in, a row in the golden table (`node tools/reveal-golden.mjs --record`) and a row in the tables above, all in one change. Views read the tuning from `state.tuning`; none reads a constant.
 - Sound follows the same value through its own mapping (R-07), documented here when it exists.
+
+## Tuning
+
+The numbers that shape the curves are one plain value, `RevealTuning` in `src/reveal/reveal.ts`: the stage starts (`stages`), the smoothstep edges of texels, mist, saturation, hue span and metallic (`from` and `to` each), and `sightCapOffset`, the distance of the sight cap below the Spectrum start. `DEFAULT_TUNING` holds the numbers in the tables above. `reveal(e, tuning)` and `stageOf(e, tuning)` take one and default to it; `sightCap(tuning)` gives its sight cap.
+
+A project may carry its own under `reveal` (see [PROJECT_FORMAT.md](PROJECT_FORMAT.md)); the whole object is given, not single fields. `bootProject` puts the active tuning on the game state as `state.tuning`, and the views, the sight cap in the step and the stage events read it from there. The validator checks shapes and ranges; `checkTuning(tuning)` then checks every invariant above by sampling the curves (a fine grid and the neighbourhood of every edge) and returns one sentence per broken invariant, naming it. `bootProject` refuses a project whose tuning breaks any, reporting each under the path `reveal`.
+
+`tests/reveal.golden.json` stores `reveal(e)` at e = 0, 0.01, ... 1, `applyReveal` on a fixed set of colours, and the sight cap. `tests/reveal.test.ts` compares the code with it and shows that nudging any one constant of the default tuning is noticed. To change the default look on purpose, change `DEFAULT_TUNING`, run `node tools/reveal-golden.mjs --record`, then re-record the golden frames (`node tools/golden.mjs --record`) and commit both.
 
 ## Things: knowledge and sprites
 

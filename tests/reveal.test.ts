@@ -81,3 +81,79 @@ test('metal only ever adds light where the view reports a highlight', () => {
     assert.ok(lit >= dull);
   }
 });
+
+// ---- The golden table and the tuning ----------------------------------------
+
+import { readFileSync } from 'node:fs';
+import { REVEAL_GOLDEN, diffTables, revealTable } from './golden/reveal-table.ts';
+import { DEFAULT_TUNING, type RevealTuning, checkTuning, sightCap } from '../src/reveal/reveal.ts';
+
+const stored = JSON.parse(readFileSync(REVEAL_GOLDEN, 'utf8'));
+
+test('golden: the reveal curves and applyReveal match the stored table (regenerate on purpose with node tools/reveal-golden.mjs --record)', () => {
+  assert.equal(stored.reveal.length, 101);
+  assert.deepEqual(diffTables(revealTable(), stored), []);
+  assert.equal(sightCap(), SIGHT_CAP);
+});
+
+/** Every number in a tuning, as a path and a way to build a copy with that number nudged. */
+function leaves(t: RevealTuning): { path: string; nudge: (d: number) => RevealTuning }[] {
+  const out: { path: string; nudge: (d: number) => RevealTuning }[] = [];
+  for (const [k, v] of Object.entries(t)) {
+    if (typeof v === 'number') out.push({ path: k, nudge: d => ({ ...t, [k]: v + d }) });
+    else for (const [k2, v2] of Object.entries(v) as [string, number][]) out.push({ path: `${k}.${k2}`, nudge: d => ({ ...t, [k]: { ...v, [k2]: v2 + d } }) });
+  }
+  return out;
+}
+
+test('golden: changing any one curve constant makes the table disagree', () => {
+  const all = leaves(DEFAULT_TUNING);
+  assert.equal(all.length, 15);
+  for (const { path, nudge } of all) {
+    const differs = [0.03, -0.03].some(d => diffTables(revealTable(nudge(d)), stored).length > 0);
+    assert.ok(differs, `nudging ${path} went unnoticed by the golden table`);
+  }
+});
+
+test('the default tuning keeps every invariant', () => {
+  assert.deepEqual(checkTuning(DEFAULT_TUNING), []);
+});
+
+const withTuning = (patch: Partial<Record<keyof RevealTuning, unknown>>): RevealTuning => ({ ...DEFAULT_TUNING, ...patch }) as RevealTuning;
+
+test('a tuning that opens hues before saturation is full is rejected, naming the invariant', () => {
+  const problems = checkTuning(withTuning({ hue: { from: 0.5, to: 0.8 } }));
+  assert.ok(problems.some(p => p.includes('no hue opens before saturation is full')), problems.join('\n'));
+});
+
+test('a thin overlap between saturation and hue is found by sampling, not only by comparing edges', () => {
+  const problems = checkTuning(withTuning({ hue: { from: 0.5499, to: 0.85 } }));
+  assert.ok(problems.some(p => p.includes('no hue opens before saturation is full')), problems.join('\n'));
+});
+
+test('each other invariant has a tuning that breaks it, and the sentence names it', () => {
+  const cases: [string, RevealTuning, string][] = [
+    ['metal before the wheel', withTuning({ metallic: { from: 0.7, to: 1 } }), 'no metal before the full wheel'],
+    ['colour before detail', withTuning({ saturation: { from: 0.05, to: 0.3 } }), 'detail comes before colour'],
+    ['hue inside the mist', withTuning({ mist: { from: 0, to: 0.9 } }), 'clear air comes before more hues'],
+    ['sight cap past the spectrum start', withTuning({ sightCapOffset: -0.05 }), 'sight stops at or below the Spectrum start'],
+    ['sight cap before saturation is full', withTuning({ saturation: { from: 0.3, to: 0.7 }, hue: { from: 0.7, to: 0.9 } }), 'sight alone ends at one full colour'],
+    ['hue span open at the sight cap', withTuning({ hue: { from: 0.55, to: 0.85 }, saturation: { from: 0.3, to: 0.5 } }), 'sight alone ends at one full colour'],
+    ['colour in the sketch stage', withTuning({ saturation: { from: 0.05, to: 0.3 }, texels: { from: 0, to: 0.05 }, mist: { from: 0, to: 0.04 } }), 'a tile at or below Sketch is gray'],
+    ['a second hue in Mono', withTuning({ stages: { ...DEFAULT_TUNING.stages, spectrum: 0.7, metallic: 0.9 } }), 'Mono shows only the signature hue'],
+    ['an end that is not fixed', withTuning({ metallic: { from: 0.85, to: 1.2 } }), 'ends'],
+    ['a ramp that runs backwards', withTuning({ mist: { from: 0.45, to: 0 } }), 'ends are fixed'],
+    ['stages out of order', withTuning({ stages: { ...DEFAULT_TUNING.stages, mono: 0.1 } }), 'stages come in order'],
+  ];
+  for (const [label, tuning, invariant] of cases) {
+    const problems = checkTuning(tuning);
+    assert.ok(problems.some(p => p.includes(invariant)), `${label}: expected "${invariant}", got ${JSON.stringify(problems)}`);
+  }
+});
+
+test('a tuning that keeps the invariants changes the picture but still passes', () => {
+  const slow: RevealTuning = { ...DEFAULT_TUNING, mist: { from: 0, to: 0.3 }, texels: { from: 0, to: 0.3 } };
+  assert.deepEqual(checkTuning(slow), []);
+  assert.notDeepEqual(reveal(0.2, slow), reveal(0.2));
+  assert.deepEqual(reveal(0.2, DEFAULT_TUNING), reveal(0.2));
+});

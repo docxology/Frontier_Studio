@@ -36,11 +36,30 @@ export interface SpeciesDef {
   readonly moves: readonly string[];
 }
 
+/** A ramp of the reveal curves: 0 at or below `from`, 1 at or above `to`. */
+export interface RevealRampDef {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** The reveal tuning a project may carry; same shape as `RevealTuning` in src/reveal/reveal.ts (a test holds the two together). */
+export interface RevealDef {
+  readonly stages: { readonly sketch: number; readonly mono: number; readonly spectrum: number; readonly metallic: number };
+  readonly texels: RevealRampDef;
+  readonly mist: RevealRampDef;
+  readonly saturation: RevealRampDef;
+  readonly hue: RevealRampDef;
+  readonly metallic: RevealRampDef;
+  readonly sightCapOffset: number;
+}
+
 export interface Project {
   readonly format: number;
   readonly id: string;
   readonly name: string;
   readonly world: WorldDef;
+  /** Optional reveal curves; absent means the defaults. */
+  readonly reveal?: RevealDef;
   readonly moves: readonly MoveDef[];
   readonly species: readonly SpeciesDef[];
 }
@@ -72,6 +91,12 @@ export function validateProject(value: unknown, generators: readonly string[] = 
         return;
       case 'integer':
         if (!isInt(v, node.min, node.max)) bad(path, node.message);
+        return;
+      case 'number':
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < node.min || v > node.max) bad(path, node.message);
+        return;
+      case 'optional':
+        if (v !== undefined) check(node.of, v, path);
         return;
       case 'hue':
         if (!(node.nullable && v === null) && !isHue(v)) bad(path, node.message);

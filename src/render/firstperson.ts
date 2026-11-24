@@ -20,14 +20,14 @@ const SKY_LOW: Rgb = [0.72, 0.86, 0.98];
 const haze = (distance: number, e: number): number => smoothstep(3, 16, distance) * lerp(0.9, 0.3, e);
 
 export const drawFirstPerson: View = (state, frame, options = {}) => {
-  const { map, field, player, time } = state;
+  const { map, field, player, time, tuning } = state;
   const { width: w, height: h } = frame;
   const dirX = Math.cos(player.angle);
   const dirY = Math.sin(player.angle);
   const planeX = -dirY * PLANE;
   const planeY = dirX * PLANE;
   const horizon = h / 2;
-  const here = reveal(valueAt(field, Math.floor(player.x), Math.floor(player.y)));
+  const here = reveal(valueAt(field, Math.floor(player.x), Math.floor(player.y)), tuning);
   const hereHue = regionAt(map, Math.floor(player.x), Math.floor(player.y)).hue;
 
   for (let x = 0; x < w; x++) {
@@ -65,7 +65,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
 
     const wallKind = kindAt(map, mapX, mapY);
     const wallE = valueAt(field, mapX, mapY);
-    const wallP = reveal(wallE);
+    const wallP = reveal(wallE, tuning);
     const wallHue = regionAt(map, mapX, mapY).hue;
     const along = side === 0 ? player.y + wallDist * rayY : player.x + wallDist * rayX;
     const wallU = quantize(along - Math.floor(along), wallP.texels);
@@ -89,7 +89,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         const tx = Math.floor(fx);
         const ty = Math.floor(fy);
         const e = valueAt(field, tx, ty);
-        const p = reveal(e);
+        const p = reveal(e, tuning);
         const u = quantize(fx - tx, p.texels);
         const v = quantize(fy - ty, p.texels);
         const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;

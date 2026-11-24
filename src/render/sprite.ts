@@ -1,5 +1,5 @@
 import type { Frame } from './frame.ts';
-import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
+import { DEFAULT_TUNING, type RevealTuning, applyReveal, quantize, reveal } from '../reveal/reveal.ts';
 
 /** A small picture with transparency, held in memory. */
 export interface Sprite {
@@ -20,8 +20,8 @@ export const createSprite = (width: number, height: number, data: Uint8ClampedAr
  * The sprite is sampled through quantize() at the stage's texel count, so coarse stages
  * are drawn in blocks. Transparent pixels leave the frame untouched, at every stage.
  */
-export function drawSprite(frame: Frame, sprite: Sprite, x: number, y: number, value: number, signatureHue: number): void {
-  const p = reveal(value);
+export function drawSprite(frame: Frame, sprite: Sprite, x: number, y: number, value: number, signatureHue: number, tuning: RevealTuning = DEFAULT_TUNING): void {
+  const p = reveal(value, tuning);
   for (let sy = 0; sy < sprite.height; sy++) {
     const fy = y + sy;
     if (fy < 0 || fy >= frame.height) continue;

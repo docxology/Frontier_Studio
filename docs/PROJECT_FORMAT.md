@@ -33,6 +33,7 @@ A game made in the studio is a project: a folder with a `project.json` and, late
 | `world.regions` | One to 255 regions, each with a name and a signature hue in degrees from 0 up to, not including, 360. |
 | `moves[]` | `id` (lowercase letters, digits and hyphens, unique), `name`, `hue` (a hue or `null`), `power` (0 to 250). |
 | `species[]` | `id`, `name`, `hue` (a hue, or `null` for achromatic), four stats from 1 to 255, and at least one move id that exists. |
+| `reveal` | Optional. The reveal curves as one object, given whole when given: `stages` (`sketch`, `mono`, `spectrum`, `metallic`), the ramps `texels`, `mist`, `saturation`, `hue` and `metallic` (each `{ "from", "to" }`), and `sightCapOffset`; every number from 0 to 1. Absent means the defaults. A tuning that breaks an invariant of [REVEAL.md](REVEAL.md) is refused at boot, naming it, under the path `reveal`. Adding it needs no format change or migration. |
 
 Validation reports every problem with its path, such as `species[0].moves[0]`. A project with any problem does not boot.
 

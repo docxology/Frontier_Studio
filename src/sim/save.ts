@@ -3,6 +3,7 @@
 // GameState into a versioned plain object and back again.
 
 import type { Project } from '../content/project.ts';
+import { DEFAULT_TUNING, type RevealTuning } from '../reveal/reveal.ts';
 import { type ExplorationField, createField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
 import { createWatch } from './events.ts';
@@ -98,7 +99,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
  * save never carries the map, only what the player changed. Throws a SaveError
  * naming every reason the save does not fit.
  */
-export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: WorldMap): GameState {
+export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING): GameState {
   if (!isObject(data)) throw new SaveError(['the save is not an object']);
   const why: string[] = [];
   if (data.format !== SAVE_FORMAT) why.push(`the save has format ${String(data.format)}, but this game reads format ${SAVE_FORMAT}`);
@@ -135,6 +136,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: World
     time: data.time as number,
     litBeacons: new Set(beacons as number[]),
     events: [],
-    watch: createWatch(map, player, field),
+    watch: createWatch(map, player, field, tuning),
+    tuning,
   };
 }

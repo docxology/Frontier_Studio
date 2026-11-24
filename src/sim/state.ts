@@ -1,4 +1,4 @@
-import type { RevealStage } from '../reveal/reveal.ts';
+import type { RevealStage, RevealTuning } from '../reveal/reveal.ts';
 import type { ExplorationField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
 
@@ -62,4 +62,6 @@ export interface GameState {
   readonly events: SimEvent[];
   /** Bookkeeping for crossing events; written only by `trackCrossings`. */
   readonly watch: Watch;
+  /** The reveal curves this game is drawn and tracked with; read by the views and the stage events. */
+  readonly tuning: RevealTuning;
 }
