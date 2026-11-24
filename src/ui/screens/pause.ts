@@ -2,6 +2,7 @@
 // names the backlog issue which builds them; each is replaced by its owner.
 
 import { CLOSE, createScreen, POP, push, type MenuItem, type MenuScreen } from '../menu.ts';
+import { createBagScreen, type BagEnv } from './bag.ts';
 import { createIndexScreen, type IndexEnv } from './index.ts';
 import { createPartyScreen, type PartyEnv } from './party.ts';
 
@@ -28,11 +29,12 @@ export const PAUSE_DESTINATIONS: ReadonlyArray<readonly [label: string, key: str
 export interface PauseEnv {
   readonly party?: PartyEnv;
   readonly index?: IndexEnv;
+  readonly bag?: BagEnv;
 }
 
 export function createPauseMenu(env: PauseEnv = {}): MenuScreen {
   const real = (label: string): (() => MenuScreen) | null =>
-    label === 'Party' && env.party ? () => createPartyScreen(env.party!) : label === 'Index' && env.index ? () => createIndexScreen(env.index!) : null;
+    label === 'Party' && env.party ? () => createPartyScreen(env.party!) : label === 'Index' && env.index ? () => createIndexScreen(env.index!) : label === 'Bag' && env.bag ? () => createBagScreen(env.bag!) : null;
   const items: MenuItem[] = PAUSE_DESTINATIONS.map(([label, key, what]) => {
     const open = real(label);
     return {

@@ -104,6 +104,8 @@ export interface ScriptRefs {
   /** Entity ids by map name; null when the map files were not supplied (entity references are then unchecked). */
   readonly entities: ReadonlyMap<string, ReadonlySet<string>> | null;
   readonly sizes: ReadonlyMap<string, { readonly width: number; readonly height: number }>;
+  /** The declared item ids; absent or null when the project declares none, and then any item id is accepted. */
+  readonly items?: ReadonlySet<string> | null;
 }
 
 type Report = (path: string, message: string) => void;
@@ -144,6 +146,7 @@ export function createChecker(sink: Sink, refs?: ScriptRefs) {
     if (isBuiltinFlag(v)) {
       if (write !== 'read') return shape(path, `'${v}' is provided by the game and can only be read`);
       if (v.startsWith('task:') && refs && !refs.tasks.has(v.slice(5))) ref(path, `no task has the id '${v.slice(5)}'`);
+      if (v.startsWith('item:') && refs?.items && !refs.items.has(v.slice(5))) ref(path, `no item has the id '${v.slice(5)}'`);
       return;
     }
     if (!refs) {
@@ -242,6 +245,7 @@ export function createChecker(sink: Sink, refs?: ScriptRefs) {
       case 'give':
       case 'take':
         if (!isText(v.item) || !ID.test(v.item)) shape(`${path}.item`, 'a lowercase item id is required');
+        else if (refs?.items && !refs.items.has(v.item)) ref(`${path}.item`, `no item has the id '${v.item}'`);
         if (v.count !== undefined && !isInt(v.count, 1, 999)) shape(`${path}.count`, 'a whole number from 1 to 999');
         return;
       case 'move':
@@ -403,6 +407,7 @@ export function checkStory(project: Record<string, unknown>, maps: Readonly<Reco
   const base: Omit<ScriptRefs, 'here'> = {
     flags, tasks: named(project.tasks), species: named(project.species), maps: mapNames,
     entities: maps ? entities : null, sizes,
+    items: Array.isArray(project.items) && project.items.length > 0 ? named(project.items) : null,
   };
   const both: Sink = { shape: bad, ref: bad };
 

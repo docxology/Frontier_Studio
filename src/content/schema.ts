@@ -159,7 +159,34 @@ export function projectSchema(version: number): Node {
           of: { kind: 'array', min: 0, max: 32, message: 'a list of up to 32 level and move pairs is required', items: object({ level: integer(2, 50, 'an integer from 2 to 50 is required'), move: { kind: 'ref', to: 'moves', message: 'a move id' } }) },
         },
         yield: { kind: 'optional', of: integer(1, 255, 'an integer from 1 to 255 is required') },
+        // Optional; absent means the species keeps its form. Changes when the player is attuned to a region of its hue (docs/RULES.md, Change of form).
+        becomes: {
+          kind: 'optional',
+          of: object({
+            species: { kind: 'ref', to: 'species', message: 'a species id' },
+            level: { kind: 'optional', of: integer(2, 50, 'an integer from 2 to 50 is required') },
+            attunement: object({
+              stage: { kind: 'string', pattern: '^(sketch|mono|spectrum|metallic)$', message: "'sketch', 'mono', 'spectrum' or 'metallic' is required" },
+              share: number(0.01, 1, 'a share of the region from 0.01 to 1 is required'),
+            }),
+          }),
+        },
       }),
+    },
+    // Optional; absent means the game has no items beyond what scripts name (docs/RULES.md, Items).
+    items: {
+      kind: 'optional',
+      of: {
+        kind: 'array', min: 0, unique: 'id', message: 'a list of items is required',
+        items: object({
+          id: idString,
+          name: string(),
+          kind: { kind: 'string', pattern: '^(tonic|whetstone|key|lens-filter)$', message: "'tonic', 'whetstone', 'key' or 'lens-filter' is required" },
+          description: { kind: 'optional', of: string() },
+          amount: { kind: 'optional', of: integer(1, 999, 'an integer from 1 to 999 is required') },
+          stat: { kind: 'optional', of: { kind: 'string', pattern: '^(force|guard|pace)$', message: "'force', 'guard' or 'pace' is required" } },
+        }),
+      },
     },
     // Optional; absent means nothing is met on the map. Each table belongs to a zone id painted on a map's encounter layer.
     encounters: {

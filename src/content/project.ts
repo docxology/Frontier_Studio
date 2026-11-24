@@ -6,6 +6,8 @@ import { decodeMap, validateMap, NO_OBJECT } from './map.ts';
 import { type EventDef, type FlagDef, type TaskDef, checkStory } from './script.ts';
 import { type Node, projectSchema } from './schema.ts';
 import { checkMoves } from '../rules/battle.ts';
+import { checkForms, type Becomes } from '../rules/growth.ts';
+import { checkItems, type ItemData } from '../rules/items.ts';
 
 export const PROJECT_FORMAT = 2;
 
@@ -106,6 +108,8 @@ export interface SpeciesDef {
   readonly learnset?: readonly { readonly level: number; readonly move: string }[];
   /** Experience weight when this species is defeated, 1 to 255. Default 40. */
   readonly yield?: number;
+  /** Optional: the form this species changes into, and what must be true first (docs/RULES.md). */
+  readonly becomes?: Becomes;
 }
 
 /** What a zone of the map's encounter layer produces; the same shape as `EncounterTable` in src/world/encounters.ts. */
@@ -146,6 +150,8 @@ export interface Project {
   readonly player?: { readonly sprite: string };
   readonly moves: readonly MoveDef[];
   readonly species: readonly SpeciesDef[];
+  /** Optional items; absent means none are declared (scripts may then name any item). */
+  readonly items?: readonly ItemData[];
   /** Optional encounter tables, one per zone; absent means none. */
   readonly encounters?: readonly EncounterTableDef[];
   /** Optional: what the player begins with. */
@@ -252,6 +258,7 @@ export function validateProject(value: unknown, generators: readonly string[] = 
 
   check(schema, value, '');
   if (isObject(value) && Array.isArray(value.moves)) problems.push(...checkMoves(value.moves));
+  if (isObject(value)) problems.push(...checkForms(value.species), ...checkItems(value.items));
   if (isObject(value)) {
     checkStory(value, maps, bad);
     const tilesets = Array.isArray(value.tilesets) ? value.tilesets : [];

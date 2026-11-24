@@ -301,6 +301,11 @@
               "item": "reed-lamp"
             },
             {
+              "do": "give",
+              "item": "mist-tonic",
+              "count": 2
+            },
+            {
               "do": "set",
               "flag": "met-keeper"
             },

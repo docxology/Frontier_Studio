@@ -3,9 +3,13 @@
 
 import type { Project } from '../../content/project.ts';
 import { moveDetails, statsOf, type MoveData } from '../../rules/creature.ts';
+import { useItem, usableInField, type ItemData } from '../../rules/items.ts';
+import { changeItem } from '../../sim/flags.ts';
+import { noteFlag } from '../../sim/script.ts';
 import { type Change, moveToStorage, release, reorder, type Roster } from '../../rules/party.ts';
 import type { GameState } from '../../sim/state.ts';
 import type { PauseEnv } from '../../ui/screens/pause.ts';
+import type { BagEntry } from '../../ui/screens/bag.ts';
 import type { CreatureCard } from '../../ui/screens/party.ts';
 
 /** The party and index screens for a game. `state` is read on every use, because loading a save replaces it. */
@@ -48,6 +52,22 @@ export function pauseEnv(project: Project, state: () => GameState): PauseEnv {
         release: at => apply(r => release(r, 'party', at)),
       },
     },
+    bag: {
+      state,
+      card,
+      entries: () => bagEntries(project.items ?? [], state().progress.inventory),
+      use: (id, at) => {
+        const s = state();
+        const item = project.items?.find(i => i.id === id);
+        const target = s.party[at];
+        if (!item || !target || (s.progress.inventory[id] ?? 0) < 1) return { ok: false, message: 'There is nothing to use.' };
+        const result = useItem(item, target, { where: 'field', species: speciesOf(target.species), name: speciesOf(target.species).name });
+        if (!result.ok) return { ok: false, message: result.reason + '.' };
+        s.party = s.party.map((c, i) => (i === at ? result.creature : c));
+        if (changeItem(s, id, -1)) noteFlag(s, `item:${id}`);
+        return { ok: true, message: result.message };
+      },
+    },
     index: {
       state,
       species: project.species.map(s => ({
@@ -59,4 +79,12 @@ export function pauseEnv(project: Project, state: () => GameState): PauseEnv {
       })),
     },
   };
+}
+
+/** What the bag lists: the declared items held, in the project's order, then any held item the project does not declare, by id. */
+export function bagEntries(declared: readonly ItemData[], inventory: Readonly<Record<string, number>>): BagEntry[] {
+  const held = (id: string): number => inventory[id] ?? 0;
+  const known = declared.filter(i => held(i.id) > 0).map(i => ({ id: i.id, name: i.name, description: i.description ?? '', count: held(i.id), usable: usableInField(i) }));
+  const rest = Object.keys(inventory).filter(id => held(id) > 0 && !declared.some(i => i.id === id)).sort().map(id => ({ id, name: id, description: '', count: held(id), usable: false }));
+  return [...known, ...rest];
 }
