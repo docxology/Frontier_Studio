@@ -9,6 +9,8 @@ import type { GameState, Intent } from './state.ts';
 
 export const TUNING = {
   walkSpeed: 4.2,
+  /** Walk speed is multiplied by this while sprinting. */
+  sprintFactor: 1.6,
   turnSpeed: 2.6,
   bodyRadius: 0.3,
   sightRadius: 4.5,
@@ -53,7 +55,7 @@ export function step(state: GameState, intent: Intent, dt: number): void {
     dy = intent.axisY;
     if (dx !== 0 || dy !== 0) player.angle = Math.atan2(dy, dx);
   } else {
-    player.angle += intent.turn * TUNING.turnSpeed * dt;
+    player.angle += intent.turn * TUNING.turnSpeed * dt + (intent.look ?? 0);
     const forward = -intent.axisY;
     const cos = Math.cos(player.angle);
     const sin = Math.sin(player.angle);
@@ -65,10 +67,11 @@ export function step(state: GameState, intent: Intent, dt: number): void {
     dx /= len;
     dy /= len;
   }
+  const speed = TUNING.walkSpeed * (intent.sprint ? TUNING.sprintFactor : 1);
   // Each axis is tried on its own, so the player slides along walls.
-  const nx = player.x + dx * TUNING.walkSpeed * dt;
+  const nx = player.x + dx * speed * dt;
   if (!blocked(map, nx, player.y, TUNING.bodyRadius)) player.x = nx;
-  const ny = player.y + dy * TUNING.walkSpeed * dt;
+  const ny = player.y + dy * speed * dt;
   if (!blocked(map, player.x, ny, TUNING.bodyRadius)) player.y = ny;
 
   observeSight(field, map, player.x, player.y, TUNING.sightRadius, TUNING.sightRate * dt);

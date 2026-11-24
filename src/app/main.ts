@@ -1,6 +1,9 @@
 // The studio shell: boots the starter project into the playtest workshop.
 
+import { createGamepad } from '../input/gamepad.ts';
 import { createKeyboard } from '../input/keyboard.ts';
+import { mergeIntents } from '../input/merge.ts';
+import { createPointerLook } from '../input/pointer.ts';
 import { drawFirstPerson } from '../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../render/frame.ts';
 import { drawTopDown } from '../render/topdown.ts';
@@ -64,6 +67,14 @@ async function main(): Promise<void> {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('This browser gave no 2D canvas context.');
   const keyboard = createKeyboard(window);
+  const pointer = createPointerLook(canvas, document);
+  const gamepad = createGamepad(() => navigator.getGamepads());
+  canvas.addEventListener('click', () => {
+    if (state.view === 'firstperson') pointer.request();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') pointer.release();
+  });
   const toggle = $<HTMLButtonElement>('toggle-view');
   toggle.addEventListener('click', () => {
     keyboard.requestToggle();
@@ -108,7 +119,8 @@ async function main(): Promise<void> {
     owed = Math.min(0.25, owed + (now - last) / 1000);
     last = now;
     while (owed >= STEP) {
-      advance(keyboard.read(state.view));
+      if (state.view === 'topdown') pointer.release();
+      advance(mergeIntents(keyboard.read(state.view), gamepad.read(state.view), pointer.read()));
       owed -= STEP;
     }
     draw();

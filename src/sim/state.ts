@@ -21,9 +21,13 @@ export interface Intent {
   /** -1 to 1, first person only: turn left to right. */
   readonly turn: number;
   readonly toggleView: boolean;
+  /** Radians added to the facing this step (mouse look), first person only. Absent means 0. */
+  readonly look?: number;
+  /** Move faster this step. Absent means false. */
+  readonly sprint?: boolean;
 }
 
-export const IDLE: Intent = { axisX: 0, axisY: 0, turn: 0, toggleView: false };
+export const IDLE: Intent = { axisX: 0, axisY: 0, turn: 0, toggleView: false, look: 0, sprint: false };
 
 export type SimEvent =
   | { readonly type: 'view-changed'; readonly view: ViewMode }

@@ -36,10 +36,11 @@ export function createKeyboard(target: Window): Keyboard {
     read(view) {
       const toggleView = toggle;
       toggle = false;
+      const sprint = ['ShiftLeft', 'ShiftRight'].some(held);
       const intent: Intent =
         view === 'topdown'
-          ? { axisX: axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']), axisY: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), turn: 0, toggleView }
-          : { axisX: axis(['KeyA'], ['KeyD']), axisY: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), turn: axis(['ArrowLeft', 'KeyQ'], ['ArrowRight', 'KeyE']), toggleView };
+          ? { axisX: axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']), axisY: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), turn: 0, toggleView, sprint }
+          : { axisX: axis(['KeyA'], ['KeyD']), axisY: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), turn: axis(['ArrowLeft', 'KeyQ'], ['ArrowRight', 'KeyE']), toggleView, sprint };
       tapped.clear();
       return intent;
     },
