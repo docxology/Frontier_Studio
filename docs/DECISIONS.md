@@ -30,16 +30,32 @@ The gate runs on a clean export of a commit, from a push hook. Nothing depends o
 
 Originality is enforced by requiring a provenance record for every asset, not by scanning for forbidden names.
 
-## Open
+### The screen may use WebGL2; the CPU views stay the reference (D-02)
 
-Each has a recommended default and an issue. An agent may adopt the default, note it in the issue, and move the entry to Settled. D-01 is for the owner.
+A WebGL2 renderer may draw the screen, with the reveal as a shader generated from the same tuning. The CPU views remain the tested reference and the fallback. Measured on the CPU (see [PERFORMANCE.md](PERFORMANCE.md)): about 5 ms a frame from above and 7 ms on the ground at the shipped sizes, and 23 and 28 ms at twice the size, which leaves no room for larger frames or heavier effects. A GPU frame matches the reference when, on every golden scene, at least 99.5% of pixels differ by no more than 2 in 255 on each channel and no pixel differs by more than 16.
+
+### Tile steps from above, free movement on the ground (D-03)
+
+Positions stay continuous in the simulation. The top-down controller turns a key press into a walk to the next tile centre; first person moves freely. Both produce the same intents. Switching to first person mid-step hands over control at once, from wherever the player is. Switching to top-down first walks the player to the nearest open tile centre, then takes input.
+
+### A battle is the same battle in both views (D-04)
+
+Battles are turn-based and resolved by one set of rules. From above they use a staged screen; on the ground they are staged at eye level where the encounter happened, with the camera framing both sides. There is no separate real-time combat. Switching views during a battle changes only the staging; the battle state is untouched.
+
+### Elements are hues (D-05)
+
+Creatures and moves carry a hue, or none. Advantage is the function in `src/rules/elements.ts`: strongest, at one and a half times, against a hue a quarter of the wheel behind the attack's own; weakest, at half, a quarter ahead; even against the same and the opposite hue. The two directions of any pairing sum to two. An achromatic creature or move is always even.
+
+### Static web export first (D-06)
+
+A game is exported as a folder of static files that any web server can host and that plays offline once loaded. That is the only supported target. A desktop wrapper is not planned; X-06 stays open as the place to revisit it if a game needs one.
+
+### Deeds (D-07)
+
+Three deeds raise exploration past the sight cap. Lighting a beacon opens a wide circle around it to full. The first capture of a species opens a small circle where it happened by a quarter. Finishing a region's task sets the whole region to full. So a region gleams around its beacons early, and gleams everywhere only when its task is done. The radii and amounts are in [REVEAL.md](REVEAL.md).
+
+## Open
 
 | Key | Question | Recommended default |
 |---|---|---|
 | D-01 | Which licence, and is the engine licensed apart from games made with it? | Owner's call. Until then, all rights reserved. |
-| D-02 | Stay on CPU rendering, or add a WebGL2 renderer? | Add WebGL2 for the screen with the reveal as a shader; keep the CPU views as the tested reference. |
-| D-03 | Does the player move freely or in tile steps when seen from above? | The simulation stays continuous. The top-down controller walks tile to tile; first person moves freely. Both produce the same intents. |
-| D-04 | What is a battle in first person? | The same turn-based battle, staged at eye level in the world. No separate real-time combat. |
-| D-05 | Are elements hues? | Yes. Advantage is a function of hue angle, as in `src/rules/elements.ts`. |
-| D-06 | How are games distributed? | Static web export first. A desktop wrapper later, only if a game needs it. |
-| D-07 | Which deeds raise exploration past the sight cap, and by how much? | Beacons open a wide area; a first capture of a species opens the tiles around it; finishing a region's task sets the whole region to 1. |

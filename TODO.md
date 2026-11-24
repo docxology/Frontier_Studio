@@ -25,4 +25,4 @@ Check each issue's "Shares files with" line before running two together. The fir
 
 ## Waiting on a decision
 
-Each open decision in [docs/DECISIONS.md](docs/DECISIONS.md) has a recommended default. An agent may take the default, record that in the decision's issue, and proceed; only D-01 (the licence) is left to the owner.
+Only D-01, the licence, which is the owner's.
