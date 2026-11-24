@@ -89,7 +89,8 @@ function walk(state: GameState, steps: number): Met[] {
 function certainGame(): GameState {
   const { state } = bootFromDisk();
   const tables = state.encounters.tables.map(t => ({ ...t, chance: 1 }));
-  return { ...state, encounters: { ...state.encounters, tables, rng: state.encounters.seed } };
+  // These tests are about the rolls, not what follows them: no battle data, so no battle freezes the walk.
+  return { ...state, encounters: { ...state.encounters, tables, rng: state.encounters.seed }, battleData: null };
 }
 
 /** Put the player on a tall grass tile of a zone and walk across a run of grass tiles. */

@@ -9,6 +9,7 @@ import { rosterProblems } from '../rules/party.ts';
 import { createEntities } from '../world/entities.ts';
 import { type ExplorationField, createField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
+import { battleKitOf, battleProblems } from './battles.ts';
 import { encounterSetup } from './encounters.ts';
 import { createWatch } from './events.ts';
 import { createWorld } from './maps.ts';
@@ -39,6 +40,8 @@ export interface SaveData extends SavedWorld {
   readonly party?: GameState['party'];
   readonly storage?: GameState['storage'];
   readonly knowledge?: GameState['knowledge'];
+  /** The battle in progress, plain data (src/rules/battle.ts). Absent when there is none, and in saves made before battles. */
+  readonly battle?: GameState['battle'];
   /** Flags, inventory, tasks done and the running script. Absent in saves made before stories; the game then has its story's start. */
   readonly story?: SavedStory;
   /** One byte per tile, row-major, base64: exploration * 255, rounded down so a reloaded tile never reads as a later stage than it had reached. */
@@ -113,7 +116,8 @@ export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveDa
       ...state.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing })),
       ...state.progress.hidden.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, hidden: true })),
     ],
-    ...(state.encounters.tables.length > 0 ? { encounterRng: state.encounters.rng } : {}),
+    ...(state.encounters.tables.length > 0 || state.encounters.rng !== state.encounters.seed ? { encounterRng: state.encounters.rng } : {}),
+    ...(state.battle === null ? {} : { battle: structuredClone(state.battle) }),
     party: state.party,
     storage: state.storage,
     knowledge: state.knowledge,
@@ -183,6 +187,9 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
   }
   if (data.encounterRng !== undefined && !(isNum(data.encounterRng) && Number.isInteger(data.encounterRng) && data.encounterRng >= 0 && data.encounterRng < 2 ** 32)) why.push('encounterRng must be a whole number from 0 to 4294967295');
   why.push(...rosterProblems(data));
+  const whole = project as Partial<Project>;
+  const kit = whole.species !== undefined && whole.moves !== undefined ? battleKitOf(whole as Project) : null;
+  if (data.battle !== undefined) why.push(...battleProblems(data.battle, kit));
   const story = mergedStory(map, storyOf(map));
   const progress = loadStory(data.story, story, why);
   const bytes = typeof data.field === 'string' ? fromBase64(data.field) : null;
@@ -218,12 +225,13 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
     story,
     progress,
     world: createWorld(map, story, { field, entities, watch, litBeacons }, tuning),
+    battle: data.battle === undefined ? null : (structuredClone(data.battle) as GameState['battle']),
+    battleData: kit,
   };
   adoptOtherMaps(state, others);
   // A game saved while a script waited on the box asks for it again, so the presentation can show it.
   reannounce(state);
   // A save from before creatures were carried begins with what the project starts with.
-  const whole = project as Partial<Project>;
   if ((data as { party?: unknown }).party === undefined && whole.species !== undefined && whole.moves !== undefined) applyStart(state, project as Project);
   return state;
 }

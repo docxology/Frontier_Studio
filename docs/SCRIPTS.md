@@ -78,7 +78,8 @@ progress is simulation and a recording replays it. Two events that set each othe
 step fail with a sentence after 64 starts.
 
 Recordings carry `interact` and `confirm` as entries eight and nine of a run; runs of five and
-seven entries replay as before. The replay digest includes the story only once it has moved off
+seven entries replay as before; a battle choice is a tenth entry (src/sim/battles.ts `encodeBattleAction`), and
+a replay starts from the project's starting party. The replay digest includes the story only once it has moved off
 its start. Saves carry a `story` (flags, inventory, tasks done, the running script) and hidden
 entities; saves without one load with the story at its start, and a game saved while a script
 waited asks for its box again on loading.

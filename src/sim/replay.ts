@@ -2,6 +2,7 @@
 // recording is only the project id, the seed, and one intent per fixed step.
 
 import { type Project, isGenerated, validateProject } from '../content/project.ts';
+import { decodeBattleAction, encodeBattleAction, isBattleCode } from './battles.ts';
 import { encounterSetup } from './encounters.ts';
 import { generatorNames } from '../world/generators/index.ts';
 import { type MapFiles, loadWorld } from './load.ts';
@@ -26,11 +27,13 @@ export const CHECKPOINT_EVERY = 100;
  * A run with mouse look or sprint carries two more entries: `look` in radians and
  * `sprint` as 0 or 1. A run that interacts or confirms carries two more after those:
  * `interact` and `confirm`, each 0 or 1 (so it has nine entries, with `look` and `sprint`
- * written as 0 when unused). Runs of five and seven entries, made before, still replay.
+ * written as 0 when unused). A run that makes a battle choice carries a tenth entry, `battle`, the
+ * number `encodeBattleAction` gives the choice (src/sim/battles.ts); a run with none stays at nine or fewer.
+ * Runs of five, seven and nine entries, made before, still replay.
  * Expanded, there is exactly one intent per step.
  */
-/** One stretch of equal intents; entries six and seven are present only with mouse look or sprint, eight and nine only with interact or confirm. */
-export type Run = readonly [count: number, axisX: number, axisY: number, turn: number, toggleView: number, look?: number, sprint?: number, interact?: number, confirm?: number];
+/** One stretch of equal intents; entries six and seven are present only with mouse look or sprint, eight and nine only with interact or confirm, ten only with a battle choice. */
+export type Run = readonly [count: number, axisX: number, axisY: number, turn: number, toggleView: number, look?: number, sprint?: number, interact?: number, confirm?: number, battle?: number];
 
 export interface Recording {
   readonly format: number;
@@ -56,7 +59,8 @@ export class ReplayError extends Error {
 export function newGame(project: Project, maps: MapFiles = {}): GameState {
   const problems = validateProject(project, generatorNames(), maps);
   if (problems.length > 0) throw new ReplayError('The project is not valid:\n' + problems.map(p => `  ${p.path || '(root)'}: ${p.message}`).join('\n'));
-  return createGame(loadWorld(project, maps), undefined, encounterSetup(project));
+  // The party the project starts with is part of the game (a battle needs it), as in a booted or restarted one.
+  return applyStart(createGame(loadWorld(project, maps), undefined, encounterSetup(project)), project);
 }
 
 /**
@@ -77,6 +81,7 @@ export function restart(state: GameState, project?: Project): void {
   state.events.splice(0, state.events.length, ...fresh.events);
   Object.assign(state.watch, fresh.watch);
   state.encounters.rng = state.encounters.seed;
+  state.battle = null;
   Object.assign(state.progress, fresh.progress);
   resetOthers(state, fresh);
   // The creatures carried go back to what the project starts with (nothing, when no project is given).
@@ -105,7 +110,7 @@ export function digest(state: GameState): string {
   // Pending deeds are hashed only when there are some: a state without them digests as it always did.
   const pending = state.deeds.length > 0 ? [new TextEncoder().encode(JSON.stringify(state.deeds))] : [];
   // The encounter generator is part of the state only for a project that has encounter tables.
-  const rng = state.encounters.tables.length > 0 ? [Uint32Array.of(state.encounters.rng)] : [];
+  const rng = state.encounters.tables.length > 0 || state.encounters.rng !== state.encounters.seed ? [Uint32Array.of(state.encounters.rng)] : [];
   const parts = [head, state.field.values, beacons, ...rng].map(p => new Uint8Array(p.buffer, p.byteOffset, p.byteLength)).concat(pending);
   // The story joins the digest only once it has moved off its start, so a game without one digests as it always did.
   const story = storyDigest(state);
@@ -113,6 +118,8 @@ export function digest(state: GameState): string {
   // The other maps join only once one has been changed, or the player stands on another, so a game that stays on its start map digests as it did.
   const maps = worldDigest(state);
   if (maps !== '') parts.push(new TextEncoder().encode(maps));
+  // A battle joins the digest only while one is on, so a game that never fights digests as it always did.
+  if (state.battle !== null) parts.push(new TextEncoder().encode(JSON.stringify(state.battle)));
   const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts) {
@@ -126,6 +133,7 @@ export function digest(state: GameState): string {
 const clean = (i: Intent): Intent => ({
   axisX: i.axisX + 0, axisY: i.axisY + 0, turn: i.turn + 0, toggleView: i.toggleView === true,
   look: (i.look ?? 0) + 0, sprint: i.sprint === true, interact: i.interact === true, confirm: i.confirm === true,
+  ...(i.battle === undefined ? {} : { battle: i.battle }),
 });
 
 export interface Recorder {
@@ -138,7 +146,7 @@ export interface Recorder {
 /** Start recording a game that has not yet taken a step. */
 export function record(project: Project, state: GameState): Recorder {
   if (state.time !== 0) throw new ReplayError('A recording starts at the beginning of a game; restart the game first.');
-  const runs: [number, number, number, number, number, number?, number?, number?, number?][] = [];
+  const runs: [number, number, number, number, number, number?, number?, number?, number?, number?][] = [];
   let stopped = false;
   return {
     step(intent) {
@@ -150,8 +158,10 @@ export function record(project: Project, state: GameState): Recorder {
       const sprint = i.sprint ? 1 : 0;
       const act = i.interact ? 1 : 0;
       const ok = i.confirm ? 1 : 0;
-      const same = last && last[1] === i.axisX && last[2] === i.axisY && last[3] === i.turn && last[4] === toggle && (last[5] ?? 0) === look && (last[6] ?? 0) === sprint && (last[7] ?? 0) === act && (last[8] ?? 0) === ok;
+      const fight = i.battle === undefined ? 0 : encodeBattleAction(i.battle);
+      const same = last && last[1] === i.axisX && last[2] === i.axisY && last[3] === i.turn && last[4] === toggle && (last[5] ?? 0) === look && (last[6] ?? 0) === sprint && (last[7] ?? 0) === act && (last[8] ?? 0) === ok && (last[9] ?? 0) === fight;
       if (same) last[0]++;
+      else if (fight !== 0) runs.push([1, i.axisX, i.axisY, i.turn, toggle, look, sprint, act, ok, fight]);
       else if (act !== 0 || ok !== 0) runs.push([1, i.axisX, i.axisY, i.turn, toggle, look, sprint, act, ok]);
       else runs.push(look !== 0 || sprint !== 0 ? [1, i.axisX, i.axisY, i.turn, toggle, look, sprint] : [1, i.axisX, i.axisY, i.turn, toggle]);
       step(state, i, REPLAY_DT);
@@ -179,12 +189,13 @@ export function checkRecording(value: unknown): string[] {
   if (!Array.isArray(r.runs)) bad.push('runs: expected a list');
   else {
     r.runs.forEach((run, n) => {
-      const ok = Array.isArray(run) && (run.length === 5 || run.length === 7 || run.length === 9) && run.every(v => typeof v === 'number' && Number.isFinite(v));
-      if (!ok) bad.push(`runs[${n}]: expected [count, axisX, axisY, turn, toggleView], or the same with look and sprint, or with interact and confirm too`);
+      const ok = Array.isArray(run) && (run.length === 5 || run.length === 7 || run.length === 9 || run.length === 10) && run.every(v => typeof v === 'number' && Number.isFinite(v));
+      if (!ok) bad.push(`runs[${n}]: expected [count, axisX, axisY, turn, toggleView], or the same with look and sprint, or with interact and confirm too, and a battle choice last`);
       else if (!Number.isInteger(run[0]) || run[0] < 1) bad.push(`runs[${n}]: count must be a whole number of at least 1`);
       else if (run[4] !== 0 && run[4] !== 1) bad.push(`runs[${n}]: toggleView must be 0 or 1`);
       else if (run.length >= 7 && run[6] !== 0 && run[6] !== 1) bad.push(`runs[${n}]: sprint must be 0 or 1`);
-      else if (run.length === 9 && ((run[7] !== 0 && run[7] !== 1) || (run[8] !== 0 && run[8] !== 1))) bad.push(`runs[${n}]: interact and confirm must be 0 or 1`);
+      else if (run.length >= 9 && ((run[7] !== 0 && run[7] !== 1) || (run[8] !== 0 && run[8] !== 1))) bad.push(`runs[${n}]: interact and confirm must be 0 or 1`);
+      else if (run.length === 10 && !isBattleCode(run[9] as number)) bad.push(`runs[${n}]: the battle choice ${String(run[9])} is not one of 0, 1 to 4, 5, 6 or 11 to 16`);
     });
   }
   return bad;
@@ -218,7 +229,8 @@ export function replay(project: Project, recording: Recording, maps: MapFiles = 
   let n = 0;
   for (const run of recording.runs) {
     const [count, axisX, axisY, turn, toggle] = run;
-    const intent: Intent = { axisX, axisY, turn, toggleView: toggle === 1, look: run[5] ?? 0, sprint: run[6] === 1, interact: run[7] === 1, confirm: run[8] === 1 };
+    const choice = decodeBattleAction(run[9] ?? 0);
+    const intent: Intent = { axisX, axisY, turn, toggleView: toggle === 1, look: run[5] ?? 0, sprint: run[6] === 1, interact: run[7] === 1, confirm: run[8] === 1, ...(choice === undefined ? {} : { battle: choice }) };
     for (let k = 0; k < count; k++) {
       step(state, intent, REPLAY_DT);
       if (++n % CHECKPOINT_EVERY === 0) checkpoints.push(digest(state));

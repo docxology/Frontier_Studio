@@ -5,6 +5,7 @@
 import type { Project } from '../content/project.ts';
 import { createCreature, type MoveData, type SpeciesData } from '../rules/creature.ts';
 import { addCreature, EMPTY_ROSTER, noteHeld } from '../rules/party.ts';
+import { battleKitOf } from './battles.ts';
 import type { GameState } from './state.ts';
 
 /** Seed for a starting creature's variation: its place in the list, so the same project always starts the same. */
@@ -12,6 +13,8 @@ export const startSeed = (index: number): number => 0x5747 + index;
 
 /** Puts the project's `start.party` into the state, and marks those species captured. A project without one leaves the state as it is. */
 export function applyStart(state: GameState, project: Project): GameState {
+  // What a battle needs comes from the project, whether or not it starts with creatures.
+  state.battleData = battleKitOf(project);
   const wanted = project.start?.party ?? [];
   if (wanted.length === 0) return state;
   const moves: Record<string, MoveData> = Object.fromEntries(project.moves.map(m => [m.id, m]));

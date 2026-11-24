@@ -23,12 +23,14 @@ import { drawWorldMap } from '../../render/worldmap.ts';
 import { REVEAL_STAGES, reveal } from '../../reveal/reveal.ts';
 import { bootProject } from '../../runtime/boot.ts';
 import { SaveStorageError, SLOTS, type SlotId, createAutosave, createSaveStore } from '../../runtime/storage.ts';
+import { summarizeBattle } from '../../sim/battles.ts';
 import { loadGame } from '../../sim/save.ts';
 import { runEntityScript, startScript } from '../../sim/script.ts'; // S-06
 import { createEventBus } from '../../sim/events.ts';
 import { record, restart, type Recorder } from '../../sim/replay.ts';
-import { IDLE, type GameState, type Intent, type ViewMode } from '../../sim/state.ts';
+import { IDLE, type BattleAction, type GameState, type Intent, type ViewMode } from '../../sim/state.ts';
 import { step } from '../../sim/step.ts';
+import { createBattleSession } from '../../ui/battle-session.ts';
 import { type Dialogue, drawDialogue, openDialogue, stepDialogue } from '../../ui/dialogue.ts';
 import { openSpeech } from '../../ui/speech.ts';
 import { drawMenu, MENU_BUTTONS, MENU_KEYS, MENU_OPEN_KEYS, menuOpen, type MenuButton, type MenuInput, type MenuStack, NO_MENU_INPUT, openMenu, pausesWorld, stepMenu, topScreen } from '../../ui/menu.ts';
@@ -131,6 +133,9 @@ function createSession(ctx: WorkshopContext): Session {
   let bootedMaps: unknown = null; // S-09: the map files the running game was booted from
   let held: { project: Project; state: GameState } | null = null; // S-09: the last game, kept through a stretch of invalid edits
   let dialogue: Dialogue | null = null;
+  // C-03: the battle screen (src/ui/battle.ts). While a battle is on it takes the keys, replaces the intent and is drawn over the view.
+  const battle = createBattleSession(() => game?.state ?? null);
+  bus.on('battle-turn', e => battle.feed(e));
   let recorder: Recorder | null = null;
   let attached = false;
   // Saved games: autosave every 30 s of play and when the page is hidden; resume on boot.
@@ -149,7 +154,7 @@ function createSession(ctx: WorkshopContext): Session {
   // Something stirring in the grass: a line of dialogue, at most once every 8 seconds of play.
   let lastStir = -Infinity;
   bus.on('encounter', e => {
-    if (!game || dialogue) return;
+    if (!game || dialogue || game.state.battle) return;
     const t = game.state.time;
     if (t >= lastStir && t - lastStir < 8) return;
     lastStir = t;
@@ -208,6 +213,7 @@ function createSession(ctx: WorkshopContext): Session {
   let menu: MenuStack | null = null;
   const menuHeld = new Set<string>();
   const openPause = () => {
+    if (battle.active) return;
     if (recorder) throw new Error('The pause menu does not open while recording; stop the recording first.');
     menu = openMenu(createPauseMenu(pauseEnv(need().project, () => need().state)));
     pointer.release();
@@ -218,7 +224,8 @@ function createSession(ctx: WorkshopContext): Session {
       if (MENU_KEYS[e.code]) { menuHeld.add(e.code); e.preventDefault(); }
     } else if (MENU_OPEN_KEYS.includes(e.code) && !recorder) { openPause(); e.preventDefault(); }
   });
-  window.addEventListener('keyup', e => { menuHeld.delete(e.code); });
+  window.addEventListener('keyup', e => { menuHeld.delete(e.code); battle.key(e.code, false); });
+  window.addEventListener('keydown', e => { if (attached && !e.repeat && battle.key(e.code, true)) e.preventDefault(); });
   /** Step the menu; true while the world should wait. */
   const menuTick = (dt: number): boolean => {
     if (!menu) return false;
@@ -243,6 +250,7 @@ function createSession(ctx: WorkshopContext): Session {
     moments.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion }); // R-10
     if (state.view === 'firstperson') drawHud(v.frame, state, { reducedMotion: settings.get().reducedMotion });
     if (state.view === 'topdown') drawPrompt(v.frame, state);
+    battle.draw(v.frame);
     tools.paint(v.frame, state); // S-09: overlays, never part of a golden frame
     if (dialogue) drawDialogue(v.frame, dialogue);
     if (menu) drawMenu(v.frame, menu);
@@ -337,7 +345,7 @@ function createSession(ctx: WorkshopContext): Session {
       if (menuTick(STEP)) { owed -= STEP; continue; }
       if (game) {
         if (view === 'topdown' || !attached) pointer.release();
-        advance(attached ? intent : IDLE);
+        advance(battle.shape(attached ? intent : IDLE, STEP));
         if (attached) autosave.tick(game, STEP);
         stepBox(attached && advanceHeld, STEP);
       }
@@ -439,6 +447,14 @@ function createSession(ctx: WorkshopContext): Session {
     runEvent(id: string) { const g = need(); startScript(g.state, `event:${id}`); bus.drain(g.state.events); draw(); },
     /** S-06: do what talking to an entity does, whatever the player's place: true when something ran. */
     runEntityScript(entityId: string): boolean { const g = need(); const ran = runEntityScript(g.state, entityId); bus.drain(g.state.events); draw(); return ran; },
+    /** The battle on, as a summary (phase, outcome, turn, both creatures in play with vigor, the choices open to the player), or null. */
+    battle() { return summarizeBattle(need().state); },
+    /** Make a choice in the battle on: `{kind: 'move', slot: 0}`, `{kind: 'scramble'}`, `{kind: 'switch', to: 1}`, `{kind: 'run'}`; or 'leave' to leave a finished one. A step like any other, so a recording carries it. */
+    battleAction(action: BattleAction | 'leave') {
+      advance(action === 'leave' ? { ...IDLE, confirm: true } : { ...IDLE, battle: action });
+      draw();
+      return summarizeBattle(need().state);
+    },
     say(text: string | string[]) {
       dialogue = openDialogue(text, VIEWS[need().state.view].frame.width);
       draw();

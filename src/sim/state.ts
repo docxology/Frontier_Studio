@@ -1,7 +1,9 @@
+import type { Action, Battle, BattleEvent, BattleKind, Outcome } from '../rules/battle.ts';
 import type { Creature } from '../rules/creature.ts';
 import type { KnowledgeBook } from '../rules/party.ts';
 import type { RevealStage, RevealTuning } from '../reveal/reveal.ts';
 import type { Deed } from '../world/deeds.ts';
+import type { BattleKit } from './battles.ts';
 import type { EncounterTable } from '../world/encounters.ts';
 import type { Progress } from './flags.ts';
 import type { World } from './maps.ts';
@@ -22,6 +24,11 @@ export interface Player {
   walk?: number;
 }
 
+/** A battle as the simulation holds it, and the choice a player submits to it (src/rules/battle.ts). */
+export type BattleState = Battle;
+export type BattleAction = Action;
+export type { BattleEvent };
+
 /** What the player asks for this step, already translated from keys, pad or touch. */
 export interface Intent {
   /** -1 to 1. Top-down: west to east. First person: strafe left to right. */
@@ -39,6 +46,8 @@ export interface Intent {
   readonly interact?: boolean;
   /** The player closed the dialogue box (or a battle ended) that a script was waiting on. Absent means false. */
   readonly confirm?: boolean;
+  /** The choice made in a battle this step; read only while a battle is on, and recorded like the rest. Absent means none. */
+  readonly battle?: BattleAction;
 }
 
 export const IDLE: Intent = { axisX: 0, axisY: 0, turn: 0, toggleView: false, look: 0, sprint: false, interact: false, confirm: false };
@@ -60,6 +69,12 @@ export type SimEvent =
   | { readonly type: 'dialogue-requested'; readonly speaker: string | null; readonly pages: readonly string[] }
   /** A script starts a battle. The resolver, when there is one, answers; the script waits only if it asked to. */
   | { readonly type: 'battle-requested'; readonly opponent: { readonly species: string; readonly level: number } }
+  /** A battle began, from an encounter or a script. `species` and `level` are the opponent's first creature. */
+  | { readonly type: 'battle-started'; readonly kind: BattleKind; readonly species: string; readonly level: number }
+  /** One resolver step was played: `from` is the battle before it and `events` what happened, in order. A presentation plays them back. */
+  | { readonly type: 'battle-turn'; readonly from: BattleState; readonly events: readonly BattleEvent[] }
+  /** The player dismissed a finished battle: the party is back in `state.party`. */
+  | { readonly type: 'battle-ended'; readonly outcome: Outcome }
   /** A script asks for a deed at a place (the deed system answers). */
   | { readonly type: 'deed-requested'; readonly kind: string; readonly place: { readonly x: number; readonly y: number }; readonly radius: number; readonly amount: number }
   /** A task's condition came true. `region` is the region it belongs to, or null. */
@@ -120,4 +135,8 @@ export interface GameState {
   readonly progress: Progress;
   /** Every map of the game with its own state. `map`, `field`, `litBeacons`, `entities`, `watch` and `story` above are those of the current map, the same objects as in `world.maps[world.current]`; `switchMap` (src/sim/maps.ts) re-points them. */
   readonly world: World;
+  /** The battle in progress, or null. While one is on the world does not step (src/sim/battles.ts). Saved with the game. */
+  battle: BattleState | null;
+  /** The species and moves a battle needs, from the project; null for a game with none, which then has no battles. Not saved. */
+  battleData: BattleKit | null;
 }
