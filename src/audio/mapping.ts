@@ -14,6 +14,9 @@ export function cueForEvent(event: SimEvent): string | null {
       return 'region-enter';
     case 'stage-reached':
       return event.stage === 'unseen' ? null : `stage-${event.stage}`;
+    case 'encounter':
+      // Something stirring is announced with the same cue as crossing into a new region.
+      return 'region-enter';
     case 'entity-interacted':
       // Reading or talking opens with the same soft tick the dialogue uses.
       return 'dialogue-tick';

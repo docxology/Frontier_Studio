@@ -227,7 +227,7 @@ export function createAudioEngine(ctx: AudioContextLike, options: EngineOptions 
     },
     subscribe(bus) {
       const h = (event: SimEvent) => engine.handle(event);
-      return bus.onAll({ 'view-changed': h, 'beacon-lit': h, 'tile-entered': h, 'region-entered': h, 'stage-reached': h, 'entity-interacted': h });
+      return bus.onAll({ 'view-changed': h, 'beacon-lit': h, 'tile-entered': h, 'region-entered': h, 'stage-reached': h, 'encounter': h, 'entity-interacted': h });
     },
     update: schedule,
     stopMusic() {

@@ -3,6 +3,7 @@
 import { MigrationError, migrate } from '../content/migrate.ts';
 import { type Problem, type Project, isGenerated, validateProject } from '../content/project.ts';
 import { checkTuning } from '../reveal/reveal.ts';
+import { encounterSetup } from '../sim/encounters.ts';
 import type { GameState } from '../sim/state.ts';
 import { type MapFiles, loadWorld } from '../sim/load.ts';
 import { createGame } from '../sim/step.ts';
@@ -80,5 +81,5 @@ export function bootProject(stored: unknown, files: ProjectFiles = { maps: {} })
       }
     }
   }
-  return { project, state: createGame(map, project.reveal) };
+  return { project, state: createGame(map, project.reveal, encounterSetup(project)) };
 }

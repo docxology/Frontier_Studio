@@ -136,6 +136,25 @@ export function projectSchema(version: number): Node {
         yield: { kind: 'optional', of: integer(1, 255, 'an integer from 1 to 255 is required') },
       }),
     },
+    // Optional; absent means nothing is met on the map. Each table belongs to a zone id painted on a map's encounter layer.
+    encounters: {
+      kind: 'optional',
+      of: {
+        kind: 'array', min: 0, message: 'a list of encounter tables is required',
+        items: object({
+          zone: integer(1, 255, 'a zone id from 1 to 255 is required'),
+          chance: unit,
+          entries: {
+            kind: 'array', min: 1, message: 'at least one species is required',
+            items: object({
+              species: { kind: 'ref', to: 'species', message: 'a species id' },
+              weight: integer(1, 1000, 'a weight from 1 to 1000 is required'),
+              level: object({ min: integer(1, 50, 'a level from 1 to 50 is required'), max: integer(1, 50, 'a level from 1 to 50 is required') }),
+            }),
+          },
+        }),
+      },
+    },
     reveal: revealTuning,
   }, 'a project is a JSON object');
 }

@@ -13,11 +13,13 @@
 //
 // Entities are authored by hand, not generated. When the map file being written already exists,
 // its `entities` list is carried into the new file unchanged, so baking again never drops them;
-// bake() itself takes them as `entities`.
+// bake() itself takes them as `entities`. The same goes for the encounter layer (painted by
+// tools/paint-encounters.mjs): an existing file's zones are carried over when the size is
+// unchanged, and bake() takes them as `encounters`, a decoded layer.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { formatMap, encodeMap } from '../src/content/map.ts';
+import { formatMap, encodeMap, decodeMap } from '../src/content/map.ts';
 import { migrate } from '../src/content/migrate.ts';
 import { generateWorld } from '../src/world/generators/index.ts';
 import { mapFromWorld } from '../src/world/authored.ts';
@@ -28,10 +30,11 @@ import { ROOT, isMain, requireNode } from './lib.mjs';
 export const UNDER = { tree: 'grass', rock: 'grass', beacon: 'path' };
 
 /** The baked map file (as an object) and the world's start tile. */
-export function bake({ generator, seed, width, height, regions, name, tileset = DEFAULT_TILESET_ID, entities }) {
+export function bake({ generator, seed, width, height, regions, name, tileset = DEFAULT_TILESET_ID, entities, encounters }) {
   const world = generateWorld(generator, seed, { width, height, regions });
   const source = mapFromWorld(world, UNDER);
-  const file = encodeMap({ ...source, name, tileset, generated: { generator, seed }, regionIds: source.regionIds, ...(entities && entities.length > 0 ? { entities } : {}) });
+  const zones = encounters && encounters.length === source.encounters.length ? { encounters } : {};
+  const file = encodeMap({ ...source, ...zones, name, tileset, generated: { generator, seed }, regionIds: source.regionIds, ...(entities && entities.length > 0 ? { entities } : {}) });
   return { file, start: { x: Math.floor(world.spawn.x), y: Math.floor(world.spawn.y) } };
 }
 
@@ -66,8 +69,10 @@ if (isMain(import.meta.url)) {
   };
   for (const [k, v] of Object.entries(params)) if (k !== 'tileset' && (v === undefined || (typeof v === 'number' && Number.isNaN(v)))) throw new Error(`missing or bad --${k}`);
   const out = o.out ? resolve(o.out) : join(ROOT, 'projects', o.project ?? 'starter', 'maps', `${params.name}.json`);
-  const kept = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')).entities : undefined;
-  const { file, start } = bake({ ...params, entities: kept });
+  const existing = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : undefined;
+  const kept = existing?.entities;
+  const zones = existing ? decodeMap(existing).encounters : undefined;
+  const { file, start } = bake({ ...params, entities: kept, encounters: zones });
   if (kept?.length) console.log(`kept ${kept.length} hand-added entit${kept.length === 1 ? 'y' : 'ies'} from the existing file`);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, formatMap(file));

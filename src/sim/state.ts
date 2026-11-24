@@ -1,5 +1,6 @@
 import type { RevealStage, RevealTuning } from '../reveal/reveal.ts';
 import type { Deed } from '../world/deeds.ts';
+import type { EncounterTable } from '../world/encounters.ts';
 import type { Entity } from '../world/entities.ts';
 import type { ExplorationField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
@@ -42,6 +43,8 @@ export type SimEvent =
   | { readonly type: 'region-entered'; readonly region: number; readonly from: number }
   /** A tile's exploration reached a later reveal stage. Fired once per tile per stage, since exploration only rises. */
   | { readonly type: 'stage-reached'; readonly x: number; readonly y: number; readonly stage: RevealStage }
+  /** Entering a tile of an encounter zone met a creature. `known` is false on ground the player has barely explored (an unknown, gray creature). */
+  | { readonly type: 'encounter'; readonly species: string; readonly level: number; readonly x: number; readonly y: number; readonly zone: number; readonly known: boolean }
   /** The player interacted with the entity they face. `x`, `y` are its tile. */
   | { readonly type: 'entity-interacted'; readonly id: string; readonly kind: string; readonly x: number; readonly y: number; readonly text: string };
 
@@ -53,6 +56,15 @@ export interface Watch {
   region: number;
   /** Per cell, the index into REVEAL_STAGES last announced. */
   readonly stages: Uint8Array;
+}
+
+/** The encounter tables of the game and the state of the generator that rolls them. Plain data, so it is saved. */
+export interface EncounterState {
+  readonly tables: readonly EncounterTable[];
+  /** The generator state a new game starts from. */
+  readonly seed: number;
+  /** The generator state now. */
+  rng: number;
 }
 
 export interface GameState {
@@ -74,4 +86,5 @@ export interface GameState {
   readonly watch: Watch;
   /** The reveal curves this game is drawn and tracked with; read by the views and the stage events. */
   readonly tuning: RevealTuning;
+  readonly encounters: EncounterState;
 }
