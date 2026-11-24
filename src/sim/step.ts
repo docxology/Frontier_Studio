@@ -41,6 +41,9 @@ export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING,
     watch: createWatch(map, player, undefined, tuning),
     tuning,
     encounters: { tables: encounters.tables, seed: encounters.seed, rng: encounters.seed },
+    party: [],
+    storage: [],
+    knowledge: {},
   };
 }
 

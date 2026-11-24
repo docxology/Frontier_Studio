@@ -27,6 +27,7 @@ import { step } from '../../sim/step.ts';
 import { type Dialogue, drawDialogue, openDialogue, stepDialogue } from '../../ui/dialogue.ts';
 import { drawMenu, MENU_BUTTONS, MENU_KEYS, MENU_OPEN_KEYS, menuOpen, type MenuButton, type MenuInput, type MenuStack, NO_MENU_INPUT, openMenu, pausesWorld, stepMenu, topScreen } from '../../ui/menu.ts';
 import { createPauseMenu } from '../../ui/screens/pause.ts';
+import { pauseEnv } from './pause-env.ts';
 import { coverage, valueAt } from '../../world/exploration.ts';
 import { regionAt } from '../../world/map.ts';
 import type { Project } from '../../content/project.ts';
@@ -179,7 +180,7 @@ function createSession(ctx: WorkshopContext): Session {
   const menuHeld = new Set<string>();
   const openPause = () => {
     if (recorder) throw new Error('The pause menu does not open while recording; stop the recording first.');
-    menu = openMenu(createPauseMenu());
+    menu = openMenu(createPauseMenu(pauseEnv(need().project, () => need().state)));
     pointer.release();
   };
   window.addEventListener('keydown', e => {

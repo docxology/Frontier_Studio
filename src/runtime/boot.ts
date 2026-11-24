@@ -7,6 +7,7 @@ import { encounterSetup } from '../sim/encounters.ts';
 import type { GameState } from '../sim/state.ts';
 import { type MapFiles, loadWorld } from '../sim/load.ts';
 import { createGame } from '../sim/step.ts';
+import { applyStart } from './start.ts';
 import { type AtlasImage, bindArt } from '../world/art.ts';
 import { generatorNames } from '../world/generators/index.ts';
 
@@ -81,5 +82,5 @@ export function bootProject(stored: unknown, files: ProjectFiles = { maps: {} })
       }
     }
   }
-  return { project, state: createGame(map, project.reveal, encounterSetup(project)) };
+  return { project, state: applyStart(createGame(map, project.reveal, encounterSetup(project)), project) };
 }

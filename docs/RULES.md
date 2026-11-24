@@ -65,3 +65,32 @@ An effect is `{ kind, amount, stat?, target? }`:
 | `recoil` | Percent of the damage dealt that the user takes back | no | `self` |
 
 The format checks each field's range and spelling but not which fields go with which kind; the battle resolver reports a `raise` or `lower` without a `stat`. `moveDetails` fills in the defaults and the resolved target.
+
+## Party and storage
+
+The player carries at most `PARTY_SIZE` = 6 creatures, in an order they choose. Creatures beyond that wait in storage, which holds at most `STORAGE_SIZE` = 60. *Why:* six is few enough that every member matters and the order means something, and storage is large enough that it is a place to keep things rather than a limit to fight. All of the functions in `src/rules/party.ts` return new values and never change their input; a refusal is a `{ ok: false, reason }` with a sentence, never an exception.
+
+| Change | Rule |
+|---|---|
+| Add | A new creature joins the party if there is room, otherwise storage, and the result says which (`placed`). It is refused only when both are full. |
+| Reorder | Moves one member to another position; those between shift by one. |
+| To storage | Refused when storage is full, or when it would leave the party with no creature able to act. |
+| To party | Refused when the party is full. |
+| Release | Refused for the last creature in the party, and when it would leave nobody able to act. A stored creature can always be released. |
+
+A creature is *able to act* while its vigor is above 0. *Why:* a party of only fainted creatures could not do anything, so the rules never let the player arrange one by hand.
+
+A project may name a starting party with the optional top-level `start`: `{ "party": [{ "species", "level" }] }`, up to six entries in order. Each is created with `createCreature`, its variation seeded from its position in the list, and its species starts out captured. Without `start` the player begins with no creatures.
+
+## Knowledge of species
+
+Each species has a level of knowledge and a number from 0 to 1 that the index draws it with (through the reveal). A species the player has not met is `unmet`, value 0, and has no entry.
+
+| Level | Value | How it is reached |
+|---|---|---|
+| `unmet` | 0 | the start |
+| `seen` | 0.2, rising by 0.05 per further sighting to at most 0.45 | `recordSighting` |
+| `captured` | 0.5 | `recordCapture`, or holding a creature of the species |
+| `mastered` | 1 | `recordMastery` |
+
+Levels only rise: a sighting of a captured species, or a capture of a mastered one, changes nothing. **Mastery** means a captured species has had a creature of it reach level `MASTERY_LEVEL` = 20 (`recordMastery(book, species, creatureLevel)` ignores a lower level and a species not yet captured; `noteHeld` applies capture and mastery for every creature held). *Why:* reaching a level is something the player did with the species, not something that happened to them, and 20 is partway up the 50 levels so it takes real play. The values sit in the bands of the reveal ramp: seen is still gray but clearing, captured has colour, mastered is fully revealed.
