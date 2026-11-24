@@ -6,8 +6,8 @@
 
 import type { ProjectStore } from './store.ts';
 
-/** What a command changes: the project value (the default) or one named map file. */
-export type CommandTarget = 'project' | { readonly map: string };
+/** What a command changes: the project value (the default), one named map file, one art image or one art provenance record (by file name; a missing one is `undefined`). */
+export type CommandTarget = 'project' | { readonly map: string } | { readonly art: string } | { readonly provenance: string };
 
 export interface Command {
   /** Shown on the Undo and Redo buttons, e.g. "Paint 12 tiles". */
@@ -75,6 +75,10 @@ export function createCommandStack(store: ProjectStore, options: CommandStackOpt
     try {
       if (target === 'project') {
         store.update(current => command[direction](current));
+      } else if ('art' in target) {
+        store.updateArt(current => keyed(current, target.art, command[direction](current[target.art])));
+      } else if ('provenance' in target) {
+        store.updateProvenance(current => keyed(current, target.provenance, command[direction](current[target.provenance])));
       } else {
         store.updateMaps(current => {
           if (!Object.hasOwn(current, target.map)) throw new Error(`"${command.label}" targets the map file '${target.map}', which is not open.`);
@@ -172,6 +176,14 @@ export function createCommandStack(store: ProjectStore, options: CommandStackOpt
     },
   };
   return stack;
+}
+
+/** A copy of `record` with `key` set to `next`, or without it when `next` is undefined. */
+function keyed<V>(record: Readonly<Record<string, V>>, key: string, next: unknown): Readonly<Record<string, V>> {
+  const out = { ...record };
+  if (next === undefined) delete out[key];
+  else out[key] = next as V;
+  return out;
 }
 
 const stacks = new WeakMap<ProjectStore, CommandStack>();
