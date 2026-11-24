@@ -1,0 +1,79 @@
+// Which tiles can be seen from a tile, with walls blocking the view.
+// Symmetric shadow casting (after Albert Ford): for floor tiles, A sees B
+// exactly when B sees A. Walls are seen but stop the view behind them. Slopes
+// are exact rationals, so there is no floating-point drift in the edges.
+
+import { inBounds, kindAt, type WorldMap } from './map.ts';
+
+/** The last visible set computed for one observer tile; it lives on the exploration field. */
+export interface SightCache {
+  readonly map: WorldMap;
+  readonly x: number;
+  readonly y: number;
+  readonly depth: number;
+  /** Row-major cell indices of the visible tiles, in a fixed order. */
+  readonly cells: Int32Array;
+}
+
+const isWall = (map: WorldMap, x: number, y: number): boolean => kindAt(map, x, y).wall;
+
+// A slope n/d with d > 0.
+interface Slope {
+  readonly n: number;
+  readonly d: number;
+}
+
+const slopeOf = (depth: number, col: number): Slope => ({ n: 2 * col - 1, d: 2 * depth });
+/** floor(depth * s + 0.5) */
+const roundTiesUp = (depth: number, s: Slope): number => Math.floor((2 * depth * s.n + s.d) / (2 * s.d));
+/** ceil(depth * s - 0.5) */
+const roundTiesDown = (depth: number, s: Slope): number => Math.ceil((2 * depth * s.n - s.d) / (2 * s.d));
+
+/**
+ * Cell indices of every tile within `depth` tiles (square range) that is seen from the tile at (ox, oy).
+ * Includes the origin tile. Tiles outside the map are walls and never listed.
+ */
+export function visibleTiles(map: WorldMap, ox: number, oy: number, depth: number): Int32Array {
+  const seen = new Set<number>();
+  if (inBounds(map, ox, oy)) seen.add(oy * map.width + ox);
+
+  for (let q = 0; q < 4; q++) {
+    // Maps a (row, col) of this quadrant to a map cell.
+    const at = (row: number, col: number): [number, number] =>
+      q === 0 ? [ox + col, oy - row] : q === 1 ? [ox + col, oy + row] : q === 2 ? [ox + row, oy + col] : [ox - row, oy + col];
+
+    const scan = (row: number, start: Slope, end: Slope): void => {
+      if (row > depth) return;
+      let from = start;
+      let prevWall: boolean | null = null;
+      for (let col = roundTiesUp(row, from); col <= roundTiesDown(row, end); col++) {
+        const [x, y] = at(row, col);
+        const wall = isWall(map, x, y);
+        // Floor tiles are seen only when their centre lies inside the cone (the symmetric rule).
+        const symmetric = col * from.d >= row * from.n && col * end.d <= row * end.n;
+        if ((wall || symmetric) && inBounds(map, x, y)) seen.add(y * map.width + x);
+        if (prevWall === true && !wall) from = slopeOf(row, col);
+        if (prevWall === false && wall) scan(row + 1, from, slopeOf(row, col));
+        prevWall = wall;
+      }
+      if (prevWall === false) scan(row + 1, from, end);
+    };
+    scan(1, { n: -1, d: 1 }, { n: 1, d: 1 });
+  }
+  return Int32Array.from(seen).sort();
+}
+
+/** The visible set for the observer's tile, reused while the observer stays in it. */
+export function cachedVisible(
+  slot: { sightCache: SightCache | null },
+  map: WorldMap,
+  ox: number,
+  oy: number,
+  depth: number,
+): Int32Array {
+  const c = slot.sightCache;
+  if (c !== null && c.map === map && c.x === ox && c.y === oy && c.depth === depth) return c.cells;
+  const cells = visibleTiles(map, ox, oy, depth);
+  slot.sightCache = { map, x: ox, y: oy, depth, cells };
+  return cells;
+}
