@@ -4,6 +4,7 @@
 
 import type { Project } from '../content/project.ts';
 import { DEFAULT_TUNING, type RevealTuning } from '../reveal/reveal.ts';
+import { deedProblem, type Deed } from '../world/deeds.ts';
 import { createEntities } from '../world/entities.ts';
 import { type ExplorationField, createField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
@@ -21,6 +22,8 @@ export interface SaveData {
   readonly view: ViewMode;
   readonly time: number;
   readonly litBeacons: readonly number[];
+  /** Deeds requested and not yet applied. Absent in older saves and when there are none. */
+  readonly deeds?: readonly Deed[];
   /** Where each entity stands and faces. Absent in saves made before entities; the map's own list is used then. */
   readonly entities?: readonly { readonly id: string; readonly x: number; readonly y: number; readonly facing: number }[];
   /** One byte per tile, row-major, base64: round(exploration * 255). */
@@ -90,6 +93,7 @@ export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveDa
     view: state.view,
     time: state.time,
     litBeacons: [...state.litBeacons].sort((a, b) => a - b),
+    ...(state.deeds.length > 0 ? { deeds: state.deeds.map(d => ({ ...d })) } : {}),
     entities: state.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing })),
     field: toBase64(packField(state.field)),
   };
@@ -123,6 +127,18 @@ export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: World
   if (!Array.isArray(beacons) || beacons.some(b => !Number.isInteger(b) || (b as number) < 0 || (b as number) >= cells)) {
     why.push('litBeacons must list cell indices inside the world');
   }
+  const deeds: Deed[] = [];
+  if (data.deeds !== undefined) {
+    if (!Array.isArray(data.deeds)) why.push('deeds must be a list');
+    else {
+      const saved: unknown[] = data.deeds;
+      saved.forEach((d, i) => {
+        const problem = deedProblem(d, map.regionTable.length);
+        if (problem) why.push(`deeds[${i}] ${problem}`);
+        else deeds.push({ ...(d as Deed) });
+      });
+    }
+  }
   const entities = createEntities(map.entities);
   if (data.entities !== undefined) {
     if (!Array.isArray(data.entities)) why.push('entities must be a list');
@@ -153,6 +169,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: World
     view: data.view as ViewMode,
     time: data.time as number,
     litBeacons: new Set(beacons as number[]),
+    deeds,
     entities,
     events: [],
     watch: createWatch(map, player, field, tuning),

@@ -1,4 +1,5 @@
 import type { RevealStage, RevealTuning } from '../reveal/reveal.ts';
+import type { Deed } from '../world/deeds.ts';
 import type { Entity } from '../world/entities.ts';
 import type { ExplorationField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
@@ -63,6 +64,8 @@ export interface GameState {
   time: number;
   /** Cell indices of beacons already lit. */
   readonly litBeacons: Set<number>;
+  /** Deeds requested and not yet applied; the step applies and clears them. Plain data. */
+  readonly deeds: Deed[];
   /** The things on the map, live. Created from the map's entity list when the game begins. */
   readonly entities: Entity[];
   /** Events since the presentation layer last drained them. */

@@ -64,6 +64,7 @@ export function restart(state: GameState, _project?: Project): void {
   state.time = 0;
   state.field.values.set(fresh.field.values);
   state.litBeacons.clear();
+  state.deeds.length = 0;
   state.entities.splice(0, state.entities.length, ...fresh.entities);
   state.events.length = 0;
   Object.assign(state.watch, fresh.watch);
@@ -85,7 +86,9 @@ function fnv(bytes: Uint8Array): string {
 export function digest(state: GameState): string {
   const head = new Float64Array([state.player.x, state.player.y, state.player.angle, state.time, state.view === 'topdown' ? 0 : 1]);
   const beacons = Int32Array.from([...state.litBeacons].sort((x, y) => x - y));
-  const parts = [head, state.field.values, beacons].map(p => new Uint8Array(p.buffer, p.byteOffset, p.byteLength));
+  // Pending deeds are hashed only when there are some: a state without them digests as it always did.
+  const pending = state.deeds.length > 0 ? [new TextEncoder().encode(JSON.stringify(state.deeds))] : [];
+  const parts = [head, state.field.values, beacons].map(p => new Uint8Array(p.buffer, p.byteOffset, p.byteLength)).concat(pending);
   const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts) {
