@@ -217,9 +217,16 @@ function delegate(file, argv, json) {
   if (!existsSync(path)) {
     throw new CliError(`'${basename(file, '.mjs')}' is not available in this checkout (${file} does not exist).`);
   }
-  const run = spawnSync(process.execPath, [path, ...argv], { stdio: 'inherit' });
+  // The delegated tools print plain text; with --json their output is wrapped so stdout stays one JSON object.
+  const args = argv.filter(a => a !== '--json');
+  const run = spawnSync(process.execPath, [path, ...args], json ? { encoding: 'utf8' } : { stdio: 'inherit' });
   if (run.error) throw new CliError(`could not run ${file}: ${run.error.message}`);
-  return { exit: run.status ?? 1, json };
+  const exit = run.status ?? 1;
+  if (json) {
+    const lines = text => (text || '').split('\n').filter(l => l.trim() !== '' && !/ExperimentalWarning|--trace-warnings/.test(l));
+    process.stdout.write(JSON.stringify({ ok: exit === 0, command: basename(file, '.mjs'), output: lines(run.stdout), problems: exit === 0 ? [] : lines(run.stderr).map(message => ({ path: '', message })) }) + '\n');
+  }
+  return { exit, json };
 }
 
 const COMMANDS = { validate, render, play, info };

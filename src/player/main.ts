@@ -9,6 +9,7 @@ import { drawFirstPerson } from '../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../render/frame.ts';
 import { drawTopDown } from '../render/topdown.ts';
 import { bootProject, mapNames } from '../runtime/boot.ts';
+import { loadAtlases } from '../web/atlasLoader.ts';
 import { createEventBus } from '../sim/events.ts';
 import type { ViewMode } from '../sim/state.ts';
 import { step } from '../sim/step.ts';
@@ -36,7 +37,7 @@ async function main(): Promise<void> {
   const stored = await fetchJson('./project.json', 'The game (project.json)');
   const maps: Record<string, unknown> = {};
   for (const name of mapNames(stored)) maps[name] = await fetchJson(`./maps/${name}.json`, `The map file maps/${name}.json`);
-  const { state } = bootProject(stored, { maps });
+  const { state } = bootProject(stored, { maps, atlases: await loadAtlases(stored, './') });
 
   const canvas = document.getElementById('view');
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error("The page has no canvas with the id 'view'.");

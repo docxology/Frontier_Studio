@@ -1,5 +1,5 @@
 // Fetches and decodes the atlas images a project names, with the browser's own decoder.
-// Not exercised by the tests, which decode PNG with node:zlib (tests/support/png.ts).
+// Shared by the studio page and the exported player. Not exercised by the tests, which decode PNG with node:zlib (tests/support/png.ts).
 
 import { atlasNames } from '../runtime/boot.ts';
 import type { AtlasImage } from '../world/art.ts';

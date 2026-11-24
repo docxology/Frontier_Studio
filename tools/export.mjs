@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
 import { ROOT, isMain, requireNode, walk } from './lib.mjs';
 import { toJs } from './build.mjs';
+import { atlasNames } from '../src/runtime/boot.ts';
 
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
 
@@ -70,7 +71,9 @@ export function exportGame(projectDir, outDir) {
   for (const rel of reachable()) write(rel.replace(/\.ts$/, '.js'), toJs(strip(readFileSync(join(ROOT, rel), 'utf8'))));
   write('index.html', readFileSync(join(ROOT, 'player.html'), 'utf8').replace('./src/player/main.ts', './src/player/main.js'));
   write('project.json', projectText);
-  const folders = ['maps', ...referencedFolders(dir, stored).filter(f => f !== 'maps')];
+  // Atlases are named by file only and always live in art/, so that folder is carried whenever one is named.
+  const art = atlasNames(stored).length > 0 ? ['art'] : [];
+  const folders = [...new Set(['maps', ...art, ...referencedFolders(dir, stored)])];
   for (const folder of folders) {
     if (!existsSync(join(dir, folder))) continue;
     for (const rel of walk(join(dir, folder))) write(`${folder}/${rel}`, readFileSync(join(dir, folder, rel)));
