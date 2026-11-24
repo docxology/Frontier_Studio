@@ -8,6 +8,7 @@ import { createGamepad } from '../../input/gamepad.ts';
 import { createKeyboard } from '../../input/keyboard.ts';
 import { mergeIntents } from '../../input/merge.ts';
 import { createPointerLook } from '../../input/pointer.ts';
+import { createTouchControls } from '../../input/touch.ts';
 import { drawFirstPerson } from '../../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../../render/frame.ts';
 import { drawTopDown } from '../../render/topdown.ts';
@@ -127,6 +128,7 @@ function createSession(ctx: WorkshopContext): Session {
   const keyboard = createKeyboard(window, () => settings.get().bindings);
   const pointer = createPointerLook(canvas, document);
   const gamepad = createGamepad(() => navigator.getGamepads());
+  const touch = createTouchControls(canvas, stage);
   const need = () => {
     if (!game) throw new Error('No valid project is open, so there is no game to drive. Fix the problems listed in the header.');
     return game;
@@ -266,7 +268,7 @@ function createSession(ctx: WorkshopContext): Session {
     while (owed >= STEP) {
       const view = game?.state.view ?? 'topdown';
       // Always read, so a toggle or tap made while hidden is not replayed later.
-      const intent = mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read());
+      const intent = mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), touch.read(view));
       if (menuTick(STEP)) { owed -= STEP; continue; }
       if (game) {
         if (view === 'topdown' || !attached) pointer.release();
