@@ -4,6 +4,7 @@
 
 import { creatures } from './creatures/index.ts';
 import { moves } from './moves/index.ts';
+import { mapWorkshop } from './map/index.ts';
 import { planned } from './planned.ts';
 import { art } from './art/index.ts';
 import { playtest } from './playtest/index.ts';
@@ -13,7 +14,7 @@ export type { Workshop } from './workshop.ts';
 
 export const WORKSHOPS: readonly Workshop[] = [
   playtest,
-  planned('map', 'Maps', 'Paint tiles, regions and collisions.', 'S-02'),
+  mapWorkshop,
   planned('palette', 'Regions and reveal', 'Signature hues and the reveal curves.', 'S-03'),
   creatures,
   moves,

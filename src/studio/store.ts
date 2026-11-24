@@ -109,12 +109,15 @@ export function createProjectStore(initial: unknown, generators?: readonly strin
   };
   open(initial);
   let saved = serialiseProject(value);
+  // Map files count as part of what is saved, so painting a tile marks the project unsaved.
+  const mapsText = () => serialiseProject(maps);
+  let savedMaps = mapsText();
 
   return {
     get value() { return value; },
     get problems() { return problems; },
     get valid() { return problems.length === 0; },
-    get dirty() { return serialiseProject(value) !== saved || changedArtFiles(art, provenance, artBaseline.art, artBaseline.provenance).length > 0; },
+    get dirty() { return serialiseProject(value) !== saved || mapsText() !== savedMaps || changedArtFiles(art, provenance, artBaseline.art, artBaseline.provenance).length > 0; },
     get name() { return projectName(value); },
     project: () => (problems.length === 0 ? (value as Project) : null),
     get maps() { return maps; },
@@ -125,6 +128,7 @@ export function createProjectStore(initial: unknown, generators?: readonly strin
       artBaseline = { art, provenance };
       open(next);
       saved = serialiseProject(value);
+      savedMaps = mapsText();
       notify();
     },
     update(fn) {
@@ -158,6 +162,7 @@ export function createProjectStore(initial: unknown, generators?: readonly strin
     markSaved() {
       artBaseline = { art, provenance };
       saved = serialiseProject(value);
+      savedMaps = mapsText();
       notify();
     },
     serialise: () => serialiseProject(value),

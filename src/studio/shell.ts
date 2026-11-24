@@ -3,6 +3,7 @@
 // elements (index.html); the shell fills them and never creates a second copy of the layout.
 
 import { commandsFor, historyKey } from './commands.ts';
+import { createFolderSession } from './folder.ts';
 import { identityFor } from './identity.ts';
 import { openProjectFile, saveProjectFile, type FileHandleLike } from './files.ts';
 import { renderProblems as renderPanel, warnings } from './problems.ts';
@@ -52,6 +53,7 @@ export function mountShell(options: ShellOptions): Shell {
     settings,
     fail: showFailure,
     get focus() { return focus; },
+    open: (id, to) => select(id, to),
     keep<T>(key: string, create: () => T): T {
       if (!kept.has(key)) kept.set(key, create());
       return kept.get(key) as T;
@@ -147,6 +149,19 @@ export function mountShell(options: ShellOptions): Shell {
   const guarded = (action: () => Promise<void>) => () => {
     action().catch(showFailure);
   };
+  // A project with map files opens from, and saves to, its folder (src/studio/folder.ts).
+  const folder = createFolderSession(store);
+  const folderButton = document.createElement('button');
+  folderButton.type = 'button';
+  folderButton.id = 'open-folder';
+  folderButton.textContent = 'Open folder';
+  folderButton.title = 'Open a project folder: project.json, its maps and its art';
+  openButton.after(folderButton);
+  const fileNote = document.createElement('span');
+  fileNote.className = 'dim';
+  fileNote.id = 'file-note';
+  fileNote.setAttribute('role', 'status');
+  saveButton.after(fileNote);
   const open = async () => {
     if (store.dirty && !window.confirm('The open project has unsaved changes. Open another and lose them?')) return;
     const file = await openProjectFile();
@@ -156,9 +171,25 @@ export function mountShell(options: ShellOptions): Shell {
     handle = file.handle;
     fileName = file.name;
     store.replace(value);
+    folder.forget();
+    fileNote.textContent = '';
+    if (!store.valid) setProblemsOpen(true);
+  };
+  const openFolder = async () => {
+    if (!await folder.openFolder(() => window.confirm('The open project has unsaved changes. Open another and lose them?'))) return;
+    $('failure').hidden = true;
+    handle = null;
+    fileNote.textContent = '';
     if (!store.valid) setProblemsOpen(true);
   };
   const save = async () => {
+    if (folder.handlesSave()) {
+      const message = await folder.save();
+      if (message === null) return;
+      fileNote.textContent = message;
+      store.markSaved();
+      return;
+    }
     const saved = await saveProjectFile(store.serialise(), fileName, handle);
     if (!saved) return;
     handle = saved.handle;
@@ -167,6 +198,7 @@ export function mountShell(options: ShellOptions): Shell {
   };
   openButton.addEventListener('click', guarded(open));
   saveButton.addEventListener('click', guarded(save));
+  folderButton.addEventListener('click', guarded(openFolder));
   window.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
     if (e.code === 'KeyS') {
