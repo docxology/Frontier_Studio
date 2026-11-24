@@ -1,0 +1,10 @@
+{
+  "note": "Every file under this project's art/ folder must be listed here with where it came from and the terms it is used under. tools/check.mjs fails on any file that is not listed. See docs/ORIGINALITY.md.",
+  "files": {
+    "frontier-tiles.png": {
+      "origin": "Drawn as data for this repository by an AI model (Claude), pixel by pixel from rules and the project's own colours; not traced from or based on any existing tileset or game. Source of truth: tools/draw-tiles.mjs, which regenerates the file.",
+      "author": "The Frontier Studio project",
+      "terms": "Same as the repository"
+    }
+  }
+}

@@ -43,6 +43,23 @@ const number = (min: number, max: number, message: string): Node => ({ kind: 'nu
 const boolean: Node = { kind: 'boolean', message: 'true or false is required' };
 const rgb: Node = { kind: 'array', min: 3, max: 3, message: 'three numbers from 0 to 1 (red, green, blue) are required', items: number(0, 1, 'a number from 0 to 1 is required') };
 
+/** Drawn art for a tileset: an image under the project's art/ folder, its named cells, and which cell draws which kind. Optional; without it the procedural textures are used. */
+const atlas: Node = {
+  kind: 'optional',
+  of: object({
+    file: { kind: 'string', pattern: '^[a-z0-9][a-z0-9._-]*\\.png$', message: 'the name of a .png file under art/ is required' },
+    size: integer(4, 256, 'the pixels per cell side, from 4 to 256, is required'),
+    cells: {
+      kind: 'array', min: 1, unique: 'name', message: 'at least one named cell is required',
+      items: object({ name: idString, col: integer(0, undefined, 'a column from 0 is required'), row: integer(0, undefined, 'a row from 0 is required') }),
+    },
+    kinds: {
+      kind: 'array', min: 1, unique: 'key', message: 'at least one tile kind is required',
+      items: object({ key: idString, cell: idString, face: { kind: 'optional', of: idString }, edges: { kind: 'optional', of: boolean } }),
+    },
+  }),
+};
+
 const stat = integer(1, 255, 'an integer from 1 to 255 is required');
 const size = integer(16, 255, 'an integer from 16 to 255 is required');
 
@@ -78,6 +95,7 @@ export function projectSchema(version: number): Node {
           kind: 'array', min: 1, max: 254, unique: 'key', message: 'between 1 and 254 tile kinds are required; a kind\'s id is its position',
           items: object({ key: idString, solid: boolean, wall: boolean, color: rgb, accent: rgb }),
         },
+        atlas: atlas,
       }),
     },
     moves: {

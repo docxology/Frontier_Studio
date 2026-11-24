@@ -3,14 +3,20 @@
 
 import { type Rgb, mix } from '../core/color.ts';
 import { hash } from '../core/rng.ts';
+import { artFor } from '../world/art.ts';
 import type { TileKind } from '../world/tiles.ts';
+import { sampleArt } from './atlas.ts';
 
 /**
  * Full colour of a tile at (u, v) in [0, 1) across its face. Callers quantize
  * u and v first, so a coarse reveal stage samples a coarse picture.
- * (tx, ty) is the cell, so neighbouring tiles differ.
+ * (tx, ty) is the cell, so neighbouring tiles differ. `face` is true for the standing face of a
+ * wall in first person. A kind with drawn art (src/world/art.ts) is sampled from its atlas;
+ * every other kind gets the procedural texture below.
  */
-export function tileColor(kind: TileKind, u: number, v: number, tx: number, ty: number): Rgb {
+export function tileColor(kind: TileKind, u: number, v: number, tx: number, ty: number, face = false): Rgb {
+  const art = artFor(kind);
+  if (art) return sampleArt(art, kind, u, v, tx, ty, face);
   const n = hash(Math.floor(u * 16), Math.floor(v * 16), tx, ty);
   const r = Math.hypot(u - 0.5, v - 0.5);
   switch (kind.key) {

@@ -18,7 +18,28 @@
         { "key": "rock", "solid": true, "wall": true, "color": [0.5, 0.48, 0.5], "accent": [0.68, 0.62, 0.56] },
         { "key": "sand", "solid": false, "wall": false, "color": [0.9, 0.82, 0.56], "accent": [0.82, 0.72, 0.46] },
         { "key": "beacon", "solid": false, "wall": false, "color": [0.95, 0.8, 0.25], "accent": [0.95, 0.35, 0.6] }
-      ]
+      ],
+      "atlas": {
+        "file": "frontier-tiles.png",
+        "size": 16,
+        "cells": [
+          { "name": "path", "col": 0, "row": 0 }, { "name": "path-n", "col": 1, "row": 0 }, { "name": "path-e", "col": 2, "row": 0 }, { "name": "path-ne", "col": 3, "row": 0 }, { "name": "path-s", "col": 4, "row": 0 }, { "name": "path-ns", "col": 5, "row": 0 }, { "name": "path-es", "col": 6, "row": 0 }, { "name": "path-nes", "col": 7, "row": 0 }, { "name": "path-w", "col": 8, "row": 0 }, { "name": "path-nw", "col": 9, "row": 0 }, { "name": "path-ew", "col": 10, "row": 0 }, { "name": "path-new", "col": 11, "row": 0 }, { "name": "path-sw", "col": 12, "row": 0 }, { "name": "path-nsw", "col": 13, "row": 0 }, { "name": "path-esw", "col": 14, "row": 0 }, { "name": "path-nesw", "col": 15, "row": 0 },
+          { "name": "sand", "col": 0, "row": 1 }, { "name": "sand-n", "col": 1, "row": 1 }, { "name": "sand-e", "col": 2, "row": 1 }, { "name": "sand-ne", "col": 3, "row": 1 }, { "name": "sand-s", "col": 4, "row": 1 }, { "name": "sand-ns", "col": 5, "row": 1 }, { "name": "sand-es", "col": 6, "row": 1 }, { "name": "sand-nes", "col": 7, "row": 1 }, { "name": "sand-w", "col": 8, "row": 1 }, { "name": "sand-nw", "col": 9, "row": 1 }, { "name": "sand-ew", "col": 10, "row": 1 }, { "name": "sand-new", "col": 11, "row": 1 }, { "name": "sand-sw", "col": 12, "row": 1 }, { "name": "sand-nsw", "col": 13, "row": 1 }, { "name": "sand-esw", "col": 14, "row": 1 }, { "name": "sand-nesw", "col": 15, "row": 1 },
+          { "name": "water", "col": 0, "row": 2 }, { "name": "water-n", "col": 1, "row": 2 }, { "name": "water-e", "col": 2, "row": 2 }, { "name": "water-ne", "col": 3, "row": 2 }, { "name": "water-s", "col": 4, "row": 2 }, { "name": "water-ns", "col": 5, "row": 2 }, { "name": "water-es", "col": 6, "row": 2 }, { "name": "water-nes", "col": 7, "row": 2 }, { "name": "water-w", "col": 8, "row": 2 }, { "name": "water-nw", "col": 9, "row": 2 }, { "name": "water-ew", "col": 10, "row": 2 }, { "name": "water-new", "col": 11, "row": 2 }, { "name": "water-sw", "col": 12, "row": 2 }, { "name": "water-nsw", "col": 13, "row": 2 }, { "name": "water-esw", "col": 14, "row": 2 }, { "name": "water-nesw", "col": 15, "row": 2 },
+          { "name": "tallgrass", "col": 0, "row": 3 }, { "name": "tallgrass-n", "col": 1, "row": 3 }, { "name": "tallgrass-e", "col": 2, "row": 3 }, { "name": "tallgrass-ne", "col": 3, "row": 3 }, { "name": "tallgrass-s", "col": 4, "row": 3 }, { "name": "tallgrass-ns", "col": 5, "row": 3 }, { "name": "tallgrass-es", "col": 6, "row": 3 }, { "name": "tallgrass-nes", "col": 7, "row": 3 }, { "name": "tallgrass-w", "col": 8, "row": 3 }, { "name": "tallgrass-nw", "col": 9, "row": 3 }, { "name": "tallgrass-ew", "col": 10, "row": 3 }, { "name": "tallgrass-new", "col": 11, "row": 3 }, { "name": "tallgrass-sw", "col": 12, "row": 3 }, { "name": "tallgrass-nsw", "col": 13, "row": 3 }, { "name": "tallgrass-esw", "col": 14, "row": 3 }, { "name": "tallgrass-nesw", "col": 15, "row": 3 },
+          { "name": "grass", "col": 0, "row": 4 }, { "name": "tree", "col": 1, "row": 4 }, { "name": "tree-face", "col": 2, "row": 4 }, { "name": "rock", "col": 3, "row": 4 }, { "name": "rock-face", "col": 4, "row": 4 }, { "name": "beacon", "col": 5, "row": 4 }
+        ],
+        "kinds": [
+          { "key": "grass", "cell": "grass" },
+          { "key": "path", "cell": "path", "edges": true },
+          { "key": "tallgrass", "cell": "tallgrass", "edges": true },
+          { "key": "water", "cell": "water", "edges": true },
+          { "key": "tree", "cell": "tree", "face": "tree-face" },
+          { "key": "rock", "cell": "rock", "face": "rock-face" },
+          { "key": "sand", "cell": "sand", "edges": true },
+          { "key": "beacon", "cell": "beacon" }
+        ]
+      }
     }
   ],
   "moves": [

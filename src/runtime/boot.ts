@@ -1,11 +1,12 @@
 // Turns a project into a running game. Shipped games use this without the studio.
 
 import { MigrationError, migrate } from '../content/migrate.ts';
-import { type Problem, type Project, validateProject } from '../content/project.ts';
+import { type Problem, type Project, isGenerated, validateProject } from '../content/project.ts';
 import { checkTuning } from '../reveal/reveal.ts';
 import type { GameState } from '../sim/state.ts';
 import { type MapFiles, loadWorld } from '../sim/load.ts';
 import { createGame } from '../sim/step.ts';
+import { type AtlasImage, bindArt } from '../world/art.ts';
 import { generatorNames } from '../world/generators/index.ts';
 
 export class ProjectError extends Error {
@@ -20,6 +21,26 @@ export class ProjectError extends Error {
 /** What a project needs besides `project.json`: its map files, already read, because headless code cannot read files. */
 export interface ProjectFiles {
   readonly maps: MapFiles;
+  /** Decoded atlas images by file name (`art/<file>`). Omitted: the images given to `setPageAtlases`, if any. A tileset whose image is not supplied keeps the procedural textures. */
+  readonly atlases?: Readonly<Record<string, AtlasImage>>;
+}
+
+let pageAtlases: Readonly<Record<string, AtlasImage>> = {};
+
+/** The page's one hook: it decodes the atlases a project names once and every later boot (the studio's playtest included) uses them. */
+export function setPageAtlases(atlases: Readonly<Record<string, AtlasImage>>): void {
+  pageAtlases = atlases;
+}
+
+/** The atlas file names a stored project's tilesets list, without repeats, so the caller can fetch and decode them. Empty for anything unreadable. */
+export function atlasNames(stored: unknown): string[] {
+  const tilesets = typeof stored === 'object' && stored !== null ? (stored as { tilesets?: unknown }).tilesets : undefined;
+  const names = new Set<string>();
+  if (Array.isArray(tilesets)) for (const t of tilesets) {
+    const file = typeof t === 'object' && t !== null ? (t as { atlas?: { file?: unknown } }).atlas?.file : undefined;
+    if (typeof file === 'string') names.add(file);
+  }
+  return [...names];
 }
 
 /** The names of the map files a stored project lists, in order, so the caller can fetch them. Empty for a generated world or anything unreadable. */
@@ -44,5 +65,20 @@ export function bootProject(stored: unknown, files: ProjectFiles = { maps: {} })
     const broken = checkTuning(project.reveal);
     if (broken.length > 0) throw new ProjectError(broken.map(message => ({ path: 'reveal', message })));
   }
-  return { project, state: createGame(loadWorld(project, files.maps), project.reveal) };
+  const map = loadWorld(project, files.maps);
+  const images = files.atlases ?? pageAtlases;
+  if (!isGenerated(project.world)) {
+    // Only the start map's tileset is bound: that is the world that plays.
+    const file = files.maps[project.world.start.map];
+    const tileset = project.tilesets.find(t => typeof file === 'object' && file !== null && t.id === (file as { tileset?: unknown }).tileset);
+    const image = tileset?.atlas ? images[tileset.atlas.file] : undefined;
+    if (tileset?.atlas && image) {
+      try {
+        bindArt(map, tileset.atlas, image);
+      } catch (error) {
+        throw new ProjectError([{ path: `tilesets[${project.tilesets.indexOf(tileset)}].atlas`, message: error instanceof Error ? error.message : String(error) }]);
+      }
+    }
+  }
+  return { project, state: createGame(map, project.reveal) };
 }

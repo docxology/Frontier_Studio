@@ -77,7 +77,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
     for (let y = 0; y < h; y++) {
       if (hit && y >= wallTop && y < wallBottom) {
         const v = quantize((y - wallTop) / (wallBottom - wallTop), wallP.texels);
-        const src = tileColor(wallKind, wallU, v, mapX, mapY);
+        const src = tileColor(wallKind, wallU, v, mapX, mapY, true);
         const spec = wallP.metallic > 0 ? 0.5 + 0.5 * Math.sin((along + v) * 5 - time * 2.2) : 0;
         put(frame, x, y, applyReveal([src[0] * shade, src[1] * shade, src[2] * shade], wallP, wallHue, spec, haze(wallDist, wallE) + mistExtra(wallP, player.x + wallDist * rayX, player.y + wallDist * rayY, time, options, wallDist, 0)));
       } else if (y < horizon) {
