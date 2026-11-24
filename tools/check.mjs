@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { checkBoundaries } from './boundaries.mjs';
 import { build } from './build.mjs';
 import { checkExport } from './export.mjs';
+import { checkProvenance } from './provenance.mjs';
 import { checkSchema } from './schema.mjs';
 import { checkFolder, templateNames } from './new-project.mjs';
 import { checkBacklog, parseBacklog } from './issues.mjs';
@@ -36,34 +37,13 @@ run('toolchain: .node-version, package.json engines and package-lock.json agree'
 
 run('layers: imports follow tools/boundaries.mjs and headless layers stay headless', () => checkBoundaries());
 
-run('assets: every file under assets/ has a provenance record', () => {
-  const listed = JSON.parse(readFileSync(join(ROOT, 'assets', 'PROVENANCE.json'), 'utf8')).files;
-  const problems = [];
-  for (const rel of walk(join(ROOT, 'assets'))) {
-    if (rel === 'PROVENANCE.json') continue;
-    const entry = listed[rel];
-    if (!entry) problems.push(`assets/${rel} is not listed in assets/PROVENANCE.json`);
-    else for (const field of ['origin', 'author', 'terms']) if (typeof entry[field] !== 'string' || !entry[field]) problems.push(`assets/${rel}: the record needs '${field}'`);
-  }
-  for (const rel of Object.keys(listed)) if (!existsSync(join(ROOT, 'assets', rel))) problems.push(`assets/PROVENANCE.json lists ${rel}, which does not exist`);
-  return problems;
-});
+run('assets: every file under assets/ has a provenance record', () => checkProvenance(join(ROOT, 'assets'), { label: 'assets' }));
 
 run('project art: every file under projects/*/art/ has a provenance record', () => {
   const problems = [];
   for (const project of readdirSync(join(ROOT, 'projects'), { withFileTypes: true }).filter(d => d.isDirectory())) {
     const dir = join(ROOT, 'projects', project.name, 'art');
-    if (!existsSync(dir)) continue;
-    const record = join(dir, 'PROVENANCE.json');
-    const listed = existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')).files : {};
-    if (!existsSync(record)) problems.push(`projects/${project.name}/art/PROVENANCE.json is missing`);
-    for (const rel of walk(dir)) {
-      if (rel === 'PROVENANCE.json') continue;
-      const entry = listed[rel];
-      if (!entry) problems.push(`projects/${project.name}/art/${rel} is not listed in its PROVENANCE.json`);
-      else for (const field of ['origin', 'author', 'terms']) if (typeof entry[field] !== 'string' || !entry[field]) problems.push(`projects/${project.name}/art/${rel}: the record needs '${field}'`);
-    }
-    for (const rel of Object.keys(listed)) if (!existsSync(join(dir, rel))) problems.push(`projects/${project.name}/art/PROVENANCE.json lists ${rel}, which does not exist`);
+    if (existsSync(dir)) problems.push(...checkProvenance(dir, { label: `projects/${project.name}/art` }));
   }
   return problems;
 });

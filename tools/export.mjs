@@ -11,6 +11,7 @@ import { dirname, join, posix, resolve } from 'node:path';
 import { ROOT, isMain, requireNode, walk } from './lib.mjs';
 import { toJs } from './build.mjs';
 import { atlasNames } from '../src/runtime/boot.ts';
+import { checkProvenance, readEntries } from './provenance.mjs';
 
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
 
@@ -54,6 +55,64 @@ function referencedFolders(projectDir, stored) {
   return [...found].sort();
 }
 
+/** Raised when a project cannot be exported; `problems` are sentences, and nothing was written. */
+export class ExportError extends Error {
+  constructor(problems) {
+    super(problems.join('\n'));
+    this.problems = problems;
+  }
+}
+
+/** The project folders that ship, besides maps/: those the game names, whether or not they hold a file. */
+function exportFolders(dir, stored) {
+  const art = atlasNames(stored).length > 0 ? ['art'] : [];
+  return [...new Set(['maps', ...art, ...referencedFolders(dir, stored)])].filter(f => existsSync(join(dir, f)));
+}
+
+/** Folders whose files are assets the game ships: every exported folder but maps/ that holds a file other than JSON. */
+function assetFolders(dir, folders) {
+  return folders.filter(f => f !== 'maps' && walk(join(dir, f)).some(rel => !rel.endsWith('.json')));
+}
+
+/** Problems that stop an export, as sentences: every shipped asset needs a complete record, and so do the engine's own. */
+export function exportProblems(projectDir) {
+  const dir = resolve(projectDir);
+  const stored = JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8'));
+  return [
+    ...assetFolders(dir, exportFolders(dir, stored)).flatMap(f => checkProvenance(join(dir, f), { label: f })),
+    ...checkProvenance(join(ROOT, 'assets'), { label: 'assets' }),
+  ];
+}
+
+/** The credits of a game, from its records: sorted, with no times, so the same project always gives the same text. */
+export function credits(projectDir) {
+  const dir = resolve(projectDir);
+  const stored = JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8'));
+  return {
+    game: String(stored.name ?? ''),
+    folders: assetFolders(dir, exportFolders(dir, stored)).sort().map(folder => ({ folder, files: readEntries(join(dir, folder)) })),
+    engine: readEntries(join(ROOT, 'assets')),
+  };
+}
+
+/** CREDITS.md for `credits(...)`. */
+export function creditsMarkdown(c) {
+  const entry = e => [`- \`${e.file}\``, `  - Origin: ${e.origin}`, `  - Author: ${e.author}`, `  - Terms: ${e.terms}`];
+  return [
+    `# ${c.game || 'Credits'}`,
+    '',
+    'Credits for the assets this game ships, from the provenance records kept with them.',
+    ...c.folders.flatMap(f => ['', `## ${f.folder}/`, '', ...f.files.flatMap(entry)]),
+    '',
+    '## Engine',
+    '',
+    'Bundled with the Frontier Studio engine (`assets/`).',
+    '',
+    ...c.engine.flatMap(entry),
+    '',
+  ].join('\n');
+}
+
 /** Writes the game into `outDir` (emptied first). Returns the sorted list of files written, relative to it. */
 export function exportGame(projectDir, outDir) {
   const dir = resolve(projectDir);
@@ -61,6 +120,8 @@ export function exportGame(projectDir, outDir) {
   if (!existsSync(projectFile)) throw new Error(`${projectFile} does not exist; pass a project folder.`);
   const projectText = readFileSync(projectFile);
   const stored = JSON.parse(projectText.toString('utf8'));
+  const problems = exportProblems(dir);
+  if (problems.length) throw new ExportError(problems);
   const write = (rel, data) => {
     const target = join(outDir, rel);
     mkdirSync(dirname(target), { recursive: true });
@@ -71,11 +132,11 @@ export function exportGame(projectDir, outDir) {
   for (const rel of reachable()) write(rel.replace(/\.ts$/, '.js'), toJs(strip(readFileSync(join(ROOT, rel), 'utf8'))));
   write('index.html', readFileSync(join(ROOT, 'player.html'), 'utf8').replace('./src/player/main.ts', './src/player/main.js'));
   write('project.json', projectText);
+  const c = credits(dir);
+  write('CREDITS.md', creditsMarkdown(c));
+  write('credits.json', JSON.stringify(c, null, 2) + '\n');
   // Atlases are named by file only and always live in art/, so that folder is carried whenever one is named.
-  const art = atlasNames(stored).length > 0 ? ['art'] : [];
-  const folders = [...new Set(['maps', ...art, ...referencedFolders(dir, stored)])];
-  for (const folder of folders) {
-    if (!existsSync(join(dir, folder))) continue;
+  for (const folder of exportFolders(dir, stored)) {
     for (const rel of walk(join(dir, folder))) write(`${folder}/${rel}`, readFileSync(join(dir, folder, rel)));
   }
   return walk(outDir);
@@ -103,6 +164,13 @@ export function checkExport(projectDir) {
         else if (spec.startsWith('.') && !emitted.has(posix.normalize(posix.join(dirname(f), spec)))) problems.push(`${f} imports ${spec}, which was not exported`);
       }
     }
+    const shipped = files.filter(f => /^[^/]+\//.test(f) && !/^(src|maps)\//.test(f) && !f.endsWith('.json') && !f.endsWith('/PROVENANCE.json'));
+    if (!files.includes('CREDITS.md') || !files.includes('credits.json')) problems.push('the export has no CREDITS.md or credits.json');
+    else {
+      const listed = new Set(JSON.parse(readFileSync(join(a, 'credits.json'), 'utf8')).folders.flatMap(f => f.files.map(e => `${f.folder}/${e.file}`)));
+      for (const f of shipped) if (!listed.has(f)) problems.push(`credits.json does not list ${f}`);
+      if (!JSON.parse(readFileSync(join(a, 'credits.json'), 'utf8')).engine.some(e => e.file === 'fonts/frontier-5x8.json')) problems.push("credits.json does not credit the engine's bundled font");
+    }
     const other = walk(b);
     if (JSON.stringify(files) !== JSON.stringify(other)) problems.push('two exports wrote different lists of files');
     else for (const f of files) if (!readFileSync(join(a, f)).equals(readFileSync(join(b, f)))) problems.push(`two exports differ in ${f}`);
@@ -119,6 +187,13 @@ if (isMain(import.meta.url)) {
     console.error('usage: node tools/export.mjs <projectDir> <outDir>');
     process.exit(1);
   }
-  const files = exportGame(projectDir, resolve(outDir));
+  let files;
+  try {
+    files = exportGame(projectDir, resolve(outDir));
+  } catch (error) {
+    if (!(error instanceof ExportError)) throw error;
+    for (const problem of error.problems) console.error(problem);
+    process.exit(1);
+  }
   console.log(`exported ${files.length} files into ${resolve(outDir)}`);
 }

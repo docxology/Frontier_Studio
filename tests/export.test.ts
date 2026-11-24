@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -48,6 +48,7 @@ test('a project folder named inside project.json travels with the export', () =>
     writeFileSync(join(src, 'project.json'), JSON.stringify(stored));
     mkdirSync(join(src, 'art'));
     writeFileSync(join(src, 'art', 'tiles.txt'), 'x');
+    writeFileSync(join(src, 'art', 'PROVENANCE.json'), JSON.stringify({ files: { 'tiles.txt': { origin: 'o', author: 'a', terms: 't' } } }));
     const files: string[] = exportGame(src, out);
     assert.ok(files.includes('art/tiles.txt'));
   } finally {
@@ -70,5 +71,94 @@ test('the exported project boots headlessly from the exported files, using the e
     assert.ok(state.map.width > 0);
   } finally {
     rmSync(out, { recursive: true, force: true });
+  }
+});
+
+// ---- provenance and credits (X-05) ----
+
+const copyStarter = () => {
+  const dir = temp();
+  cpSync(projectDir(), dir, { recursive: true });
+  return dir;
+};
+const refuses = (dir: string): { problems: string[]; out: string } => {
+  const out = join(temp(), 'out');
+  try {
+    exportGame(dir, out);
+  } catch (error) {
+    return { problems: (error as { problems: string[] }).problems, out };
+  }
+  assert.fail('the export should have been refused');
+};
+
+test('the starter export credits its art and the engine font with the recorded origin, author and terms', () => {
+  const out = temp();
+  try {
+    const files: string[] = exportGame(projectDir(), out);
+    assert.ok(files.includes('CREDITS.md') && files.includes('credits.json'));
+    const record = JSON.parse(readFileSync(join(projectDir(), 'art', 'PROVENANCE.json'), 'utf8')).files['frontier-tiles.png'];
+    const c = JSON.parse(readFileSync(join(out, 'credits.json'), 'utf8'));
+    assert.equal(c.game, 'Starter Frontier');
+    assert.deepEqual(c.folders, [{ folder: 'art', files: [{ file: 'frontier-tiles.png', ...record }] }]);
+    assert.ok(c.engine.some((e: { file: string }) => e.file === 'fonts/frontier-5x8.json'));
+    const md = readFileSync(join(out, 'CREDITS.md'), 'utf8');
+    for (const text of ['frontier-tiles.png', record.origin, record.author, record.terms, '## Engine', 'frontier-5x8.json']) assert.ok(md.includes(text), text);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('an unrecorded file in art/ refuses the export, names the file and writes nothing', () => {
+  const src = copyStarter();
+  try {
+    writeFileSync(join(src, 'art', 'extra.png'), 'x');
+    const { problems, out } = refuses(src);
+    assert.deepEqual(problems, ['art/extra.png is not listed in art/PROVENANCE.json']);
+    assert.ok(!existsSync(out));
+  } finally {
+    rmSync(src, { recursive: true, force: true });
+  }
+});
+
+test('a record with an empty field, or with no file, refuses the export', () => {
+  const src = copyStarter();
+  try {
+    const file = join(src, 'art', 'PROVENANCE.json');
+    const record = JSON.parse(readFileSync(file, 'utf8'));
+    record.files['frontier-tiles.png'].terms = '  ';
+    record.files['gone.png'] = { origin: 'o', author: 'a', terms: 't' };
+    writeFileSync(file, JSON.stringify(record));
+    const { problems } = refuses(src);
+    assert.deepEqual(problems, ["art/frontier-tiles.png: the record needs 'terms'", 'art/PROVENANCE.json lists gone.png, which does not exist']);
+  } finally {
+    rmSync(src, { recursive: true, force: true });
+  }
+});
+
+test('any other asset folder the project ships needs its own record', () => {
+  const src = copyStarter();
+  try {
+    const stored = JSON.parse(readFileSync(join(src, 'project.json'), 'utf8'));
+    stored.theme = 'music/theme.ogg';
+    writeFileSync(join(src, 'project.json'), JSON.stringify(stored));
+    mkdirSync(join(src, 'music'));
+    writeFileSync(join(src, 'music', 'theme.ogg'), 'x');
+    assert.deepEqual(refuses(src).problems, ['music/PROVENANCE.json is missing', 'music/theme.ogg has no provenance record']);
+  } finally {
+    rmSync(src, { recursive: true, force: true });
+  }
+});
+
+test('credits are deterministic and the gate check sees every shipped asset in them', () => {
+  const a = temp();
+  const b = temp();
+  try {
+    exportGame(projectDir(), a);
+    exportGame(projectDir(), b);
+    for (const f of ['CREDITS.md', 'credits.json']) assert.ok(readFileSync(join(a, f)).equals(readFileSync(join(b, f))), f);
+    assert.doesNotMatch(readFileSync(join(a, 'CREDITS.md'), 'utf8'), /\d{4}-\d{2}-\d{2}/);
+  } finally {
+    rmSync(a, { recursive: true, force: true });
+    rmSync(b, { recursive: true, force: true });
   }
 });

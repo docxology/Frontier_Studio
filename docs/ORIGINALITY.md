@@ -17,7 +17,7 @@ The gate does not keep a list of forbidden names. It keeps a list of what is all
 - Art made by a generative model is recorded as such in `origin`, with the model named.
 - Third-party material is admitted only under terms that allow it to be redistributed in a game, and its entry links to those terms.
 
-Exported games carry the same record forward (X-05).
+Exported games carry the same record forward. A project keeps one `PROVENANCE.json` (same shape) in each folder of assets it ships, for example `projects/<id>/art/`; the gate checks them with the same function as `assets/`. `tools/export.mjs` refuses, naming every problem and writing nothing, when any non-JSON file in an exported project folder (other than `maps/`) has no complete record, and it writes `CREDITS.md` and `credits.json` into the game from those records, with a section for the engine's own bundled assets (`assets/`, such as the font).
 
 ## For creators using the studio
 
