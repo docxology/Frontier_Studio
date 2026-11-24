@@ -1,0 +1,158 @@
+// The one settings store: input, comfort, sound and accessibility options kept in browser storage.
+// Pure on purpose: storage and the media-query reader are passed in, so Node tests can drive it.
+
+import { DEFAULT_BINDINGS, type ActionId, type Bindings, parseBindings, rebind } from '../input/bindings.ts';
+import type { ViewMode } from '../sim/state.ts';
+
+export interface Settings {
+  readonly bindings: Bindings;
+  readonly reducedMotion: boolean;
+  readonly highContrast: boolean;
+  /** 0 to 1. Stored only; there is no audio yet. */
+  readonly volume: number;
+  readonly muted: boolean;
+}
+
+export interface KeyValueStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export const STORAGE_KEY = 'frontier-studio.settings.v1';
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+const HIGH_CONTRAST_QUERY = '(prefers-contrast: more)';
+
+export interface SettingsStore {
+  get(): Settings;
+  /** Why the store is not behaving normally; empty when it is. Shown to the player. */
+  notes(): readonly string[];
+  /** Change plain settings and save. */
+  update(patch: Partial<Omit<Settings, 'bindings'>>): void;
+  /** Bind a key to an action and save. */
+  rebind(view: ViewMode, action: ActionId, code: string): void;
+  resetBindings(): void;
+  onChange(listener: () => void): void;
+}
+
+/**
+ * Open the store. `openStorage` is called once and may throw (blocked storage); `prefers` answers
+ * a media query. Missing or bad saved data falls back to defaults and adds a note; nothing throws.
+ */
+export function createSettingsStore(openStorage: () => KeyValueStorage, prefers: (query: string) => boolean): SettingsStore {
+  const notes: string[] = [];
+  const listeners: Array<() => void> = [];
+  const asked = (query: string): boolean => {
+    try {
+      return prefers(query);
+    } catch (e) {
+      notes.push(`The system preference ${query} could not be read (${describe(e)}); assuming it is off.`);
+      return false;
+    }
+  };
+  let storage: KeyValueStorage | null = null;
+  try {
+    storage = openStorage();
+  } catch (e) {
+    notes.push(`Settings cannot be kept in this browser (${describe(e)}). Defaults are in use and changes will be lost on reload.`);
+  }
+
+  let settings: Settings = {
+    bindings: DEFAULT_BINDINGS,
+    reducedMotion: asked(REDUCED_MOTION_QUERY),
+    highContrast: asked(HIGH_CONTRAST_QUERY),
+    volume: 1,
+    muted: false,
+  };
+
+  if (storage) {
+    let text: string | null = null;
+    try {
+      text = storage.getItem(STORAGE_KEY);
+    } catch (e) {
+      notes.push(`Saved settings could not be read (${describe(e)}). Defaults are in use.`);
+    }
+    if (text !== null) settings = merge(settings, text, notes);
+  }
+
+  const save = () => {
+    if (!storage) return;
+    try {
+      storage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    } catch (e) {
+      const note = `Settings could not be saved (${describe(e)}). They will be lost on reload.`;
+      if (!notes.includes(note)) notes.push(note);
+    }
+  };
+  const changed = () => {
+    save();
+    for (const l of listeners) l();
+  };
+
+  return {
+    get: () => settings,
+    notes: () => notes,
+    update(patch) {
+      const volume = patch.volume === undefined ? settings.volume : clamp01(patch.volume);
+      settings = { ...settings, ...patch, volume };
+      changed();
+    },
+    rebind(view, action, code) {
+      const result = rebind(settings.bindings, view, action, code);
+      settings = { ...settings, bindings: result.bindings };
+      const old = notes.findIndex((n) => n.startsWith(BIND_PREFIX));
+      if (old >= 0) notes.splice(old, 1);
+      if (result.note) notes.push(BIND_PREFIX + result.note);
+      changed();
+    },
+    resetBindings() {
+      settings = { ...settings, bindings: DEFAULT_BINDINGS };
+      changed();
+    },
+    onChange: (listener) => void listeners.push(listener),
+  };
+}
+
+const BIND_PREFIX = 'Keys: ';
+
+function describe(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+function clamp01(n: number): number {
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 1;
+}
+
+function merge(base: Settings, text: string, notes: string[]): Settings {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (e) {
+    notes.push(`Saved settings were not valid JSON (${describe(e)}). Defaults are in use.`);
+    return base;
+  }
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    notes.push('Saved settings were not an object. Defaults are in use.');
+    return base;
+  }
+  const r = raw as Record<string, unknown>;
+  const flag = (name: 'reducedMotion' | 'highContrast' | 'muted', fallback: boolean): boolean => {
+    if (r[name] === undefined) return fallback;
+    if (typeof r[name] === 'boolean') return r[name] as boolean;
+    notes.push(`Saved '${name}' was not true or false; using the default.`);
+    return fallback;
+  };
+  let volume = base.volume;
+  if (r.volume !== undefined) {
+    if (typeof r.volume === 'number' && Number.isFinite(r.volume) && r.volume >= 0 && r.volume <= 1) volume = r.volume;
+    else notes.push("Saved 'volume' was not a number from 0 to 1; using the default.");
+  }
+  const parsed = parseBindings(r.bindings);
+  notes.push(...parsed.notes);
+  return {
+    bindings: parsed.bindings,
+    reducedMotion: flag('reducedMotion', base.reducedMotion),
+    highContrast: flag('highContrast', base.highContrast),
+    volume,
+    muted: flag('muted', base.muted),
+  };
+}

@@ -4,6 +4,8 @@ import { createGamepad } from '../input/gamepad.ts';
 import { createKeyboard } from '../input/keyboard.ts';
 import { mergeIntents } from '../input/merge.ts';
 import { createPointerLook } from '../input/pointer.ts';
+import { createSettingsStore } from './settings.ts';
+import { mountSettingsPanel } from './settingsPanel.ts';
 import { drawFirstPerson } from '../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../render/frame.ts';
 import { drawTopDown } from '../render/topdown.ts';
@@ -66,7 +68,23 @@ async function main(): Promise<void> {
   const canvas = $<HTMLCanvasElement>('view');
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('This browser gave no 2D canvas context.');
-  const keyboard = createKeyboard(window);
+  const settings = createSettingsStore(() => window.localStorage, (q) => window.matchMedia(q).matches);
+  const panel = $('settings-panel');
+  const openSettings = $<HTMLButtonElement>('open-settings');
+  mountSettingsPanel(panel, settings, window);
+  const applySettings = () => {
+    document.documentElement.dataset.reducedMotion = String(settings.get().reducedMotion);
+    document.documentElement.dataset.contrast = settings.get().highContrast ? 'high' : 'normal';
+    panel.hidden = panel.hidden && settings.notes().length === 0;
+  };
+  openSettings.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    openSettings.setAttribute('aria-expanded', String(!panel.hidden));
+    openSettings.blur();
+  });
+  settings.onChange(applySettings);
+  applySettings();
+  const keyboard = createKeyboard(window, () => settings.get().bindings);
   const pointer = createPointerLook(canvas, document);
   const gamepad = createGamepad(() => navigator.getGamepads());
   canvas.addEventListener('click', () => {
