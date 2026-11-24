@@ -62,7 +62,7 @@ A view is `(state, frame) => void`, where a frame is a width, a height and RGBA 
 - look up each tile's exploration, call `reveal()`, quantize their texture coordinates to its `texels`, and colour through `applyReveal()`;
 - are plain CPU code. They are the reference: a faster renderer must produce the same picture within a stated tolerance (decision D-02).
 
-Top-down draws sixteen pixels per tile around the player. First person is a grid raycaster: one ray per column finds the wall, and each ground pixel is traced back to the tile it lands on.
+Top-down draws sixteen pixels per tile around the player. First person is a grid raycaster: one ray per column finds the wall, and each ground pixel is traced back to the tile it lands on. Above the horizon a pixel is sky (the player's region's own, `src/render/atmosphere.ts`) or, over a tile whose kind is `roofed`, ceiling. Entities are boards stood on the ground, drawn far to near and clipped against the walls' per-column depth (`src/render/billboard.ts`); the one function `boardTexel` says what picture a board shows.
 
 ## The studio
 

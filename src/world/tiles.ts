@@ -10,6 +10,8 @@ export interface TileKind {
   /** Full-colour base and accent; the reveal decides how much of them shows. */
   readonly color: Rgb;
   readonly accent: Rgb;
+  /** A roof stands over this kind: first person draws a ceiling above it instead of sky. Absent means open sky. */
+  readonly roofed?: boolean;
 }
 
 const kind = (id: number, key: string, solid: boolean, wall: boolean, color: Rgb, accent: Rgb): TileKind => ({ id, key, solid, wall, color, accent });

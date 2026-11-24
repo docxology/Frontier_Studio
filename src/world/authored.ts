@@ -17,6 +17,7 @@ export interface KindDef {
   readonly wall: boolean;
   readonly color: readonly number[];
   readonly accent: readonly number[];
+  readonly roofed?: boolean;
 }
 
 /** A map as plain layers, one value per cell, row-major. */
@@ -28,7 +29,7 @@ export interface MapSource {
   readonly collision: Uint8Array;
   readonly regionIds: Uint8Array;
   readonly encounters: Uint8Array;
-  readonly regions: readonly { readonly name: string; readonly hue: number }[];
+  readonly regions: readonly { readonly name: string; readonly hue: number; readonly sky?: { readonly top: readonly number[]; readonly horizon: readonly number[] } }[];
   /** Absent means no entities. */
   readonly entities?: readonly EntityDef[];
 }
@@ -37,17 +38,17 @@ const rgb = (v: readonly number[]): Rgb => [v[0]!, v[1]!, v[2]!];
 
 /** Tile kinds from a tileset's list. */
 export const tileKinds = (defs: readonly KindDef[]): TileKind[] =>
-  defs.map((d, id) => ({ id, key: d.key, solid: d.solid, wall: d.wall, color: rgb(d.color), accent: rgb(d.accent) }));
+  defs.map((d, id) => ({ id, key: d.key, solid: d.solid, wall: d.wall, color: rgb(d.color), accent: rgb(d.accent), ...(d.roofed === true ? { roofed: true } : {}) }));
 
 /** The built-in kinds in the form a tileset lists them. */
-export const defaultKindDefs = (): KindDef[] => TILES.map(t => ({ key: t.key, solid: t.solid, wall: t.wall, color: [...t.color], accent: [...t.accent] }));
+export const defaultKindDefs = (): KindDef[] => TILES.map(t => ({ key: t.key, solid: t.solid, wall: t.wall, color: [...t.color], accent: [...t.accent], ...(t.roofed ? { roofed: true } : {}) }));
 
 /** A runnable world: an object hides the ground under it, and the start is a tile the player stands in the middle of. */
 export function worldFromMap(src: MapSource, kinds: readonly TileKind[], start: { readonly x: number; readonly y: number }): WorldMap {
   const cells = src.width * src.height;
   const tiles = new Uint8Array(cells);
   for (let i = 0; i < cells; i++) tiles[i] = src.objects[i] !== NO_OBJECT ? src.objects[i]! : src.ground[i]!;
-  const regionTable: Region[] = src.regions.map((r, id) => ({ id, name: r.name, hue: r.hue }));
+  const regionTable: Region[] = src.regions.map((r, id) => ({ id, name: r.name, hue: r.hue, ...(r.sky ? { sky: { top: rgb(r.sky.top), horizon: rgb(r.sky.horizon) } } : {}) }));
   return {
     width: src.width,
     height: src.height,
@@ -92,6 +93,6 @@ export function mapFromWorld(map: WorldMap, under: Readonly<Record<string, strin
     collision: map.collision ? Uint8Array.from(map.collision) : new Uint8Array(cells),
     regionIds: Uint8Array.from(map.regions),
     encounters: map.encounters ? Uint8Array.from(map.encounters) : new Uint8Array(cells),
-    regions: map.regionTable.map(r => ({ name: r.name, hue: r.hue })),
+    regions: map.regionTable.map(r => ({ name: r.name, hue: r.hue, ...(r.sky ? { sky: { top: [...r.sky.top], horizon: [...r.sky.horizon] } } : {}) })),
   };
 }
