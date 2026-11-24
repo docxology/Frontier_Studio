@@ -672,6 +672,13 @@ export function scan(value: unknown, maps: Readonly<Record<string, unknown>>): O
         if (c.when !== undefined) condition(c.when, under(loc, 'when'), `${label}, condition`);
         steps(c.steps, under(loc, 'steps'), label);
       });
+      // A challenger's flag is set when they are beaten and read whenever they decide whether to challenge.
+      if (isRecord(e.challenger) && typeof e.challenger.flag === 'string') {
+        const loc: Loc = { map, path: ['entities', ei, 'challenger'] };
+        const label = `${text(e.id)} (${map}), challenger`;
+        note('set', e.challenger.flag, loc, [...loc.path, 'flag'], `${label}, when beaten`);
+        note('read', e.challenger.flag, loc, [...loc.path, 'flag'], `${label}, before challenging`);
+      }
     });
   }
   return out;

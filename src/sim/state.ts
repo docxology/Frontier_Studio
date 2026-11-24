@@ -80,7 +80,11 @@ export type SimEvent =
   /** A script says something. The script waits until the player's `confirm` arrives. */
   | { readonly type: 'dialogue-requested'; readonly speaker: string | null; readonly pages: readonly string[] }
   /** A script starts a battle. The resolver, when there is one, answers; the script waits only if it asked to. */
-  | { readonly type: 'battle-requested'; readonly opponent: { readonly species: string; readonly level: number } }
+  | {
+    readonly type: 'battle-requested'; readonly opponent: { readonly species: string; readonly level: number };
+    /** Set when a challenger asked (src/sim/challengers.ts): the whole party, the skill to play it at and the challenger's entity id. */
+    readonly party?: readonly { readonly species: string; readonly level: number }[]; readonly skill?: 'novice' | 'steady' | 'keen'; readonly challenger?: string;
+  }
   /** A battle began, from an encounter or a script. `species` and `level` are the opponent's first creature. */
   | { readonly type: 'battle-started'; readonly kind: BattleKind; readonly species: string; readonly level: number }
   /** One resolver step was played: `from` is the battle before it and `events` what happened, in order. A presentation plays them back. */

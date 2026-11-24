@@ -22,9 +22,23 @@ import { WORKSHOPS } from '../src/studio/workshops.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 
 const open = (): ProjectStore => {
+  // The starter's story as these tests know it: the keeper's exchange, without the challenger by the tarn and their flag.
   const { stored, maps } = readProject();
-  return createProjectStore(structuredClone(stored), generatorNames(), structuredClone(maps));
+  const project = structuredClone(stored);
+  const files = structuredClone(maps) as Record<string, any>;
+  project.flags = project.flags.filter((f: { id: string }) => f.id !== 'tarn-angler-beaten');
+  files.meadow.entities = files.meadow.entities.filter((e: { id: string }) => e.id !== 'tarn-angler');
+  return createProjectStore(project, generatorNames(), files);
 };
+
+test('a challenger sets and reads their own flag, so it is not warned about', () => {
+  const { stored, maps } = readProject();
+  const store = createProjectStore(structuredClone(stored), generatorNames(), structuredClone(maps));
+  const ref = crossReferences(store.value, store.maps).find(r => r.name === 'tarn-angler-beaten')!;
+  assert.equal(ref.setBy.length, 1);
+  assert.equal(ref.readBy.length, 1);
+  assert.equal(storyWarnings(store.value, store.maps).some(w => /tarn-angler-beaten/.test(w.message)), false);
+});
 
 /**
  * Run `edit`, then undo until nothing is left and check the project and its map files are

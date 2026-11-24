@@ -17,6 +17,24 @@ export interface EntityInteraction {
   readonly text: string;
 }
 
+/** How well a challenger fights; the policy for each level is src/rules/opponent.ts. */
+export type ChallengerSkill = 'novice' | 'steady' | 'keen';
+
+/** A person who battles on sight (docs/PROJECT_FORMAT.md): what they see, who they bring, what they say and what records their defeat. */
+export interface ChallengerDef {
+  /** How many tiles along the facing the challenger sees, from 1. Walls and blocking entities stop the line. */
+  readonly sight: number;
+  /** The creatures they bring, in order: a species id and a level. */
+  readonly party: readonly { readonly species: string; readonly level: number }[];
+  readonly skill: ChallengerSkill;
+  /** Said when the player is noticed, before the battle. */
+  readonly before: string;
+  /** Said when the player talks to them once they are defeated. */
+  readonly after: string;
+  /** The id of the project flag that records the defeat. */
+  readonly flag: string;
+}
+
 /** The stored form of an entity, as the map file lists it. */
 export interface EntityDef {
   /** Unique within the map. */
@@ -36,6 +54,8 @@ export interface EntityDef {
   readonly interact?: EntityInteraction;
   /** The entity's script as the map file lists it (cases of steps, see src/content/script.ts); opaque here, run by src/sim. */
   readonly script?: unknown;
+  /** Absent means the entity does not battle on sight. */
+  readonly challenger?: ChallengerDef;
 }
 
 /** A thing in the running game. Position is in world units, the middle of its tile to begin with. */
@@ -69,7 +89,7 @@ export function createEntity(def: EntityDef): Entity {
     blocks: def.blocks ?? blocksByDefault(def.kind),
     sprite: def.sprite ?? def.kind,
     interact: def.interact ? { text: def.interact.text } : null,
-    ...(def.script !== undefined ? { scripted: true } : {}),
+    ...(def.script !== undefined || def.challenger !== undefined ? { scripted: true } : {}),
   };
 }
 
