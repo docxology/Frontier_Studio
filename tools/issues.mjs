@@ -12,7 +12,9 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ROOT, isMain } from './lib.mjs';
+import { ROOT, isMain, requireNode } from './lib.mjs';
+
+requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
 
 const marker = key => `<!-- backlog:${key} -->`;
 
