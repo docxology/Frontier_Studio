@@ -3,19 +3,20 @@
 // walls' depth buffer, every colour through the reveal with the exploration of its own tile
 // and the same distance haze and mist the walls use.
 //
-// The picture on a board comes from ONE function, `boardTexel`. Today it returns flat marker
-// colours. The coordinator points it at the atlas sprite cells (facing and walk frame) once
-// the sprite work is merged; nothing else in this file changes when it does.
+// The picture on a board comes from ONE function, `boardTexel`: the entity's atlas sprite, in
+// the facing it shows the camera, when the map's art has one; otherwise a flat marker.
 
 import type { Rgb } from '../core/color.ts';
 import { mistExtra, type MistOptions } from '../reveal/mist.ts';
 import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
 import { facedEntity } from '../sim/interact.ts';
 import type { GameState } from '../sim/state.ts';
-import type { Entity } from '../world/entities.ts';
+import type { Entity, Facing } from '../world/entities.ts';
 import { valueAt } from '../world/exploration.ts';
-import { regionAt } from '../world/map.ts';
+import { spritesFor } from '../world/art.ts';
+import { hueAt } from '../world/regions.ts';
 import { haze } from './atmosphere.ts';
+import { figureSprite } from './figures.ts';
 import { type Frame, put } from './frame.ts';
 
 /** The camera plane length of the first-person view; keep equal to PLANE in firstperson.ts. */
@@ -48,6 +49,13 @@ export type BoardTexel = (state: GameState, entity: Entity, u: number, v: number
  * returning null for transparent pixels, once the atlas sprite definitions have merged.
  */
 export const boardTexel: BoardTexel = (state, entity, u, v) => {
+  const art = spritesFor(state.map)?.sprites.get(entity.sprite);
+  if (art) {
+    const sprite = figureSprite(art, shownFacing(state, entity), 0);
+    const at = (Math.min(sprite.height - 1, Math.floor(v * sprite.height)) * sprite.width + Math.min(sprite.width - 1, Math.floor(u * sprite.width))) * 4;
+    if (sprite.data[at + 3]! < 128) return null;
+    return [sprite.data[at]! / 255, sprite.data[at + 1]! / 255, sprite.data[at + 2]! / 255];
+  }
   if (u < MARKER.left || u >= MARKER.right || v < MARKER.top || v >= MARKER.bottom) return null;
   const iu = Math.floor(((u - MARKER.left) / (MARKER.right - MARKER.left)) * MARKER_TEXELS);
   const iv = Math.floor(((v - MARKER.top) / (MARKER.bottom - MARKER.top)) * MARKER_TEXELS);
@@ -55,6 +63,19 @@ export const boardTexel: BoardTexel = (state, entity, u, v) => {
   if (edge) return entity === facedEntity(state) ? PAPER : INK;
   return FILLS[entity.kind] ?? OTHER;
 };
+
+/**
+ * Which of an entity's four pictures the camera sees: its front when it faces the camera, its
+ * back when it faces away, and otherwise the side it shows, as that side looks from here.
+ */
+export function shownFacing(state: GameState, entity: Entity): Facing {
+  const toCamera = Math.atan2(state.player.y - entity.y, state.player.x - entity.x);
+  const turn = Math.atan2(Math.sin(toCamera - entity.facing), Math.cos(toCamera - entity.facing));
+  if (Math.abs(turn) <= Math.PI / 4) return 'south';
+  if (Math.abs(turn) >= (3 * Math.PI) / 4) return 'north';
+  // The camera is on the entity's right (a positive turn, since y grows downward): it is seen heading left.
+  return turn > 0 ? 'west' : 'east';
+}
 
 export interface BoardOptions extends MistOptions {
   /** The picture source; defaults to `boardTexel`. Tests pass their own. */
@@ -100,7 +121,7 @@ export function drawBoards(state: GameState, frame: Frame, wallDepth: Float32Arr
     const ty = Math.floor(e.y);
     const exploration = valueAt(field, tx, ty);
     const p = reveal(exploration, tuning);
-    const hue = regionAt(map, tx, ty).hue;
+    const hue = hueAt(map, e.x, e.y);
     const veil = haze(depth, exploration) + mistExtra(p, e.x, e.y, time, options, depth, 1);
     const across = 2 * halfWide;
     const tall = bottom - top;
