@@ -1,0 +1,137 @@
+// Saving and loading a game as plain values. Where the bytes go (a file, local
+// storage, a server) is somebody else's business: this module only turns a
+// GameState into a versioned plain object and back again.
+
+import type { Project } from '../content/project.ts';
+import type { ExplorationField } from '../world/exploration.ts';
+import type { WorldMap } from '../world/map.ts';
+import type { GameState, ViewMode } from './state.ts';
+
+export const SAVE_FORMAT = 1;
+
+export interface SaveData {
+  readonly format: number;
+  readonly projectId: string;
+  readonly width: number;
+  readonly height: number;
+  readonly player: { readonly x: number; readonly y: number; readonly angle: number };
+  readonly view: ViewMode;
+  readonly time: number;
+  readonly litBeacons: readonly number[];
+  /** One byte per tile, row-major, base64: round(exploration * 255). */
+  readonly field: string;
+}
+
+/** A save that cannot be loaded, with every reason found. */
+export class SaveError extends Error {
+  readonly reasons: readonly string[];
+  constructor(reasons: readonly string[]) {
+    super(`This save cannot be loaded:\n` + reasons.map(r => `  ${r}`).join('\n'));
+    this.name = 'SaveError';
+    this.reasons = reasons;
+  }
+}
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function toBase64(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i]!;
+    const b = i + 1 < bytes.length ? bytes[i + 1]! : 0;
+    const c = i + 2 < bytes.length ? bytes[i + 2]! : 0;
+    const n = (a << 16) | (b << 8) | c;
+    out += B64[(n >> 18) & 63]! + B64[(n >> 12) & 63]!;
+    out += i + 1 < bytes.length ? B64[(n >> 6) & 63]! : '=';
+    out += i + 2 < bytes.length ? B64[n & 63]! : '=';
+  }
+  return out;
+}
+
+/** Returns null when the text is not well-formed base64. */
+function fromBase64(text: string): Uint8Array | null {
+  if (text.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(text)) return null;
+  const pad = text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0;
+  const out = new Uint8Array((text.length / 4) * 3 - pad);
+  let o = 0;
+  for (let i = 0; i < text.length; i += 4) {
+    let n = 0;
+    for (let j = 0; j < 4; j++) {
+      const ch = text[i + j]!;
+      n = (n << 6) | (ch === '=' ? 0 : B64.indexOf(ch));
+    }
+    if (o < out.length) out[o++] = (n >> 16) & 255;
+    if (o < out.length) out[o++] = (n >> 8) & 255;
+    if (o < out.length) out[o++] = n & 255;
+  }
+  return out;
+}
+
+/** Pack the field to one byte per tile. Rounding keeps the error within 1/510. */
+const packField = (field: ExplorationField): Uint8Array => {
+  const bytes = new Uint8Array(field.values.length);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = Math.round(Math.min(1, Math.max(0, field.values[i]!)) * 255);
+  return bytes;
+};
+
+export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveData {
+  const { map, player } = state;
+  return {
+    format: SAVE_FORMAT,
+    projectId: project.id,
+    width: map.width,
+    height: map.height,
+    player: { x: player.x, y: player.y, angle: player.angle },
+    view: state.view,
+    time: state.time,
+    litBeacons: [...state.litBeacons].sort((a, b) => a - b),
+    field: toBase64(packField(state.field)),
+  };
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/**
+ * Rebuild a game from a save. `map` is the world the project generates; the
+ * save never carries the map, only what the player changed. Throws a SaveError
+ * naming every reason the save does not fit.
+ */
+export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: WorldMap): GameState {
+  if (!isObject(data)) throw new SaveError(['the save is not an object']);
+  const why: string[] = [];
+  if (data.format !== SAVE_FORMAT) why.push(`the save has format ${String(data.format)}, but this game reads format ${SAVE_FORMAT}`);
+  if (data.projectId !== project.id) why.push(`the save was made for project '${String(data.projectId)}', but this is project '${project.id}'`);
+  if (data.width !== map.width || data.height !== map.height) {
+    why.push(`the save is for a world of ${String(data.width)} by ${String(data.height)} tiles, but this world is ${map.width} by ${map.height}`);
+  }
+  if (why.length > 0) throw new SaveError(why);
+
+  const cells = map.width * map.height;
+  const p = data.player;
+  if (!isObject(p) || !isNum(p.x) || !isNum(p.y) || !isNum(p.angle)) why.push('player must have numeric x, y and angle');
+  else if (p.x < 0 || p.y < 0 || p.x >= map.width || p.y >= map.height) why.push('the player is outside the world');
+  if (data.view !== 'topdown' && data.view !== 'firstperson') why.push(`view '${String(data.view)}' is not a known view`);
+  if (!isNum(data.time) || data.time < 0) why.push('time must be a number of seconds, zero or more');
+  const beacons = data.litBeacons;
+  if (!Array.isArray(beacons) || beacons.some(b => !Number.isInteger(b) || (b as number) < 0 || (b as number) >= cells)) {
+    why.push('litBeacons must list cell indices inside the world');
+  }
+  const bytes = typeof data.field === 'string' ? fromBase64(data.field) : null;
+  if (bytes === null) why.push('field is not valid base64');
+  else if (bytes.length !== cells) why.push(`field holds ${bytes.length} tiles, but the world has ${cells}`);
+  if (why.length > 0) throw new SaveError(why);
+
+  const values = new Float32Array(cells);
+  for (let i = 0; i < cells; i++) values[i] = bytes![i]! / 255;
+  const pl = p as { x: number; y: number; angle: number };
+  return {
+    map,
+    field: { width: map.width, height: map.height, values },
+    player: { x: pl.x, y: pl.y, angle: pl.angle },
+    view: data.view as ViewMode,
+    time: data.time as number,
+    litBeacons: new Set(beacons as number[]),
+    events: [],
+  };
+}
