@@ -8,8 +8,8 @@ import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { drawFirstPerson } from '../../src/render/firstperson.ts';
 import { type Frame, type View, createFrame } from '../../src/render/frame.ts';
 import { drawTopDown } from '../../src/render/topdown.ts';
-import { bootProject } from '../../src/runtime/boot.ts';
 import type { GameState } from '../../src/sim/state.ts';
+import { bootFromDisk } from '../support/project.ts';
 
 export const GOLDEN_DIR = new URL('./', import.meta.url);
 
@@ -45,8 +45,7 @@ export interface Scene {
 }
 
 function freshState(): GameState {
-  const project = JSON.parse(readFileSync(new URL('../../projects/starter/project.json', import.meta.url), 'utf8'));
-  return bootProject(project).state;
+  return bootFromDisk().state;
 }
 
 export function scenes(): Scene[] {

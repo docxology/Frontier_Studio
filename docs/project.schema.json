@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Frontier Studio project",
-  "description": "project.json, format 1. Generated from src/content/schema.ts by tools/schema.mjs; do not edit.",
+  "description": "project.json, format 2. Generated from src/content/schema.ts by tools/schema.mjs; do not edit.",
   "type": "object",
   "properties": {
     "format": {
-      "const": 1
+      "const": 2
     },
     "id": {
       "type": "string",
@@ -16,59 +16,175 @@
       "minLength": 1
     },
     "world": {
-      "type": "object",
-      "properties": {
-        "generator": {
-          "type": "string",
-          "enum": [
-            "sample",
-            "cave"
-          ]
-        },
-        "seed": {
-          "type": "integer"
-        },
-        "width": {
-          "type": "integer",
-          "minimum": 16,
-          "maximum": 255
-        },
-        "height": {
-          "type": "integer",
-          "minimum": 16,
-          "maximum": 255
-        },
-        "regions": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 255,
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {
+      "description": "generated when 'maps' is absent, authored when it is present",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "maps": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 255,
+              "uniqueItems": true,
+              "items": {
                 "type": "string",
-                "minLength": 1
-              },
-              "hue": {
-                "type": "number",
-                "minimum": 0,
-                "exclusiveMaximum": 360
+                "pattern": "^[a-z][a-z0-9-]*$"
               }
             },
-            "required": [
-              "name",
-              "hue"
-            ]
-          }
+            "start": {
+              "type": "object",
+              "properties": {
+                "map": {
+                  "type": "string",
+                  "description": "a name listed in 'world.maps'"
+                },
+                "x": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 254
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 254
+                }
+              },
+              "required": [
+                "map",
+                "x",
+                "y"
+              ]
+            }
+          },
+          "required": [
+            "maps",
+            "start"
+          ],
+          "description": "authored: has 'maps'; generator, seed, width, height, regions may not appear"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "type": "string",
+              "enum": [
+                "sample",
+                "cave"
+              ]
+            },
+            "seed": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 255
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 255
+            },
+            "regions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 255,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "hue": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMaximum": 360
+                  }
+                },
+                "required": [
+                  "name",
+                  "hue"
+                ]
+              }
+            }
+          },
+          "required": [
+            "generator",
+            "seed",
+            "width",
+            "height",
+            "regions"
+          ],
+          "description": "generated"
         }
-      },
-      "required": [
-        "generator",
-        "seed",
-        "width",
-        "height",
-        "regions"
       ]
+    },
+    "tilesets": {
+      "type": "array",
+      "minItems": 0,
+      "description": "'id' is unique within the list",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "kinds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 254,
+            "description": "'key' is unique within the list",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$"
+                },
+                "solid": {
+                  "type": "boolean"
+                },
+                "wall": {
+                  "type": "boolean"
+                },
+                "color": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "accent": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "solid",
+                "wall",
+                "color",
+                "accent"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kinds"
+        ]
+      }
     },
     "moves": {
       "type": "array",
@@ -338,6 +454,7 @@
     "id",
     "name",
     "world",
+    "tilesets",
     "moves",
     "species"
   ]

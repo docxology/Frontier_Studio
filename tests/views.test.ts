@@ -1,14 +1,13 @@
 // Both views are drawn here without a browser and held to the same promises.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { hueDelta, rgbToHsl } from '../src/core/color.ts';
 import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { type Frame, type View, createFrame } from '../src/render/frame.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
 import { SIGHT_CAP } from '../src/reveal/reveal.ts';
-import { bootProject } from '../src/runtime/boot.ts';
+import { bootFromDisk } from './support/project.ts';
 import type { GameState } from '../src/sim/state.ts';
 import { regionAt } from '../src/world/map.ts';
 
@@ -16,7 +15,7 @@ const VIEWS: [string, View, Frame][] = [
   ['top-down', drawTopDown, createFrame(240, 160)],
   ['first-person', drawFirstPerson, createFrame(160, 100)],
 ];
-const newGame = (): GameState => bootProject(JSON.parse(readFileSync(new URL('../projects/starter/project.json', import.meta.url), 'utf8'))).state;
+const newGame = (): GameState => bootFromDisk().state;
 
 /** Per-pixel chroma in bytes, and the hue of every clearly coloured pixel. */
 function measure(frame: Frame): { maxChroma: number; hues: number[]; opaque: boolean } {

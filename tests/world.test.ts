@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { validateProject } from '../src/content/project.ts';
 import { SIGHT_CAP } from '../src/reveal/reveal.ts';
@@ -9,9 +8,10 @@ import { IDLE, type GameState, type Intent } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
 import { bloom, coverage, createField, observe, valueAt } from '../src/world/exploration.ts';
 import { kindAt } from '../src/world/map.ts';
+import { generatorNames } from '../src/world/generators/index.ts';
+import { bootFromDisk, generatedStarter, readProject } from './support/project.ts';
 
-const starter = (): unknown => JSON.parse(readFileSync(new URL('../projects/starter/project.json', import.meta.url), 'utf8'));
-const newGame = (): GameState => bootProject(starter()).state;
+const newGame = (): GameState => bootFromDisk().state;
 const run = (state: GameState, intent: Intent, seconds: number) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(state, intent, 1 / 60);
 };
@@ -37,14 +37,15 @@ test('exploration never decreases', () => {
 });
 
 test('the starter project is valid and boots', () => {
-  assert.deepEqual(validateProject(starter()), []);
+  const { stored, maps } = readProject();
+  assert.deepEqual(validateProject(stored, generatorNames(), maps), []);
   const state = newGame();
   assert.equal(kindAt(state.map, Math.floor(state.player.x), Math.floor(state.player.y)).solid, false);
   assert.equal(coverage(state.field, 0.01), 0);
 });
 
 test('a broken project reports every problem, not just the first', () => {
-  const broken = starter() as { format: number; world: { width: number }; species: { moves: string[] }[] };
+  const broken = generatedStarter() as { format: number; world: { width: number }; species: { moves: string[] }[] };
   broken.format = 99;
   broken.world.width = 3;
   broken.species[0]!.moves = ['no-such-move'];

@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { REVEAL_STAGES } from '../src/reveal/reveal.ts';
 import { kindAt } from '../src/world/map.ts';
-import { bootProject } from '../src/runtime/boot.ts';
+import { bootFromDisk } from './support/project.ts';
 import { createEventBus, describeEvent, type EventHandlers } from '../src/sim/events.ts';
 import { IDLE, type GameState, type SimEvent } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
 
 const newGame = (): GameState =>
-  bootProject(JSON.parse(readFileSync(new URL('../projects/starter/project.json', import.meta.url), 'utf8'))).state;
+  bootFromDisk().state;
 const run = (state: GameState, seconds: number, intent = IDLE) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(state, intent, 1 / 60);
 };

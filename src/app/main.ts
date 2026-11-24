@@ -4,6 +4,7 @@
 import { createProjectStore } from '../studio/store.ts';
 import { mountShell, showFailure } from '../studio/shell.ts';
 import { WORKSHOPS } from '../studio/workshops.ts';
+import { mapNames } from '../runtime/boot.ts';
 import { generatorNames } from '../world/generators/index.ts';
 import { createSettingsStore } from './settings.ts';
 import { mountSettingsPanel } from './settingsPanel.ts';
@@ -11,7 +12,14 @@ import { mountSettingsPanel } from './settingsPanel.ts';
 async function main(): Promise<void> {
   const response = await fetch('./projects/starter/project.json');
   if (!response.ok) throw new Error(`The starter project could not be loaded (HTTP ${response.status}).`);
-  const store = createProjectStore(await response.json(), generatorNames());
+  const stored: unknown = await response.json();
+  const maps: Record<string, unknown> = {};
+  for (const name of mapNames(stored)) {
+    const file = await fetch(`./projects/starter/maps/${name}.json`);
+    if (!file.ok) throw new Error(`The map file maps/${name}.json could not be loaded (HTTP ${file.status}).`);
+    maps[name] = await file.json();
+  }
+  const store = createProjectStore(stored, generatorNames(), maps);
 
   const settings = createSettingsStore(() => window.localStorage, (q) => window.matchMedia(q).matches);
   const applySettings = () => {

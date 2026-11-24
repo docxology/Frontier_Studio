@@ -1,18 +1,26 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "starter",
   "name": "Starter Frontier",
   "world": {
-    "generator": "sample",
-    "seed": 20261124,
-    "width": 60,
-    "height": 36,
-    "regions": [
-      { "name": "Fernreach", "hue": 128 },
-      { "name": "Tarnwater", "hue": 208 },
-      { "name": "Emberlow", "hue": 24 }
-    ]
+    "maps": ["meadow"],
+    "start": { "map": "meadow", "x": 10, "y": 18 }
   },
+  "tilesets": [
+    {
+      "id": "frontier",
+      "kinds": [
+        { "key": "grass", "solid": false, "wall": false, "color": [0.36, 0.66, 0.3], "accent": [0.5, 0.78, 0.36] },
+        { "key": "path", "solid": false, "wall": false, "color": [0.78, 0.66, 0.44], "accent": [0.66, 0.54, 0.36] },
+        { "key": "tallgrass", "solid": false, "wall": false, "color": [0.2, 0.52, 0.24], "accent": [0.42, 0.74, 0.3] },
+        { "key": "water", "solid": true, "wall": false, "color": [0.2, 0.46, 0.82], "accent": [0.5, 0.74, 0.95] },
+        { "key": "tree", "solid": true, "wall": true, "color": [0.14, 0.4, 0.2], "accent": [0.42, 0.28, 0.16] },
+        { "key": "rock", "solid": true, "wall": true, "color": [0.5, 0.48, 0.5], "accent": [0.68, 0.62, 0.56] },
+        { "key": "sand", "solid": false, "wall": false, "color": [0.9, 0.82, 0.56], "accent": [0.82, 0.72, 0.46] },
+        { "key": "beacon", "solid": false, "wall": false, "color": [0.95, 0.8, 0.25], "accent": [0.95, 0.35, 0.6] }
+      ]
+    }
+  ],
   "moves": [
     { "id": "nudge", "name": "Nudge", "hue": null, "power": 35 },
     { "id": "frond-lash", "name": "Frond Lash", "hue": 128, "power": 45 },

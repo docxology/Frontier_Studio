@@ -1,18 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Project } from '../src/content/project.ts';
-import { bootProject } from '../src/runtime/boot.ts';
 import { SaveError, loadGame, saveGame } from '../src/sim/save.ts';
 import { IDLE, type GameState } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
 import { bloom } from '../src/world/exploration.ts';
-import { generateSampleWorld } from '../src/world/generate.ts';
-
-const starter = (): unknown => JSON.parse(readFileSync(new URL('../projects/starter/project.json', import.meta.url), 'utf8'));
+import { bootFromDisk } from './support/project.ts';
 
 function played(): { project: Project; state: GameState } {
-  const { project, state } = bootProject(starter());
+  const { project, state } = bootFromDisk();
   for (let i = 0; i < 240; i++) step(state, { ...IDLE, axisX: 1, axisY: i % 50 < 25 ? 0.5 : -0.3, toggleView: i === 100 }, 1 / 60);
   bloom(state.field, 20.5, 20.5, 6, 0.8);
   state.litBeacons.add(7);
@@ -23,7 +19,7 @@ function played(): { project: Project; state: GameState } {
 test('a played state saves, survives JSON, and loads back', () => {
   const { project, state } = played();
   const wire = JSON.parse(JSON.stringify(saveGame(state, project)));
-  const back = loadGame(wire, project, generateSampleWorld(project.world));
+  const back = loadGame(wire, project, state.map);
   assert.deepEqual(back.player, state.player);
   assert.equal(back.view, state.view);
   assert.equal(back.time, state.time);
@@ -38,7 +34,7 @@ test('a played state saves, survives JSON, and loads back', () => {
 
 test('a loaded game keeps playing', () => {
   const { project, state } = played();
-  const back = loadGame(saveGame(state, project), project, generateSampleWorld(project.world));
+  const back = loadGame(saveGame(state, project), project, state.map);
   step(back, { ...IDLE, axisX: 1 }, 1 / 60);
   assert.ok(back.time > state.time);
 });
@@ -46,7 +42,7 @@ test('a loaded game keeps playing', () => {
 test('a save for another project or world size is refused with a message naming it', () => {
   const { project, state } = played();
   const data = saveGame(state, project);
-  const map = generateSampleWorld(project.world);
+  const map = state.map;
   assert.throws(() => loadGame({ ...data, projectId: 'other' }, project, map), (e: unknown) => {
     assert.ok(e instanceof SaveError);
     assert.match(e.message, /project 'other'.*project 'starter'|project 'other'/);
@@ -60,7 +56,7 @@ test('a save for another project or world size is refused with a message naming 
 test('malformed saves are refused, not repaired', () => {
   const { project, state } = played();
   const data = saveGame(state, project);
-  const map = generateSampleWorld(project.world);
+  const map = state.map;
   assert.throws(() => loadGame(null, project, map), SaveError);
   assert.throws(() => loadGame({ ...data, field: 'AAAA' }, project, map), /field holds 3 tiles/);
   assert.throws(() => loadGame({ ...data, field: '!!!' }, project, map), /base64/);

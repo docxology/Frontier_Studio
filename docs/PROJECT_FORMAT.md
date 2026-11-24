@@ -2,20 +2,22 @@
 
 A game made in the studio is a project: a folder with a `project.json` and, later, the maps and art it refers to. The types are in `src/content/project.ts`, and `validateProject()` there is the authority on what is valid. The format is described once, as data, in `src/content/schema.ts`; the validator and [project.schema.json](project.schema.json) (a JSON Schema for editors and agents) are both derived from it. `node tools/schema.mjs` rewrites the schema file and the gate fails when it is stale. `projects/starter/` is the reference project.
 
-## Version 1, as implemented
+## Version 2, as implemented
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "id": "starter",
   "name": "Starter Frontier",
   "world": {
-    "generator": "sample",
-    "seed": 20261124,
-    "width": 60,
-    "height": 36,
-    "regions": [{ "name": "Fernreach", "hue": 128 }]
+    "maps": ["meadow"],
+    "start": { "map": "meadow", "x": 10, "y": 18 }
   },
+  "tilesets": [
+    { "id": "frontier", "kinds": [
+      { "key": "grass", "solid": false, "wall": false, "color": [0.36, 0.66, 0.3], "accent": [0.5, 0.78, 0.36] }
+    ] }
+  ],
   "moves": [{ "id": "nudge", "name": "Nudge", "hue": null, "power": 35 }],
   "species": [
     { "id": "mistling", "name": "Mistling", "hue": null, "stats": { "vigor": 40, "force": 35, "guard": 35, "pace": 50 }, "moves": ["nudge"] }
@@ -25,30 +27,89 @@ A game made in the studio is a project: a folder with a `project.json` and, late
 
 | Field | Rule |
 |---|---|
-| `format` | The format version. This document describes 1. |
+| `format` | The format version. This document describes 2. |
 | `id`, `name` | Non-empty strings. |
-| `world.generator` | A name from the registry in `src/world/generators/`: `sample` (meadows and roads) or `cave` (tunnels in rock). Any other name is rejected and the valid names are listed. |
-| `world.seed` | An integer. The same seed always gives the same world. |
-| `world.width`, `world.height` | Integers from 16 to 255. |
-| `world.regions` | One to 255 regions, each with a name and a signature hue in degrees from 0 up to, not including, 360. |
+| `world` | Either generated or authored, never both. A world with a `maps` field is authored; any other is generated. |
+| `world.maps` | Authored. One to 255 map names, each unique. The map named `foo` is the file `maps/foo.json` beside `project.json`. |
+| `world.start` | Authored. `map` (one of `world.maps`) and the tile `x`, `y` the player begins on. It must lie inside that map and not be blocked. Only the start map is played so far; the other listed maps wait for warps. |
+| `world.generator` | Generated. A name from the registry in `src/world/generators/`: `sample` (meadows and roads) or `cave` (tunnels in rock). Any other name is rejected and the valid names are listed. |
+| `world.seed` | Generated. An integer. The same seed always gives the same world. |
+| `world.width`, `world.height` | Generated. Integers from 16 to 255. |
+| `world.regions` | Generated. One to 255 regions, each with a name and a signature hue in degrees from 0 up to, not including, 360. |
+| `tilesets[]` | `id` (lowercase letters, digits and hyphens, unique) and `kinds`: one to 254 tile kinds. A kind's id is its position in the list. Generated worlds always use the built-in kinds, which `src/world/tiles.ts` exports. |
+| `tilesets[].kinds[]` | `key` (unique within the tileset; the renderer picks a texture by it, and the keys `tree`, `water`, `beacon` and `tallgrass` have their own), `solid` (blocks walking), `wall` (stands up in first person and blocks sight), and `color` and `accent`, each three numbers from 0 to 1. Every tileset needs a kind that is both solid and a wall: the first such kind is what lies beyond the edge of the map. |
 | `moves[]` | `id` (lowercase letters, digits and hyphens, unique), `name`, `hue` (a hue or `null`), `power` (0 to 250). |
 | `species[]` | `id`, `name`, `hue` (a hue, or `null` for achromatic), four stats from 1 to 255, and at least one move id that exists. |
 | `reveal` | Optional. The reveal curves as one object, given whole when given: `stages` (`sketch`, `mono`, `spectrum`, `metallic`), the ramps `texels`, `mist`, `saturation`, `hue` and `metallic` (each `{ "from", "to" }`), and `sightCapOffset`; every number from 0 to 1. Absent means the defaults. A tuning that breaks an invariant of [REVEAL.md](REVEAL.md) is refused at boot, naming it, under the path `reveal`. Adding it needs no format change or migration. |
 
 Validation reports every problem with its path, such as `species[0].moves[0]`. A project with any problem does not boot.
 
+A generated world is still a complete world in version 2: `{ "generator": "sample", "seed": 20261124, "width": 60, "height": 36, "regions": [...] }` with `"tilesets": []`. The built-in kinds are what the picture is made from, so nothing else is needed. `tools/bake-map.mjs` turns a generated world into a map file.
+
+## The map file
+
+One authored map, plain JSON, at `projects/<id>/maps/<name>.json`. The types, the validation and the run-length coding are in `src/content/map.ts`; `tools/bake-map.mjs` writes one from a generator.
+
+```json
+{
+  "format": 1,
+  "name": "meadow",
+  "width": 60,
+  "height": 36,
+  "tileset": "frontier",
+  "generated": { "generator": "sample", "seed": 20261124 },
+  "regions": [{ "name": "Fernreach", "hue": 128 }, { "name": "Tarnwater", "hue": 208 }, { "name": "Emberlow", "hue": 24 }],
+  "layers": {
+    "ground": ["0x60", "0 3x14 6x3 0 6x3 3x13 6x3 3x10 6 2 0x10"],
+    "objects": ["4x60", "4 255x52 4x7"],
+    "collision": ["0x60", "0x60"],
+    "regions": ["0x20 1x20 2x20", "0x20 1x20 2x20"],
+    "encounters": ["0x60", "0x60"]
+  }
+}
+```
+
+(The example shows two rows of each layer; a real file has `height` rows in every layer.)
+
+| Field | Rule |
+|---|---|
+| `format` | The map file version, 1. It is separate from the project's. |
+| `name` | Lowercase letters, digits and hyphens. It matches the file name and the name in `world.maps`. |
+| `width`, `height` | Integers from 16 to 255. |
+| `tileset` | The `id` of a tileset in the project. |
+| `generated` | Optional. The generator and seed the map was baked from, so it can be baked again. |
+| `regions` | One to 255 regions, each with a name and a hue as in the project. The `regions` layer indexes this list. |
+| `layers` | All five layers, each with exactly `height` rows and no others. |
+
+Each layer is a list of rows, top row first, and a row is a string of runs separated by spaces. A run `7` is one cell with the value 7; `7x12` is twelve cells with the value 7. A row must cover exactly `width` cells. Runs keep files small, and with one row to a line a changed tile is a changed line in a diff.
+
+| Layer | Values |
+|---|---|
+| `ground` | A tile kind id of the map's tileset: what the ground is. |
+| `objects` | A tile kind id for something standing on the ground (a tree, a rock, a beacon), or `255` for nothing. An object hides the ground under it, in both views. |
+| `collision` | `0`: the tile kind decides whether the cell blocks walking. `1`: blocked. `2`: open, whatever the kind says. Sight is decided by the kind alone. |
+| `regions` | A region id: an index into the map's `regions`. |
+| `encounters` | An encounter zone id from 0 to 255, `0` for none. Zones get meaning with encounter tables (W-06). |
+
+`validateProject(project, generators, maps)` checks every listed map file when the files are supplied, and reports problems with a path into the file, such as `maps/meadow.json#layers.ground[3]`. A listed map with no file, a file whose `name` differs, a tileset the project lacks, and a start tile outside the map or blocked are all reported. Headless code cannot read files, so whoever boots a project reads the map files and passes them in: `bootProject(project, { maps: { meadow: parsedFile } })`. The page fetches them (`mapNames(project)` lists which); tests and tools read them from disk through `tests/support/project.ts`.
+
+To make a map file from a generator, run `tools/bake-map.mjs`; its header shows the flags. The starter's `meadow` is the `sample` generator at seed 20261124, 60 by 36, baked that way, and a test checks that the file equals the generated world tile for tile.
+
+A recording made in an authored project stores the start map's name (`map`) where a generated project's stores its `seed`. A recording that carries only a seed (made before authored worlds) still replays in an authored project: its digest is the check.
+
 ## Migrations
 
-`src/content/migrate.ts` holds a chain of steps, each taking a project from version n to n + 1. `bootProject` runs `migrate()` before validation, so an older project opens as the current version; the stored value is copied, never changed. A project from a newer format than the build knows is refused with a message saying so. Version 1 is the first, so the chain is empty; any change to the format adds a step and raises `PROJECT_FORMAT`.
+`src/content/migrate.ts` holds a chain of steps, each taking a project from version n to n + 1. `bootProject` runs `migrate()` before validation, so an older project opens as the current version; the stored value is copied, never changed. A project from a newer format than the build knows is refused with a message saying so. Any change to the format adds a step and raises `PROJECT_FORMAT`.
+
+- **1 to 2.** A version-1 world is a generated one and stays exactly that: the generator, seed, size and regions are untouched. The project gains `"tilesets": []`.
 
 ## Where it is going
 
 The format grows by issue, each with a migration from the version before (X-01):
 
-- Authored maps as layered tile grids, replacing the generator (W-01).
 - Regions with palettes and reveal tuning (W-02, R-01).
 - Encounter tables, people, signs, warps, events and flags (W-06 to W-08, C-09).
-- Tilesets and sprites with provenance records (T-01, X-05).
+- Tileset art and sprites with provenance records (T-01, X-05).
 - Saved games, kept apart from projects (X-03).
 
 Two rules will not change. A project is plain data that can be read, compared and written by hand or by an agent. And a project never contains code.

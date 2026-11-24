@@ -5,8 +5,7 @@ import { MAX_LOOK, applyDeadZone, applyStickDeadZone, mergeIntents } from '../sr
 import { createPointerLook, type PointerDocument } from '../src/input/pointer.ts';
 import { IDLE } from '../src/sim/state.ts';
 import { step, TUNING } from '../src/sim/step.ts';
-import { bootProject } from '../src/runtime/boot.ts';
-import { readFileSync } from 'node:fs';
+import { bootFromDisk } from './support/project.ts';
 
 test('dead zone: zero inside, continuous at the edge, full at the end', () => {
   assert.equal(applyDeadZone(0.1, 0.2), 0);
@@ -86,7 +85,7 @@ test('a pad drives both views, with dead zone, sprint and one toggle per press',
 });
 
 test('look turns the player and sprint is faster, in the simulation', () => {
-  const start = () => bootProject(JSON.parse(readFileSync(new URL('../projects/starter/project.json', import.meta.url), 'utf8'))).state;
+  const start = () => bootFromDisk().state;
   const a = start();
   a.view = 'firstperson';
   const before = a.player.angle;

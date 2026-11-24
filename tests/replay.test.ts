@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Project } from '../src/content/project.ts';
-import { CHECKPOINT_EVERY, ReplayError, digest, newGame, record, replay, restart, stepCount, type Recording } from '../src/sim/replay.ts';
+import { CHECKPOINT_EVERY, ReplayError, digest, newGame as makeGame, record, replay as playBack, restart, stepCount, type Recording } from '../src/sim/replay.ts';
 import { IDLE } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
+import { generatedStarter, readProject } from './support/project.ts';
 
 const load = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-const project = (): Project => load('../projects/starter/project.json');
+const project = (): Project => readProject().stored as Project;
+const maps = () => readProject().maps;
+const newGame = (p: Project) => makeGame(p, maps());
+const replay = (p: Project, r: Recording) => playBack(p, r, maps());
 const committed = (): Recording => load('../projects/starter/recordings/walk.json');
 
 test('the committed recording replays to its stored digest', () => {
@@ -87,7 +91,8 @@ test('restart puts a played game back to the start', () => {
 test('a recording that does not fit the project or its own format is refused loudly', () => {
   const p = project();
   assert.throws(() => replay(p, { ...committed(), project: 'other' }), /project 'other'/);
-  assert.throws(() => replay(p, { ...committed(), seed: 1 }), /seed 1/);
+  assert.throws(() => replay(p, { ...committed(), map: 'elsewhere' }), /map 'elsewhere'.*'meadow'/);
+  assert.throws(() => replay(p, { project: 'starter', runs: [], digest: 'x', format: 1 }), /seed/);
   const broken = { ...committed(), format: 9, runs: [[0, 0, 0, 0, 0], [1, 0, 0, 0, 2], 'x'] } as unknown as Recording;
   assert.throws(() => replay(p, broken), (e: Error) => /format/.test(e.message) && /runs\[0\]/.test(e.message) && /runs\[1\]/.test(e.message) && /runs\[2\]/.test(e.message));
   const invalid = { ...p, format: 99 };
@@ -98,4 +103,27 @@ test('a changed step is caught by the stored digest', () => {
   const recording = committed();
   const tampered: Recording = { ...recording, runs: recording.runs.map((r, i) => (i === 0 ? [r[0] - 1, r[1], r[2], r[3], r[4]] as const : r)) };
   assert.notEqual(replay(project(), tampered).digest, recording.digest);
+});
+
+test('an authored project records its start map, a generated one its seed, and both replay', () => {
+  const authored = project();
+  const a = record(authored, newGame(authored));
+  for (let i = 0; i < 30; i++) a.step({ ...IDLE, axisX: 1 });
+  const recordedA = a.stop();
+  assert.equal(recordedA.map, 'meadow');
+  assert.equal('seed' in recordedA, false);
+  assert.equal(replay(authored, JSON.parse(JSON.stringify(recordedA))).digest, recordedA.digest);
+
+  const generated = generatedStarter() as unknown as Project;
+  const g = record(generated, makeGame(generated));
+  for (let i = 0; i < 30; i++) g.step({ ...IDLE, axisX: 1 });
+  const recordedG = g.stop();
+  assert.equal(recordedG.seed, 20261124);
+  assert.equal('map' in recordedG, false);
+  assert.equal(playBack(generated, recordedG).digest, recordedG.digest);
+  assert.throws(() => playBack(generated, { ...recordedG, seed: 1 }), /seed 1/);
+});
+
+test('an authored project cannot be played without the map files it lists', () => {
+  assert.throws(() => makeGame(project()), /maps\/meadow\.json was not supplied/);
 });

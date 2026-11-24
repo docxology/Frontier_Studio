@@ -1,8 +1,9 @@
 // Record a play session and play it back exactly. The step is deterministic, so a
 // recording is only the project id, the seed, and one intent per fixed step.
 
-import { type Project, validateProject } from '../content/project.ts';
-import { generateSampleWorld } from '../world/generate.ts';
+import { type Project, isGenerated, validateProject } from '../content/project.ts';
+import { generatorNames } from '../world/generators/index.ts';
+import { type MapFiles, loadWorld } from './load.ts';
 import type { GameState, Intent } from './state.ts';
 import { createGame, step } from './step.ts';
 
@@ -28,8 +29,10 @@ export interface Recording {
   readonly format: number;
   /** Id of the project the session was played in. */
   readonly project: string;
-  /** World seed of that project, checked on replay so a changed world is caught. */
-  readonly seed: number;
+  /** World seed of a generated project, checked on replay so a changed world is caught. Absent for an authored one. */
+  readonly seed?: number;
+  /** Name of the start map of an authored project, checked on replay. Absent for a generated one. */
+  readonly map?: string;
   readonly runs: readonly Run[];
   /** Digest of the state after the last step. */
   readonly digest: string;
@@ -42,16 +45,20 @@ export class ReplayError extends Error {
   }
 }
 
-/** A fresh game for a project, validated first. */
-export function newGame(project: Project): GameState {
-  const problems = validateProject(project);
+/** A fresh game for a project, validated first. An authored world needs its map files. */
+export function newGame(project: Project, maps: MapFiles = {}): GameState {
+  const problems = validateProject(project, generatorNames(), maps);
   if (problems.length > 0) throw new ReplayError('The project is not valid:\n' + problems.map(p => `  ${p.path || '(root)'}: ${p.message}`).join('\n'));
-  return createGame(generateSampleWorld(project.world));
+  return createGame(loadWorld(project, maps));
 }
 
-/** Put a live state back to the start of the project, keeping the same object. */
-export function restart(state: GameState, project: Project): void {
-  const fresh = newGame(project);
+/**
+ * Put a live state back to the start of its game, keeping the same object. The world is the one
+ * the state already has, so an authored project needs no map files here; `project` is accepted
+ * for callers that pass it and is not read.
+ */
+export function restart(state: GameState, _project?: Project): void {
+  const fresh = createGame(state.map);
   Object.assign(state.player, fresh.player);
   state.view = fresh.view;
   state.time = 0;
@@ -117,7 +124,9 @@ export function record(project: Project, state: GameState): Recorder {
     },
     stop() {
       stopped = true;
-      return { format: RECORDING_FORMAT, project: project.id, seed: project.world.seed, runs, digest: digest(state) };
+      const world = project.world;
+      const where = isGenerated(world) ? { seed: world.seed } : { map: world.start.map };
+      return { format: RECORDING_FORMAT, project: project.id, ...where, runs, digest: digest(state) };
     },
   };
 }
@@ -129,7 +138,9 @@ export function checkRecording(value: unknown): string[] {
   const r = value as Record<string, unknown>;
   if (r.format !== RECORDING_FORMAT) bad.push(`format: expected ${RECORDING_FORMAT}`);
   if (typeof r.project !== 'string' || r.project === '') bad.push('project: expected a project id');
-  if (typeof r.seed !== 'number') bad.push('seed: expected a number');
+  if (r.seed !== undefined && typeof r.seed !== 'number') bad.push('seed: expected a number');
+  if (r.map !== undefined && typeof r.map !== 'string') bad.push('map: expected a map name');
+  if (r.seed === undefined && r.map === undefined) bad.push('seed: expected a world seed (or map: the start map name)');
   if (typeof r.digest !== 'string') bad.push('digest: expected a string');
   if (!Array.isArray(r.runs)) bad.push('runs: expected a list');
   else {
@@ -156,12 +167,18 @@ export interface ReplayResult {
 }
 
 /** Play a recording from the start of its project. Throws a ReplayError if it does not belong to the project. */
-export function replay(project: Project, recording: Recording): ReplayResult {
+export function replay(project: Project, recording: Recording, maps: MapFiles = {}): ReplayResult {
   const problems = checkRecording(recording);
   if (problems.length > 0) throw new ReplayError('The recording is not valid:\n' + problems.map(p => `  ${p}`).join('\n'));
   if (recording.project !== project.id) throw new ReplayError(`The recording was made in project '${recording.project}', not '${project.id}'.`);
-  if (recording.seed !== project.world.seed) throw new ReplayError(`The recording used world seed ${recording.seed}; the project has ${project.world.seed}.`);
-  const state = newGame(project);
+  const world = project.world;
+  if (isGenerated(world)) {
+    if (recording.seed !== world.seed) throw new ReplayError(`The recording used world seed ${recording.seed}; the project has ${world.seed}.`);
+  } else if (recording.map !== undefined && recording.map !== world.start.map) {
+    // A recording that carries only a seed was made before authored worlds; the digest still catches a changed world.
+    throw new ReplayError(`The recording started in map '${recording.map}'; the project starts in '${world.start.map}'.`);
+  }
+  const state = newGame(project, maps);
   const checkpoints: string[] = [];
   let n = 0;
   for (const run of recording.runs) {

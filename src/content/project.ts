@@ -1,9 +1,10 @@
 // The project format: everything a game made in the studio consists of.
 // A project is plain JSON; docs/PROJECT_FORMAT.md describes it in prose.
 
+import { decodeMap, validateMap, NO_OBJECT } from './map.ts';
 import { type Node, projectSchema } from './schema.ts';
 
-export const PROJECT_FORMAT = 1;
+export const PROJECT_FORMAT = 2;
 
 export interface RegionDef {
   readonly name: string;
@@ -11,13 +12,42 @@ export interface RegionDef {
   readonly hue: number;
 }
 
-export interface WorldDef {
+/** A world made by a generator: the same seed always gives the same world. */
+export interface GeneratedWorldDef {
   /** A name from the generator registry in src/world/generators/. */
   readonly generator: string;
   readonly seed: number;
   readonly width: number;
   readonly height: number;
   readonly regions: readonly RegionDef[];
+}
+
+/** A world of authored maps, each stored as a map file `maps/<name>.json` (see map.ts). */
+export interface AuthoredWorldDef {
+  readonly maps: readonly string[];
+  /** Where the player begins: one of the maps, and a tile in it. */
+  readonly start: { readonly map: string; readonly x: number; readonly y: number };
+}
+
+export type WorldDef = GeneratedWorldDef | AuthoredWorldDef;
+
+export const isGenerated = (world: WorldDef): world is GeneratedWorldDef => 'generator' in world;
+
+export interface TileKindDef {
+  /** Rendering picks a texture by this key. A kind's id is its position in the tileset. */
+  readonly key: string;
+  /** Blocks walking. */
+  readonly solid: boolean;
+  /** Stands up as a wall in first person and blocks sight. */
+  readonly wall: boolean;
+  /** Full-colour base and accent, red, green, blue in [0, 1]. */
+  readonly color: readonly number[];
+  readonly accent: readonly number[];
+}
+
+export interface TilesetDef {
+  readonly id: string;
+  readonly kinds: readonly TileKindDef[];
 }
 
 export interface MoveDef {
@@ -60,6 +90,7 @@ export interface Project {
   readonly world: WorldDef;
   /** Optional reveal curves; absent means the defaults. */
   readonly reveal?: RevealDef;
+  readonly tilesets: readonly TilesetDef[];
   readonly moves: readonly MoveDef[];
   readonly species: readonly SpeciesDef[];
 }
@@ -73,8 +104,12 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const isHue = (v: unknown): boolean => typeof v === 'number' && v >= 0 && v < 360;
 const isInt = (v: unknown, min = -Infinity, max = Infinity): boolean => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
-/** Every problem found, never just the first. An empty list means the value is a Project. */
-export function validateProject(value: unknown, generators: readonly string[] = ['sample']): Problem[] {
+/**
+ * Every problem found, never just the first. An empty list means the value is a Project.
+ * `maps` holds the map files an authored world lists, by name; when it is given, each is
+ * checked too, with paths such as `maps/meadow.json#layers.ground[3]`.
+ */
+export function validateProject(value: unknown, generators: readonly string[] = ['sample'], maps?: Readonly<Record<string, unknown>>): Problem[] {
   const problems: Problem[] = [];
   const bad = (path: string, message: string): void => void problems.push({ path, message });
   const schema = projectSchema(PROJECT_FORMAT);
@@ -98,6 +133,20 @@ export function validateProject(value: unknown, generators: readonly string[] = 
       case 'optional':
         if (v !== undefined) check(node.of, v, path);
         return;
+      case 'boolean':
+        if (typeof v !== 'boolean') bad(path, node.message);
+        return;
+      case 'listed': {
+        const list = node.in.split('.').reduce<unknown>((at, key) => (isObject(at) ? at[key] : undefined), value);
+        if (typeof v !== 'string' || !Array.isArray(list) || !list.includes(v)) bad(path, `no map named '${String(v)}' is listed in ${node.in}`);
+        return;
+      }
+      case 'choice': {
+        if (!isObject(v)) return bad(path, node.message);
+        if (!Object.hasOwn(v, node.key)) return check(node.absent, v, path);
+        for (const f of node.forbid) if (Object.hasOwn(v, f)) bad(`${path}.${f}`, `a world is either generated or authored; '${f}' cannot appear with '${node.key}'`);
+        return check(node.present, v, path);
+      }
       case 'hue':
         if (!(node.nullable && v === null) && !isHue(v)) bad(path, node.message);
         return;
@@ -121,6 +170,10 @@ export function validateProject(value: unknown, generators: readonly string[] = 
         const seen = new Set<unknown>();
         v.forEach((item, i) => {
           check(node.items, item, `${path}[${i}]`);
+          if (node.uniqueItems && typeof item === 'string') {
+            if (seen.has(item)) bad(`${path}[${i}]`, `'${item}' is listed twice`);
+            seen.add(item);
+          }
           if (node.unique && isObject(item)) {
             const key = item[node.unique];
             if (typeof key === 'string' && seen.has(key)) bad(`${path}[${i}].${node.unique}`, `'${key}' is used twice`);
@@ -133,5 +186,47 @@ export function validateProject(value: unknown, generators: readonly string[] = 
   };
 
   check(schema, value, '');
+  if (isObject(value)) {
+    const tilesets = Array.isArray(value.tilesets) ? value.tilesets : [];
+    tilesets.forEach((t, i) => {
+      if (isObject(t) && Array.isArray(t.kinds) && t.kinds.length > 0 && !t.kinds.some(k => isObject(k) && k.solid === true && k.wall === true)) {
+        bad(`tilesets[${i}].kinds`, 'a tileset needs a kind that is both solid and a wall, for the edge of the world');
+      }
+    });
+    if (maps !== undefined && isObject(value.world) && Array.isArray(value.world.maps)) checkMapFiles(value, maps, bad);
+  }
   return problems;
+}
+
+type Bad = (path: string, message: string) => void;
+
+/** The map files an authored world lists: each valid against its tileset, and the start a tile the player can stand on. */
+function checkMapFiles(project: Record<string, unknown>, maps: Readonly<Record<string, unknown>>, bad: Bad): void {
+  const world = project.world as Record<string, unknown>;
+  const tilesets = Array.isArray(project.tilesets) ? project.tilesets.filter(isObject) : [];
+  (world.maps as unknown[]).forEach((name, i) => {
+    if (typeof name !== 'string') return;
+    const file = Object.hasOwn(maps, name) ? maps[name] : undefined;
+    if (file === undefined) return bad(`world.maps[${i}]`, `the map file maps/${name}.json was not supplied`);
+    const at = `maps/${name}.json#`;
+    const tileset = isObject(file) && typeof file.tileset === 'string' ? tilesets.find(t => t.id === file.tileset) : undefined;
+    const kinds = tileset && Array.isArray(tileset.kinds) ? tileset.kinds : undefined;
+    const found = validateMap(file, kinds ? { kinds: kinds.length } : {});
+    for (const p of found) bad(at + p.path, p.message);
+    if (isObject(file)) {
+      if (file.name !== name && !found.some(p => p.path === 'name')) bad(`${at}name`, `expected '${name}', the name the project lists`);
+      if (typeof file.tileset === 'string' && !tileset) bad(`${at}tileset`, `the project has no tileset with the id '${file.tileset}'`);
+    }
+    const start = world.start;
+    if (found.length === 0 && kinds && isObject(start) && start.map === name && Number.isInteger(start.x) && Number.isInteger(start.y)) {
+      const map = decodeMap(file, { kinds: kinds.length });
+      const x = start.x as number;
+      const y = start.y as number;
+      if (x >= map.width || y >= map.height) return bad('world.start', `(${x}, ${y}) is outside the ${map.width} by ${map.height} map '${name}'`);
+      const cell = y * map.width + x;
+      const kind = kinds[map.objects[cell] !== NO_OBJECT ? map.objects[cell]! : map.ground[cell]!];
+      const solid = map.collision[cell] === 1 || (map.collision[cell] === 0 && isObject(kind) && kind.solid === true);
+      if (solid) bad('world.start', `(${x}, ${y}) in map '${name}' is blocked; the player could not stand there`);
+    }
+  });
 }

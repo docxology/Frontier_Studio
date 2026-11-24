@@ -1,4 +1,4 @@
-import { TILE, TILES, type TileKind } from './tiles.ts';
+import { TILES, type TileKind } from './tiles.ts';
 
 export interface Region {
   readonly id: number;
@@ -16,14 +16,39 @@ export interface WorldMap {
   readonly regions: Uint8Array;
   readonly regionTable: readonly Region[];
   readonly spawn: { readonly x: number; readonly y: number };
+  /** The tile kinds the ids in `tiles` index. Absent means the built-in kinds in tiles.ts. */
+  readonly kinds?: readonly TileKind[];
+  /** Per cell: 0 follows the tile kind, 1 blocks walking, 2 allows walking. Absent means all 0. */
+  readonly collision?: Uint8Array;
+  /** Encounter zone id per cell, 0 for none. Absent means no zones. */
+  readonly encounters?: Uint8Array;
 }
 
 export const inBounds = (map: WorldMap, x: number, y: number): boolean => x >= 0 && y >= 0 && x < map.width && y < map.height;
 
-/** The kind at a cell. Everything outside the map is forest. */
+const OUTSIDE = new WeakMap<readonly TileKind[], TileKind>();
+
+/** What lies beyond the edge: the first kind that is both solid and a wall (forest, in the built-in kinds). */
+function outsideKind(kinds: readonly TileKind[]): TileKind {
+  let kind = OUTSIDE.get(kinds);
+  if (!kind) {
+    kind = kinds.find(k => k.solid && k.wall);
+    if (!kind) throw new Error('a tileset needs a kind that is both solid and a wall, for the edge of the world');
+    OUTSIDE.set(kinds, kind);
+  }
+  return kind;
+}
+
+/** The kind at a cell, from the map's own kinds. Everything outside the map is the tileset's edge kind. */
 export function kindAt(map: WorldMap, x: number, y: number): TileKind {
-  const id = inBounds(map, x, y) ? map.tiles[y * map.width + x]! : TILE.tree!;
-  return TILES[id]!;
+  const kinds = map.kinds ?? TILES;
+  return inBounds(map, x, y) ? kinds[map.tiles[y * map.width + x]!]! : outsideKind(kinds);
+}
+
+/** True when walking is blocked at a cell: the collision layer first, then the tile kind. */
+export function solidAt(map: WorldMap, x: number, y: number): boolean {
+  const c = map.collision && inBounds(map, x, y) ? map.collision[y * map.width + x]! : 0;
+  return c === 1 ? true : c === 2 ? false : kindAt(map, x, y).solid;
 }
 
 export function regionAt(map: WorldMap, x: number, y: number): Region {

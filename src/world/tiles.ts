@@ -26,3 +26,6 @@ export const TILES: readonly TileKind[] = [
 ];
 
 export const TILE = Object.fromEntries(TILES.map(t => [t.key, t.id])) as Record<string, number>;
+
+/** The id the built-in kinds go by when a project's tileset lists them. */
+export const DEFAULT_TILESET_ID = 'frontier';

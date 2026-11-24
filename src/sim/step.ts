@@ -3,8 +3,7 @@
 
 import { DEFAULT_TUNING, type RevealTuning, sightCap } from '../reveal/reveal.ts';
 import { bloom, createField, observeSight } from '../world/exploration.ts';
-import { kindAt, type WorldMap } from '../world/map.ts';
-import { TILE } from '../world/tiles.ts';
+import { kindAt, solidAt, type WorldMap } from '../world/map.ts';
 import { createWatch, trackCrossings } from './events.ts';
 import type { GameState, Intent } from './state.ts';
 
@@ -38,10 +37,10 @@ export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING)
 }
 
 const blocked = (map: WorldMap, x: number, y: number, r: number): boolean =>
-  kindAt(map, Math.floor(x - r), Math.floor(y - r)).solid ||
-  kindAt(map, Math.floor(x + r), Math.floor(y - r)).solid ||
-  kindAt(map, Math.floor(x - r), Math.floor(y + r)).solid ||
-  kindAt(map, Math.floor(x + r), Math.floor(y + r)).solid;
+  solidAt(map, Math.floor(x - r), Math.floor(y - r)) ||
+  solidAt(map, Math.floor(x + r), Math.floor(y - r)) ||
+  solidAt(map, Math.floor(x - r), Math.floor(y + r)) ||
+  solidAt(map, Math.floor(x + r), Math.floor(y + r));
 
 export function step(state: GameState, intent: Intent, dt: number): void {
   const { map, player, field } = state;
@@ -80,7 +79,7 @@ export function step(state: GameState, intent: Intent, dt: number): void {
 
   const cx = Math.floor(player.x);
   const cy = Math.floor(player.y);
-  if (kindAt(map, cx, cy).id === TILE.beacon) {
+  if (kindAt(map, cx, cy).key === 'beacon') {
     const cell = cy * map.width + cx;
     if (!state.litBeacons.has(cell)) {
       state.litBeacons.add(cell);

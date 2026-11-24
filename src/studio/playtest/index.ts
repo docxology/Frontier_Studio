@@ -179,7 +179,7 @@ function createSession(ctx: WorkshopContext): Session {
       notice.textContent = `The project has ${store.problems.length} problem${store.problems.length === 1 ? '' : 's'}, so the playtest has no game to run. Open the list in the header to see them.`;
     } else {
       try {
-        game = bootProject(store.value);
+        game = bootProject(store.value, { maps: store.maps });
         notice.textContent = '';
       } catch (error) {
         notice.textContent = 'The project is valid but could not be booted. The error is in the banner above.';

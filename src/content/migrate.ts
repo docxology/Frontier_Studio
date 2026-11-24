@@ -6,8 +6,15 @@ import { PROJECT_FORMAT } from './project.ts';
 /** Takes a project of version n and returns the same project as version n + 1 (the version field is set by `migrate`). */
 export type Step = (project: Record<string, unknown>) => Record<string, unknown>;
 
-/** `STEPS[i]` upgrades version `i + 1` to `i + 2`. Version 1 is current, so the chain is empty; add a step with each format change. */
-export const STEPS: readonly Step[] = [];
+/**
+ * Version 1 to 2: worlds may be authored from map files, and projects list tilesets.
+ * A version-1 world is a generated one and stays exactly that; the project gains an empty
+ * tileset list (generated worlds use the built-in tile kinds).
+ */
+const toFormat2: Step = project => ({ ...project, tilesets: [] });
+
+/** `STEPS[i]` upgrades version `i + 1` to `i + 2`. Add a step with each format change, and raise PROJECT_FORMAT. */
+export const STEPS: readonly Step[] = [toFormat2];
 
 export class MigrationError extends Error {
   constructor(message: string) {

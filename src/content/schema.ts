@@ -8,14 +8,19 @@ export type Node =
   | { readonly kind: 'number'; readonly min: number; readonly max: number; readonly message: string }
   /** A field that may be left out; when present it must satisfy `of`. */
   | { readonly kind: 'optional'; readonly of: Node }
+  | { readonly kind: 'boolean'; readonly message: string }
   | { readonly kind: 'hue'; readonly nullable: boolean; readonly message: string }
   | { readonly kind: 'version'; readonly value: number; readonly message: string }
   /** One of the registered generator names, which the caller supplies. */
   | { readonly kind: 'generator'; readonly message: string }
   /** The id of an entry in another list of the same project, named by its path. */
   | { readonly kind: 'ref'; readonly to: string; readonly message: string }
+  /** A string that appears in the list of strings at the dotted path `in`. */
+  | { readonly kind: 'listed'; readonly in: string; readonly message: string }
   | { readonly kind: 'object'; readonly fields: Readonly<Record<string, Node>>; readonly message: string }
-  | { readonly kind: 'array'; readonly items: Node; readonly min: number; readonly max?: number; readonly unique?: string; readonly message: string };
+  /** An object that is one of two shapes: `present` when it has the field `key`, otherwise `absent`. The `forbid` fields may not appear alongside `key`. */
+  | { readonly kind: 'choice'; readonly key: string; readonly forbid: readonly string[]; readonly present: Node; readonly absent: Node; readonly message: string }
+  | { readonly kind: 'array'; readonly items: Node; readonly min: number; readonly max?: number; readonly unique?: string; readonly uniqueItems?: boolean; readonly message: string };
 
 const string = (message = 'a non-empty string is required'): Node => ({ kind: 'string', message });
 const idString: Node = { kind: 'string', pattern: '^[a-z][a-z0-9-]*$', message: 'a lowercase id is required' };
@@ -34,6 +39,9 @@ const revealTuning: Node = {
     sightCapOffset: unit,
   }),
 };
+const number = (min: number, max: number, message: string): Node => ({ kind: 'number', min, max, message });
+const boolean: Node = { kind: 'boolean', message: 'true or false is required' };
+const rgb: Node = { kind: 'array', min: 3, max: 3, message: 'three numbers from 0 to 1 (red, green, blue) are required', items: number(0, 1, 'a number from 0 to 1 is required') };
 
 const stat = integer(1, 255, 'an integer from 1 to 255 is required');
 const size = integer(16, 255, 'an integer from 16 to 255 is required');
@@ -44,16 +52,34 @@ export function projectSchema(version: number): Node {
     format: { kind: 'version', value: version, message: `expected ${version}` },
     id: string(),
     name: string(),
-    world: object({
-      generator: { kind: 'generator', message: 'expected one of' },
-      seed: { kind: 'integer', message: 'an integer is required' },
-      width: size,
-      height: size,
-      regions: {
-        kind: 'array', min: 1, max: 255, message: 'between 1 and 255 regions are required',
-        items: object({ name: string(), hue: hue(false) }),
-      },
-    }),
+    // A world is generated (a generator, a seed and a size) or authored (map files and a start).
+    world: {
+      kind: 'choice', key: 'maps', forbid: ['generator', 'seed', 'width', 'height', 'regions'], message: 'a world is a JSON object',
+      present: object({
+        maps: { kind: 'array', min: 1, max: 255, uniqueItems: true, message: 'between 1 and 255 map names are required', items: idString },
+        start: object({ map: { kind: 'listed', in: 'world.maps', message: 'a name listed in world.maps' }, x: integer(0, 254, 'a tile column from 0 to 254 is required'), y: integer(0, 254, 'a tile row from 0 to 254 is required') }),
+      }),
+      absent: object({
+        generator: { kind: 'generator', message: 'expected one of' },
+        seed: { kind: 'integer', message: 'an integer is required' },
+        width: size,
+        height: size,
+        regions: {
+          kind: 'array', min: 1, max: 255, message: 'between 1 and 255 regions are required',
+          items: object({ name: string(), hue: hue(false) }),
+        },
+      }),
+    },
+    tilesets: {
+      kind: 'array', min: 0, unique: 'id', message: 'a list is required',
+      items: object({
+        id: idString,
+        kinds: {
+          kind: 'array', min: 1, max: 254, unique: 'key', message: 'between 1 and 254 tile kinds are required; a kind\'s id is its position',
+          items: object({ key: idString, solid: boolean, wall: boolean, color: rgb, accent: rgb }),
+        },
+      }),
+    },
     moves: {
       kind: 'array', min: 0, unique: 'id', message: 'a list is required',
       items: object({ id: idString, name: string(), hue: hue(true), power: integer(0, 250, 'an integer from 0 to 250 is required') }),
@@ -82,6 +108,15 @@ function toJson(node: Node, generators: readonly string[]): Json {
     case 'integer': return { type: 'integer', ...(node.min === undefined ? {} : { minimum: node.min }), ...(node.max === undefined ? {} : { maximum: node.max }) };
     case 'number': return { type: 'number', minimum: node.min, maximum: node.max };
     case 'optional': return toJson(node.of, generators);
+    case 'boolean': return { type: 'boolean' };
+    case 'listed': return { type: 'string', description: `a name listed in '${node.in}'` };
+    case 'choice': return {
+      description: `generated when '${node.key}' is absent, authored when it is present`,
+      oneOf: [
+        { ...toJson(node.present, generators), description: `authored: has '${node.key}'; ${node.forbid.join(', ')} may not appear` },
+        { ...toJson(node.absent, generators), description: 'generated' },
+      ],
+    };
     case 'hue': {
       const number = { type: 'number', minimum: 0, exclusiveMaximum: 360 };
       return node.nullable ? { oneOf: [number, { type: 'null' }] } : number;
@@ -93,6 +128,7 @@ function toJson(node: Node, generators: readonly string[]): Json {
     case 'array': return {
       type: 'array', minItems: node.min, ...(node.max === undefined ? {} : { maxItems: node.max }),
       ...(node.unique ? { description: `'${node.unique}' is unique within the list` } : {}),
+      ...(node.uniqueItems ? { uniqueItems: true } : {}),
       items: toJson(node.items, generators),
     };
   }
