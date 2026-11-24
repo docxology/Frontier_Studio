@@ -12,6 +12,7 @@ Three ideas define every game made here:
 
 The repository is a working skeleton. It runs: you can walk a seeded sample world in either view and watch it reveal itself. Every editor in the studio is still to be built, and the work is laid out as issues.
 
+- [docs/handbook/README.md](docs/handbook/README.md): the creator's handbook, a tutorial and a page for each workshop.
 - [docs/VISION.md](docs/VISION.md): what a finished game feels like.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the layers and the rules between them.
 - [docs/REVEAL.md](docs/REVEAL.md): the exploration-to-appearance contract.
