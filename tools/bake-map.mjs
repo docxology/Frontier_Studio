@@ -10,8 +10,12 @@
 // projects/<project>/maps/<name>.json unless --out says otherwise. --tileset names the tileset
 // the map uses (default 'frontier', the built-in kinds). The start tile of the generated world
 // is printed, for the project's `world.start`.
+//
+// Entities are authored by hand, not generated. When the map file being written already exists,
+// its `entities` list is carried into the new file unchanged, so baking again never drops them;
+// bake() itself takes them as `entities`.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { formatMap, encodeMap } from '../src/content/map.ts';
 import { migrate } from '../src/content/migrate.ts';
@@ -24,10 +28,10 @@ import { ROOT, isMain, requireNode } from './lib.mjs';
 export const UNDER = { tree: 'grass', rock: 'grass', beacon: 'path' };
 
 /** The baked map file (as an object) and the world's start tile. */
-export function bake({ generator, seed, width, height, regions, name, tileset = DEFAULT_TILESET_ID }) {
+export function bake({ generator, seed, width, height, regions, name, tileset = DEFAULT_TILESET_ID, entities }) {
   const world = generateWorld(generator, seed, { width, height, regions });
   const source = mapFromWorld(world, UNDER);
-  const file = encodeMap({ ...source, name, tileset, generated: { generator, seed }, regionIds: source.regionIds });
+  const file = encodeMap({ ...source, name, tileset, generated: { generator, seed }, regionIds: source.regionIds, ...(entities && entities.length > 0 ? { entities } : {}) });
   return { file, start: { x: Math.floor(world.spawn.x), y: Math.floor(world.spawn.y) } };
 }
 
@@ -62,7 +66,9 @@ if (isMain(import.meta.url)) {
   };
   for (const [k, v] of Object.entries(params)) if (k !== 'tileset' && (v === undefined || (typeof v === 'number' && Number.isNaN(v)))) throw new Error(`missing or bad --${k}`);
   const out = o.out ? resolve(o.out) : join(ROOT, 'projects', o.project ?? 'starter', 'maps', `${params.name}.json`);
-  const { file, start } = bake(params);
+  const kept = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')).entities : undefined;
+  const { file, start } = bake({ ...params, entities: kept });
+  if (kept?.length) console.log(`kept ${kept.length} hand-added entit${kept.length === 1 ? 'y' : 'ies'} from the existing file`);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, formatMap(file));
   console.log(`wrote ${out}`);

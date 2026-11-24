@@ -1,3 +1,4 @@
+import type { EntityDef } from './entities.ts';
 import { TILES, type TileKind } from './tiles.ts';
 
 export interface Region {
@@ -22,6 +23,8 @@ export interface WorldMap {
   readonly collision?: Uint8Array;
   /** Encounter zone id per cell, 0 for none. Absent means no zones. */
   readonly encounters?: Uint8Array;
+  /** The things that stand on the map when a game begins. Absent means none. */
+  readonly entities?: readonly EntityDef[];
 }
 
 export const inBounds = (map: WorldMap, x: number, y: number): boolean => x >= 0 && y >= 0 && x < map.width && y < map.height;

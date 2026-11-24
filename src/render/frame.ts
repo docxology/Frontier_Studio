@@ -21,7 +21,10 @@ export function put(frame: Frame, x: number, y: number, c: Rgb): void {
 }
 
 /** A view draws one simulation state into a frame. It reads the state and never changes it. */
-export type ViewOptions = MistOptions;
+export type ViewOptions = MistOptions & {
+  /** A view that stands things up (first person) writes each screen column's wall distance here, for the entity pass. */
+  readonly wallDepth?: Float32Array;
+};
 
 /** The options are presentation only; a view without them draws with the defaults. */
 export type View = (state: GameState, frame: Frame, options?: ViewOptions) => void;

@@ -3,7 +3,7 @@
 import type { ViewMode } from '../sim/state.ts';
 
 /** What a held key can ask for. Each view uses the actions listed for it in ACTIONS. */
-export type ActionId = 'left' | 'right' | 'up' | 'down' | 'strafeLeft' | 'strafeRight' | 'forward' | 'back' | 'turnLeft' | 'turnRight';
+export type ActionId = 'left' | 'right' | 'up' | 'down' | 'strafeLeft' | 'strafeRight' | 'forward' | 'back' | 'turnLeft' | 'turnRight' | 'interact';
 
 export interface ActionInfo {
   readonly id: ActionId;
@@ -17,6 +17,7 @@ export const ACTIONS: Readonly<Record<ViewMode, readonly ActionInfo[]>> = {
     { id: 'down', label: 'Walk south' },
     { id: 'left', label: 'Walk west' },
     { id: 'right', label: 'Walk east' },
+    { id: 'interact', label: 'Interact' },
   ],
   firstperson: [
     { id: 'forward', label: 'Walk forward' },
@@ -25,6 +26,7 @@ export const ACTIONS: Readonly<Record<ViewMode, readonly ActionInfo[]>> = {
     { id: 'strafeRight', label: 'Strafe right' },
     { id: 'turnLeft', label: 'Turn left' },
     { id: 'turnRight', label: 'Turn right' },
+    { id: 'interact', label: 'Interact' },
   ],
 };
 
@@ -42,6 +44,7 @@ export const DEFAULT_BINDINGS: Bindings = {
     right: ['KeyD', 'ArrowRight'],
     up: ['KeyW', 'ArrowUp'],
     down: ['KeyS', 'ArrowDown'],
+    interact: ['KeyF'],
   },
   firstperson: {
     strafeLeft: ['KeyA'],
@@ -50,6 +53,7 @@ export const DEFAULT_BINDINGS: Bindings = {
     back: ['KeyS', 'ArrowDown'],
     turnLeft: ['ArrowLeft', 'KeyQ'],
     turnRight: ['ArrowRight', 'KeyE'],
+    interact: ['KeyF'],
   },
 };
 
@@ -68,6 +72,9 @@ export function axesFor(held: ReadonlySet<string>, view: ViewMode, bindings: Bin
     ? { axisX: axis('left', 'right'), axisY: axis('up', 'down'), turn: 0 }
     : { axisX: axis('strafeLeft', 'strafeRight'), axisY: axis('forward', 'back'), turn: axis('turnLeft', 'turnRight') };
 }
+
+/** True when one of the keys bound to interact is among `keys`. */
+export const interactIn = (keys: ReadonlySet<string>, view: ViewMode, bindings: Bindings = DEFAULT_BINDINGS): boolean => (bindings[view].interact ?? []).some((k) => keys.has(k));
 
 /** Readable name for a key code, for the panel. */
 export function keyLabel(code: string): string {

@@ -2,9 +2,11 @@
 // to interpret the controls; nothing about the world depends on the view.
 
 import { DEFAULT_TUNING, type RevealTuning, sightCap } from '../reveal/reveal.ts';
+import { entityBlocks, createEntities } from '../world/entities.ts';
 import { bloom, createField, observeSight } from '../world/exploration.ts';
 import { kindAt, solidAt, type WorldMap } from '../world/map.ts';
 import { createWatch, trackCrossings } from './events.ts';
+import { interact } from './interact.ts';
 import type { GameState, Intent } from './state.ts';
 
 export const TUNING = {
@@ -30,6 +32,7 @@ export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING)
     view: 'topdown',
     time: 0,
     litBeacons: new Set(),
+    entities: createEntities(map.entities),
     events: [],
     watch: createWatch(map, player, undefined, tuning),
     tuning,
@@ -71,9 +74,9 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   const speed = TUNING.walkSpeed * (intent.sprint ? TUNING.sprintFactor : 1);
   // Each axis is tried on its own, so the player slides along walls.
   const nx = player.x + dx * speed * dt;
-  if (!blocked(map, nx, player.y, TUNING.bodyRadius)) player.x = nx;
+  if (!blocked(map, nx, player.y, TUNING.bodyRadius) && !entityBlocks(state.entities, nx, player.y, TUNING.bodyRadius)) player.x = nx;
   const ny = player.y + dy * speed * dt;
-  if (!blocked(map, player.x, ny, TUNING.bodyRadius)) player.y = ny;
+  if (!blocked(map, player.x, ny, TUNING.bodyRadius) && !entityBlocks(state.entities, player.x, ny, TUNING.bodyRadius)) player.y = ny;
 
   observeSight(field, map, player.x, player.y, TUNING.sightRadius, TUNING.sightRate * dt, sightCap(state.tuning));
 
@@ -88,5 +91,6 @@ export function step(state: GameState, intent: Intent, dt: number): void {
     bloom(field, cx + 0.5, cy + 0.5, TUNING.beaconRadius, TUNING.beaconRate * dt);
   }
   trackCrossings(state, Math.ceil(Math.max(TUNING.sightRadius, TUNING.beaconRadius)) + 1);
+  if (intent.interact) interact(state);
   state.time += dt;
 }

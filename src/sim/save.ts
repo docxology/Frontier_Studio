@@ -4,6 +4,7 @@
 
 import type { Project } from '../content/project.ts';
 import { DEFAULT_TUNING, type RevealTuning } from '../reveal/reveal.ts';
+import { createEntities } from '../world/entities.ts';
 import { type ExplorationField, createField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
 import { createWatch } from './events.ts';
@@ -20,6 +21,8 @@ export interface SaveData {
   readonly view: ViewMode;
   readonly time: number;
   readonly litBeacons: readonly number[];
+  /** Where each entity stands and faces. Absent in saves made before entities; the map's own list is used then. */
+  readonly entities?: readonly { readonly id: string; readonly x: number; readonly y: number; readonly facing: number }[];
   /** One byte per tile, row-major, base64: round(exploration * 255). */
   readonly field: string;
 }
@@ -87,6 +90,7 @@ export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveDa
     view: state.view,
     time: state.time,
     litBeacons: [...state.litBeacons].sort((a, b) => a - b),
+    entities: state.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing })),
     field: toBase64(packField(state.field)),
   };
 }
@@ -119,6 +123,20 @@ export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: World
   if (!Array.isArray(beacons) || beacons.some(b => !Number.isInteger(b) || (b as number) < 0 || (b as number) >= cells)) {
     why.push('litBeacons must list cell indices inside the world');
   }
+  const entities = createEntities(map.entities);
+  if (data.entities !== undefined) {
+    if (!Array.isArray(data.entities)) why.push('entities must be a list');
+    else {
+      const saved: unknown[] = data.entities;
+      saved.forEach((s, i) => {
+        if (!isObject(s) || typeof s.id !== 'string' || !isNum(s.x) || !isNum(s.y) || !isNum(s.facing)) return void why.push(`entities[${i}] must have an id and numeric x, y and facing`);
+        const live = entities.find(e => e.id === s.id);
+        if (!live) return void why.push(`entities[${i}] names '${s.id}', which this world does not have`);
+        if (s.x < 0 || s.y < 0 || s.x >= map.width || s.y >= map.height) return void why.push(`entities[${i}] is outside the world`);
+        Object.assign(live, { x: s.x, y: s.y, facing: s.facing });
+      });
+    }
+  }
   const bytes = typeof data.field === 'string' ? fromBase64(data.field) : null;
   if (bytes === null) why.push('field is not valid base64');
   else if (bytes.length !== cells) why.push(`field holds ${bytes.length} tiles, but the world has ${cells}`);
@@ -135,6 +153,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: World
     view: data.view as ViewMode,
     time: data.time as number,
     litBeacons: new Set(beacons as number[]),
+    entities,
     events: [],
     watch: createWatch(map, player, field, tuning),
     tuning,

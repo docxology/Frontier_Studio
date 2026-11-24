@@ -21,6 +21,21 @@ export interface MapRegion {
   readonly hue: number;
 }
 
+/** A thing standing on the map. Optional parts are described in docs/PROJECT_FORMAT.md. */
+export interface MapEntity {
+  /** Unique within the map: lowercase letters, digits and hyphens. */
+  readonly id: string;
+  /** 'sign', 'person', 'item', 'creature', 'door' or a lowercase name of the author's own. */
+  readonly kind: string;
+  /** The tile it stands on. */
+  readonly x: number;
+  readonly y: number;
+  readonly facing?: 'north' | 'east' | 'south' | 'west';
+  readonly blocks?: boolean;
+  readonly sprite?: string;
+  readonly interact?: { readonly text: string };
+}
+
 /** The stored form. Each layer is one run-length string per row, top row first. */
 export interface MapFile {
   readonly format: number;
@@ -35,6 +50,8 @@ export interface MapFile {
   /** The regions the `regions` layer indexes. */
   readonly regions: readonly MapRegion[];
   readonly layers: Readonly<Record<LayerName, readonly string[]>>;
+  /** The things on the map. Absent means none, so maps made before entities stay valid. */
+  readonly entities?: readonly MapEntity[];
 }
 
 /** A map file decoded to one byte per cell, row-major. */
@@ -50,6 +67,8 @@ export interface DecodedMap {
   readonly collision: Uint8Array;
   readonly regionIds: Uint8Array;
   readonly encounters: Uint8Array;
+  /** Absent when the file lists none. */
+  readonly entities?: readonly MapEntity[];
 }
 
 export interface MapProblem {
@@ -172,7 +191,33 @@ export function validateMap(value: unknown, options: MapCheckOptions = {}): MapP
       if (x >= 0) bad(`${path}[${y}]`, `cell ${x} holds ${cells[x]}; expected ${what}`);
     });
   }
+  if (value.entities !== undefined) checkEntities(value.entities, width, height, bad);
   return problems;
+}
+
+const FACING_WORDS = ['north', 'east', 'south', 'west'];
+
+function checkEntities(list: unknown, width: number, height: number, bad: (path: string, message: string) => void): void {
+  if (!Array.isArray(list)) return bad('entities', 'a list of entities is required when the field is present');
+  const seen = new Set<string>();
+  list.forEach((e, i) => {
+    const at = `entities[${i}]`;
+    if (!isObject(e)) return bad(at, 'an object is required');
+    for (const key of Object.keys(e)) if (!['id', 'kind', 'x', 'y', 'facing', 'blocks', 'sprite', 'interact'].includes(key)) bad(`${at}.${key}`, 'not a field of an entity');
+    if (typeof e.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(e.id)) bad(`${at}.id`, 'a lowercase id is required');
+    else if (seen.has(e.id)) bad(`${at}.id`, `'${e.id}' is used by another entity; ids are unique`);
+    else seen.add(e.id);
+    if (typeof e.kind !== 'string' || !/^[a-z][a-z0-9-]*$/.test(e.kind)) bad(`${at}.kind`, 'a lowercase kind such as sign, person, item, creature or door is required');
+    if (width >= 0 && !isInt(e.x, 0, width - 1)) bad(`${at}.x`, `a tile column from 0 to ${width - 1} is required`);
+    if (height >= 0 && !isInt(e.y, 0, height - 1)) bad(`${at}.y`, `a tile row from 0 to ${height - 1} is required`);
+    if (e.facing !== undefined && !FACING_WORDS.includes(e.facing as string)) bad(`${at}.facing`, `one of ${FACING_WORDS.join(', ')}`);
+    if (e.blocks !== undefined && typeof e.blocks !== 'boolean') bad(`${at}.blocks`, 'true or false');
+    if (e.sprite !== undefined && (typeof e.sprite !== 'string' || e.sprite === '')) bad(`${at}.sprite`, 'a non-empty sprite name');
+    if (e.interact !== undefined) {
+      if (!isObject(e.interact) || typeof e.interact.text !== 'string' || e.interact.text === '') bad(`${at}.interact`, 'expected { "text": what is said }');
+      else for (const key of Object.keys(e.interact)) if (key !== 'text') bad(`${at}.interact.${key}`, 'not a field of an interaction');
+    }
+  });
 }
 
 // ---- Decoding and encoding --------------------------------------------------
@@ -199,6 +244,7 @@ export function decodeMap(value: unknown, options: MapCheckOptions = {}): Decode
     collision: layer('collision'),
     regionIds: layer('regions'),
     encounters: layer('encounters'),
+    ...(file.entities ? { entities: file.entities.map(e => structuredClone(e)) } : {}),
   };
 }
 
@@ -214,6 +260,7 @@ export function encodeMap(map: DecodedMap): MapFile {
     ...(map.generated ? { generated: { ...map.generated } } : {}),
     regions: map.regions.map(r => ({ name: r.name, hue: r.hue })),
     layers: { ground: rows(map.ground), objects: rows(map.objects), collision: rows(map.collision), regions: rows(map.regionIds), encounters: rows(map.encounters) },
+    ...(map.entities && map.entities.length > 0 ? { entities: map.entities.map(e => structuredClone(e)) } : {}),
   };
 }
 

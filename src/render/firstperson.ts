@@ -7,6 +7,7 @@ import { mistExtra } from '../reveal/mist.ts';
 import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
 import { kindAt, regionAt } from '../world/map.ts';
+import { drawEntitiesFirstPerson } from './entities.ts';
 import { type View, put } from './frame.ts';
 import { tileColor } from './textures.ts';
 
@@ -27,6 +28,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
   const planeX = -dirY * PLANE;
   const planeY = dirX * PLANE;
   const horizon = h / 2;
+  const wallDepth = options.wallDepth ?? new Float32Array(w);
   const here = reveal(valueAt(field, Math.floor(player.x), Math.floor(player.y)), tuning);
   const hereHue = regionAt(map, Math.floor(player.x), Math.floor(player.y)).hue;
 
@@ -59,6 +61,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
       hit = kindAt(map, mapX, mapY).wall;
     }
     const wallDist = hit ? Math.max(0.05, side === 0 ? sideX - deltaX : sideY - deltaY) : Infinity;
+    wallDepth[x] = wallDist;
     const wallHalf = hit ? h / (2 * wallDist) : 0;
     const wallTop = horizon - wallHalf;
     const wallBottom = horizon + wallHalf;
@@ -97,4 +100,5 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
       }
     }
   }
+  drawEntitiesFirstPerson(state, frame, wallDepth);
 };

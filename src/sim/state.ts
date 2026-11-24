@@ -1,4 +1,5 @@
 import type { RevealStage, RevealTuning } from '../reveal/reveal.ts';
+import type { Entity } from '../world/entities.ts';
 import type { ExplorationField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
 
@@ -25,9 +26,11 @@ export interface Intent {
   readonly look?: number;
   /** Move faster this step. Absent means false. */
   readonly sprint?: boolean;
+  /** Interact with the entity faced this step. Absent means false. */
+  readonly interact?: boolean;
 }
 
-export const IDLE: Intent = { axisX: 0, axisY: 0, turn: 0, toggleView: false, look: 0, sprint: false };
+export const IDLE: Intent = { axisX: 0, axisY: 0, turn: 0, toggleView: false, look: 0, sprint: false, interact: false };
 
 export type SimEvent =
   | { readonly type: 'view-changed'; readonly view: ViewMode }
@@ -37,7 +40,9 @@ export type SimEvent =
   /** The player crossed into a different region. `from` is the region just left. */
   | { readonly type: 'region-entered'; readonly region: number; readonly from: number }
   /** A tile's exploration reached a later reveal stage. Fired once per tile per stage, since exploration only rises. */
-  | { readonly type: 'stage-reached'; readonly x: number; readonly y: number; readonly stage: RevealStage };
+  | { readonly type: 'stage-reached'; readonly x: number; readonly y: number; readonly stage: RevealStage }
+  /** The player interacted with the entity they face. `x`, `y` are its tile. */
+  | { readonly type: 'entity-interacted'; readonly id: string; readonly kind: string; readonly x: number; readonly y: number; readonly text: string };
 
 /** What the step remembers so it can tell when something is crossed rather than merely held. */
 export interface Watch {
@@ -58,6 +63,8 @@ export interface GameState {
   time: number;
   /** Cell indices of beacons already lit. */
   readonly litBeacons: Set<number>;
+  /** The things on the map, live. Created from the map's entity list when the game begins. */
+  readonly entities: Entity[];
   /** Events since the presentation layer last drained them. */
   readonly events: SimEvent[];
   /** Bookkeeping for crossing events; written only by `trackCrossings`. */
