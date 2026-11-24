@@ -1,3 +1,4 @@
+import type { RevealStage } from '../reveal/reveal.ts';
 import type { ExplorationField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
 
@@ -26,7 +27,23 @@ export const IDLE: Intent = { axisX: 0, axisY: 0, turn: 0, toggleView: false };
 
 export type SimEvent =
   | { readonly type: 'view-changed'; readonly view: ViewMode }
-  | { readonly type: 'beacon-lit'; readonly x: number; readonly y: number; readonly region: number };
+  | { readonly type: 'beacon-lit'; readonly x: number; readonly y: number; readonly region: number }
+  /** The player's tile changed. Fired once per tile entered, never for the starting tile. */
+  | { readonly type: 'tile-entered'; readonly x: number; readonly y: number }
+  /** The player crossed into a different region. `from` is the region just left. */
+  | { readonly type: 'region-entered'; readonly region: number; readonly from: number }
+  /** A tile's exploration reached a later reveal stage. Fired once per tile per stage, since exploration only rises. */
+  | { readonly type: 'stage-reached'; readonly x: number; readonly y: number; readonly stage: RevealStage };
+
+/** What the step remembers so it can tell when something is crossed rather than merely held. */
+export interface Watch {
+  /** Cell index of the player's tile at the end of the last step. */
+  tile: number;
+  /** Region index at the end of the last step. */
+  region: number;
+  /** Per cell, the index into REVEAL_STAGES last announced. */
+  readonly stages: Uint8Array;
+}
 
 export interface GameState {
   readonly map: WorldMap;
@@ -39,4 +56,6 @@ export interface GameState {
   readonly litBeacons: Set<number>;
   /** Events since the presentation layer last drained them. */
   readonly events: SimEvent[];
+  /** Bookkeeping for crossing events; written only by `trackCrossings`. */
+  readonly watch: Watch;
 }

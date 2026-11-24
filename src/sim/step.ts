@@ -4,6 +4,7 @@
 import { bloom, createField, observe } from '../world/exploration.ts';
 import { kindAt, type WorldMap } from '../world/map.ts';
 import { TILE } from '../world/tiles.ts';
+import { createWatch, trackCrossings } from './events.ts';
 import type { GameState, Intent } from './state.ts';
 
 export const TUNING = {
@@ -18,14 +19,17 @@ export const TUNING = {
 } as const;
 
 export function createGame(map: WorldMap): GameState {
+  const field = createField(map.width, map.height);
+  const player = { x: map.spawn.x, y: map.spawn.y, angle: 0 };
   return {
     map,
-    field: createField(map.width, map.height),
-    player: { x: map.spawn.x, y: map.spawn.y, angle: 0 },
+    field,
+    player,
     view: 'topdown',
     time: 0,
     litBeacons: new Set(),
     events: [],
+    watch: createWatch(map, player),
   };
 }
 
@@ -79,5 +83,6 @@ export function step(state: GameState, intent: Intent, dt: number): void {
     }
     bloom(field, cx + 0.5, cy + 0.5, TUNING.beaconRadius, TUNING.beaconRate * dt);
   }
+  trackCrossings(state, Math.ceil(Math.max(TUNING.sightRadius, TUNING.beaconRadius)) + 1);
   state.time += dt;
 }
