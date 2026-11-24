@@ -37,6 +37,7 @@ Each folder of `src/` is a layer. A layer may import only from the layers listed
 | `render` | Frames, textures, the two views | core, reveal, world, sim | yes |
 | `ui` | In-game interface drawn over a finished frame, the same in both views: the dialogue box | core, reveal, sim, render | yes |
 | `input` | Keyboard, pointer, pad and touch to intents | sim | no |
+| `audio` | Sound and music as data (`score`, `mapping`, pure) and a Web Audio engine that plays them from simulation events; the engine takes its context as a parameter | core, reveal, world, sim | no |
 | `runtime` | Booting a project into a game; what an exported game ships | every headless layer except render | yes |
 | `player` | The page an exported game runs: fetches a project, boots it, plays it | everything except studio and app | no |
 | `studio` | The workshops that edit a project | everything except app | no |

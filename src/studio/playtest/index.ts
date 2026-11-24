@@ -4,6 +4,7 @@
 // and switching back shows the same game.
 
 import { createLoopGuard } from './guard.ts';
+import { installAudio } from '../../audio/hookup.ts';
 import { createGamepad } from '../../input/gamepad.ts';
 import { createKeyboard } from '../../input/keyboard.ts';
 import { mergeIntents } from '../../input/merge.ts';
@@ -291,6 +292,15 @@ function createSession(ctx: WorkshopContext): Session {
     requestAnimationFrame(tick);
   };
 
+  // Sound: made on the first key or pointer input, then follows the bus and the settings (src/audio/hookup.ts).
+  const sound = installAudio({
+    bus, settings, region: () => game?.state.watch.region ?? null,
+    listen: (type, handler) => window.addEventListener(type, handler),
+    createContext: () => new AudioContext(),
+    createOffline: (channels, length, rate) => new OfflineAudioContext(channels, length, rate),
+    every: (fn, ms) => void setInterval(fn, ms),
+  });
+
   // Console hooks for driving the game without a visible tab; see AGENTS.md.
   const hooks = {
     get state(): GameState { return need().state; },
@@ -372,6 +382,8 @@ function createSession(ctx: WorkshopContext): Session {
     },
     /** Everything that went wrong in the page since it loaded (installed by the app). */
     errors: () => (window as unknown as { __frontierErrors?: () => unknown[] }).__frontierErrors?.() ?? [],
+    /** Render a sound cue offline and return its peak, RMS and length: `await __frontier.audioCheck('beacon-lit')`. */
+    audioCheck: (cue: string) => sound.audioCheck(cue),
     info() {
       const { state } = need();
       return { view: state.view, player: { ...state.player }, exploration: valueAt(state.field, Math.floor(state.player.x), Math.floor(state.player.y)), lit: state.litBeacons.size };
