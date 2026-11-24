@@ -82,7 +82,25 @@ export function projectSchema(version: number): Node {
     },
     moves: {
       kind: 'array', min: 0, unique: 'id', message: 'a list is required',
-      items: object({ id: idString, name: string(), hue: hue(true), power: integer(0, 250, 'an integer from 0 to 250 is required') }),
+      items: object({
+        id: idString, name: string(), hue: hue(true), power: integer(0, 250, 'an integer from 0 to 250 is required'),
+        // Optional; absent means accuracy 100, category 'strike', 20 uses and no effects (docs/RULES.md).
+        accuracy: { kind: 'optional', of: integer(1, 100, 'an integer from 1 to 100 is required') },
+        category: { kind: 'optional', of: { kind: 'string', pattern: '^(strike|surge|support)$', message: "'strike', 'surge' or 'support' is required" } },
+        uses: { kind: 'optional', of: integer(1, 99, 'an integer from 1 to 99 is required') },
+        effects: {
+          kind: 'optional',
+          of: {
+            kind: 'array', min: 0, max: 4, message: 'a list of up to four effects is required',
+            items: object({
+              kind: { kind: 'string', pattern: '^(raise|lower|mend|recoil)$', message: "'raise', 'lower', 'mend' or 'recoil' is required" },
+              stat: { kind: 'optional', of: { kind: 'string', pattern: '^(force|guard|pace)$', message: "'force', 'guard' or 'pace' is required" } },
+              amount: integer(1, 100, 'an integer from 1 to 100 is required'),
+              target: { kind: 'optional', of: { kind: 'string', pattern: '^(self|foe)$', message: "'self' or 'foe' is required" } },
+            }),
+          },
+        },
+      }),
     },
     species: {
       kind: 'array', min: 0, unique: 'id', message: 'a list is required',
@@ -92,6 +110,12 @@ export function projectSchema(version: number): Node {
         hue: hue(true),
         stats: object({ vigor: stat, force: stat, guard: stat, pace: stat }),
         moves: { kind: 'array', min: 1, message: 'at least one move is required', items: { kind: 'ref', to: 'moves', message: 'a move id' } },
+        // Optional; absent means no later moves and a yield of 40 (docs/RULES.md).
+        learnset: {
+          kind: 'optional',
+          of: { kind: 'array', min: 0, max: 32, message: 'a list of up to 32 level and move pairs is required', items: object({ level: integer(2, 50, 'an integer from 2 to 50 is required'), move: { kind: 'ref', to: 'moves', message: 'a move id' } }) },
+        },
+        yield: { kind: 'optional', of: integer(1, 255, 'an integer from 1 to 255 is required') },
       }),
     },
     reveal: revealTuning,

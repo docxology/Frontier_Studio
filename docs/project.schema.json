@@ -217,6 +217,51 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 250
+          },
+          "accuracy": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "category": {
+            "type": "string",
+            "pattern": "^(strike|surge|support)$"
+          },
+          "uses": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "effects": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "pattern": "^(raise|lower|mend|recoil)$"
+                },
+                "stat": {
+                  "type": "string",
+                  "pattern": "^(force|guard|pace)$"
+                },
+                "amount": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "target": {
+                  "type": "string",
+                  "pattern": "^(self|foe)$"
+                }
+              },
+              "required": [
+                "kind",
+                "amount"
+              ]
+            }
           }
         },
         "required": [
@@ -292,6 +337,34 @@
               "type": "string",
               "description": "the id of an entry in 'moves'"
             }
+          },
+          "learnset": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 50
+                },
+                "move": {
+                  "type": "string",
+                  "description": "the id of an entry in 'moves'"
+                }
+              },
+              "required": [
+                "level",
+                "move"
+              ]
+            }
+          },
+          "yield": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 255
           }
         },
         "required": [
