@@ -17,13 +17,13 @@ Every pixel of both views passes through `applyReveal`, so the cost of a frame i
 
 ## Measured
 
-Apple M4 Pro, macOS 27.2.1, Node v26.13.1, one process on an otherwise idle machine. Medians of three runs differ by up to about 10%; worst frames vary widely run to run (garbage collection and scheduling).
+Apple M4 Pro, macOS 27.2.1, Node v26.13.1, with the drifting mist in place, while other work was running on the machine. Medians of three runs differ by up to about 10%; worst frames vary widely run to run (garbage collection and scheduling).
 
 | View | Frame | Median ms | Worst ms | Budget ms |
 |---|---|---|---|---|
-| top-down | 240x160 | 5.0 | 6 to 27 | 8 |
-| top-down | 480x320 | 20 | 32 to 53 | 32 |
-| first person | 320x200 | 6.5 | 10 to 48 | 8 |
-| first person | 640x400 | 25 | 31 to 60 | 32 |
+| top-down | 240x160 | 5.0 | 6 to 7 | 8 |
+| top-down | 480x320 | 22.6 | 26 to 42 | 32 |
+| first person | 320x200 | 7.2 | 12 to 14 | 8 |
+| first person | 640x400 | 27.9 | 41 to 84 | 32 |
 
 Shipped sizes sit at 62% (top-down) and 81% (first person) of budget, so the budget has little headroom on first person: a slower machine, or a change that adds work per pixel, will be caught by the bench before it is felt. Medians are the figures the bench enforces; worst frames are shown for information only.
