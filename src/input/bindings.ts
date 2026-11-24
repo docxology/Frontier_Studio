@@ -1,0 +1,142 @@
+// Key bindings as data, and the pure lookup from held keys to axes.
+
+import type { ViewMode } from '../sim/state.ts';
+
+/** What a held key can ask for. Each view uses the actions listed for it in ACTIONS. */
+export type ActionId = 'left' | 'right' | 'up' | 'down' | 'strafeLeft' | 'strafeRight' | 'forward' | 'back' | 'turnLeft' | 'turnRight';
+
+export interface ActionInfo {
+  readonly id: ActionId;
+  readonly label: string;
+}
+
+/** The actions each view offers, in the order a panel should list them. */
+export const ACTIONS: Readonly<Record<ViewMode, readonly ActionInfo[]>> = {
+  topdown: [
+    { id: 'up', label: 'Walk north' },
+    { id: 'down', label: 'Walk south' },
+    { id: 'left', label: 'Walk west' },
+    { id: 'right', label: 'Walk east' },
+  ],
+  firstperson: [
+    { id: 'forward', label: 'Walk forward' },
+    { id: 'back', label: 'Walk back' },
+    { id: 'strafeLeft', label: 'Strafe left' },
+    { id: 'strafeRight', label: 'Strafe right' },
+    { id: 'turnLeft', label: 'Turn left' },
+    { id: 'turnRight', label: 'Turn right' },
+  ],
+};
+
+export const VIEW_IDS: readonly ViewMode[] = ['topdown', 'firstperson'];
+
+/** Key codes (KeyboardEvent.code) for each action of each view. */
+export type Bindings = Readonly<Record<ViewMode, Readonly<Record<string, readonly string[]>>>>;
+
+/** Keys that cannot be bound: V switches the view, Escape leaves the remapping panel. */
+export const RESERVED_KEYS: readonly string[] = ['KeyV', 'Escape'];
+
+export const DEFAULT_BINDINGS: Bindings = {
+  topdown: {
+    left: ['KeyA', 'ArrowLeft'],
+    right: ['KeyD', 'ArrowRight'],
+    up: ['KeyW', 'ArrowUp'],
+    down: ['KeyS', 'ArrowDown'],
+  },
+  firstperson: {
+    strafeLeft: ['KeyA'],
+    strafeRight: ['KeyD'],
+    forward: ['KeyW', 'ArrowUp'],
+    back: ['KeyS', 'ArrowDown'],
+    turnLeft: ['ArrowLeft', 'KeyQ'],
+    turnRight: ['ArrowRight', 'KeyE'],
+  },
+};
+
+export interface Axes {
+  readonly axisX: number;
+  readonly axisY: number;
+  readonly turn: number;
+}
+
+/** The axes a set of held key codes asks for in a view. Pure: the same inputs give the same axes. */
+export function axesFor(held: ReadonlySet<string>, view: ViewMode, bindings: Bindings = DEFAULT_BINDINGS): Axes {
+  const table = bindings[view];
+  const on = (action: string) => (table[action] ?? []).some((k) => held.has(k));
+  const axis = (neg: string, pos: string) => (on(pos) ? 1 : 0) - (on(neg) ? 1 : 0);
+  return view === 'topdown'
+    ? { axisX: axis('left', 'right'), axisY: axis('up', 'down'), turn: 0 }
+    : { axisX: axis('strafeLeft', 'strafeRight'), axisY: axis('forward', 'back'), turn: axis('turnLeft', 'turnRight') };
+}
+
+/** Readable name for a key code, for the panel. */
+export function keyLabel(code: string): string {
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  return code.replace(/([a-z])([A-Z])/g, '$1 $2');
+}
+
+export interface RebindResult {
+  readonly bindings: Bindings;
+  /** Present when the change was refused or took a key from another action. */
+  readonly note: string | null;
+}
+
+/**
+ * Bind one key to an action, replacing that action's keys. A key already used by another action
+ * of the same view is taken from it, unless that would leave the other action with no key, in
+ * which case the change is refused and the bindings come back unchanged.
+ */
+export function rebind(bindings: Bindings, view: ViewMode, action: ActionId, code: string): RebindResult {
+  const info = ACTIONS[view].find((a) => a.id === action);
+  if (!info) return { bindings, note: `'${action}' is not an action of the ${view} view.` };
+  if (RESERVED_KEYS.includes(code)) return { bindings, note: `${keyLabel(code)} is reserved and cannot be bound.` };
+  const next: Record<string, readonly string[]> = { ...bindings[view] };
+  let note: string | null = null;
+  for (const other of ACTIONS[view]) {
+    if (other.id === action || !(next[other.id] ?? []).includes(code)) continue;
+    const rest = (next[other.id] ?? []).filter((k) => k !== code);
+    if (rest.length === 0) return { bindings, note: `${keyLabel(code)} is the only key for '${other.label}'; bind that action elsewhere first.` };
+    next[other.id] = rest;
+    note = `${keyLabel(code)} was taken from '${other.label}'.`;
+  }
+  next[action] = [code];
+  return { bindings: { ...bindings, [view]: next }, note };
+}
+
+export interface ParsedBindings {
+  readonly bindings: Bindings;
+  /** One sentence per part of the input that was unusable and replaced by its default. */
+  readonly notes: readonly string[];
+}
+
+/** Validate stored bindings. Anything missing or malformed falls back to the default for that action, and says so. */
+export function parseBindings(raw: unknown): ParsedBindings {
+  const notes: string[] = [];
+  if (raw === undefined || raw === null) return { bindings: DEFAULT_BINDINGS, notes };
+  if (typeof raw !== 'object' || Array.isArray(raw)) return { bindings: DEFAULT_BINDINGS, notes: ['Saved key bindings were not an object; using the default keys.'] };
+  const out: Record<string, Record<string, readonly string[]>> = {};
+  for (const view of VIEW_IDS) {
+    const stored = (raw as Record<string, unknown>)[view];
+    const table: Record<string, readonly string[]> = {};
+    const seen = new Map<string, string>();
+    for (const { id, label } of ACTIONS[view]) {
+      const keys = stored && typeof stored === 'object' ? (stored as Record<string, unknown>)[id] : undefined;
+      const valid = Array.isArray(keys) && keys.length > 0 && keys.every((k) => typeof k === 'string' && k !== '' && !RESERVED_KEYS.includes(k));
+      const clash = valid ? (keys as string[]).find((k) => seen.has(k)) : undefined;
+      if (valid && clash === undefined) {
+        table[id] = keys as string[];
+      } else {
+        notes.push(
+          clash === undefined
+            ? `Saved keys for '${label}' (${view}) were missing or invalid; using the default.`
+            : `Saved key ${keyLabel(clash)} was bound twice in the ${view} view; using the default for '${label}'.`,
+        );
+        table[id] = DEFAULT_BINDINGS[view][id] ?? [];
+      }
+      for (const k of table[id] ?? []) seen.set(k, id);
+    }
+    out[view] = table;
+  }
+  return { bindings: out as Bindings, notes };
+}
