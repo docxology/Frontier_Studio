@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "starter",
+  "name": "Starter Frontier",
+  "world": {
+    "generator": "sample",
+    "seed": 20261124,
+    "width": 60,
+    "height": 36,
+    "regions": [
+      { "name": "Fernreach", "hue": 128 },
+      { "name": "Tarnwater", "hue": 208 },
+      { "name": "Emberlow", "hue": 24 }
+    ]
+  },
+  "moves": [
+    { "id": "nudge", "name": "Nudge", "hue": null, "power": 35 },
+    { "id": "frond-lash", "name": "Frond Lash", "hue": 128, "power": 45 },
+    { "id": "cold-spill", "name": "Cold Spill", "hue": 208, "power": 45 },
+    { "id": "coal-breath", "name": "Coal Breath", "hue": 24, "power": 45 }
+  ],
+  "species": [
+    { "id": "mistling", "name": "Mistling", "hue": null, "stats": { "vigor": 40, "force": 35, "guard": 35, "pace": 50 }, "moves": ["nudge"] },
+    { "id": "fernwick", "name": "Fernwick", "hue": 128, "stats": { "vigor": 45, "force": 49, "guard": 49, "pace": 45 }, "moves": ["nudge", "frond-lash"] },
+    { "id": "brookit", "name": "Brookit", "hue": 208, "stats": { "vigor": 44, "force": 48, "guard": 65, "pace": 43 }, "moves": ["nudge", "cold-spill"] },
+    { "id": "cindrel", "name": "Cindrel", "hue": 24, "stats": { "vigor": 39, "force": 52, "guard": 43, "pace": 65 }, "moves": ["nudge", "coal-breath"] }
+  ]
+}

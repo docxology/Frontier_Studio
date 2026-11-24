@@ -1,0 +1,55 @@
+// The layering of src/, as a rule the gate enforces. docs/ARCHITECTURE.md
+// explains each layer; change the two together.
+
+import { readFileSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
+import { ROOT, walk } from './lib.mjs';
+
+/** Each layer and the layers it may import from. */
+export const LAYERS = {
+  core: [],
+  reveal: ['core'],
+  world: ['core', 'reveal'],
+  rules: ['core'],
+  content: ['core', 'rules'],
+  sim: ['core', 'world', 'rules', 'content'],
+  render: ['core', 'reveal', 'world', 'sim'],
+  input: ['sim'],
+  runtime: ['core', 'reveal', 'world', 'rules', 'content', 'sim'],
+  studio: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'input', 'runtime'],
+  app: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'input', 'runtime', 'studio'],
+};
+
+/** Layers that must run without a browser, so they can be tested and reused headless. */
+export const HEADLESS = ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'runtime'];
+
+const BROWSER_ONLY = /\b(document|window|navigator|localStorage|requestAnimationFrame|HTML[A-Za-z]*Element)\b/;
+const IMPORT = /(?:^|\n)\s*(?:import|export)\b[^'"\n]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+
+/** Every violation found, as readable sentences. */
+export function checkBoundaries(root = ROOT) {
+  const problems = [];
+  const src = join(root, 'src');
+  for (const rel of walk(src)) {
+    if (!rel.endsWith('.ts')) continue;
+    const layer = rel.split('/')[0];
+    if (!(layer in LAYERS)) {
+      problems.push(`src/${rel}: '${layer}' is not a layer listed in tools/boundaries.mjs`);
+      continue;
+    }
+    const text = readFileSync(join(src, rel), 'utf8');
+    const code = text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+    if (HEADLESS.includes(layer) && BROWSER_ONLY.test(code)) problems.push(`src/${rel}: the ${layer} layer must not touch the browser (${code.match(BROWSER_ONLY)[0]})`);
+    for (const m of code.matchAll(IMPORT)) {
+      const spec = m[1] || m[2];
+      if (!spec.startsWith('.')) {
+        problems.push(`src/${rel}: imports '${spec}'; src/ has no outside dependencies`);
+        continue;
+      }
+      if (!spec.endsWith('.ts')) problems.push(`src/${rel}: '${spec}' must name its file with the .ts ending`);
+      const target = posix.normalize(posix.join(dirname(rel), spec)).split('/')[0];
+      if (target !== layer && !LAYERS[layer].includes(target)) problems.push(`src/${rel}: the ${layer} layer may not import from ${target}`);
+    }
+  }
+  return problems;
+}

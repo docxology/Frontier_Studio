@@ -1,0 +1,71 @@
+# Architecture
+
+## The shape
+
+```
+            project (JSON)
+                 │  validate, boot
+                 ▼
+ input ──► simulation ──► state ──► view: top-down    ──► frame ──► screen
+ (intent)   (fixed step)    │   └─► view: first person ──► frame
+                            │              ▲
+                            └ exploration ─┘  through the reveal contract
+```
+
+A project is loaded into a game state. Input becomes an intent. The simulation advances the state in fixed steps. A view draws the state into a pixel frame, passing every colour through the reveal. The studio wraps this loop with editors that change the project.
+
+Three seams carry the design. Each is a small typed interface with tests, and each is where new work plugs in.
+
+| Seam | Where | Promise |
+|---|---|---|
+| Simulation and view | `GameState` in `src/sim/state.ts`, `View` in `src/render/frame.ts` | A view is a function from state to frame. It never changes the state. Switching views changes no fact of the world. |
+| Exploration and appearance | `reveal()` and `applyReveal()` in `src/reveal/reveal.ts` | One number per tile decides resolution, mist, saturation, open hues and sheen, the same way in every view. |
+| Project and runtime | `validateProject()` in `src/content/project.ts`, `bootProject()` in `src/runtime/boot.ts` | A project is plain data. It is fully validated before anything runs, and every problem is reported. |
+
+## Layers
+
+Each folder of `src/` is a layer. A layer may import only from the layers listed for it. `tools/boundaries.mjs` holds this table as code and the gate enforces it.
+
+| Layer | Holds | May import | Headless |
+|---|---|---|---|
+| `core` | Maths, seeded randomness, colour conversion | nothing | yes |
+| `reveal` | The exploration-to-appearance contract | core | yes |
+| `world` | Tiles, maps, regions, the exploration field, generators | core, reveal | yes |
+| `rules` | Creature and battle rules as pure functions | core | yes |
+| `content` | The project format and its validation | core, rules | yes |
+| `sim` | Game state, intents, events, the fixed step | core, world, rules, content | yes |
+| `render` | Frames, textures, the two views | core, reveal, world, sim | yes |
+| `input` | Keyboard, pointer, pad and touch to intents | sim | no |
+| `runtime` | Booting a project into a game; what an exported game ships | every headless layer except render | yes |
+| `studio` | The workshops that edit a project | everything except app | no |
+| `app` | The page that wires it together | everything | no |
+
+Headless layers run in Node with no browser. That is what lets the tests draw both views and compare them, and what will let agents build and check games from the command line.
+
+## The simulation
+
+- **State** is one plain object: the map, the exploration field, the player, the active view, the clock, and a queue of events.
+- **Intent** is what the player wants this step: two axes, a turn, and a view switch. Keys, pads and touch all reduce to it. The simulation reads the active view only to interpret the axes (compass directions from above, forward and strafe on the ground).
+- **Step** is `step(state, intent, dt)` with a fixed `dt`. The same state and the same intents always give the same result. Randomness comes from seeded generators carried in the state.
+- **Events** are facts the presentation may react to (a view change, a beacon lit). The simulation appends them; the presentation drains them. Sound, effects and the interface hang off events and never reach into the step.
+
+## The views
+
+A view is `(state, frame) => void`, where a frame is a width, a height and RGBA bytes. Both views:
+
+- sample tile art through `tileColor()`, so they cannot disagree about what a tile looks like;
+- look up each tile's exploration, call `reveal()`, quantize their texture coordinates to its `texels`, and colour through `applyReveal()`;
+- are plain CPU code. They are the reference: a faster renderer must produce the same picture within a stated tolerance (decision D-02).
+
+Top-down draws sixteen pixels per tile around the player. First person is a grid raycaster: one ray per column finds the wall, and each ground pixel is traced back to the tile it lands on.
+
+## The studio
+
+The studio is a shell with a rail of workshops around a live playtest. Each workshop edits one part of a project and is listed in `src/studio/workshops.ts`. Editors change the project through commands that can be undone, and the playtest reloads from the edited project. The first workshop, Playtest, is live; the rest are in the backlog.
+
+## Tooling
+
+- **No build step while working.** `tools/serve.mjs` serves the repository and strips types from `.ts` files as it sends them. Node runs the tests directly.
+- **Static build.** `tools/build.mjs` strips types file by file into `dist/`. Nothing is bundled.
+- **The gate.** `tools/check.mjs` runs layer rules, asset records, backlog consistency, tests, a build and the type checker. `tools/ci.mjs` runs it on a clean export of one commit.
+- **The backlog.** `docs/BACKLOG.md` is the source of the GitHub issues; `tools/issues.mjs` keeps them in step.
