@@ -62,7 +62,15 @@ Top-down draws sixteen pixels per tile around the player. First person is a grid
 
 ## The studio
 
-The studio is a shell with a rail of workshops around a live playtest. Each workshop edits one part of a project and is listed in `src/studio/workshops.ts`. Editors change the project through commands that can be undone, and the playtest reloads from the edited project. The first workshop, Playtest, is live; the rest are in the backlog.
+The studio is a shell around one open project. `src/app/main.ts` creates the project store, loads the starter project and mounts the shell; nothing else lives there.
+
+- **Store** (`src/studio/store.ts`, headless in practice): holds the open project value, its validation problems, a dirty flag (the value differs from what was last opened or saved) and subscribers. `replace(value)` opens a project and is clean; `update(fn)` takes the current value and returns the next, and revalidates. `serialiseProject` and `parseProject` are the file form, and they round-trip. A project that fails validation still opens; its problems are listed in the header, and the playtest shows a message instead of a game.
+- **Shell** (`src/studio/shell.ts`): the header (project name, dirty marker, validation count with the list of problems and their paths, Open, Save, Settings), the rail, and the host a workshop mounts into. Open and Save use the File System Access API where the browser has it and a file input and a download link elsewhere (`src/studio/files.ts`). Settings is a drawer over the page. The accent colour and header rule come from the open project's region hues (`src/studio/identity.ts`) and are gray until a project names some.
+- **Workshops**: each is a `Workshop` (`src/studio/workshop.ts`): `{ id, title, blurb, status, backlog?, mount(host, context) }`, where `mount` returns the function that takes it out again. The registry is `src/studio/workshops.ts`. To add a workshop, write its file and add it to that list; a planned one is one line, `planned(id, title, blurb, backlogKey)`. The context gives a workshop the store, the settings, `fail(error)` for the banner, and `keep(key, create)` for state that must outlive switching.
+- **Playtest** (`src/studio/playtest/`): the one live workshop. It owns the canvas, the loop, input, the reveal inspector and the `window.__frontier` hooks. Its session is kept, so switching to another workshop detaches its page and leaves the game running (idle, ignoring the keyboard), and switching back shows the same game. When the store holds a new project value, the playtest boots a new game from it.
+- **Settings**: the settings store and panel stay in `src/app/` because `studio` may not import `app`; `main.ts` passes the store (as the `StudioSettings` shape) and a `mountSettings` function to the shell.
+
+Editors will change the project through commands that can be undone (S-11); the rest of the workshops are in the backlog.
 
 ## Tooling
 

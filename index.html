@@ -8,31 +8,62 @@
   :root {
     --ink: #17181c; --panel: #202228; --line: #34373f; --text: #e6e4de; --dim: #9a9aa2;
     --unseen: #8d8f94; --sketch: #c9cacc; --mono: #6fb7e6; --metal: #f3d58a;
+    /* The studio starts gray; the shell replaces these with the open project's region hues. */
+    --accent: #8d8f94; --rule: #34373f;
     font: 14px/1.45 ui-sans-serif, system-ui, "Helvetica Neue", sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: var(--ink); color: var(--text); display: grid; grid-template-rows: auto 1fr; }
-  header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  body { margin: 0; min-height: 100vh; background: var(--ink); color: var(--text); display: flex; flex-direction: column; }
+  button { font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  code { font: 12px ui-monospace, monospace; color: var(--text); }
+  .dim { color: var(--dim); }
+
+  header { display: flex; align-items: center; gap: 10px 14px; padding: 10px 16px 12px; flex-wrap: wrap; position: relative; }
+  header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--rule); }
   header h1 { font-size: 15px; margin: 0; letter-spacing: 0.08em; text-transform: uppercase; }
-  header .project { color: var(--dim); }
-  header button { margin-left: auto; font: inherit; color: var(--ink); background: var(--text); border: 0; border-radius: 4px; padding: 7px 12px; cursor: pointer; }
-  header button:hover { background: #fff; }
-  main { display: grid; grid-template-columns: 230px minmax(0, 1fr) 250px; min-height: 0; }
-  aside { padding: 14px 16px; background: var(--panel); overflow: auto; }
-  aside h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 0 0 10px; }
-  #workshops, #ramp { list-style: none; margin: 0; padding: 0; }
-  #workshops li { padding: 8px 0; border-top: 1px solid var(--line); }
-  #workshops li strong { display: block; font-weight: 600; }
-  #workshops li span { color: var(--dim); font-size: 12px; }
+  #project-name { color: var(--dim); }
+  #dirty { color: var(--accent); }
+  #validation { padding: 3px 10px; font-size: 12px; color: var(--dim); }
+  #validation.bad { color: #f0b4a8; border-color: #8a4a40; }
+  .spacer { flex: 1; }
+  #open-project, #save-project { color: var(--ink); background: var(--text); border-color: var(--text); }
+  #open-project:hover, #save-project:hover { background: #fff; }
+
+  #problems { margin: 0; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); max-height: 40vh; overflow: auto; }
+  #problems h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 0 0 6px; }
+  #problems ul { margin: 0; padding-left: 18px; }
+  #failure { margin: 0; padding: 12px 16px; background: #5a1f1f; color: #fff; white-space: pre-wrap; font: 13px ui-monospace, monospace; }
+
+  main { flex: 1; display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 0; }
+  nav.rail { padding: 14px 0; background: var(--panel); overflow: auto; }
+  nav.rail h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 0 16px 10px; }
+  #workshops { list-style: none; margin: 0; padding: 0; }
+  #workshops li { border-top: 1px solid var(--line); }
+  #workshops button { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid transparent; border-radius: 0; padding: 8px 16px 8px 13px; }
+  #workshops button strong { display: block; font-weight: 600; }
+  #workshops button span { color: var(--dim); font-size: 12px; }
   #workshops li.planned strong { color: var(--dim); font-weight: 500; }
-  #workshops li.live strong::after { content: " \25CF"; color: var(--mono); }
+  #workshops li.live strong::after { content: " \25CF"; color: var(--accent); }
+  #workshops button.active { border-left-color: var(--accent); background: #2b2e36; }
+  #workshop { min-width: 0; min-height: 0; }
+  .planned { padding: 24px 20px; max-width: 60ch; }
+  .planned h2 { margin: 0 0 8px; font-size: 18px; }
+
+  .playtest { display: grid; grid-template-columns: minmax(0, 1fr) 250px; min-height: 100%; }
+  .playtest.idle canvas, .playtest.idle .stage > :not(.notice), .playtest.idle .inspector { display: none; }
+  .notice { margin: 0; padding: 10px 12px; max-width: 60ch; background: #4a3a14; color: #fff; }
   .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; min-width: 0; }
   canvas { width: min(100%, 960px); height: auto; image-rendering: pixelated; background: #000; border: 1px solid var(--line); }
   .stage p { margin: 0; color: var(--dim); font-size: 12px; text-align: center; }
+  .stage .notice { color: #fff; font-size: 13px; text-align: left; }
+  .inspector { padding: 14px 16px; background: var(--panel); overflow: auto; }
+  .inspector h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 0 0 10px; }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 18px; }
   dt { color: var(--dim); }
   dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-  #ramp { display: grid; gap: 4px; margin-bottom: 18px; }
+  #ramp { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 4px; }
   #ramp li { padding: 5px 8px; border-left: 4px solid var(--line); color: var(--dim); text-transform: capitalize; }
   #ramp li[data-stage="unseen"] { border-color: var(--unseen); }
   #ramp li[data-stage="sketch"] { border-color: var(--sketch); }
@@ -40,56 +71,55 @@
   #ramp li[data-stage="spectrum"] { border-image: linear-gradient(#e66, #eb5, #6c6, #5ad, #a7e) 1; }
   #ramp li[data-stage="metallic"] { border-color: var(--metal); }
   #ramp li.current { color: var(--text); background: #2b2e36; }
-  #failure { grid-column: 1 / -1; margin: 0; padding: 12px 16px; background: #5a1f1f; color: #fff; white-space: pre-wrap; font: 13px ui-monospace, monospace; }
-  header #open-settings { margin-left: 0; }
-  #settings-panel { grid-column: 1 / -1; padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--line); max-height: 60vh; overflow: auto; }
+
+  /* Settings are a drawer over the page, so opening them moves nothing. */
+  #settings-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 10; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; }
+  #settings-drawer[hidden] { display: none; }
+  #settings-drawer .drawer-bar { display: flex; justify-content: flex-end; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  #settings-panel { padding: 12px 16px; overflow: auto; flex: 1; }
   #settings-panel ul { list-style: none; margin: 0 0 8px; padding: 0; }
-  #settings-panel li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; max-width: 420px; }
+  #settings-panel li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
   #settings-panel h2, #settings-panel h3 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 10px 0 6px; }
   #settings-panel label { display: block; padding: 2px 0; }
   #settings-note { margin: 0 0 8px; padding: 8px 10px; background: #4a3a14; color: #fff; }
   :root[data-contrast="high"] { --ink: #000; --panel: #000; --line: #fff; --text: #fff; --dim: #ddd; }
   :root[data-reduced-motion="true"] * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    nav.rail { padding: 8px 0; }
+    #workshops { display: flex; overflow-x: auto; }
+    #workshops li { border-top: 0; flex: 0 0 auto; }
+    #workshops button { border-left: 0; border-bottom: 3px solid transparent; padding: 6px 14px; }
+    #workshops button span { display: none; }
+    #workshops button.active { border-bottom-color: var(--accent); }
+    .playtest { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-<header>
+<header id="studio-bar">
   <h1>Frontier Studio</h1>
-  <span class="project" id="project-name"></span>
-  <button id="toggle-view" type="button">Switch view (V)</button>
-  <button id="open-settings" type="button" aria-expanded="false" aria-controls="settings-panel">Settings</button>
+  <span id="project-name"></span>
+  <span id="dirty" hidden title="Unsaved changes" aria-label="Unsaved changes">&#9679;</span>
+  <button id="validation" type="button" aria-expanded="false" aria-controls="problems">Valid</button>
+  <span class="spacer"></span>
+  <button id="open-project" type="button" title="Open a project.json (Ctrl or Cmd O)">Open</button>
+  <button id="save-project" type="button" title="Save the project (Ctrl or Cmd S)">Save</button>
+  <button id="open-settings" type="button" aria-expanded="false" aria-controls="settings-drawer">Settings</button>
 </header>
-<section id="settings-panel" aria-label="Settings" hidden></section>
+<section id="problems" aria-label="Project problems" aria-live="polite" hidden></section>
+<pre id="failure" role="alert" hidden></pre>
 <main>
-  <pre id="failure" hidden></pre>
-  <aside aria-label="Workshops">
+  <nav class="rail" aria-label="Workshops">
     <h2>Workshops</h2>
     <ul id="workshops"></ul>
-  </aside>
-  <section class="stage" aria-label="Playtest">
-    <canvas id="view" width="240" height="160"></canvas>
-    <p><span id="view-name"></span>. <span id="keys"></span>. Stand on a beacon to open a region's full colour.</p>
-  </section>
-  <aside aria-label="Reveal inspector">
-    <h2>Reveal here</h2>
-    <ul id="ramp"></ul>
-    <dl>
-      <dt>Region</dt><dd id="region"></dd>
-      <dt>Exploration</dt><dd id="exploration"></dd>
-      <dt>Resolution</dt><dd id="texels"></dd>
-      <dt>Mist</dt><dd id="mist"></dd>
-      <dt>Saturation</dt><dd id="saturation"></dd>
-      <dt>Hues open</dt><dd id="hue-span"></dd>
-      <dt>Metallic</dt><dd id="metallic"></dd>
-    </dl>
-    <h2>World</h2>
-    <dl>
-      <dt>Tiles seen</dt><dd id="seen"></dd>
-      <dt>Beacons lit</dt><dd id="lit"></dd>
-    </dl>
-  </aside>
+  </nav>
+  <section id="workshop" aria-label="Workshop"></section>
 </main>
+<div id="settings-drawer" role="dialog" aria-label="Settings" hidden>
+  <div class="drawer-bar"><button id="close-settings" type="button">Close</button></div>
+  <section id="settings-panel" aria-label="Settings"></section>
+</div>
 <script type="module" src="./src/app/main.ts"></script>
 </body>
 </html>

@@ -1,0 +1,297 @@
+// The Playtest workshop: the canvas, the loop, input and the reveal inspector.
+// The session is created once and kept (context.keep), so switching to another workshop
+// detaches its page but leaves the game running (it ignores the keyboard while hidden),
+// and switching back shows the same game.
+
+import { createGamepad } from '../../input/gamepad.ts';
+import { createKeyboard } from '../../input/keyboard.ts';
+import { mergeIntents } from '../../input/merge.ts';
+import { createPointerLook } from '../../input/pointer.ts';
+import { drawFirstPerson } from '../../render/firstperson.ts';
+import { createFrame, type Frame, type View } from '../../render/frame.ts';
+import { drawTopDown } from '../../render/topdown.ts';
+import { REVEAL_STAGES, reveal } from '../../reveal/reveal.ts';
+import { bootProject } from '../../runtime/boot.ts';
+import { createEventBus } from '../../sim/events.ts';
+import { record, restart, type Recorder } from '../../sim/replay.ts';
+import { IDLE, type GameState, type Intent, type ViewMode } from '../../sim/state.ts';
+import { step } from '../../sim/step.ts';
+import { type Dialogue, drawDialogue, openDialogue, stepDialogue } from '../../ui/dialogue.ts';
+import { coverage, valueAt } from '../../world/exploration.ts';
+import { regionAt } from '../../world/map.ts';
+import type { Project } from '../../content/project.ts';
+import type { Workshop, WorkshopContext } from '../workshop.ts';
+
+const STEP = 1 / 60;
+const VIEWS: Record<ViewMode, { draw: View; frame: Frame; label: string; keys: string }> = {
+  topdown: { draw: drawTopDown, frame: createFrame(240, 160), label: 'Top-down', keys: 'WASD or arrows to walk' },
+  firstperson: { draw: drawFirstPerson, frame: createFrame(320, 200), label: 'First person', keys: 'W S to walk, A D to strafe, arrows or Q E to turn' },
+};
+
+const INSPECTOR_ROWS: ReadonlyArray<readonly [string, string]> = [
+  ['Region', 'region'], ['Exploration', 'exploration'], ['Resolution', 'texels'], ['Mist', 'mist'],
+  ['Saturation', 'saturation'], ['Hues open', 'hue-span'], ['Metallic', 'metallic'],
+];
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: { id?: string; className?: string; text?: string } = {}): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (props.id) e.id = props.id;
+  if (props.className) e.className = props.className;
+  if (props.text !== undefined) e.textContent = props.text;
+  return e;
+}
+
+interface Session {
+  attach(host: HTMLElement): void;
+  detach(): void;
+}
+
+function createSession(ctx: WorkshopContext): Session {
+  const { store, settings } = ctx;
+
+  // The page. It is built once and moved in and out of the shell's host.
+  const root = el('div', { className: 'playtest' });
+  const notice = el('p', { id: 'playtest-notice', className: 'notice' });
+  notice.setAttribute('role', 'status');
+  const canvas = el('canvas', { id: 'view' });
+  canvas.width = 240;
+  canvas.height = 160;
+  const toggle = el('button', { id: 'toggle-view' });
+  toggle.type = 'button';
+  const stage = el('section', { className: 'stage' });
+  stage.setAttribute('aria-label', 'Playtest');
+  const caption = el('p');
+  const viewName = el('span', { id: 'view-name' });
+  const keysText = el('span', { id: 'keys' });
+  caption.append(viewName, '. ', keysText, '. Stand on a beacon to open a region’s full colour.');
+  stage.append(notice, canvas, caption, toggle);
+
+  const inspector = el('aside', { className: 'inspector' });
+  inspector.setAttribute('aria-label', 'Reveal inspector');
+  const ramp = el('ul', { id: 'ramp' });
+  for (const s of REVEAL_STAGES) {
+    const li = el('li', { text: s.name });
+    li.dataset.stage = s.name;
+    ramp.append(li);
+  }
+  const rows = (list: ReadonlyArray<readonly [string, string]>) => {
+    const dl = el('dl');
+    for (const [label, id] of list) dl.append(el('dt', { text: label }), el('dd', { id }));
+    return dl;
+  };
+  inspector.append(el('h2', { text: 'Reveal here' }), ramp, rows(INSPECTOR_ROWS), el('h2', { text: 'World' }), rows([['Tiles seen', 'seen'], ['Beacons lit', 'lit']]));
+  root.append(stage, inspector);
+  const out = (id: string, text: string) => {
+    const target = root.querySelector(`#${id}`);
+    if (!target) throw new Error(`The playtest page has no element with the id '${id}'`);
+    target.textContent = text;
+  };
+
+  // Everything that reacts to the simulation subscribes here; nothing reaches into the step.
+  const bus = createEventBus();
+
+  // The game, booted from whatever valid project the store holds.
+  let game: { project: Project; state: GameState } | null = null;
+  let booted: unknown = Symbol('nothing booted yet');
+  let dialogue: Dialogue | null = null;
+  let recorder: Recorder | null = null;
+  let attached = false;
+
+  const ctx2d = canvas.getContext('2d');
+  if (!ctx2d) throw new Error('This browser gave no 2D canvas context.');
+  const keyboard = createKeyboard(window, () => settings.get().bindings);
+  const pointer = createPointerLook(canvas, document);
+  const gamepad = createGamepad(() => navigator.getGamepads());
+  const need = () => {
+    if (!game) throw new Error('No valid project is open, so there is no game to drive. Fix the problems listed in the header.');
+    return game;
+  };
+
+  canvas.addEventListener('click', () => {
+    if (game?.state.view === 'firstperson') pointer.request();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') pointer.release();
+  });
+  toggle.addEventListener('click', () => {
+    keyboard.requestToggle();
+    toggle.blur();
+  });
+
+  // The dialogue box overlays whichever view is showing; Enter, Space or E advances it.
+  let advanceHeld = false;
+  window.addEventListener('keydown', e => { if (attached && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE')) advanceHeld = true; });
+  window.addEventListener('keyup', e => { if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') advanceHeld = false; });
+  const stepBox = (advance: boolean, dt: number) => {
+    if (!dialogue) return;
+    stepDialogue(dialogue, { advance }, dt);
+    if (dialogue.closed) dialogue = null;
+  };
+
+  const draw = () => {
+    if (!game) return;
+    const { state } = game;
+    const v = VIEWS[state.view];
+    if (canvas.width !== v.frame.width || canvas.height !== v.frame.height) {
+      canvas.width = v.frame.width;
+      canvas.height = v.frame.height;
+    }
+    v.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion });
+    if (dialogue) drawDialogue(v.frame, dialogue);
+    ctx2d.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
+    const tx = Math.floor(state.player.x);
+    const ty = Math.floor(state.player.y);
+    const e = valueAt(state.field, tx, ty);
+    const p = reveal(e);
+    toggle.textContent = `Switch to ${VIEWS[state.view === 'topdown' ? 'firstperson' : 'topdown'].label.toLowerCase()} (V)`;
+    viewName.textContent = v.label;
+    keysText.textContent = v.keys;
+    out('region', regionAt(state.map, tx, ty).name);
+    out('exploration', e.toFixed(2));
+    out('texels', `${p.texels} per tile`);
+    out('mist', p.mist.toFixed(2));
+    out('saturation', p.saturation.toFixed(2));
+    out('hue-span', `${Math.round(p.hueSpan)} of 360 degrees`);
+    out('metallic', p.metallic.toFixed(2));
+    out('seen', `${Math.round(coverage(state.field, REVEAL_STAGES[1].from) * 100)}%`);
+    out('lit', `${state.litBeacons.size} of ${state.map.regionTable.length}`);
+    for (const li of ramp.children) (li as HTMLElement).classList.toggle('current', (li as HTMLElement).dataset.stage === p.stage);
+    bus.drain(state.events);
+  };
+
+  // Every step goes through here, so a recording in progress sees all of them.
+  const advance = (intent: Intent) => {
+    const g = need();
+    if (recorder) recorder.step(intent);
+    else step(g.state, intent, STEP);
+  };
+
+  // Follow the store: a new project value means a new game. Edits that leave the value
+  // alone (a save) change nothing. A recording or dialogue in progress is dropped.
+  const sync = () => {
+    if (store.value === booted) return;
+    booted = store.value;
+    recorder = null;
+    dialogue = null;
+    pointer.release();
+    game = null;
+    if (!store.valid) {
+      notice.textContent = `The project has ${store.problems.length} problem${store.problems.length === 1 ? '' : 's'}, so the playtest has no game to run. Open the list in the header to see them.`;
+    } else {
+      try {
+        game = bootProject(store.value);
+        notice.textContent = '';
+      } catch (error) {
+        notice.textContent = 'The project is valid but could not be booted. The error is in the banner above.';
+        ctx.fail(error);
+      }
+    }
+    root.classList.toggle('idle', game === null);
+    notice.hidden = game !== null;
+    draw();
+  };
+  store.subscribe(sync);
+
+  let last = performance.now();
+  let owed = 0;
+  const tick = (now: number) => {
+    owed = Math.min(0.25, owed + (now - last) / 1000);
+    last = now;
+    while (owed >= STEP) {
+      const view = game?.state.view ?? 'topdown';
+      // Always read, so a toggle or tap made while hidden is not replayed later.
+      const intent = mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read());
+      if (game) {
+        if (view === 'topdown' || !attached) pointer.release();
+        advance(attached ? intent : IDLE);
+        stepBox(attached && advanceHeld, STEP);
+      }
+      owed -= STEP;
+    }
+    draw();
+    requestAnimationFrame(tick);
+  };
+
+  // Console hooks for driving the game without a visible tab; see AGENTS.md.
+  const hooks = {
+    get state(): GameState { return need().state; },
+    step(seconds: number, intent = IDLE) {
+      for (let t = 0; t < seconds; t += STEP) {
+        advance(intent);
+        stepBox(false, STEP);
+      }
+      draw();
+    },
+    toggle() {
+      // While recording, the switch is one recorded step; otherwise it takes no time.
+      if (recorder) recorder.step({ ...IDLE, toggleView: true });
+      else step(need().state, { ...IDLE, toggleView: true }, 0);
+      draw();
+    },
+    teleport(x: number, y: number, angle?: number) {
+      if (recorder) throw new Error('A teleport cannot be replayed; stop the recording first.');
+      const { state } = need();
+      Object.assign(state.player, { x, y, angle: angle ?? state.player.angle });
+      draw();
+    },
+    /** Restart the game and record every step from here until stopRecording(). */
+    startRecording() {
+      if (recorder) throw new Error('A recording is already in progress.');
+      const g = need();
+      restart(g.state, g.project);
+      recorder = record(g.project, g.state);
+      draw();
+    },
+    /** Finish the recording and return it as JSON text. */
+    stopRecording(): string {
+      if (!recorder) throw new Error('No recording is in progress.');
+      const json = JSON.stringify(recorder.stop());
+      recorder = null;
+      return json;
+    },
+    say(text: string | string[]) {
+      dialogue = openDialogue(text, VIEWS[need().state.view].frame.width);
+      draw();
+    },
+    advance() {
+      need();
+      stepBox(true, 0);
+      stepBox(false, 0);
+      draw();
+    },
+    info() {
+      const { state } = need();
+      return { view: state.view, player: { ...state.player }, exploration: valueAt(state.field, Math.floor(state.player.x), Math.floor(state.player.y)), lit: state.litBeacons.size };
+    },
+  };
+  (window as unknown as { __frontier: typeof hooks }).__frontier = hooks;
+
+  sync();
+  requestAnimationFrame(tick);
+
+  return {
+    attach(host) {
+      host.append(root);
+      attached = true;
+      draw();
+    },
+    detach() {
+      attached = false;
+      advanceHeld = false;
+      pointer.release();
+      root.remove();
+    },
+  };
+}
+
+export const playtest: Workshop = {
+  id: 'playtest',
+  title: 'Playtest',
+  blurb: 'Walk the world in either view.',
+  status: 'live',
+  mount(host, context) {
+    const session = context.keep('playtest', () => createSession(context));
+    session.attach(host);
+    return () => session.detach();
+  },
+};
