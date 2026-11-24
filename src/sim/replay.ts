@@ -5,10 +5,12 @@ import { type Project, isGenerated, validateProject } from '../content/project.t
 import { encounterSetup } from './encounters.ts';
 import { generatorNames } from '../world/generators/index.ts';
 import { type MapFiles, loadWorld } from './load.ts';
+import { resetOthers, rewind } from './maps.ts';
 import { storyDigest } from './script.ts';
 import { applyStart } from './start.ts';
 import type { GameState, Intent } from './state.ts';
 import { createGame, step } from './step.ts';
+import { worldDigest } from './worldsave.ts';
 
 export const RECORDING_FORMAT = 1;
 
@@ -63,7 +65,7 @@ export function newGame(project: Project, maps: MapFiles = {}): GameState {
  * supplies the starting party.
  */
 export function restart(state: GameState, project?: Project): void {
-  const fresh = createGame(state.map);
+  const fresh = createGame(rewind(state));
   Object.assign(state.player, fresh.player);
   state.view = fresh.view;
   state.time = 0;
@@ -76,6 +78,7 @@ export function restart(state: GameState, project?: Project): void {
   Object.assign(state.watch, fresh.watch);
   state.encounters.rng = state.encounters.seed;
   Object.assign(state.progress, fresh.progress);
+  resetOthers(state, fresh);
   // The creatures carried go back to what the project starts with (nothing, when no project is given).
   state.party = [];
   state.storage = [];
@@ -107,6 +110,9 @@ export function digest(state: GameState): string {
   // The story joins the digest only once it has moved off its start, so a game without one digests as it always did.
   const story = storyDigest(state);
   if (story !== '') parts.push(new TextEncoder().encode(story));
+  // The other maps join only once one has been changed, or the player stands on another, so a game that stays on its start map digests as it did.
+  const maps = worldDigest(state);
+  if (maps !== '') parts.push(new TextEncoder().encode(maps));
   const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts) {

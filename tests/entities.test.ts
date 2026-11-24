@@ -15,7 +15,7 @@ import { createGame, step } from '../src/sim/step.ts';
 import { INTERACT_REACH, blockedByEntity, createEntity, entityBlocks, interactionTarget, type Entity, type EntityDef } from '../src/world/entities.ts';
 import type { WorldMap } from '../src/world/map.ts';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { bake } from '../tools/bake-map.mjs';
+import { bake, handPlaced } from '../tools/bake-map.mjs';
 import { STARTER_GENERATOR, bootFromDisk, readProject } from './support/project.ts';
 
 const DT = 1 / 60;
@@ -37,13 +37,13 @@ test('the starter map has a sign, and a map file without entities is still valid
   assert.ok(sign.blocks && sign.interact, 'a sign blocks and can be read');
   const old = starterMap();
   delete old.entities;
-  assert.deepEqual(validateMap(old, { kinds: 8 }), []);
-  assert.equal(decodeMap(old, { kinds: 8 }).entities, undefined);
+  assert.deepEqual(validateMap(old, { kinds: 10 }), []);
+  assert.equal(decodeMap(old, { kinds: 10 }).entities, undefined);
   assert.deepEqual(createGame(bootFromDisk().state.map).entities.length, 2, 'the sign and the keeper');
 });
 
 test('entities in a map file are validated with paths into the file', () => {
-  const at = (entities: unknown) => validateMap({ ...starterMap(), entities }, { kinds: 8 }).map(p => `${p.path}: ${p.message}`);
+  const at = (entities: unknown) => validateMap({ ...starterMap(), entities }, { kinds: 10 }).map(p => `${p.path}: ${p.message}`);
   assert.deepEqual(at([]), []);
   assert.match(at('nope')[0]!, /^entities: /);
   const bad = at([
@@ -58,14 +58,14 @@ test('entities in a map file are validated with paths into the file', () => {
 
 test('entities survive decoding and encoding a map file', () => {
   const file = starterMap();
-  const again = encodeMap(decodeMap(JSON.parse(JSON.stringify(file)), { kinds: 8 }));
+  const again = encodeMap(decodeMap(JSON.parse(JSON.stringify(file)), { kinds: 10 }));
   assert.deepEqual(again.entities, file.entities);
   assert.deepEqual(again, file);
 });
 
 test('re-baking keeps the hand-added entities and the generated layers equal', () => {
   const file = starterMap();
-  const baked = bake({ ...STARTER_GENERATOR, regions: [...STARTER_GENERATOR.regions], name: 'meadow', entities: file.entities, encounters: decodeMap(file, { kinds: 8 }).encounters });
+  const baked = bake({ ...STARTER_GENERATOR, regions: [...STARTER_GENERATOR.regions], name: 'meadow', entities: file.entities, encounters: decodeMap(file, { kinds: 10 }).encounters, warps: file.warps, stamps: handPlaced(file) });
   assert.deepEqual(baked.file, file);
   const bare = bake({ ...STARTER_GENERATOR, regions: [...STARTER_GENERATOR.regions], name: 'meadow' });
   assert.equal('entities' in bare.file, false);

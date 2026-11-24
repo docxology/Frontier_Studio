@@ -12,6 +12,7 @@ import { captureDeed, taskDeed } from '../world/deeds.ts';
 import { regionAt, type WorldMap } from '../world/map.ts';
 import { requestDeed } from './deeds.ts';
 import { type FlagInfo, type Progress, type Waiting, changeItem, getFlag, holds, idleRunner, setFlag } from './flags.ts';
+import { switchMap } from './maps.ts';
 import type { GameState, Intent } from './state.ts';
 
 /** One script: steps, and the condition checked when a trigger would start it. */
@@ -65,10 +66,11 @@ export interface StorySource {
 
 /**
  * Compile the story of a world: the project's flags, tasks and events, and the scripts of the
- * entities standing on its map. `map` names the map being played (null for a generated world);
- * events that speak of another map wait for the warps that will reach it.
+ * entities standing on its map. `map` names the map this story is for (null for a generated world);
+ * events that speak of another map are left to that map's story. An event that names no map speaks of
+ * `startMap`, which is `map` unless the game has other maps.
  */
-export function compileStory(source: StorySource, world: WorldMap, map: string | null): Story {
+export function compileStory(source: StorySource, world: WorldMap, map: string | null, startMap: string | null = map): Story {
   const scripts: Record<string, ScriptDef> = {};
   const start: string[] = [];
   const cases: Record<string, string[]> = {};
@@ -96,7 +98,7 @@ export function compileStory(source: StorySource, world: WorldMap, map: string |
   }
 
   for (const ev of source.events ?? []) {
-    if ((ev.map ?? map) !== map) continue;
+    if ((ev.map ?? startMap) !== map) continue;
     const id = `event:${ev.id}`;
     scripts[id] = { ...(ev.when ? { when: ev.when } : {}), steps: ev.steps };
     const t = ev.trigger;
@@ -264,6 +266,11 @@ function exec(state: GameState, step: Step): 'next' | 'wait' | 'end' {
       hideEntity(state, step.entity);
       return 'next';
     case 'warp':
+      // Another map is entered by `switchMap`; a tile of this one is only walked to.
+      if (step.map !== undefined && step.map !== state.world.current) {
+        switchMap(state, step.map, step.x, step.y, step.facing);
+        return 'next';
+      }
       state.player.x = step.x + 0.5;
       state.player.y = step.y + 0.5;
       if (step.facing) state.player.angle = FACING[step.facing];

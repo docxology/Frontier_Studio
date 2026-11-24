@@ -77,6 +77,8 @@ test('onAll needs a handler per type and one call stops them all', () => {
     'battle-requested': e => seen.push(e.type),
     'deed-requested': e => seen.push(e.type),
     'task-completed': e => seen.push(e.type),
+    'map-left': e => seen.push(e.type),
+    'map-entered': e => seen.push(e.type),
   };
   const stop = bus.onAll(handlers);
   bus.drain([{ type: 'stage-reached', x: 0, y: 0, stage: 'sketch' }]);
@@ -84,6 +86,8 @@ test('onAll needs a handler per type and one call stops them all', () => {
   bus.drain([{ type: 'stage-reached', x: 0, y: 0, stage: 'mono' }]);
   assert.deepEqual(seen, ['stage-reached']);
   assert.match(describeEvent({ type: 'region-entered', region: 1, from: 0 }), /region 1/);
+  assert.match(describeEvent({ type: 'map-left', map: 'meadow', to: 'hut' }), /left map 'meadow' for 'hut'/);
+  assert.match(describeEvent({ type: 'map-entered', map: 'hut', from: 'meadow', x: 7, y: 9, region: 0 }), /entered map 'hut' from 'meadow' at 7,9/);
 });
 
 test('tile-entered fires once per tile crossed, never for the start tile', () => {

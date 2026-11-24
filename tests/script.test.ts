@@ -405,13 +405,19 @@ test('a script that names a missing flag, entity, task, map or species is reject
   assert.deepEqual(one(p => (p.events[0].map = 'nowhere')).slice(0, 1), ["events[0].map: no map named 'nowhere' is listed in world.maps"]);
   assert.deepEqual(one(p => (p.events[0].steps = [{ do: 'warp', x: 1, y: 1, map: 'elsewhere' }])), ["events[0].steps[0].map: no map named 'elsewhere' is listed in world.maps"]);
   assert.deepEqual(one(p => {
-    p.world.maps = ['meadow', 'second'];
-  }).map(m => m.split(':')[0]), ['world.maps[1]'], 'a listed map that has no file is the existing problem');
-  assert.match(one((p, m) => {
-    p.world.maps = ['meadow', 'second'];
-    m.second = { ...m.meadow, name: 'second', entities: [] };
-    p.events[0].steps = [{ do: 'warp', x: 1, y: 1, map: 'second' }];
-  })[0]!, /events\[0\]\.steps\[0\]\.map: a warp reaches only the map the script is in \('meadow'\) for now; 'second' is another map/);
+    p.world.maps = ['meadow', 'hut', 'second'];
+  }).map(m => m.split(':')[0]), ['world.maps[2]'], 'a listed map that has no file is the existing problem');
+  // A warp may reach another listed map (W-06); its tile is checked against that map's size, not this one's.
+  const toSecond = (patch: (step: Record<string, any>) => void) => one((p, m) => {
+    p.world.maps = ['meadow', 'hut', 'second'];
+    m.second = { ...m.meadow, name: 'second', entities: [], warps: [] };
+    const step: Record<string, any> = { do: 'warp', x: 1, y: 1, map: 'second' };
+    patch(step);
+    p.events[0].steps = [step];
+  });
+  assert.deepEqual(toSecond(() => undefined), []);
+  assert.deepEqual(toSecond(s => (s.x = 59)), [], 'column 59 is inside the 60 wide second map');
+  assert.deepEqual(toSecond(s => (s.x = 60)), ["events[0].steps[0].x: column 60 is outside map 'second', which is 60 wide"]);
   assert.deepEqual(one(p => (p.events[0].steps = [{ do: 'battle', opponent: { species: 'ghost', level: 3 } }])), ["events[0].steps[0].opponent.species: no species has the id 'ghost'"]);
   assert.deepEqual(one(p => (p.tasks[0].region = 'Nowhere')), ["tasks[0].region: no region is named 'Nowhere'"]);
   // In a map file's own entity script.
@@ -438,7 +444,7 @@ test('shape problems have paths too: kinds, built-ins, tiles, duplicates', () =>
   const file = readProject().maps.meadow as Record<string, any>;
   const broken = structuredClone(file);
   broken.entities[1].script[1].steps = [{ do: 'give' }];
-  assert.deepEqual(validateMap(broken, { kinds: 8 }).map(p => `${p.path}: ${p.message}`), ['entities[1].script[1].steps[0].item: a lowercase item id is required']);
+  assert.deepEqual(validateMap(broken, { kinds: 10 }).map(p => `${p.path}: ${p.message}`), ['entities[1].script[1].steps[0].item: a lowercase item id is required']);
 });
 
 // ---- The presentation helpers -------------------------------------------------------------------

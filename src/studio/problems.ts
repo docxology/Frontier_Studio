@@ -4,6 +4,7 @@
 
 import { decodeMap, validateMap } from '../content/map.ts';
 import { type Problem, type Project, isGenerated } from '../content/project.ts';
+import { reachableMaps } from '../content/warp-targets.ts';
 
 /** Where a problem lives: the workshop that owns it (null when none does) and a name a person can read. */
 export interface Placement {
@@ -79,7 +80,7 @@ export const ENCOUNTERS_NOTE = 'Encounter tables are not in the project format y
 /**
  * Things that are legal but probably not meant. Only what the current format can show:
  * moves no species knows, species with no move of their own hue, maps no one can reach
- * (there are no warps yet, so only the start map is reachable), tilesets no map uses, and
+ * (no warp or warp step leads to them from the start map), tilesets no map uses, and
  * regions no tile belongs to. Paths follow the same rules as problems.
  */
 export function warnings(project: Project, maps: Readonly<Record<string, unknown>> = {}): Problem[] {
@@ -97,8 +98,9 @@ export function warnings(project: Project, maps: Readonly<Record<string, unknown
 
   if (isGenerated(project.world)) return out;
   const { maps: listed, start } = project.world;
+  const reachable = reachableMaps(start.map, project.events, maps);
   listed.forEach((name, i) => {
-    if (name !== start.map) warn(`world.maps[${i}]`, `The map '${name}' cannot be reached: nothing leads to it from the start map '${start.map}' (there are no warps yet).`);
+    if (!reachable.has(name)) warn(`world.maps[${i}]`, `The map '${name}' cannot be reached: no warp leads to it from the start map '${start.map}'.`);
   });
   const usedTilesets = new Set<string>();
   for (const name of listed) {

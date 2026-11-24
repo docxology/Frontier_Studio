@@ -76,7 +76,7 @@ test('the starter reads as three flags, a task, an event and a scripted keeper',
   assert.deepEqual(readFlags(store.value).map(f => `${f.id}:${f.kind}`), ['met-keeper:flag', 'talks:counter', 'fernreach-awake:flag']);
   assert.deepEqual(readTasks(store.value).map(t => [t.id, t.region, t.steps]), [['light-fernreach', 'Fernreach', 2]]);
   assert.deepEqual(readEvents(store.value).map(e => [e.id, e.trigger.kind, e.steps]), [['basin-lit', 'flag', 1]]);
-  assert.deepEqual(readEntities(store.value, store.maps).map(e => [e.map, e.id, e.cases]), [['meadow', 'road-sign', 0], ['meadow', 'keeper', 3]]);
+  assert.deepEqual(readEntities(store.value, store.maps).filter(e => e.map === 'meadow').map(e => [e.map, e.id, e.cases]), [['meadow', 'road-sign', 0], ['meadow', 'keeper', 3]]);
   assert.deepEqual(problemsOf(store), []);
 });
 

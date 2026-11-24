@@ -41,7 +41,7 @@ the condition does not hold as it would run. (With `end`, that is an early exit.
 | `move` | `entity`, `x`, `y` | puts an entity on a tile |
 | `face` | `entity`, `facing` | north, east, south, west, or `player` |
 | `show`, `hide` | `entity` | takes an entity off the map, or puts it back in file order |
-| `warp` | `x`, `y`, `facing?`, `map?` | moves the player; only within the current map for now (W-06 adds other maps) |
+| `warp` | `x`, `y`, `facing?`, `map?` | moves the player to a tile of this map, or of the map `map` names (`map-left` and `map-entered` are raised and the script goes on there) |
 | `battle` | `opponent: { species, level }`, `wait?` | raises `battle-requested`; with `wait` the script pauses until a `confirm` |
 | `deed` | `kind`, `place: { x, y }`, `radius`, `amount` | raises `deed-requested` (the deed system answers) |
 | `wait` | `seconds` | pauses for simulated time |

@@ -131,7 +131,7 @@ test('creating a map and setting the start there makes it the one the game plays
     const nameIn = form.find(e => e.tag === 'input' && e.type === 'text')[0]!;
     nameIn.value = 'cave';
     t.side.byText('Create').click();
-    assert.deepEqual(authoredWorld(t.store.value)!.maps, ['meadow', 'cave']);
+    assert.deepEqual(authoredWorld(t.store.value)!.maps, ['meadow', 'hut', 'cave']);
     assert.equal(t.history.undoLabel, 'Create map cave');
     t.side.byText('cave').click();
     t.side.byText('Set start').click();

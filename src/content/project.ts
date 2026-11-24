@@ -5,6 +5,7 @@ import { type RegionMist, type RegionOrder, regionPaletteProblems } from '../cor
 import { decodeMap, validateMap, NO_OBJECT } from './map.ts';
 import { type EventDef, type FlagDef, type TaskDef, checkStory } from './script.ts';
 import { type Node, projectSchema } from './schema.ts';
+import { checkWarpTargets } from './warp-targets.ts';
 import { checkMoves } from '../rules/battle.ts';
 import { checkForms, type Becomes } from '../rules/growth.ts';
 import { checkItems, type ItemData } from '../rules/items.ts';
@@ -327,4 +328,5 @@ function checkMapFiles(project: Record<string, unknown>, maps: Readonly<Record<s
       if (solid) bad('world.start', `(${x}, ${y}) in map '${name}' is blocked; the player could not stand there`);
     }
   });
+  checkWarpTargets(project, maps, bad);
 }

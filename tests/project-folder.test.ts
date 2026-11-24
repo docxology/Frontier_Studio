@@ -22,7 +22,7 @@ test('a directory input names every file after its folder; that part is dropped'
 
 test('the files a project needs are its maps and the art its tilesets name', () => {
   const { stored } = readProject();
-  assert.deepEqual(neededPaths(stored), { maps: ['maps/meadow.json'], art: ['art/frontier-tiles.png'] });
+  assert.deepEqual(neededPaths(stored), { maps: ['maps/meadow.json', 'maps/hut.json'], art: ['art/frontier-tiles.png'] });
   assert.deepEqual(neededPaths({ world: { generator: 'sample' } }), { maps: [], art: [] });
   assert.deepEqual(neededPaths(null), { maps: [], art: [] });
 });
@@ -65,7 +65,7 @@ test('only the files that changed are written, maps first, and an unlisted map i
   assert.equal(plan.writes[1]!.text, serialiseProject(store.value));
   // A map the project stops listing is not rewritten and not deleted; the plan names it.
   store.update(p => ({ ...(p as { world: object }), world: { ...(p as { world: object }).world, maps: [] } }));
-  assert.deepEqual(planSave(base, store.value, store.maps).left, ['maps/meadow.json']);
+  assert.deepEqual(planSave(base, store.value, store.maps).left, ['maps/meadow.json', 'maps/hut.json']);
 });
 
 test('map edits make the store dirty and saving makes it clean', () => {

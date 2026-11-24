@@ -5,14 +5,28 @@
 import { decodeMap } from '../content/map.ts';
 import { type Project, isGenerated } from '../content/project.ts';
 import { tileKinds, worldFromMap } from '../world/authored.ts';
-import { attachStory, compileStory } from './script.ts';
+import { registerMaps } from './maps.ts';
+import { type Story, attachStory, compileStory, storyOf } from './script.ts';
 import { generateWorld } from '../world/generators/index.ts';
 import type { WorldMap } from '../world/map.ts';
 
 /** Map files already read and parsed, keyed by the name the project lists (`maps/<name>.json`). */
 export type MapFiles = Readonly<Record<string, unknown>>;
 
-/** The world of a valid project. An authored world plays its start map; its other maps wait for warps. */
+/** One map file of an authored world, decoded and given its story. `start` is the tile the player is placed on when the map is the start map. */
+function loadMap(project: Project, name: string, file: unknown, start: { readonly x: number; readonly y: number }, startMap: string): WorldMap {
+  const tileset = (project.tilesets ?? []).find(t => isObject(file) && t.id === file.tileset);
+  if (!tileset) throw new Error(`map '${name}' names a tileset the project does not have`);
+  const map = decodeMap(file, { kinds: tileset.kinds.length });
+  const loaded = worldFromMap(map, tileKinds(tileset.kinds), start);
+  return attachStory(loaded, compileStory(project, loaded, name, startMap));
+}
+
+/**
+ * The world of a valid project: the start map. An authored world also loads its other listed maps
+ * that were supplied; they are reached through the start map's set (`registerMaps`), and a warp or a
+ * script leads the player to them.
+ */
 export function loadWorld(project: Project, maps: MapFiles = {}): WorldMap {
   const world = project.world;
   if (isGenerated(world)) {
@@ -21,11 +35,16 @@ export function loadWorld(project: Project, maps: MapFiles = {}): WorldMap {
   }
   const file = Object.hasOwn(maps, world.start.map) ? maps[world.start.map] : undefined;
   if (file === undefined) throw new Error(`the map file maps/${world.start.map}.json was not supplied`);
-  const tileset = (project.tilesets ?? []).find(t => isObject(file) && t.id === file.tileset);
-  if (!tileset) throw new Error(`map '${world.start.map}' names a tileset the project does not have`);
-  const map = decodeMap(file, { kinds: tileset.kinds.length });
-  const loaded = worldFromMap(map, tileKinds(tileset.kinds), world.start);
-  return attachStory(loaded, compileStory(project, loaded, world.start.map));
+  const first = loadMap(project, world.start.map, file, world.start, world.start.map);
+  const loaded: Record<string, { map: WorldMap; story: Story }> = { [world.start.map]: { map: first, story: storyOf(first) } };
+  for (const name of world.maps) {
+    if (name === world.start.map || !Object.hasOwn(maps, name)) continue;
+    // The player never starts on these: the tile only gives the map a spawn.
+    const other = loadMap(project, name, maps[name], { x: 0, y: 0 }, world.start.map);
+    loaded[name] = { map: other, story: storyOf(other) };
+  }
+  registerMaps({ start: world.start.map, maps: loaded });
+  return first;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

@@ -152,5 +152,5 @@ test('a project stored in the previous format is migrated as it opens', () => {
 test('an authored project takes its hues from its map files', () => {
   const disk = readProject();
   assert.deepEqual(identityFor(disk.stored).hues, []);
-  assert.deepEqual(identityFor(disk.stored, disk.maps).hues, [128, 208, 24]);
+  assert.deepEqual(identityFor(disk.stored, disk.maps).hues, [128, 208, 24, 36]);
 });

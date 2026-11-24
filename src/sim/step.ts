@@ -10,6 +10,7 @@ import { type EncounterSetup, rollEncounters } from './encounters.ts';
 import { createWatch, trackCrossings } from './events.ts';
 import { applyDeeds, requestDeed } from './deeds.ts';
 import { interact } from './interact.ts';
+import { createWorld, walkIntoWarp } from './maps.ts';
 import { enteredTile, isBusy, noteFlag, runScripts, startScripts, storyOf } from './script.ts';
 import { createProgress } from './flags.ts';
 import type { GameState, Intent } from './state.ts';
@@ -31,17 +32,20 @@ export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING,
   const field = createField(map.width, map.height);
   const player = { x: map.spawn.x, y: map.spawn.y, angle: 0 };
   const story = storyOf(map);
+  const entities = createEntities(map.entities);
+  const watch = createWatch(map, player, undefined, tuning);
+  const litBeacons = new Set<number>();
   const state: GameState = {
     map,
     field,
     player,
     view: 'topdown',
     time: 0,
-    litBeacons: new Set(),
+    litBeacons,
     deeds: [],
-    entities: createEntities(map.entities),
+    entities,
     events: [],
-    watch: createWatch(map, player, undefined, tuning),
+    watch,
     tuning,
     encounters: { tables: encounters.tables, seed: encounters.seed, rng: encounters.seed },
     party: [],
@@ -49,6 +53,7 @@ export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING,
     knowledge: {},
     story,
     progress: createProgress(story.flags),
+    world: createWorld(map, story, { field, entities, watch, litBeacons }, tuning),
   };
   startScripts(state);
   return state;
@@ -119,7 +124,11 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   const tileBefore = state.watch.tile;
   trackCrossings(state, Math.ceil(Math.max(TUNING.sightRadius, TUNING.beaconRadius)) + 1);
   rollEncounters(state, eventsBefore);
-  if (state.watch.tile !== tileBefore) enteredTile(state, Math.floor(player.x), Math.floor(player.y));
+  if (state.watch.tile !== tileBefore) {
+    enteredTile(state, Math.floor(player.x), Math.floor(player.y));
+    // Walking onto a warp takes it; the player arrives on the other map's tile without setting off what lies there.
+    walkIntoWarp(state, tileBefore);
+  }
   if (intent.interact) interact(state);
   runScripts(state, intent, dt);
   state.time += dt;

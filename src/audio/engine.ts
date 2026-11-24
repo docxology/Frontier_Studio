@@ -310,11 +310,11 @@ export function createAudioEngine(ctx: AudioContextLike, options: EngineOptions 
     handle(event) {
       const name = cueForEvent(event);
       if (name) engine.cue(name);
-      if (event.type === 'region-entered') engine.enterRegion(event.region);
+      if (event.type === 'region-entered' || event.type === 'map-entered') engine.enterRegion(event.region);
     },
     subscribe(bus) {
       const h = (event: SimEvent) => engine.handle(event);
-      return bus.onAll({ 'view-changed': h, 'beacon-lit': h, 'tile-entered': h, 'region-entered': h, 'stage-reached': h, 'encounter': h, 'entity-interacted': h, 'dialogue-requested': h, 'battle-requested': h, 'deed-requested': h, 'task-completed': h });
+      return bus.onAll({ 'view-changed': h, 'beacon-lit': h, 'tile-entered': h, 'region-entered': h, 'stage-reached': h, 'encounter': h, 'entity-interacted': h, 'dialogue-requested': h, 'battle-requested': h, 'deed-requested': h, 'task-completed': h, 'map-left': h, 'map-entered': h });
     },
     update: schedule,
     stopMusic() {

@@ -470,3 +470,14 @@ test('the hookup drives the engine from the exploration under the player', () =>
   assert.equal(hook.state()!.cutoff, CUTOFF_OPEN);
   assert.ok(hook.state()!.shimmer > 0);
 });
+
+test('arriving on another map sounds the region cue and starts that region\'s music; leaving is silent', () => {
+  const { ctx, oscillators } = fakeContext();
+  const engine = createAudioEngine(ctx);
+  const bus = createEventBus();
+  engine.subscribe(bus);
+  bus.drain([{ type: 'map-left', map: 'meadow', to: 'hut' }]);
+  assert.equal(oscillators.length, 0, 'leaving makes no sound');
+  bus.drain([{ type: 'map-entered', map: 'hut', from: 'meadow', x: 7, y: 9, region: 0 }]);
+  assert.ok(oscillators.length > expandCue(CUES['region-enter']!).events.length - 1, 'the cue and the music of the new map\'s region');
+});

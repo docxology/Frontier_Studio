@@ -163,6 +163,29 @@ function beacon({ color: c, accent: a }) {
   });
 }
 
+/** A doorway: planks hung in a dark frame, a latch on the right, and the doorstep worn pale along the bottom. */
+function door({ color: c, accent: a }) {
+  return grid((x, y) => {
+    if (x < 2 || x > 13 || y < 1) return scale(a, 0.42);
+    if (y > 13) return light(a, 0.34 + h(x, y, 22) * 0.1);
+    if (x === 10 && y >= 7 && y <= 8) return light(a, 0.62);
+    const plank = Math.floor((x - 2) / 3);
+    if ((x - 2) % 3 === 2) return scale(c, 0.6);
+    return scale(c, (0.86 + h(plank, 20, 20) * 0.28) * (h(x, y, 21) < 0.08 ? 0.84 : 1));
+  });
+}
+
+/** An interior floor: boards laid in rows, each row's joints in different places. */
+function floor({ color: c, accent: a }) {
+  return grid((x, y) => {
+    const row = Math.floor(y / 4);
+    const edge = y % 4 === 3;
+    const joint = (x + row * 5) % 11 === 0;
+    if (edge || joint) return scale(a, 0.62);
+    return scale(c, 0.88 + h(row, Math.floor((x + row * 5) / 11), 23) * 0.2 + (h(x, y, 24) < 0.06 ? -0.06 : 0));
+  });
+}
+
 /** Colours of every side of a drawn tile that touches a different kind, in the style of each kind. */
 const EDGE_STYLE = {
   path: ({ color: c, accent: a }) => [scale(a, 0.62), scale(c, 0.82)],
@@ -328,7 +351,7 @@ export function drawAtlas(kinds) {
       }
     }
   };
-  const draw = { path, sand, water, tallgrass, grass, tree, rock, beacon };
+  const draw = { path, sand, water, tallgrass, grass, tree, rock, beacon, door, floor };
   EDGED.forEach((key, row) => {
     const base = draw[key](byKey[key]);
     for (let mask = 0; mask < 16; mask++) place(variant(key, mask), mask, row, mask === 0 ? base : withEdges(base, mask, EDGE_STYLE[key](byKey[key]), row));
@@ -339,13 +362,16 @@ export function drawAtlas(kinds) {
   place('rock', 3, EDGED.length, rock(byKey.rock));
   place('rock-face', 4, EDGED.length, rockFace(byKey.rock));
   place('beacon', 5, EDGED.length, beacon(byKey.beacon));
+  // The building kinds sit two cells after the beacon, so every older cell and the free cell before them stay where they were.
+  if (byKey.door) place('door', 8, EDGED.length, door(byKey.door));
+  if (byKey.floor) place('floor', 9, EDGED.length, floor(byKey.floor));
   figureCells().forEach((px, col) => place(FIGURE_COLS[col], col, EDGED.length + 1, px));
   const spec = {
     file: FILE,
     size: SIZE,
     cells,
     kinds: [
-      ...kinds.map(k => k.key).filter(k => ['grass', 'path', 'tallgrass', 'water', 'tree', 'rock', 'sand', 'beacon'].includes(k)).map(key => ({
+      ...kinds.map(k => k.key).filter(k => ['grass', 'path', 'tallgrass', 'water', 'tree', 'rock', 'sand', 'beacon', 'door', 'floor'].includes(k)).map(key => ({
         key,
         cell: key,
         ...(key === 'tree' || key === 'rock' ? { face: `${key}-face` } : {}),

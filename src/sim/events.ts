@@ -146,6 +146,10 @@ export function describeEvent(event: SimEvent): string {
       return `deed '${event.kind}' at ${event.place.x},${event.place.y}, radius ${event.radius}, amount ${event.amount}`;
     case 'task-completed':
       return `task '${event.id}' done`;
+    case 'map-left':
+      return `left map '${event.map}' for '${event.to}'`;
+    case 'map-entered':
+      return `entered map '${event.map}' from '${event.from}' at ${event.x},${event.y} in region ${event.region}`;
     default:
       return assertNever(event);
   }

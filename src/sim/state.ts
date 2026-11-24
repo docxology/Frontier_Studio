@@ -4,6 +4,7 @@ import type { RevealStage, RevealTuning } from '../reveal/reveal.ts';
 import type { Deed } from '../world/deeds.ts';
 import type { EncounterTable } from '../world/encounters.ts';
 import type { Progress } from './flags.ts';
+import type { World } from './maps.ts';
 import type { Story } from './script.ts';
 import type { Entity } from '../world/entities.ts';
 import type { ExplorationField } from '../world/exploration.ts';
@@ -62,7 +63,11 @@ export type SimEvent =
   /** A script asks for a deed at a place (the deed system answers). */
   | { readonly type: 'deed-requested'; readonly kind: string; readonly place: { readonly x: number; readonly y: number }; readonly radius: number; readonly amount: number }
   /** A task's condition came true. `region` is the region it belongs to, or null. */
-  | { readonly type: 'task-completed'; readonly id: string; readonly name: string; readonly region: string | null };
+  | { readonly type: 'task-completed'; readonly id: string; readonly name: string; readonly region: string | null }
+  /** The player is leaving map `map` for map `to` (a warp). Raised before the maps are switched. */
+  | { readonly type: 'map-left'; readonly map: string; readonly to: string }
+  /** The player arrived on map `map` at tile `x`, `y`, in region `region` of that map, having come from map `from`. Raised after the maps are switched. */
+  | { readonly type: 'map-entered'; readonly map: string; readonly from: string; readonly x: number; readonly y: number; readonly region: number };
 
 /** What the step remembers so it can tell when something is crossed rather than merely held. */
 export interface Watch {
@@ -113,4 +118,6 @@ export interface GameState {
   readonly story: Story;
   /** Flags, inventory, tasks done and the running script: the story's state, saved with the game (src/sim/flags.ts). */
   readonly progress: Progress;
+  /** Every map of the game with its own state. `map`, `field`, `litBeacons`, `entities`, `watch` and `story` above are those of the current map, the same objects as in `world.maps[world.current]`; `switchMap` (src/sim/maps.ts) re-points them. */
+  readonly world: World;
 }

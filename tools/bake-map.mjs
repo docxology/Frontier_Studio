@@ -15,7 +15,10 @@
 // its `entities` list is carried into the new file unchanged, so baking again never drops them;
 // bake() itself takes them as `entities`. The same goes for the encounter layer (painted by
 // tools/paint-encounters.mjs): an existing file's zones are carried over when the size is
-// unchanged, and bake() takes them as `encounters`, a decoded layer.
+// unchanged, and bake() takes them as `encounters`, a decoded layer. Warps are hand-written too and are
+// carried over the same way (bake() takes them as `warps`), and so are the objects an author placed on
+// top of the generated ones, such as the door and the stones around it (`stamps`: {x, y, kind} cells of
+// the objects layer, which `handPlaced` finds by comparing an existing file with a fresh bake).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -30,12 +33,25 @@ import { ROOT, isMain, requireNode } from './lib.mjs';
 export const UNDER = { tree: 'grass', rock: 'grass', beacon: 'path' };
 
 /** The baked map file (as an object) and the world's start tile. */
-export function bake({ generator, seed, width, height, regions, name, tileset = DEFAULT_TILESET_ID, entities, encounters }) {
+export function bake({ generator, seed, width, height, regions, name, tileset = DEFAULT_TILESET_ID, entities, encounters, warps, stamps }) {
   const world = generateWorld(generator, seed, { width, height, regions });
   const source = mapFromWorld(world, UNDER);
   const zones = encounters && encounters.length === source.encounters.length ? { encounters } : {};
-  const file = encodeMap({ ...source, ...zones, name, tileset, generated: { generator, seed }, regionIds: source.regionIds, ...(entities && entities.length > 0 ? { entities } : {}) });
+  for (const { x, y, kind } of stamps ?? []) if (x < source.width && y < source.height) source.objects[y * source.width + x] = kind;
+  const file = encodeMap({ ...source, ...zones, name, tileset, generated: { generator, seed }, regionIds: source.regionIds, ...(entities && entities.length > 0 ? { entities } : {}), ...(warps && warps.length > 0 ? { warps } : {}) });
   return { file, start: { x: Math.floor(world.spawn.x), y: Math.floor(world.spawn.y) } };
+}
+
+/** The cells of an existing baked map file's objects layer that differ from a fresh bake of the same world: what an author placed by hand. */
+export function handPlaced(existing) {
+  const { generator, seed } = existing.generated;
+  const fresh = decodeMap(bake({ generator, seed, width: existing.width, height: existing.height, regions: existing.regions, name: existing.name, tileset: existing.tileset }).file);
+  const mine = decodeMap(existing);
+  const out = [];
+  mine.objects.forEach((kind, i) => {
+    if (kind !== fresh.objects[i]) out.push({ x: i % mine.width, y: Math.floor(i / mine.width), kind });
+  });
+  return out;
 }
 
 function options(argv) {
@@ -72,8 +88,11 @@ if (isMain(import.meta.url)) {
   const existing = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : undefined;
   const kept = existing?.entities;
   const zones = existing ? decodeMap(existing).encounters : undefined;
-  const { file, start } = bake({ ...params, entities: kept, encounters: zones });
+  const warps = existing?.warps;
+  const stamps = existing?.generated ? handPlaced(existing) : [];
+  const { file, start } = bake({ ...params, entities: kept, encounters: zones, warps, stamps });
   if (kept?.length) console.log(`kept ${kept.length} hand-added entit${kept.length === 1 ? 'y' : 'ies'} from the existing file`);
+  if (warps?.length) console.log(`kept ${warps.length} warp${warps.length === 1 ? '' : 's'} and ${stamps.length} hand-placed object${stamps.length === 1 ? '' : 's'} from the existing file`);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, formatMap(file));
   console.log(`wrote ${out}`);
