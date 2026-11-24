@@ -58,7 +58,8 @@
   .playtest.idle canvas, .playtest.idle .stage > :not(.notice), .playtest.idle .inspector { display: none; }
   .notice { margin: 0; padding: 10px 12px; max-width: 60ch; background: #4a3a14; color: #fff; }
   .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; min-width: 0; }
-  canvas { width: min(100%, 960px); height: auto; image-rendering: pixelated; background: #000; border: 1px solid var(--line); }
+  .stage { position: relative; }
+  canvas { touch-action: none; width: min(100%, 960px); height: auto; image-rendering: pixelated; background: #000; border: 1px solid var(--line); }
   .stage p { margin: 0; color: var(--dim); font-size: 12px; text-align: center; }
   .stage .notice { color: #fff; font-size: 13px; text-align: left; }
   .inspector { padding: 14px 16px; background: var(--panel); overflow: auto; }
@@ -88,6 +89,11 @@
   #settings-note { margin: 0 0 8px; padding: 8px 10px; background: #4a3a14; color: #fff; }
   :root[data-contrast="high"] { --ink: #000; --panel: #000; --line: #fff; --text: #fff; --dim: #ddd; }
   :root[data-reduced-motion="true"] * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .touch-controls { position: absolute; inset: 0; pointer-events: none; }
+  .touch-controls[hidden], .touch-ring[hidden], .touch-knob[hidden] { display: none; }
+  .touch-ring, .touch-knob { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.12); }
+  .touch-knob { background: rgba(255, 255, 255, 0.3); }
+  .touch-switch { position: absolute; right: 24px; bottom: 24px; min-width: 56px; min-height: 56px; padding: 8px 14px; border-radius: 28px; pointer-events: auto; touch-action: none; }
   @media (max-width: 900px) {
     main { grid-template-columns: 1fr; }
     nav.rail { padding: 8px 0; }
