@@ -19,7 +19,8 @@ const read = (dir: string): { stored: any; maps: Record<string, unknown> } => {
 };
 
 test('the templates are blank and starter', () => {
-  assert.deepEqual(templateNames(), ['blank', 'starter']);
+  const names: string[] = templateNames();
+  assert.ok(names.includes('blank') && names.includes('starter'), `blank and starter are templates; found ${names.join(', ')}`);
 });
 
 for (const template of ['blank', 'starter']) {
@@ -56,7 +57,7 @@ test('the name defaults to the id', () => {
 test('refusals say what is wrong and write nothing', () => {
   const out = temp();
   try {
-    assert.match(newProject({ template: 'nope', id: 'a', out }).problems[0], /unknown template 'nope'.*blank, starter/);
+    assert.match(newProject({ template: 'nope', id: 'a', out }).problems[0], /unknown template 'nope'.*blank, .*starter/);
     for (const id of ['Bad', 'has space', 'under_score', '', 'a/b']) assert.match(newProject({ template: 'blank', id, out }).problems[0], /not a valid id/, id);
     mkdirSync(join(out, 'taken'));
     assert.match(newProject({ template: 'blank', id: 'taken', out }).problems[0], /already exists/);

@@ -14,6 +14,7 @@ import { checkProvenance } from './provenance.mjs';
 import { checkSchema } from './schema.mjs';
 import { checkFolder, templateNames } from './new-project.mjs';
 import { checkBacklog, parseBacklog } from './issues.mjs';
+import { checkDocLinks } from './doc-links.mjs';
 import { ROOT, checkToolchain, requireNode, walk } from './lib.mjs';
 
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
@@ -53,6 +54,7 @@ run('backlog: docs/BACKLOG.md parses and its references resolve', () => checkBac
 run('schema: docs/project.schema.json matches src/content/schema.ts', () => checkSchema());
 
 run('strings: every project that lists languages has a table for each, and no table holds a key that matches nothing', () => readdirSync(join(ROOT, 'projects'), { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(join(ROOT, 'projects', d.name, 'strings'))).flatMap(d => checkFolder(join(ROOT, 'projects', d.name)).map(p => `projects/${d.name}: ${p}`)));
+run('docs: every relative link in the Markdown documents points at a file that exists', () => checkDocLinks());
 
 run('templates: every folder under templates/ is a valid project', () => templateNames().filter(n => existsSync(join(ROOT, 'templates', n))).flatMap(n => checkFolder(join(ROOT, 'templates', n)).map(p => `templates/${n}: ${p}`)));
 
