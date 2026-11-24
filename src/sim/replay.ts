@@ -64,6 +64,7 @@ export function restart(state: GameState, _project?: Project): void {
   state.time = 0;
   state.field.values.set(fresh.field.values);
   state.litBeacons.clear();
+  state.entities.splice(0, state.entities.length, ...fresh.entities);
   state.events.length = 0;
   Object.assign(state.watch, fresh.watch);
 }

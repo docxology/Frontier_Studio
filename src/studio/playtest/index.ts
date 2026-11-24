@@ -123,6 +123,10 @@ function createSession(ctx: WorkshopContext): Session {
   const saves = createSaveStore(() => window.localStorage);
   const autosave = createAutosave(saves, (m) => queueMicrotask(() => { notice.textContent = m; notice.hidden = false; }));
   const slotOf = (slot: number | string): SlotId => { const s = String(slot); if ((SLOTS as readonly string[]).includes(s)) return s as SlotId; throw new SaveStorageError('bad-slot', `'${s}' is not a save slot; use ${SLOTS.join(', ')}.`); };
+  // Reading a sign opens the dialogue box with the sign's text, unless one is already open.
+  bus.on('entity-interacted', e => {
+    if (e.kind === 'sign' && !dialogue && game) dialogue = openDialogue(e.text, VIEWS[game.state.view].frame.width);
+  });
 
   const ctx2d = canvas.getContext('2d');
   if (!ctx2d) throw new Error('This browser gave no 2D canvas context.');

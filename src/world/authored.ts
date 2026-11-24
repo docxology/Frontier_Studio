@@ -3,6 +3,7 @@
 // this layer knows nothing of files, so it takes and gives plain structures.
 
 import type { Rgb } from '../core/color.ts';
+import type { EntityDef } from './entities.ts';
 import type { Region, WorldMap } from './map.ts';
 import { TILES, type TileKind } from './tiles.ts';
 
@@ -28,6 +29,8 @@ export interface MapSource {
   readonly regionIds: Uint8Array;
   readonly encounters: Uint8Array;
   readonly regions: readonly { readonly name: string; readonly hue: number }[];
+  /** Absent means no entities. */
+  readonly entities?: readonly EntityDef[];
 }
 
 const rgb = (v: readonly number[]): Rgb => [v[0]!, v[1]!, v[2]!];
@@ -55,6 +58,7 @@ export function worldFromMap(src: MapSource, kinds: readonly TileKind[], start: 
     kinds,
     collision: Uint8Array.from(src.collision),
     encounters: Uint8Array.from(src.encounters),
+    ...(src.entities && src.entities.length > 0 ? { entities: src.entities } : {}),
   };
 }
 

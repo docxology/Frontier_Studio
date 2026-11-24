@@ -5,6 +5,7 @@ import { mistExtra } from '../reveal/mist.ts';
 import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
 import { kindAt, regionAt } from '../world/map.ts';
+import { drawEntitiesTopDown } from './entities.ts';
 import { type View, put } from './frame.ts';
 import { tileColor } from './textures.ts';
 
@@ -29,6 +30,7 @@ export const drawTopDown: View = (state, frame, options = {}) => {
       put(frame, px, py, applyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, regionAt(map, tx, ty).hue, spec, mistExtra(p, wx, wy, time, options)));
     }
   }
+  drawEntitiesTopDown(state, frame, TILE_PX);
   // The player is always drawn sharp, in ink and paper.
   const cx = Math.floor(frame.width / 2);
   const cy = Math.floor(frame.height / 2);

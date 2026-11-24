@@ -1,7 +1,7 @@
 // Keys to intent. The only place that knows which key does what.
 
 import type { Intent, ViewMode } from '../sim/state.ts';
-import { axesFor, DEFAULT_BINDINGS, type Bindings } from './bindings.ts';
+import { axesFor, interactIn, DEFAULT_BINDINGS, type Bindings } from './bindings.ts';
 
 export interface Keyboard {
   /** The intent for the next simulation step. A requested view switch is reported once. */
@@ -14,11 +14,14 @@ export function createKeyboard(target: Window, bindings: () => Bindings = () => 
   const down = new Set<string>();
   // Keys pressed since the last read, so a tap shorter than one step still counts for one.
   const tapped = new Set<string>();
+  // Keys freshly pressed (not auto-repeat) since the last read, so one press interacts once.
+  const pressed = new Set<string>();
   let toggle = false;
   const onDown = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.code === 'KeyV' && !e.repeat) toggle = true;
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+    if (!e.repeat) pressed.add(e.code);
     down.add(e.code);
     tapped.add(e.code);
   };
@@ -26,6 +29,7 @@ export function createKeyboard(target: Window, bindings: () => Bindings = () => 
   const onBlur = () => {
     down.clear();
     tapped.clear();
+    pressed.clear();
   };
   target.addEventListener('keydown', onDown);
   target.addEventListener('keyup', onUp);
@@ -37,8 +41,9 @@ export function createKeyboard(target: Window, bindings: () => Bindings = () => 
       toggle = false;
       const keys = new Set([...down, ...tapped]);
       const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
-      const intent: Intent = { ...axesFor(keys, view, bindings()), toggleView, sprint };
+      const intent: Intent = { ...axesFor(keys, view, bindings()), toggleView, sprint, interact: interactIn(pressed, view, bindings()) };
       tapped.clear();
+      pressed.clear();
       return intent;
     },
     requestToggle() {

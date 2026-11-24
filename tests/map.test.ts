@@ -161,7 +161,8 @@ test('the baked starter map equals the generated world tile for tile', () => {
   }
   // Baking again reproduces the committed file, so the tool and the file cannot drift apart.
   const again = bake({ ...STARTER_GENERATOR, regions: [...STARTER_GENERATOR.regions], name: 'meadow' });
-  assert.deepEqual(again.file, file);
+  const { entities: _authored, ...generatedPart } = file;
+  assert.deepEqual(again.file, generatedPart);
   assert.deepEqual(again.start, { x: 10, y: 18 });
 });
 

@@ -80,6 +80,7 @@ One authored map, plain JSON, at `projects/<id>/maps/<name>.json`. The types, th
 | `generated` | Optional. The generator and seed the map was baked from, so it can be baked again. |
 | `regions` | One to 255 regions, each with a name and a hue as in the project. The `regions` layer indexes this list. |
 | `layers` | All five layers, each with exactly `height` rows and no others. |
+| `entities` | Optional, so older map files stay valid. The things standing on the map; see below. |
 
 Each layer is a list of rows, top row first, and a row is a string of runs separated by spaces. A run `7` is one cell with the value 7; `7x12` is twelve cells with the value 7. A row must cover exactly `width` cells. Runs keep files small, and with one row to a line a changed tile is a changed line in a diff.
 
@@ -90,6 +91,8 @@ Each layer is a list of rows, top row first, and a row is a string of runs separ
 | `collision` | `0`: the tile kind decides whether the cell blocks walking. `1`: blocked. `2`: open, whatever the kind says. Sight is decided by the kind alone. |
 | `regions` | A region id: an index into the map's `regions`. |
 | `encounters` | An encounter zone id from 0 to 255, `0` for none. Zones get meaning with encounter tables (W-06). |
+
+Each entity in `entities` is an object: `id` (lowercase, unique in the map), `kind` (`sign`, `person`, `item`, `creature`, `door` or a lowercase name of your own), the tile `x`, `y`, and optionally `facing` (`north`, `east`, `south` or `west`; south when absent), `blocks` (true or false; every kind blocks except `item`), `sprite` (the picture's name; the kind's name when absent) and `interact` (`{ "text": "..." }`). Only an entity with an `interact` can be interacted with: the player faces it, within 1.5 tiles and about half a tile off the facing line, and presses the interact key (F), which raises an `entity-interacted` event; the Playtest opens the dialogue box with a sign's text. Both views decide this the same way, in `src/sim/interact.ts`. `tools/bake-map.mjs` carries the `entities` of an existing map file into the file it writes.
 
 `validateProject(project, generators, maps)` checks every listed map file when the files are supplied, and reports problems with a path into the file, such as `maps/meadow.json#layers.ground[3]`. A listed map with no file, a file whose `name` differs, a tileset the project lacks, and a start tile outside the map or blocked are all reported. Headless code cannot read files, so whoever boots a project reads the map files and passes them in: `bootProject(project, { maps: { meadow: parsedFile } })`. The page fetches them (`mapNames(project)` lists which); tests and tools read them from disk through `tests/support/project.ts`.
 

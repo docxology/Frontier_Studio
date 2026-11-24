@@ -213,5 +213,17 @@
       "0x60",
       "0x60"
     ]
-  }
+  },
+  "entities": [
+    {
+      "id": "road-sign",
+      "kind": "sign",
+      "x": 11,
+      "y": 17,
+      "facing": "south",
+      "interact": {
+        "text": "Fernreach. The road runs east through Tarnwater to Emberlow. Stand on a beacon to open a region's full colour."
+      }
+    }
+  ]
 }

@@ -134,6 +134,8 @@ export function describeEvent(event: SimEvent): string {
       return `entered region ${event.region} from ${event.from}`;
     case 'stage-reached':
       return `tile ${event.x},${event.y} reached ${event.stage}`;
+    case 'entity-interacted':
+      return `interacted with ${event.kind} '${event.id}' at ${event.x},${event.y}`;
     default:
       return assertNever(event);
   }
