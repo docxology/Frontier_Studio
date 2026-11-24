@@ -186,6 +186,151 @@
           "moves"
         ]
       }
+    },
+    "reveal": {
+      "type": "object",
+      "properties": {
+        "stages": {
+          "type": "object",
+          "properties": {
+            "sketch": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "mono": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "spectrum": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "metallic": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "sketch",
+            "mono",
+            "spectrum",
+            "metallic"
+          ]
+        },
+        "texels": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "to": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ]
+        },
+        "mist": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "to": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ]
+        },
+        "saturation": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "to": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ]
+        },
+        "hue": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "to": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ]
+        },
+        "metallic": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "to": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ]
+        },
+        "sightCapOffset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "stages",
+        "texels",
+        "mist",
+        "saturation",
+        "hue",
+        "metallic",
+        "sightCapOffset"
+      ]
     }
   },
   "required": [

@@ -4,7 +4,7 @@
 // to its type. Sound, effects, quests and the interface subscribe here and
 // never reach into the step.
 
-import { REVEAL_STAGES, stageOf } from '../reveal/reveal.ts';
+import { DEFAULT_TUNING, REVEAL_STAGES, type RevealTuning, stageOf } from '../reveal/reveal.ts';
 import type { ExplorationField } from '../world/exploration.ts';
 import { regionAt } from '../world/map.ts';
 import type { WorldMap } from '../world/map.ts';
@@ -68,12 +68,12 @@ export function createEventBus(): EventBus {
 }
 
 /** Remembered state for a fresh game: the player's starting tile and region count as already entered. */
-export function createWatch(map: WorldMap, player: Player, field?: ExplorationField): Watch {
+export function createWatch(map: WorldMap, player: Player, field?: ExplorationField, tuning: RevealTuning = DEFAULT_TUNING): Watch {
   const x = Math.floor(player.x);
   const y = Math.floor(player.y);
   const stages = new Uint8Array(map.width * map.height);
   // A loaded game has stages already reached; they must not be announced again.
-  if (field) for (let i = 0; i < stages.length; i++) stages[i] = REVEAL_STAGES.findIndex(s => s.name === stageOf(field.values[i]!));
+  if (field) for (let i = 0; i < stages.length; i++) stages[i] = REVEAL_STAGES.findIndex(s => s.name === stageOf(field.values[i]!, tuning));
   return { tile: y * map.width + x, region: map.regions[y * map.width + x] ?? 0, stages };
 }
 
@@ -84,7 +84,7 @@ export function createWatch(map: WorldMap, player: Player, field?: ExplorationFi
  * player are checked for stages, since nothing farther can have changed.
  */
 export function trackCrossings(state: GameState, radius: number): void {
-  const { map, player, field, watch, events } = state;
+  const { map, player, field, watch, events, tuning } = state;
   const px = Math.floor(player.x);
   const py = Math.floor(player.y);
 
@@ -106,7 +106,7 @@ export function trackCrossings(state: GameState, radius: number): void {
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const cell = y * map.width + x;
-      const stage = stageOf(field.values[cell]!);
+      const stage = stageOf(field.values[cell]!, tuning);
       const index = REVEAL_STAGES.findIndex(s => s.name === stage);
       if (index > watch.stages[cell]!) {
         watch.stages[cell] = index;

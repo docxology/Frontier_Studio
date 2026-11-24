@@ -5,6 +5,9 @@
 export type Node =
   | { readonly kind: 'string'; readonly message: string; readonly pattern?: string }
   | { readonly kind: 'integer'; readonly min?: number; readonly max?: number; readonly message: string }
+  | { readonly kind: 'number'; readonly min: number; readonly max: number; readonly message: string }
+  /** A field that may be left out; when present it must satisfy `of`. */
+  | { readonly kind: 'optional'; readonly of: Node }
   | { readonly kind: 'hue'; readonly nullable: boolean; readonly message: string }
   | { readonly kind: 'version'; readonly value: number; readonly message: string }
   /** One of the registered generator names, which the caller supplies. */
@@ -19,6 +22,18 @@ const idString: Node = { kind: 'string', pattern: '^[a-z][a-z0-9-]*$', message: 
 const integer = (min: number, max: number | undefined, message: string): Node => ({ kind: 'integer', min, ...(max === undefined ? {} : { max }), message });
 const hue = (nullable: boolean): Node => ({ kind: 'hue', nullable, message: nullable ? 'a hue in [0, 360) or null is required' : 'a hue in [0, 360) is required' });
 const object = (fields: Record<string, Node>, message = 'an object is required'): Node => ({ kind: 'object', fields, message });
+
+const unit: Node = { kind: 'number', min: 0, max: 1, message: 'a number from 0 to 1 is required' };
+const ramp: Node = object({ from: unit, to: unit });
+/** The reveal curves (src/reveal/reveal.ts `RevealTuning`); the reveal layer checks their invariants at boot. */
+const revealTuning: Node = {
+  kind: 'optional',
+  of: object({
+    stages: object({ sketch: unit, mono: unit, spectrum: unit, metallic: unit }),
+    texels: ramp, mist: ramp, saturation: ramp, hue: ramp, metallic: ramp,
+    sightCapOffset: unit,
+  }),
+};
 
 const stat = integer(1, 255, 'an integer from 1 to 255 is required');
 const size = integer(16, 255, 'an integer from 16 to 255 is required');
@@ -53,6 +68,7 @@ export function projectSchema(version: number): Node {
         moves: { kind: 'array', min: 1, message: 'at least one move is required', items: { kind: 'ref', to: 'moves', message: 'a move id' } },
       }),
     },
+    reveal: revealTuning,
   }, 'a project is a JSON object');
 }
 
@@ -64,6 +80,8 @@ function toJson(node: Node, generators: readonly string[]): Json {
   switch (node.kind) {
     case 'string': return { type: 'string', ...(node.pattern ? { pattern: node.pattern } : { minLength: 1 }) };
     case 'integer': return { type: 'integer', ...(node.min === undefined ? {} : { minimum: node.min }), ...(node.max === undefined ? {} : { maximum: node.max }) };
+    case 'number': return { type: 'number', minimum: node.min, maximum: node.max };
+    case 'optional': return toJson(node.of, generators);
     case 'hue': {
       const number = { type: 'number', minimum: 0, exclusiveMaximum: 360 };
       return node.nullable ? { oneOf: [number, { type: 'null' }] } : number;
@@ -71,7 +89,7 @@ function toJson(node: Node, generators: readonly string[]): Json {
     case 'version': return { const: node.value };
     case 'generator': return { type: 'string', enum: [...generators] };
     case 'ref': return { type: 'string', description: `the id of an entry in '${node.to}'` };
-    case 'object': return { type: 'object', properties: Object.fromEntries(Object.entries(node.fields).map(([k, v]) => [k, toJson(v, generators)])), required: Object.keys(node.fields) };
+    case 'object': return { type: 'object', properties: Object.fromEntries(Object.entries(node.fields).map(([k, v]) => [k, toJson(v, generators)])), required: Object.entries(node.fields).filter(([, v]) => v.kind !== 'optional').map(([k]) => k) };
     case 'array': return {
       type: 'array', minItems: node.min, ...(node.max === undefined ? {} : { maxItems: node.max }),
       ...(node.unique ? { description: `'${node.unique}' is unique within the list` } : {}),

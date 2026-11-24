@@ -1,6 +1,7 @@
 // One simulation, advanced in fixed steps. It knows which view is active only
 // to interpret the controls; nothing about the world depends on the view.
 
+import { DEFAULT_TUNING, type RevealTuning, sightCap } from '../reveal/reveal.ts';
 import { bloom, createField, observeSight } from '../world/exploration.ts';
 import { kindAt, type WorldMap } from '../world/map.ts';
 import { TILE } from '../world/tiles.ts';
@@ -20,7 +21,7 @@ export const TUNING = {
   beaconRate: 0.6,
 } as const;
 
-export function createGame(map: WorldMap): GameState {
+export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING): GameState {
   const field = createField(map.width, map.height);
   const player = { x: map.spawn.x, y: map.spawn.y, angle: 0 };
   return {
@@ -31,7 +32,8 @@ export function createGame(map: WorldMap): GameState {
     time: 0,
     litBeacons: new Set(),
     events: [],
-    watch: createWatch(map, player),
+    watch: createWatch(map, player, undefined, tuning),
+    tuning,
   };
 }
 
@@ -74,7 +76,7 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   const ny = player.y + dy * speed * dt;
   if (!blocked(map, player.x, ny, TUNING.bodyRadius)) player.y = ny;
 
-  observeSight(field, map, player.x, player.y, TUNING.sightRadius, TUNING.sightRate * dt);
+  observeSight(field, map, player.x, player.y, TUNING.sightRadius, TUNING.sightRate * dt, sightCap(state.tuning));
 
   const cx = Math.floor(player.x);
   const cy = Math.floor(player.y);
