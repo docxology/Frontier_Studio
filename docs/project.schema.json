@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Frontier Studio project",
+  "description": "project.json, format 1. Generated from src/content/schema.ts by tools/schema.mjs; do not edit.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "world": {
+      "type": "object",
+      "properties": {
+        "generator": {
+          "type": "string",
+          "enum": [
+            "sample",
+            "cave"
+          ]
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 255
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 255
+        },
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 255,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "hue": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 360
+              }
+            },
+            "required": [
+              "name",
+              "hue"
+            ]
+          }
+        }
+      },
+      "required": [
+        "generator",
+        "seed",
+        "width",
+        "height",
+        "regions"
+      ]
+    },
+    "moves": {
+      "type": "array",
+      "minItems": 0,
+      "description": "'id' is unique within the list",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hue": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 360
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "power": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 250
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "hue",
+          "power"
+        ]
+      }
+    },
+    "species": {
+      "type": "array",
+      "minItems": 0,
+      "description": "'id' is unique within the list",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hue": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 360
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "vigor": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255
+              },
+              "force": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255
+              },
+              "guard": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255
+              },
+              "pace": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255
+              }
+            },
+            "required": [
+              "vigor",
+              "force",
+              "guard",
+              "pace"
+            ]
+          },
+          "moves": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "description": "the id of an entry in 'moves'"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "hue",
+          "stats",
+          "moves"
+        ]
+      }
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "name",
+    "world",
+    "moves",
+    "species"
+  ]
+}

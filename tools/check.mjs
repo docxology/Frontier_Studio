@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkBoundaries } from './boundaries.mjs';
 import { build } from './build.mjs';
+import { checkSchema } from './schema.mjs';
 import { checkBacklog, parseBacklog } from './issues.mjs';
 import { ROOT, checkToolchain, requireNode, walk } from './lib.mjs';
 
@@ -47,6 +48,8 @@ run('assets: every file under assets/ has a provenance record', () => {
 });
 
 run('backlog: docs/BACKLOG.md parses and its references resolve', () => checkBacklog(parseBacklog()));
+
+run('schema: docs/project.schema.json matches src/content/schema.ts', () => checkSchema());
 
 {
   const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'tests/*.test.ts'], { cwd: ROOT, encoding: 'utf8' });
