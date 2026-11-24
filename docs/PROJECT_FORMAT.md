@@ -1,6 +1,6 @@
 # Project format
 
-A game made in the studio is a project: a folder with a `project.json` and, later, the maps and art it refers to. The types are in `src/content/project.ts`, and `validateProject()` there is the authority on what is valid. The format is described once, as data, in `src/content/schema.ts`; the validator and [project.schema.json](project.schema.json) (a JSON Schema for editors and agents) are both derived from it. `node tools/schema.mjs` rewrites the schema file and the gate fails when it is stale. `projects/starter/` is the reference project.
+A game made in the studio is a project: a folder with a `project.json` and, later, the maps and art it refers to. The types are in `src/content/project.ts`, and `validateProject()` there is the authority on what is valid. The format is described once, as data, in `src/content/schema.ts`; the validator and [project.schema.json](project.schema.json) (a JSON Schema for editors and agents) are both derived from it. `node tools/schema.mjs` rewrites the schema file and the gate fails when it is stale. `projects/starter/` is the reference project and the worked example; the tests, golden frames and replay also load it, so it is not a template to edit freely. Templates live in `templates/`.
 
 ## Version 2, as implemented
 
@@ -96,6 +96,17 @@ Each layer is a list of rows, top row first, and a row is a string of runs separ
 To make a map file from a generator, run `tools/bake-map.mjs`; its header shows the flags. The starter's `meadow` is the `sample` generator at seed 20261124, 60 by 36, baked that way, and a test checks that the file equals the generated world tile for tile.
 
 A recording made in an authored project stores the start map's name (`map`) where a generated project's stores its `seed`. A recording that carries only a seed (made before authored worlds) still replays in an authored project: its digest is the check.
+
+## Templates and new projects
+
+`templates/blank/` is the smallest valid version-2 project with an authored map: a 24 by 16 field walled in by trees, a path along its middle row leading to a beacon, one region, the built-in tileset, one achromatic species (`wisp`) and one move. Its map `maps/field.json` is written by hand as run-length rows (the layers are mostly uniform, so each row is one or two runs); `node tools/bake-map.mjs` makes a larger map from a generator when you want one instead.
+
+```
+node tools/new-project.mjs <template> <id> [--name "Name"] [--out projects/]
+npm run new -- blank my-game --name "My Game"
+```
+
+`<template>` is a folder under `templates/` or `starter`, which copies `projects/starter/` (recordings are left behind, since they belong to the original). The id is lowercase letters, digits and hyphens. The tool sets `id` and `name`, validates the result with its map files, and writes `projects/<id>/` only when it is valid; it refuses an existing target, an unknown template or an invalid id, lists every problem and exits non-zero. `node tools/check.mjs` validates every folder under `templates/`.
 
 ## Migrations
 

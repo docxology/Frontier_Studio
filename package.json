@@ -12,6 +12,7 @@
     "check": "node tools/check.mjs",
     "ci": "node tools/ci.mjs",
     "bench": "node tools/bench.mjs",
+    "new": "node tools/new-project.mjs",
     "backlog": "node tools/issues.mjs --check"
   },
   "engines": {
