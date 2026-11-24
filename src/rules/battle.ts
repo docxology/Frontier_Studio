@@ -1,0 +1,397 @@
+// The battle resolver: a pure, seeded state machine. A battle is plain data (serialisable
+// as it stands, generator state included); `choose` takes the two sides' actions for one
+// turn and returns the next battle and the events that describe, in order and with their
+// numbers, everything that happened. It never changes the battle it is given. The formulas
+// and the reasons for them are in docs/RULES.md.
+
+import { createRng } from '../core/rng.ts';
+import { effectiveness } from './elements.ts';
+// One line: the export tool follows single-line imports only.
+import { gainExperience, experienceAward, DEFAULT_YIELD, moveDetails, statsOf, type Creature, type MoveData, type MoveDetails, type SpeciesData } from './creature.ts';
+
+export type SideId = 0 | 1;
+export type BattleKind = 'wild' | 'trainer';
+export type Outcome = 'won' | 'lost' | 'fled';
+export type BattleStat = 'force' | 'guard' | 'pace';
+export type Stages = Readonly<Record<BattleStat, number>>;
+
+/** Temporary stat stages run from -MAX_STAGE to MAX_STAGE. */
+export const MAX_STAGE = 6;
+export const MAX_PARTY = 6;
+/** The fallback strike for a creature with no uses left in any move. */
+export const SCRAMBLE = { id: 'scramble', power: 30, accuracy: 100, recoilPercent: 25 } as const;
+/** Chance to flee gains this many percent for each earlier failed attempt. */
+export const RUN_BONUS = 15;
+
+/** A species as the resolver needs it: the creature rules' shape plus its hue. */
+export interface BattleSpecies extends SpeciesData {
+  readonly hue: number | null;
+}
+
+/** What the resolver reads from a project. */
+export interface BattleData {
+  readonly species: Readonly<Record<string, BattleSpecies>>;
+  readonly moves: Readonly<Record<string, MoveData>>;
+}
+
+export interface BattleSide {
+  readonly party: readonly Creature[];
+  /** Position in `party` of the creature in play. */
+  readonly active: number;
+  /** Stages of the creature in play; they reset when it leaves. */
+  readonly stages: Stages;
+  /** Failed attempts to run, which make the next one likelier. */
+  readonly runAttempts: number;
+}
+
+export interface Battle {
+  readonly kind: BattleKind;
+  /** The turn about to be chosen, from 1. */
+  readonly turn: number;
+  /** `choose` awaits both actions; `replace` awaits a switch from each side in `pending`; `ended` is over. */
+  readonly phase: 'choose' | 'replace' | 'ended';
+  readonly pending: readonly SideId[];
+  readonly outcome: Outcome | null;
+  /** Side 0 is the player's, side 1 the opponent's. */
+  readonly sides: readonly [BattleSide, BattleSide];
+  /** Positions of side 0's creatures that have faced the opponent's current creature. */
+  readonly fought: readonly number[];
+  /** The seeded generator as data: its seed and how many draws it has made. */
+  readonly rng: { readonly seed: number; readonly draws: number };
+}
+
+export type Action =
+  | { readonly kind: 'move'; readonly slot: number }
+  | { readonly kind: 'scramble' }
+  | { readonly kind: 'switch'; readonly to: number }
+  | { readonly kind: 'run' };
+
+export type BattleEvent =
+  | { readonly type: 'turn'; readonly turn: number }
+  | { readonly type: 'switch'; readonly side: SideId; readonly from: number; readonly to: number; readonly species: string; readonly forced: boolean }
+  | { readonly type: 'run'; readonly side: SideId; readonly chance: number; readonly roll: number; readonly success: boolean }
+  | { readonly type: 'move'; readonly side: SideId; readonly index: number; readonly species: string; readonly move: string; readonly usesLeft: number | null }
+  | { readonly type: 'miss'; readonly side: SideId; readonly move: string; readonly accuracy: number; readonly roll: number }
+  | {
+    readonly type: 'hit'; readonly side: SideId; readonly target: SideId; readonly move: string; readonly damage: number;
+    /** The hue multiplier applied. */
+    readonly multiplier: number; readonly advantage: 'strong' | 'weak' | 'even';
+    /** The 90 to 100 percent spread applied. */
+    readonly spread: number; readonly vigor: number; readonly maxVigor: number;
+  }
+  | { readonly type: 'stage'; readonly side: SideId; readonly stat: BattleStat; readonly change: number; readonly stage: number }
+  | { readonly type: 'mend'; readonly side: SideId; readonly amount: number; readonly vigor: number; readonly maxVigor: number }
+  | { readonly type: 'recoil'; readonly side: SideId; readonly amount: number; readonly vigor: number; readonly maxVigor: number }
+  | { readonly type: 'faint'; readonly side: SideId; readonly index: number; readonly species: string }
+  | {
+    readonly type: 'experience'; readonly index: number; readonly amount: number; readonly experience: number; readonly level: number;
+    readonly levelsGained: number; readonly learned: readonly string[]; readonly pending: readonly string[];
+  }
+  | { readonly type: 'needs-replacement'; readonly sides: readonly SideId[] }
+  | { readonly type: 'end'; readonly outcome: Outcome };
+
+export interface Result {
+  readonly state: Battle;
+  readonly events: readonly BattleEvent[];
+}
+
+export interface BattleSetup {
+  readonly kind: BattleKind;
+  readonly player: readonly Creature[];
+  readonly foe: readonly Creature[];
+  readonly seed: number;
+}
+
+const NO_STAGES: Stages = { force: 0, guard: 0, pace: 0 };
+const isAlive = (c: Creature): boolean => c.vigor > 0;
+const other = (side: SideId): SideId => (side === 0 ? 1 : 0);
+
+function speciesOf(data: BattleData, id: string): BattleSpecies {
+  const s = data.species[id];
+  if (!s) throw new Error(`battle: no species has the id '${id}'`);
+  return s;
+}
+
+function moveOf(data: BattleData, id: string): MoveDetails {
+  const m = data.moves[id];
+  if (!m) throw new Error(`battle: no move has the id '${id}'`);
+  return moveDetails(m);
+}
+
+/** A stat after its stage: each step up adds a quarter, each step down divides by one more quarter-step, never below 1. */
+export function stagedStat(stat: number, stage: number): number {
+  const s = Math.max(-MAX_STAGE, Math.min(MAX_STAGE, stage));
+  return Math.max(1, s >= 0 ? Math.floor((stat * (4 + s)) / 4) : Math.floor((stat * 4) / (4 - s)));
+}
+
+/** The damage of a hit before the hue chart and the spread; see docs/RULES.md. */
+export const baseDamage = (power: number, level: number, attack: number, defence: number): number =>
+  Math.floor((power * (level + 9) * attack) / (defence * 36));
+
+/** The percent chance that an attempt to run succeeds. */
+export const runChance = (ownPace: number, foePace: number, attempts: number): number =>
+  Math.min(100, Math.floor((100 * ownPace) / (ownPace + foePace)) + RUN_BONUS * attempts);
+
+/** Moves that carry a `raise` or `lower` effect with no `stat`. Takes a project's `moves` value as it comes, so malformed entries are tolerated. */
+export function checkMoves(moves: readonly unknown[]): { readonly path: string; readonly message: string }[] {
+  const problems: { path: string; message: string }[] = [];
+  moves.forEach((move, i) => {
+    const effects = typeof move === 'object' && move !== null ? (move as { effects?: unknown }).effects : undefined;
+    if (!Array.isArray(effects)) return;
+    effects.forEach((effect, j) => {
+      if (typeof effect !== 'object' || effect === null) return;
+      const e = effect as { kind?: unknown; stat?: unknown };
+      if ((e.kind === 'raise' || e.kind === 'lower') && e.stat === undefined) {
+        problems.push({ path: `moves[${i}].effects[${j}].stat`, message: `a '${e.kind}' effect needs a stat to change (force, guard or pace)` });
+      }
+    });
+  });
+  return problems;
+}
+
+const sideOf = (party: readonly Creature[], what: string): BattleSide => {
+  if (party.length < 1 || party.length > MAX_PARTY) throw new Error(`battle: the ${what} party needs 1 to ${MAX_PARTY} creatures`);
+  const active = party.findIndex(isAlive);
+  if (active < 0) throw new Error(`battle: every creature in the ${what} party has fainted`);
+  return { party: party.map(c => ({ ...c, moves: c.moves.map(m => ({ ...m })) })), active, stages: NO_STAGES, runAttempts: 0 };
+};
+
+/** A new battle: each side's first creature that can fight is in play. */
+export function startBattle(setup: BattleSetup, data: BattleData): Battle {
+  const problems = checkMoves(Object.values(data.moves));
+  if (problems.length > 0) throw new Error(`battle: ${problems[0]!.path}: ${problems[0]!.message}`);
+  if (!Number.isInteger(setup.seed)) throw new Error('battle: the seed must be an integer');
+  if (setup.kind === 'wild' && setup.foe.length !== 1) throw new Error('battle: a wild battle has exactly one opposing creature');
+  for (const c of [...setup.player, ...setup.foe]) speciesOf(data, c.species);
+  const player = sideOf(setup.player, 'player');
+  return {
+    kind: setup.kind, turn: 1, phase: 'choose', pending: [], outcome: null,
+    sides: [player, sideOf(setup.foe, 'opposing')], fought: [player.active], rng: { seed: setup.seed, draws: 0 },
+  };
+}
+
+/** Every action `side` may submit now. A creature with no uses left in any move may only scramble. */
+export function legalActions(state: Battle, side: SideId): Action[] {
+  if (state.phase === 'ended') return [];
+  const s = state.sides[side];
+  const switches: Action[] = s.party.flatMap((c, i) => (i !== s.active && isAlive(c) ? [{ kind: 'switch', to: i } as Action] : []));
+  if (state.phase === 'replace') return state.pending.includes(side) ? switches : [];
+  const usable: Action[] = s.party[s.active]!.moves.flatMap((m, slot) => (m.uses > 0 ? [{ kind: 'move', slot } as Action] : []));
+  const out: Action[] = usable.length > 0 ? usable : [{ kind: 'scramble' }];
+  out.push(...switches);
+  if (side === 0 && state.kind === 'wild') out.push({ kind: 'run' });
+  return out;
+}
+
+function check(state: Battle, side: SideId, action: Action | null | undefined): Action {
+  if (!action) throw new Error(`battle: side ${side} submitted no action`);
+  const ok = legalActions(state, side).some(a => a.kind === action.kind
+    && (a.kind !== 'move' || (action.kind === 'move' && a.slot === action.slot))
+    && (a.kind !== 'switch' || (action.kind === 'switch' && a.to === action.to)));
+  if (!ok) throw new Error(`battle: side ${side} may not ${JSON.stringify(action)} now`);
+  return action;
+}
+
+/** The working copy one call to `choose` edits; the caller's battle is never touched. */
+interface Work {
+  readonly data: BattleData;
+  readonly events: BattleEvent[];
+  readonly parties: Creature[][];
+  readonly active: [number, number];
+  readonly stages: [Stages, Stages];
+  readonly attempts: [number, number];
+  fought: number[];
+  outcome: Outcome | null;
+  readonly reported: Set<string>;
+  readonly next: () => number;
+  draws: number;
+}
+
+const roll = (w: Work): number => { w.draws++; return w.next(); };
+const creatureOf = (w: Work, side: SideId): Creature => w.parties[side]![w.active[side]]!;
+const maxVigor = (w: Work, side: SideId): number => statsOf(creatureOf(w, side), speciesOf(w.data, creatureOf(w, side).species)).vigor;
+const setCreature = (w: Work, side: SideId, c: Creature): void => { w.parties[side]![w.active[side]] = c; };
+const paceOf = (w: Work, side: SideId): number => stagedStat(statsOf(creatureOf(w, side), speciesOf(w.data, creatureOf(w, side).species)).pace, w.stages[side].pace);
+
+function work(state: Battle, data: BattleData): Work {
+  const next = createRng(state.rng.seed);
+  for (let i = 0; i < state.rng.draws; i++) next();
+  return {
+    data, events: [], parties: state.sides.map(s => s.party.map(c => c)), active: [state.sides[0].active, state.sides[1].active],
+    stages: [state.sides[0].stages, state.sides[1].stages], attempts: [state.sides[0].runAttempts, state.sides[1].runAttempts],
+    fought: [...state.fought], outcome: null, reported: new Set(), next, draws: state.rng.draws,
+  };
+}
+
+function finish(state: Battle, w: Work, phase: Battle['phase'], pending: readonly SideId[], turn: number): Result {
+  const side = (i: SideId): BattleSide => ({ party: w.parties[i]!, active: w.active[i], stages: w.stages[i], runAttempts: w.attempts[i] });
+  return {
+    state: { ...state, turn, phase, pending, outcome: w.outcome, sides: [side(0), side(1)], fought: w.fought, rng: { seed: state.rng.seed, draws: w.draws } },
+    events: w.events,
+  };
+}
+
+function bring(w: Work, side: SideId, to: number, forced: boolean): void {
+  const from = w.active[side];
+  w.active[side] = to;
+  w.stages[side] = NO_STAGES;
+  w.events.push({ type: 'switch', side, from, to, species: creatureOf(w, side).species, forced });
+  if (side === 0) { if (!w.fought.includes(to)) w.fought.push(to); } else w.fought = [w.active[0]];
+}
+
+function applyStage(w: Work, side: SideId, stat: BattleStat, amount: number): void {
+  const before = w.stages[side][stat];
+  const after = Math.max(-MAX_STAGE, Math.min(MAX_STAGE, before + amount));
+  w.stages[side] = { ...w.stages[side], [stat]: after };
+  w.events.push({ type: 'stage', side, stat, change: after - before, stage: after });
+}
+
+/** Reports faints (the opponent's first), shares experience when the opponent's creature fell, and decides whether the battle is over. */
+function settle(w: Work, actor: SideId): void {
+  for (const side of [other(actor), actor] as SideId[]) {
+    const c = creatureOf(w, side);
+    const key = `${side}:${w.active[side]}`;
+    if (isAlive(c) || w.reported.has(key)) continue;
+    w.reported.add(key);
+    w.events.push({ type: 'faint', side, index: w.active[side], species: c.species });
+    if (side === 1) award(w, c);
+  }
+  const dead = ([0, 1] as SideId[]).map(s => !w.parties[s]!.some(isAlive));
+  if (dead[0] || dead[1]) {
+    // When one blow empties both parties (through recoil), the side that struck it wins.
+    w.outcome = dead[0] && dead[1] ? (actor === 0 ? 'won' : 'lost') : dead[1] ? 'won' : 'lost';
+    w.events.push({ type: 'end', outcome: w.outcome });
+  }
+}
+
+/** Experience for a fallen opponent's creature, split evenly (at least 1 each) among the standing creatures that faced it. */
+function award(w: Work, fallen: Creature): void {
+  const total = experienceAward(speciesOf(w.data, fallen.species).yield ?? DEFAULT_YIELD, fallen.level);
+  const sharers = w.fought.filter(i => isAlive(w.parties[0]![i]!));
+  if (sharers.length === 0) return;
+  const each = Math.max(1, Math.floor(total / sharers.length));
+  for (const i of sharers) {
+    const c = w.parties[0]![i]!;
+    const gain = gainExperience(c, speciesOf(w.data, c.species), each, w.data.moves);
+    w.parties[0]![i] = gain.creature;
+    w.events.push({
+      type: 'experience', index: i, amount: each, experience: gain.creature.experience, level: gain.creature.level,
+      levelsGained: gain.levelsGained, learned: gain.learned, pending: gain.pending,
+    });
+  }
+}
+
+function attemptRun(w: Work): void {
+  const chance = runChance(paceOf(w, 0), paceOf(w, 1), w.attempts[0]);
+  const r = Math.floor(roll(w) * 100);
+  const success = r < chance;
+  w.attempts[0]++;
+  w.events.push({ type: 'run', side: 0, chance, roll: r, success });
+  if (success) {
+    w.outcome = 'fled';
+    w.events.push({ type: 'end', outcome: 'fled' });
+  }
+}
+
+function useMove(w: Work, side: SideId, action: Action): void {
+  const foe = other(side);
+  const user = creatureOf(w, side);
+  let move: { id: string; hue: number | null; power: number; accuracy: number; category: 'strike' | 'surge' | 'support'; effects: MoveDetails['effects'] };
+  let usesLeft: number | null = null;
+  if (action.kind === 'scramble') {
+    move = { id: SCRAMBLE.id, hue: null, power: SCRAMBLE.power, accuracy: SCRAMBLE.accuracy, category: 'strike', effects: [{ kind: 'recoil', amount: SCRAMBLE.recoilPercent, target: 'self' }] };
+  } else if (action.kind === 'move') {
+    move = moveOf(w.data, user.moves[action.slot]!.id);
+    usesLeft = user.moves[action.slot]!.uses - 1;
+    setCreature(w, side, { ...user, moves: user.moves.map((m, i) => (i === action.slot ? { ...m, uses: usesLeft! } : m)) });
+  } else return;
+  w.events.push({ type: 'move', side, index: w.active[side], species: user.species, move: move.id, usesLeft });
+
+  if (move.accuracy < 100) {
+    const r = Math.floor(roll(w) * 100);
+    if (r >= move.accuracy) { w.events.push({ type: 'miss', side, move: move.id, accuracy: move.accuracy, roll: r }); return; }
+  }
+
+  let dealt = 0;
+  if (move.category !== 'support' && move.power > 0) {
+    const attacker = statsOf(creatureOf(w, side), speciesOf(w.data, user.species));
+    const target = creatureOf(w, foe);
+    const defender = statsOf(target, speciesOf(w.data, target.species));
+    const attack = stagedStat(move.category === 'strike' ? attacker.force : attacker.pace, w.stages[side][move.category === 'strike' ? 'force' : 'pace']);
+    const defence = stagedStat(defender.guard, w.stages[foe].guard);
+    const multiplier100 = Math.round(effectiveness(move.hue, speciesOf(w.data, target.species).hue) * 100);
+    const spread = 90 + Math.floor(roll(w) * 11);
+    const raw = Math.max(1, Math.floor((baseDamage(move.power, user.level, attack, defence) * spread * multiplier100) / 10000));
+    dealt = Math.min(raw, target.vigor);
+    setCreature(w, foe, { ...target, vigor: target.vigor - dealt });
+    w.events.push({
+      type: 'hit', side, target: foe, move: move.id, damage: dealt, multiplier: multiplier100 / 100,
+      advantage: multiplier100 > 100 ? 'strong' : multiplier100 < 100 ? 'weak' : 'even', spread,
+      vigor: target.vigor - dealt, maxVigor: maxVigor(w, foe),
+    });
+  }
+
+  for (const effect of move.effects) {
+    const at: SideId = effect.target === 'foe' ? foe : side;
+    if (!isAlive(creatureOf(w, at))) continue;
+    if (effect.kind === 'raise' || effect.kind === 'lower') {
+      if (!effect.stat) throw new Error(`battle: move '${move.id}' has a '${effect.kind}' effect without a stat`);
+      applyStage(w, at, effect.stat, effect.kind === 'raise' ? effect.amount : -effect.amount);
+    } else if (effect.kind === 'mend') {
+      const c = creatureOf(w, at);
+      const max = maxVigor(w, at);
+      const amount = Math.min(max - c.vigor, Math.max(1, Math.floor((max * effect.amount) / 100)));
+      setCreature(w, at, { ...c, vigor: c.vigor + amount });
+      w.events.push({ type: 'mend', side: at, amount, vigor: c.vigor + amount, maxVigor: max });
+    } else if (dealt > 0) {
+      const c = creatureOf(w, at);
+      const amount = Math.min(c.vigor, Math.max(1, Math.floor((dealt * effect.amount) / 100)));
+      setCreature(w, at, { ...c, vigor: c.vigor - amount });
+      w.events.push({ type: 'recoil', side: at, amount, vigor: c.vigor - amount, maxVigor: maxVigor(w, at) });
+    }
+  }
+  settle(w, side);
+}
+
+/**
+ * Resolves one step. In the `choose` phase both actions are needed and one turn is played;
+ * in the `replace` phase only the pending sides' switches are read and no turn passes.
+ * An action that is not in `legalActions` throws a sentence.
+ */
+export function choose(state: Battle, actions: readonly [Action | null, Action | null], data: BattleData): Result {
+  if (state.phase === 'ended') throw new Error('battle: the battle is over');
+  const w = work(state, data);
+
+  if (state.phase === 'replace') {
+    for (const side of state.pending) {
+      const action = check(state, side, actions[side]);
+      if (action.kind === 'switch') bring(w, side, action.to, true);
+    }
+    return finish(state, w, 'choose', [], state.turn);
+  }
+
+  const chosen = [check(state, 0, actions[0]), check(state, 1, actions[1])] as const;
+  w.events.push({ type: 'turn', turn: state.turn });
+  const prio = (a: Action): number => (a.kind === 'switch' || a.kind === 'run' ? 1 : 0);
+  const paces = [paceOf(w, 0), paceOf(w, 1)] as const;
+  const first: SideId = prio(chosen[0]) !== prio(chosen[1]) ? (prio(chosen[0]) > prio(chosen[1]) ? 0 : 1)
+    : paces[0] !== paces[1] ? (paces[0] > paces[1] ? 0 : 1)
+      : roll(w) < 0.5 ? 0 : 1;
+
+  for (const side of [first, other(first)] as SideId[]) {
+    if (w.outcome) break;
+    if (!isAlive(creatureOf(w, side))) continue;
+    const action = chosen[side];
+    if (action.kind === 'switch') bring(w, side, action.to, false);
+    else if (action.kind === 'run') attemptRun(w);
+    else useMove(w, side, action);
+  }
+
+  if (w.outcome) return finish(state, w, 'ended', [], state.turn);
+  const pending = ([0, 1] as SideId[]).filter(s => !isAlive(creatureOf(w, s)));
+  if (pending.length > 0) {
+    w.events.push({ type: 'needs-replacement', sides: pending });
+    return finish(state, w, 'replace', pending, state.turn + 1);
+  }
+  return finish(state, w, 'choose', [], state.turn + 1);
+}
