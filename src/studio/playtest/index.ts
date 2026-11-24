@@ -10,6 +10,7 @@ import { createPointerLook } from '../../input/pointer.ts';
 import { drawFirstPerson } from '../../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../../render/frame.ts';
 import { drawTopDown } from '../../render/topdown.ts';
+import { drawWorldMap } from '../../render/worldmap.ts';
 import { REVEAL_STAGES, reveal } from '../../reveal/reveal.ts';
 import { bootProject } from '../../runtime/boot.ts';
 import { createEventBus } from '../../sim/events.ts';
@@ -80,6 +81,21 @@ function createSession(ctx: WorkshopContext): Session {
     return dl;
   };
   inspector.append(el('h2', { text: 'Reveal here' }), ramp, rows(INSPECTOR_ROWS), el('h2', { text: 'World' }), rows([['Tiles seen', 'seen'], ['Beacons lit', 'lit']]));
+  // The world map under the World figures, redrawn a few times a second rather than every frame.
+  const mapCanvas = el('canvas', { className: 'worldmap' });
+  mapCanvas.setAttribute('aria-label', 'World map');
+  inspector.append(mapCanvas);
+  const mapCtx = mapCanvas.getContext('2d');
+  if (!mapCtx) throw new Error('This browser gave no 2D canvas context for the world map.');
+  setInterval(() => {
+    if (!attached || !game) return;
+    const { map } = game.state;
+    const frame = createFrame(map.width * (map.width * 2 <= 220 ? 2 : 1), map.height * (map.width * 2 <= 220 ? 2 : 1));
+    drawWorldMap(frame, game.state);
+    mapCanvas.width = frame.width;
+    mapCanvas.height = frame.height;
+    mapCtx.putImageData(new ImageData(frame.data as Uint8ClampedArray<ArrayBuffer>, frame.width, frame.height), 0, 0);
+  }, 250);
   root.append(stage, inspector);
   const out = (id: string, text: string) => {
     const target = root.querySelector(`#${id}`);
