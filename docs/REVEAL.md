@@ -8,7 +8,7 @@ One number per tile, the exploration value `e`, from 0 (never seen) to 1 (master
 
 Two things raise it:
 
-- **Sight.** Each step, tiles near the player gain exploration, most at the player's own tile and less toward the edge of sight. Sight stops at the sight cap, which is where the Spectrum stage begins. Walls block sight: only tiles the player can see in a straight line past walls gain exploration (the walls that stop the view are seen), so the far side of a forest stays unknown until the player goes around.
+- **Sight.** Each step, tiles near the player gain exploration, most at the player's own tile and less toward the edge of sight. Sight stops at the sight cap, which sits just short of where the Spectrum stage begins. Walls block sight: only tiles the player can see in a straight line past walls gain exploration (the walls that stop the view are seen), so the far side of a forest stays unknown until the player goes around.
 - **Deeds.** A deed raises tiles past the cap, up to 1. The only deed so far is standing on a beacon. Captures, finished tasks and region mastery will be deeds too (W-04).
 
 ## Output

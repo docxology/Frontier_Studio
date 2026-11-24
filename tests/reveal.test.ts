@@ -45,6 +45,8 @@ test('stages start where the table says and come in order', () => {
 
 test('sight alone ends at one full colour', () => {
   const p = reveal(SIGHT_CAP);
+  assert.equal(p.stage, 'mono');
+  assert.equal(stageOf(Math.fround(SIGHT_CAP)), 'mono', 'as stored in the field');
   assert.equal(p.hueSpan, 0);
   assert.equal(p.saturation, 1);
   assert.equal(p.metallic, 0);
