@@ -5,6 +5,7 @@
 // own code is only the two key listeners and the event subscription.
 
 import { drawBattle } from '../render/battle.ts';
+import { drawStagedBattle } from '../render/battle3d.ts';
 import type { Frame } from '../render/frame.ts';
 import { IDLE, type GameState, type Intent } from '../sim/state.ts';
 import { battleScene, feedBattle, openBattleScreen, stepBattleScreen, type BattleScreen } from './battle.ts';
@@ -81,7 +82,10 @@ export function createBattleSession(state: () => GameState | null): BattleSessio
     draw(frame) {
       const s = state();
       const open = ensure(s);
-      if (open && s) drawBattle(frame, battleScene(open, s, frame.width, frame.height));
+      if (!open || !s) return;
+      const scene = battleScene(open, s, frame.width, frame.height);
+      if (s.view === 'firstperson') drawStagedBattle(frame, scene, s);
+      else drawBattle(frame, scene);
     },
   };
 }
