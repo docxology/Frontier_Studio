@@ -95,18 +95,25 @@ export interface Reference {
  */
 export function findReferences(value: unknown, id: string): Reference[] {
   const out: Reference[] = [];
-  if (!isObject(value) || value.encounters === undefined) return out;
+  if (!isObject(value)) return out;
   const walk = (node: unknown, path: string): void => {
     if (Array.isArray(node)) node.forEach((item, i) => walk(item, `${path}[${i}]`));
     else if (isObject(node)) {
       for (const [key, child] of Object.entries(node)) {
         const at = `${path}.${key}`;
-        if (key === 'species' && (child === id || (Array.isArray(child) && child.includes(id)))) out.push({ path: at, description: `an encounter entry at ${at}` });
+        if (key === 'species' && (child === id || (Array.isArray(child) && child.includes(id)))) out.push({ path: at, description: `${what} at ${at}` });
         else walk(child, at);
       }
     }
   };
-  walk(value.encounters, 'encounters');
+  // Everywhere the format can name a species: encounter tables, the starting party, and battles in scripted events and tasks.
+  let what = 'an encounter entry';
+  if (value.encounters !== undefined) walk(value.encounters, 'encounters');
+  what = 'a starting party member';
+  if (value.start !== undefined) walk(value.start, 'start');
+  what = 'a scripted battle';
+  if (value.events !== undefined) walk(value.events, 'events');
+  if (value.tasks !== undefined) walk(value.tasks, 'tasks');
   return out;
 }
 

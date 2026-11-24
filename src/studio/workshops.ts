@@ -3,6 +3,7 @@
 // workshop is just a line: planned(id, title, blurb, backlog key).
 
 import { creatures } from './creatures/index.ts';
+import { moves } from './moves/index.ts';
 import { planned } from './planned.ts';
 import { art } from './art/index.ts';
 import { playtest } from './playtest/index.ts';
@@ -15,7 +16,7 @@ export const WORKSHOPS: readonly Workshop[] = [
   planned('map', 'Maps', 'Paint tiles, regions and collisions.', 'S-02'),
   planned('palette', 'Regions and reveal', 'Signature hues and the reveal curves.', 'S-03'),
   creatures,
-  planned('moves', 'Moves', 'Moves and the hue chart.', 'S-05'),
+  moves,
   planned('story', 'Dialogue and events', 'People, signs, scripts and flags.', 'S-06'),
   planned('encounters', 'Encounters', 'What lives where.', 'S-07'),
   art,

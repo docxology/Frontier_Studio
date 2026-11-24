@@ -185,6 +185,28 @@
   .cr-cell canvas { width: 96px; height: 96px; image-rendering: pixelated; background: #2a2c33; }
   @media (max-width: 900px) { .creatures { grid-template-columns: 1fr; } .cr-side { border-right: 0; border-bottom: 1px solid var(--line); } }
   /* ==== end Creatures workshop ==== */
+
+  /* Moves workshop (S-05) */
+  .moves { display: grid; grid-template-columns: 220px minmax(0, 1fr) 380px; gap: 0; min-height: 100%; }
+  .moves h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 0 0 10px; }
+  .moves-list, .moves-form, .moves-chart { padding: 14px 16px; min-width: 0; }
+  .moves-list { background: var(--panel); }
+  .moves-list ul { list-style: none; margin: 8px 0; padding: 0; }
+  .moves-list li button { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid transparent; border-radius: 0; padding: 6px 8px; }
+  .moves-list li button.active { border-left-color: var(--accent); background: #2b2e36; }
+  .moves input, .moves select { font: inherit; color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; max-width: 100%; }
+  .moves-field { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 8px; align-items: center; margin: 0 0 8px; }
+  .moves-effects { border: 1px solid var(--line); border-radius: 4px; margin: 12px 0; padding: 8px 10px; }
+  .moves-effect { border-bottom: 1px solid var(--line); margin-bottom: 8px; padding-bottom: 4px; }
+  .moves-actions { display: flex; gap: 8px; margin: 8px 0; }
+  .moves-message { min-height: 1.4em; color: #f0b4a8; }
+  .moves-chartbar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 8px; }
+  .moves-chartbar .moves-field { grid-template-columns: auto 5em; margin: 0; }
+  canvas.moves-wheel { width: min(100%, 340px); height: auto; image-rendering: auto; cursor: crosshair; background: transparent; border: 0; }
+  .moves-roster { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 12px; }
+  .moves-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  @media (max-width: 900px) { .moves { grid-template-columns: 1fr; } }
+  /* End of Moves workshop */
 </style>
 </head>
 <body>
