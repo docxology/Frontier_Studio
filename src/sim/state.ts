@@ -22,6 +22,18 @@ export interface Player {
   angle: number;
   /** Distance walked so far, in tiles, summed over every step. It sets the walk frame a view draws and is not part of the replay digest. Absent means 0. */
   walk?: number;
+  /** Top-down only: the tile centre the player is walking to (src/sim/walk.ts). Absent or null means at rest. Not part of the replay digest. */
+  stepTo?: { x: number; y: number } | null;
+  /** Top-down only: which direction keys were down last step and the turn delay still to wait (src/sim/walk.ts). Not saved. */
+  walkCtl?: WalkCtl;
+}
+
+/** The top-down walk's memory between steps: key signs, the turn delay left, and which axis a held diagonal keeps (0 horizontal, 1 vertical). */
+export interface WalkCtl {
+  x: number;
+  y: number;
+  wait: number;
+  pick: number;
 }
 
 /** A battle as the simulation holds it, and the choice a player submits to it (src/rules/battle.ts). */

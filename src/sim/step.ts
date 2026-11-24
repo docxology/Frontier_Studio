@@ -12,6 +12,7 @@ import { createWatch, trackCrossings } from './events.ts';
 import { applyDeeds, requestDeed } from './deeds.ts';
 import { interact } from './interact.ts';
 import { createWorld, walkIntoWarp } from './maps.ts';
+import { endWalk, walkTopdown } from './walk.ts';
 import { enteredTile, isBusy, noteFlag, runScripts, startScripts, storyOf } from './script.ts';
 import { createProgress } from './flags.ts';
 import type { GameState, Intent } from './state.ts';
@@ -83,10 +84,9 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   let dx = 0;
   let dy = 0;
   if (state.view === 'topdown') {
-    dx = intent.axisX;
-    dy = intent.axisY;
-    if (dx !== 0 || dy !== 0) player.angle = Math.atan2(dy, dx);
+    walkTopdown(state, intent, dt, TUNING.walkSpeed * (intent.sprint ? TUNING.sprintFactor : 1), TUNING.bodyRadius);
   } else {
+    endWalk(player);
     player.angle += intent.turn * TUNING.turnSpeed * dt + (intent.look ?? 0);
     const forward = -intent.axisY;
     const cos = Math.cos(player.angle);

@@ -26,7 +26,7 @@ export interface SaveData extends SavedWorld {
   readonly width: number;
   readonly height: number;
   /** `walk` is the distance walked, which sets the walk frame; absent in saves made before it and then 0. */
-  readonly player: { readonly x: number; readonly y: number; readonly angle: number; readonly walk?: number };
+  readonly player: { readonly x: number; readonly y: number; readonly angle: number; readonly walk?: number; readonly stepTo?: { readonly x: number; readonly y: number }; readonly walkCtl?: { readonly x: number; readonly y: number; readonly wait: number; readonly pick: number } };
   readonly view: ViewMode;
   readonly time: number;
   readonly litBeacons: readonly number[];
@@ -107,7 +107,7 @@ export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveDa
     projectId: project.id,
     width: map.width,
     height: map.height,
-    player: { x: player.x, y: player.y, angle: player.angle, ...(player.walk === undefined ? {} : { walk: player.walk }) },
+    player: { x: player.x, y: player.y, angle: player.angle, ...(player.walk === undefined ? {} : { walk: player.walk }), ...(player.stepTo ? { stepTo: { ...player.stepTo } } : {}), ...(player.walkCtl ? { walkCtl: { ...player.walkCtl } } : {}) },
     view: state.view,
     time: state.time,
     litBeacons: [...state.litBeacons].sort((a, b) => a - b),
@@ -202,8 +202,8 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
   for (let i = 0; i < cells; i++) field.values[i] = bytes![i]! / 255;
   const setup = encounterSetup(project);
   for (const id of hiding) progress.hidden.push(...entities.splice(entities.findIndex(e => e.id === id), 1));
-  const pl = p as { x: number; y: number; angle: number; walk?: unknown };
-  const player: Player = { x: pl.x, y: pl.y, angle: pl.angle, ...(isNum(pl.walk) && pl.walk >= 0 ? { walk: pl.walk } : {}) };
+  const pl = p as { x: number; y: number; angle: number; walk?: unknown; stepTo?: unknown; walkCtl?: unknown };
+  const player: Player = { x: pl.x, y: pl.y, angle: pl.angle, ...(isNum(pl.walk) && pl.walk >= 0 ? { walk: pl.walk } : {}), ...walkMemory(pl.stepTo, pl.walkCtl) };
   const litBeacons = new Set(beacons as number[]);
   const watch = createWatch(map, player, field, tuning);
   const state: GameState = {
@@ -234,4 +234,12 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
   // A save from before creatures were carried begins with what the project starts with.
   if ((data as { party?: unknown }).party === undefined && whole.species !== undefined && whole.moves !== undefined) applyStart(state, project as Project);
   return state;
+}
+
+/** The top-down walk's target and held keys, kept only when well formed; a missing or bad one means the player is at rest. */
+function walkMemory(stepTo: unknown, ctl: unknown): Pick<Player, 'stepTo' | 'walkCtl'> {
+  const out: Pick<Player, 'stepTo' | 'walkCtl'> = {};
+  if (isObject(stepTo) && isNum(stepTo.x) && isNum(stepTo.y)) out.stepTo = { x: stepTo.x, y: stepTo.y };
+  if (isObject(ctl) && isNum(ctl.x) && isNum(ctl.y) && isNum(ctl.wait) && ctl.wait >= 0) out.walkCtl = { x: ctl.x, y: ctl.y, wait: ctl.wait, pick: isNum(ctl.pick) ? ctl.pick : 0 };
+  return out;
 }

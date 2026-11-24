@@ -258,8 +258,9 @@ function converse(view: 'topdown' | 'firstperson'): { recording: Recording; live
     go(5, IDLE);
     go(1, { ...IDLE, confirm: true });
   };
-  go(143, { ...IDLE, axisY: -1 }); // up the causeway to the keeper's row
-  if (view === 'topdown') go(20, { ...IDLE, axisX: -1 }); // a step west faces them
+  // Up the causeway to the keeper's row: a turn to face north (0.12 s), then nearly ten tiles at 14.3 steps a tile. From above the next press finishes the tenth tile; on the ground the view is switched mid-step, a few hundredths of a tile short of the row, which is near enough to face the keeper.
+  go(149, { ...IDLE, axisY: -1 });
+  if (view === 'topdown') go(30, { ...IDLE, axisX: -1 }); // finish the tile, turn west, and walk until the keeper blocks the way
   else {
     go(1, { ...IDLE, toggleView: true });
     go(37, { ...IDLE, turn: -1 }); // a quarter turn left, from north to west

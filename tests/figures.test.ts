@@ -120,16 +120,17 @@ test('the walk frame advances with the distance walked, and standing still holds
   assert.ok(moved > 1, 'the player walked');
   assert.ok(Math.abs(state.player.walk! - Math.hypot(moved, state.player.y - start.y)) < 1e-9, 'walk is the distance covered');
   assert.deepEqual([...new Set(frames)].sort(), [0, 1], 'both frames were shown');
-  // Standing still adds nothing and keeps the frame.
+  // Letting go finishes the tile; once the player rests on its centre, standing still adds nothing and keeps the frame.
+  for (let i = 0; i < 20; i++) step(state, IDLE, DT);
   const held = state.player.walk!;
   for (let i = 0; i < 20; i++) step(state, IDLE, DT);
   assert.equal(state.player.walk, held);
   // Pushing against a wall adds only what moved: nothing when nothing moved.
   const wall = bootFromDisk().state;
-  wall.player.x = 0.5 + wall.map.width * 0 + 0.31;
+  wall.player.x = 0.5; // on the centre of the edge tile, so a push west faces the wall and goes nowhere
   wall.player.y = 20.5;
   for (let i = 0; i < 30; i++) step(wall, { ...IDLE, axisX: -1 }, DT);
-  assert.ok((wall.player.walk ?? 0) < 0.3, 'a wall stops the walk phase too');
+  assert.equal(wall.player.walk ?? 0, 0, 'a wall stops the walk phase too');
   // Two frames on the screen: the player is a different picture a stride later, in the same place.
   const a = explored(bootFromDisk().state, 1);
   const b = explored(bootFromDisk().state, 1);
