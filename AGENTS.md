@@ -22,6 +22,7 @@
 - `npm run check` runs `tools/check.mjs` on your working copy.
 - `npm run ci` runs the same gate on a clean export of the last commit and refuses any skipped check. `.githooks/pre-push` runs it before every push; enable it once per clone with `git config core.hooksPath .githooks`.
 - A change that alters how the simulation behaves on purpose makes the committed recordings fail. Re-stamp them with `node tools/rerecord.mjs` and say so in the commit.
+- `tests/golden.test.ts` compares 30 fixed frames of both views with the digests in `tests/golden/`, and names any scene that changed. After a change to a view, texture or the reveal that you intend, re-record with `node tools/golden.mjs --record` and commit the new PNGs.
 - Do not add a GitHub Actions workflow. Nothing here depends on hosted runners.
 
 ## Testing in a browser
