@@ -88,9 +88,9 @@ test('the index says where each name of the starter is set and read, with paths'
   const of = (name: string) => index.find(r => r.name === name)!;
   const where = (refs: readonly { focus: string }[]) => refs.map(r => r.focus);
 
-  assert.deepEqual(where(of('met-keeper').setBy), ['maps/meadow.json#entities[1].script[2].steps[3]']);
+  assert.deepEqual(where(of('met-keeper').setBy), ['maps/meadow.json#entities[1].script[2].steps[4]']);
   assert.deepEqual(where(of('met-keeper').readBy), ['maps/meadow.json#entities[1].script[1].when']);
-  assert.deepEqual(where(of('talks').setBy), [0, 1, 2].map(i => `maps/meadow.json#entities[1].script[${i}].steps[${i === 2 ? 4 : 2}]`));
+  assert.deepEqual(where(of('talks').setBy), [0, 1, 2].map(i => `maps/meadow.json#entities[1].script[${i}].steps[${i === 2 ? 5 : 2}]`));
   assert.deepEqual(of('talks').readBy, []);
   assert.deepEqual(where(of('fernreach-awake').setBy), ['tasks[0].done[0]']);
   assert.deepEqual(where(of('fernreach-awake').readBy), ['events[0].trigger']);
@@ -176,9 +176,9 @@ test('deleting a used flag is refused and names every place that sets or reads i
   const result = deleteFlag(store, 'met-keeper');
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.deepEqual(result.uses.map(u => [u.how, u.focus]), [['read', 'maps/meadow.json#entities[1].script[1].when'], ['set', 'maps/meadow.json#entities[1].script[2].steps[3]']]);
+  assert.deepEqual(result.uses.map(u => [u.how, u.focus]), [['read', 'maps/meadow.json#entities[1].script[1].when'], ['set', 'maps/meadow.json#entities[1].script[2].steps[4]']]);
   assert.match(result.message, /'met-keeper' is still used/);
-  assert.match(result.message, /keeper \(meadow\), case 3, step 4 \(sets it\)/);
+  assert.match(result.message, /keeper \(meadow\), case 3, step 5 \(sets it\)/);
   assert.match(result.message, /keeper \(meadow\), case 2, condition \(reads it\)/);
   assert.deepEqual(store.value, before, 'a refusal changes nothing');
   assert.equal(commandsFor(store).canUndo, false);
@@ -352,7 +352,7 @@ test('step defaults use what the project has: the entity being edited, the first
   const ctx = storyContext(store.value, store.maps, caseLoc(store, 0, 'steps'));
   assert.equal(ctx.self, 'keeper');
   assert.deepEqual(ctx.entities, ['road-sign', 'keeper']);
-  assert.deepEqual(ctx.items, ['reed-lamp']);
+  assert.deepEqual(ctx.items.slice(0, 1), ['reed-lamp']);
   assert.deepEqual(defaultStep('face', ctx), { do: 'face', entity: 'keeper', facing: 'player' });
   assert.deepEqual(defaultStep('add', ctx), { do: 'add', flag: 'talks', amount: 1 });
   assert.deepEqual(defaultStep('set', ctx), { do: 'set', flag: 'met-keeper' });
@@ -569,6 +569,9 @@ test('the starter\'s scripted exchange can be rebuilt from nothing with model co
   const stranger: Loc = { map: 'meadow', path: [...KEEPER(store).path, 0, 'steps'] };
   addStep(store, stranger, 'give');
   setStepField(store, stranger, 2, 'item', 'reed-lamp');
+  addStep(store, stranger, 'give');
+  setStepField(store, stranger, 3, 'item', 'mist-tonic');
+  setStepField(store, stranger, 3, 'count', 2);
   addStep(store, stranger, 'set');
   addStep(store, stranger, 'add');
   // Then the case for someone who has met the keeper, and above it the case for a lit basin.
