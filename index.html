@@ -222,7 +222,9 @@
   .moves-list li button { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid transparent; border-radius: 0; padding: 6px 8px; }
   .moves-list li button.active { border-left-color: var(--accent); background: #2b2e36; }
   .moves input, .moves select { font: inherit; color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; max-width: 100%; }
-  .moves-field { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 8px; align-items: center; margin: 0 0 8px; }
+  .moves-field { display: grid; grid-template-columns: 6.5em minmax(6em, 1fr); gap: 8px; align-items: center; margin: 0 0 8px; }
+  /* On a narrow window the chart moves under the list and the form, so the form keeps a usable width. */
+  @media (max-width: 1300px) { .moves { grid-template-columns: 200px minmax(0, 1fr); } .moves-chart { grid-column: 1 / -1; } }
   .moves-effects { border: 1px solid var(--line); border-radius: 4px; margin: 12px 0; padding: 8px 10px; }
   .moves-effect { border-bottom: 1px solid var(--line); margin-bottom: 8px; padding-bottom: 4px; }
   .moves-actions { display: flex; gap: 8px; margin: 8px 0; }
