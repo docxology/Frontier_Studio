@@ -2,11 +2,12 @@
 // exports a Workshop, then add it to the list in workshops.ts.
 
 import type { Bindings } from '../input/bindings.ts';
+import type { Comfort } from '../render/comfort.ts';
 import type { ProjectStore } from './store.ts';
 
 /** The part of the settings store the studio reads. The app passes in the real store. */
 export interface StudioSettings {
-  get(): { readonly bindings: Bindings; readonly reducedMotion: boolean };
+  get(): { readonly bindings: Bindings; readonly reducedMotion: boolean } & Partial<Comfort>;
   notes(): readonly string[];
   onChange(listener: () => void): void;
 }

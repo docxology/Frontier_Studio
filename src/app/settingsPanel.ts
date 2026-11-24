@@ -6,6 +6,7 @@ import type { Languages } from '../content/strings.ts';
 import { allLanguages, resolveLanguage } from '../content/strings.ts';
 import type { ViewMode } from '../sim/state.ts';
 import { languageLabel } from '../ui/strings.ts';
+import { FOV_MAX, FOV_MIN, TURN_MAX, TURN_MIN } from '../render/comfort.ts';
 import type { SettingsStore } from './settings.ts';
 
 const VIEW_TITLES: Record<ViewMode, string> = { topdown: 'Top-down keys', firstperson: 'First person keys' };
@@ -76,7 +77,6 @@ export function mountSettingsPanel(root: HTMLElement, store: SettingsStore, targ
       row.append(pick);
       root.append(el('h3', 'Language'), row);
     }
-    root.append(el('h3', 'Comfort and sound'));
     const volume = el('input');
     volume.type = 'range';
     volume.min = '0';
@@ -86,6 +86,27 @@ export function mountSettingsPanel(root: HTMLElement, store: SettingsStore, targ
     volume.addEventListener('change', () => store.update({ volume: Number(volume.value) }));
     const volumeRow = el('label', 'Master volume ');
     volumeRow.append(volume);
+    const slider = (label: string, min: number, max: number, step: number, value: number, set: (v: number) => void, unit = ''): HTMLLabelElement => {
+      const input = el('input');
+      input.type = 'range';
+      input.min = String(min);
+      input.max = String(max);
+      input.step = String(step);
+      input.value = String(value);
+      const shown = el('span', ` ${Math.round(value * 100) / 100}${unit}`);
+      input.addEventListener('input', () => { shown.textContent = ` ${Math.round(Number(input.value) * 100) / 100}${unit}`; set(Number(input.value)); });
+      const row = el('label', `${label} `);
+      row.append(input, shown);
+      return row;
+    };
+    root.append(
+      el('h3', 'First-person comfort'),
+      slider('Field of view', FOV_MIN, FOV_MAX, 1, s.fov, (v) => store.update({ fov: v }), ' degrees'),
+      slider('Turn speed', TURN_MIN, TURN_MAX, 0.05, s.turnSpeed, (v) => store.update({ turnSpeed: v }), 'x'),
+      check('Head bob while walking', () => s.headBob, (v) => store.update({ headBob: v })),
+      check('Fixed horizon (no bob)', () => s.fixedHorizon, (v) => store.update({ fixedHorizon: v })),
+      el('h3', 'Comfort and sound'),
+    );
     root.append(
       check('Reduce motion', () => s.reducedMotion, (v) => store.update({ reducedMotion: v })),
       check('High contrast', () => s.highContrast, (v) => store.update({ highContrast: v })),

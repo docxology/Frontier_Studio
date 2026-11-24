@@ -117,9 +117,11 @@ function drawFirstPersonMoments(state: GameState, frame: Frame, pulses: readonly
   const dirX = Math.cos(player.angle);
   const dirY = Math.sin(player.angle);
   // The camera plane and horizon below must stay equal to drawFirstPerson's (PLANE, horizon = h / 2).
-  const planeX = -dirY * PLANE;
-  const planeY = dirX * PLANE;
-  const horizon = h / 2;
+  const plane = options.plane ?? PLANE;
+  const planeX = -dirY * plane;
+  const planeY = dirX * plane;
+  const camHeight = h / 2;
+  const horizon = camHeight + (options.horizonShift ?? 0);
 
   // The soft lift of the whole frame: neutral, so gray stays gray, scaled by how near the origin is.
   for (const p of pulses) {
@@ -145,7 +147,7 @@ function drawFirstPersonMoments(state: GameState, frame: Frame, pulses: readonly
       const rayX = dirX + planeX * cam;
       const rayY = dirY + planeY * cam;
       for (let y = Math.floor(horizon) + 1; y < h; y++) {
-        const rowDist = horizon / (y + 0.5 - horizon); // the view's floor projection
+        const rowDist = camHeight / (y + 0.5 - horizon); // the view's floor projection
         if (rowDist >= depth[x]!) continue; // a wall stands here
         const fx = player.x + rowDist * rayX;
         const fy = player.y + rowDist * rayY;
