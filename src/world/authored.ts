@@ -3,6 +3,7 @@
 // this layer knows nothing of files, so it takes and gives plain structures.
 
 import type { Rgb } from '../core/color.ts';
+import type { RegionMist, RegionOrder } from '../core/palette.ts';
 import type { EntityDef } from './entities.ts';
 import type { Region, WorldMap } from './map.ts';
 import { TILES, type TileKind } from './tiles.ts';
@@ -29,7 +30,7 @@ export interface MapSource {
   readonly collision: Uint8Array;
   readonly regionIds: Uint8Array;
   readonly encounters: Uint8Array;
-  readonly regions: readonly { readonly name: string; readonly hue: number; readonly sky?: { readonly top: readonly number[]; readonly horizon: readonly number[] } }[];
+  readonly regions: readonly { readonly name: string; readonly hue: number; readonly order?: RegionOrder; readonly mist?: RegionMist; readonly sky?: { readonly top: readonly number[]; readonly horizon: readonly number[] } }[];
   /** Absent means no entities. */
   readonly entities?: readonly EntityDef[];
 }
@@ -48,7 +49,7 @@ export function worldFromMap(src: MapSource, kinds: readonly TileKind[], start: 
   const cells = src.width * src.height;
   const tiles = new Uint8Array(cells);
   for (let i = 0; i < cells; i++) tiles[i] = src.objects[i] !== NO_OBJECT ? src.objects[i]! : src.ground[i]!;
-  const regionTable: Region[] = src.regions.map((r, id) => ({ id, name: r.name, hue: r.hue, ...(r.sky ? { sky: { top: rgb(r.sky.top), horizon: rgb(r.sky.horizon) } } : {}) }));
+  const regionTable: Region[] = src.regions.map(({ sky, ...r }, id) => ({ id, ...r, ...(sky ? { sky: { top: rgb(sky.top), horizon: rgb(sky.horizon) } } : {}) }));
   return {
     width: src.width,
     height: src.height,
@@ -93,6 +94,6 @@ export function mapFromWorld(map: WorldMap, under: Readonly<Record<string, strin
     collision: map.collision ? Uint8Array.from(map.collision) : new Uint8Array(cells),
     regionIds: Uint8Array.from(map.regions),
     encounters: map.encounters ? Uint8Array.from(map.encounters) : new Uint8Array(cells),
-    regions: map.regionTable.map(r => ({ name: r.name, hue: r.hue, ...(r.sky ? { sky: { top: [...r.sky.top], horizon: [...r.sky.horizon] } } : {}) })),
+    regions: map.regionTable.map(({ id: _id, sky, ...r }) => ({ ...r, ...(sky ? { sky: { top: [...sky.top], horizon: [...sky.horizon] } } : {}) })),
   };
 }

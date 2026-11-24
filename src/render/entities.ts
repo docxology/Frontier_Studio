@@ -9,7 +9,7 @@ import { facedEntity } from '../sim/interact.ts';
 import type { GameState } from '../sim/state.ts';
 import type { Entity } from '../world/entities.ts';
 import { valueAt } from '../world/exploration.ts';
-import { regionAt } from '../world/map.ts';
+import { hueAt } from '../world/regions.ts';
 import { type Frame, put } from './frame.ts';
 
 const INK: Rgb = [0.08, 0.08, 0.08];
@@ -29,7 +29,7 @@ function revealed(state: GameState, e: Entity): (c: Rgb) => Rgb {
   const tx = Math.floor(e.x);
   const ty = Math.floor(e.y);
   const p = reveal(valueAt(state.field, tx, ty), state.tuning);
-  const hue = regionAt(state.map, tx, ty).hue;
+  const hue = hueAt(state.map, e.x, e.y);
   return c => applyReveal(c, p, hue);
 }
 

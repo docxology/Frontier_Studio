@@ -34,6 +34,13 @@ const integer = (min: number, max: number | undefined, message: string): Node =>
 const hue = (nullable: boolean): Node => ({ kind: 'hue', nullable, message: nullable ? 'a hue in [0, 360) or null is required' : 'a hue in [0, 360) is required' });
 const object = (fields: Record<string, Node>, message = 'an object is required'): Node => ({ kind: 'object', fields, message });
 
+/** The optional palette of a region (src/core/palette.ts): how other hues open, and a mist tint. */
+const regionOrder: Node = object({
+  mode: { kind: 'string', pattern: '^(both|clockwise|counter|bands)$', message: "'both', 'clockwise', 'counter' or 'bands' is required" },
+  bands: { kind: 'optional', of: { kind: 'array', min: 1, max: 12, message: 'between 1 and 12 hue bands are required', items: object({ from: hue(false), to: hue(false) }) } },
+});
+const regionMist: Node = object({ hue: hue(false), strength: { kind: 'number', min: 0, max: 0.3, message: 'a number from 0 to 0.3 is required' } });
+
 const unit: Node = { kind: 'number', min: 0, max: 1, message: 'a number from 0 to 1 is required' };
 const ramp: Node = object({ from: unit, to: unit });
 /** The reveal curves (src/reveal/reveal.ts `RevealTuning`); the reveal layer checks their invariants at boot. */
@@ -89,7 +96,7 @@ export function projectSchema(version: number): Node {
         height: size,
         regions: {
           kind: 'array', min: 1, max: 255, message: 'between 1 and 255 regions are required',
-          items: object({ name: string(), hue: hue(false) }),
+          items: object({ name: string(), hue: hue(false), order: { kind: 'optional', of: regionOrder }, mist: { kind: 'optional', of: regionMist } }),
         },
       }),
     },

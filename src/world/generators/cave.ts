@@ -9,7 +9,7 @@ import type { GeneratorOptions } from './types.ts';
 export function generateCaveWorld(seed: number, opts: GeneratorOptions): WorldMap {
   const { width, height } = opts;
   const rng = createRng(seed);
-  const regionTable: Region[] = opts.regions.map((r, id) => ({ id, name: r.name, hue: r.hue }));
+  const regionTable: Region[] = opts.regions.map((r, id) => ({ id, ...r }));
   const band = width / regionTable.length;
   const midY = Math.floor(height / 2);
   const inside = (x: number, y: number) => x > 0 && y > 0 && x < width - 1 && y < height - 1;

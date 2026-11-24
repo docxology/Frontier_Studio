@@ -100,6 +100,61 @@
                     "type": "number",
                     "minimum": 0,
                     "exclusiveMaximum": 360
+                  },
+                  "order": {
+                    "type": "object",
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "pattern": "^(both|clockwise|counter|bands)$"
+                      },
+                      "bands": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "number",
+                              "minimum": 0,
+                              "exclusiveMaximum": 360
+                            },
+                            "to": {
+                              "type": "number",
+                              "minimum": 0,
+                              "exclusiveMaximum": 360
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "mode"
+                    ]
+                  },
+                  "mist": {
+                    "type": "object",
+                    "properties": {
+                      "hue": {
+                        "type": "number",
+                        "minimum": 0,
+                        "exclusiveMaximum": 360
+                      },
+                      "strength": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.3
+                      }
+                    },
+                    "required": [
+                      "hue",
+                      "strength"
+                    ]
                   }
                 },
                 "required": [
