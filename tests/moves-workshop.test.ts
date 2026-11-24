@@ -75,14 +75,14 @@ test('a duplicate does not share its effects with the original', () => {
 test('delete is refused while species know or learn the move, naming them', () => {
   const store = open();
   const known = usersOf(store.value, 'frond-lash');
-  assert.deepEqual(known.map((u) => [u.id, u.how]).sort(), [['brookit', 'learns'], ['fernwick', 'knows'], ['mistling', 'learns']]);
+  assert.deepEqual(known.map((u) => [u.id, u.how]).sort(), [['brookit', 'learns'], ['canopant', 'knows'], ['fernwick', 'knows'], ['mistling', 'learns']]);
   const before = store.serialise();
   const result = deleteMove(store, 'frond-lash');
   assert.equal(result.ok, false);
   if (!result.ok) {
     assert.match(result.message, /Fernwick \(knows\)/);
     assert.match(result.message, /Mistling \(learns\)/);
-    assert.equal(result.users.length, 3);
+    assert.equal(result.users.length, 4);
   }
   assert.equal(store.serialise(), before);
   assert.equal(commandsFor(store).canUndo, false);
@@ -183,7 +183,7 @@ test('the hue chart is effectiveness at every defender hue, and its two directio
 test('the roster is marked with the multiplier against each species', () => {
   const store = open();
   const marks = speciesMarks(store.value, 128);
-  assert.equal(marks.length, 4);
+  assert.equal(marks.length, 5);
   const fern = marks.find((m) => m.id === 'fernwick')!;
   assert.equal(fern.hue, 128);
   assert.equal(fern.multiplier, 1);

@@ -573,6 +573,42 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 255
+          },
+          "becomes": {
+            "type": "object",
+            "properties": {
+              "species": {
+                "type": "string",
+                "description": "the id of an entry in 'species'"
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 50
+              },
+              "attunement": {
+                "type": "object",
+                "properties": {
+                  "stage": {
+                    "type": "string",
+                    "pattern": "^(sketch|mono|spectrum|metallic)$"
+                  },
+                  "share": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "stage",
+                  "share"
+                ]
+              }
+            },
+            "required": [
+              "species",
+              "attunement"
+            ]
           }
         },
         "required": [
@@ -581,6 +617,46 @@
           "hue",
           "stats",
           "moves"
+        ]
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 0,
+      "description": "'id' is unique within the list",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "pattern": "^(tonic|whetstone|key|lens-filter)$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999
+          },
+          "stat": {
+            "type": "string",
+            "pattern": "^(force|guard|pace)$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
         ]
       }
     },

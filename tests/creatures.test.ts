@@ -41,7 +41,7 @@ test('the Creatures workshop is live in the registry', () => {
 test('the roster is read in order, with defaults for what the project leaves out', () => {
   const store = open();
   const roster = readRoster(store.value);
-  assert.deepEqual(roster.map(s => s.id), ['mistling', 'fernwick', 'brookit', 'cindrel']);
+  assert.deepEqual(roster.map(s => s.id), ['mistling', 'fernwick', 'brookit', 'cindrel', 'canopant']);
   assert.equal(roster[0]!.hue, null);
   assert.equal(roster[1]!.hue, 128);
   assert.equal(roster[1]!.index, 1);
@@ -87,7 +87,7 @@ test('a duplicate sits after the original, keeps its learnset, and gets its own 
   const made = run(store, duplicateSpecies(store.value, 'fernwick'));
   assert.equal(made.ok && made.id, 'fernwick-copy');
   assert.deepEqual(store.problems, []);
-  assert.deepEqual(ids(store), ['mistling', 'fernwick', 'fernwick-copy', 'brookit', 'cindrel']);
+  assert.deepEqual(ids(store), ['mistling', 'fernwick', 'fernwick-copy', 'brookit', 'cindrel', 'canopant']);
   const roster = readRoster(store.value);
   assert.equal(roster[2]!.name, 'Fernwick copy');
   assert.deepEqual(roster[2]!.learnset, roster[1]!.learnset);
@@ -112,10 +112,10 @@ test('renaming changes the name and keeps the id', () => {
 test('deleting an unreferenced species works and undoes', () => {
   const store = open();
   run(store, deleteSpecies(store.value, 'cindrel'));
-  assert.deepEqual(ids(store), ['mistling', 'fernwick', 'brookit']);
+  assert.deepEqual(ids(store), ['mistling', 'fernwick', 'brookit', 'canopant']);
   assert.deepEqual(store.problems, []);
   commandsFor(store).undo();
-  assert.equal(ids(store).length, 4);
+  assert.equal(ids(store).length, 5);
 });
 
 test('deleting a referenced species is refused with every reference listed', () => {
@@ -148,7 +148,7 @@ test('hue: any degree from 0 to under 360, or achromatic', () => {
   assert.equal(readRoster(store.value)[0]!.hue, 300);
   run(store, setHue(store.value, 'fernwick', null));
   assert.equal(readRoster(store.value)[1]!.hue, null);
-  assert.deepEqual(store.problems, []);
+  assert.deepEqual(store.problems.map(p => p.path), ['species[1].becomes'], 'Fernwick changes form by its hue, so it cannot lose the hue');
   for (const bad of [360, -1, Number.NaN, Infinity]) assert.equal(setHue(store.value, 'fernwick', bad).ok, false);
 });
 
@@ -229,7 +229,7 @@ test('the stat table is the rules\' derived stats for every level from 1 to 50',
 test('placements give each species\' advantage over the selected one, and the reverse', () => {
   const roster = readRoster(open().value);
   const placements = wheelPlacements(roster, 'fernwick');
-  assert.equal(placements.length, 4);
+  assert.equal(placements.length, 5);
   const brook = placements.find(p => p.id === 'brookit')!;
   assert.equal(brook.overSelected, effectiveness(208, 128));
   assert.equal(brook.underSelected, effectiveness(128, 208));
@@ -238,12 +238,12 @@ test('placements give each species\' advantage over the selected one, and the re
   assert.equal(mist.overSelected, 1);
   assert.equal(mist.verdict, 'even');
   assert.equal(placements.find(p => p.selected)!.id, 'fernwick');
-  assert.deepEqual(wheelPlacements(roster, null).map(p => p.overSelected), [1, 1, 1, 1]);
+  assert.deepEqual(wheelPlacements(roster, null).map(p => p.overSelected), [1, 1, 1, 1, 1]);
   assert.ok(placements.some(p => p.verdict === 'advantage') && placements.some(p => p.verdict === 'disadvantage'));
 });
 
 test('the nearest coloured neighbour and the wheel geometry', () => {
-  const roster = readRoster(open().value);
+  const roster = readRoster(open().value).filter(s => s.id !== 'canopant');
   const fern = roster[1]!;
   const near = nearestHue(roster, fern)!;
   assert.equal(near.id, 'brookit');

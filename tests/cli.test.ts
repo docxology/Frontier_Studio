@@ -131,7 +131,7 @@ describe('frontier info', () => {
     assert.equal(r.body.name, 'Starter Frontier');
     assert.deepEqual(r.body.maps, [{ name: 'meadow', width: 60, height: 36 }]);
     assert.deepEqual(r.body.regions.map((x: { hue: number }) => x.hue), [128, 208, 24]);
-    assert.equal(r.body.species, 4);
+    assert.equal(r.body.species, 5);
     assert.equal(r.body.moves, 4);
   });
 });

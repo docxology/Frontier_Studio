@@ -50,7 +50,7 @@ test('warnings find what the current format can show', () => {
   const { stored, maps } = starter();
   const p = clone(stored);
   p.moves.push({ id: 'idle', name: 'Idle', hue: null, power: 1 });
-  p.species[1].moves = ['nudge']; // Fernwick (128) loses its own-hue move; frond-lash now unknown to all.
+  p.species[1].moves = ['nudge']; // Fernwick (128) loses its own-hue move.
   p.world.maps.push('annex');
   p.tilesets.push({ id: 'spare', kinds: p.tilesets[0].kinds });
   const annex = clone(maps.meadow) as any;
@@ -61,7 +61,6 @@ test('warnings find what the current format can show', () => {
   const got = warnings(asProject(p), all).map(w => w.path).sort();
   assert.deepEqual(got, [
     'maps/annex.json#regions[3]',
-    'moves[1]', // frond-lash
     'moves[4]', // idle
     'species[1].moves',
     'tilesets[1]',

@@ -56,9 +56,16 @@
   ],
   "species": [
     { "id": "mistling", "name": "Mistling", "hue": null, "stats": { "vigor": 40, "force": 35, "guard": 35, "pace": 50 }, "moves": ["nudge"], "learnset": [{ "level": 5, "move": "cold-spill" }, { "level": 12, "move": "frond-lash" }], "yield": 30 },
-    { "id": "fernwick", "name": "Fernwick", "hue": 128, "stats": { "vigor": 45, "force": 49, "guard": 49, "pace": 45 }, "moves": ["nudge", "frond-lash"], "learnset": [{ "level": 8, "move": "coal-breath" }], "yield": 45 },
+    { "id": "fernwick", "name": "Fernwick", "hue": 128, "stats": { "vigor": 45, "force": 49, "guard": 49, "pace": 45 }, "moves": ["nudge", "frond-lash"], "learnset": [{ "level": 8, "move": "coal-breath" }], "yield": 45, "becomes": { "species": "canopant", "level": 16, "attunement": { "stage": "mono", "share": 0.6 } } },
     { "id": "brookit", "name": "Brookit", "hue": 208, "stats": { "vigor": 44, "force": 48, "guard": 65, "pace": 43 }, "moves": ["nudge", "cold-spill"], "learnset": [{ "level": 8, "move": "frond-lash" }], "yield": 50 },
-    { "id": "cindrel", "name": "Cindrel", "hue": 24, "stats": { "vigor": 39, "force": 52, "guard": 43, "pace": 65 }, "moves": ["nudge", "coal-breath"], "learnset": [{ "level": 8, "move": "cold-spill" }], "yield": 50 }
+    { "id": "cindrel", "name": "Cindrel", "hue": 24, "stats": { "vigor": 39, "force": 52, "guard": 43, "pace": 65 }, "moves": ["nudge", "coal-breath"], "learnset": [{ "level": 8, "move": "cold-spill" }], "yield": 50 },
+    { "id": "canopant", "name": "Canopant", "hue": 128, "stats": { "vigor": 62, "force": 66, "guard": 64, "pace": 55 }, "moves": ["nudge", "frond-lash"], "learnset": [{ "level": 14, "move": "cold-spill" }, { "level": 24, "move": "coal-breath" }], "yield": 90 }
+  ],
+  "items": [
+    { "id": "mist-tonic", "name": "Mist Tonic", "kind": "tonic", "amount": 20, "description": "Cool fernwater in a reed flask. Restores 20 vigor." },
+    { "id": "burr-stone", "name": "Burr Stone", "kind": "whetstone", "stat": "force", "amount": 1, "description": "Rub it on a claw before a fight: force up one step for the battle." },
+    { "id": "clear-pane", "name": "Clear Pane", "kind": "lens-filter", "amount": 10, "description": "A sliver of lamp glass. Wild creatures settle a little easier under it." },
+    { "id": "reed-lamp", "name": "Reed Lamp", "kind": "key", "description": "The keeper's lamp. Reeds burn slowly." }
   ],
   "encounters": [
     {

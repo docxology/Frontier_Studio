@@ -206,7 +206,7 @@ test('index: an unmet species shows no name and no colour on a real frame', () =
   const screen = topScreen(stack)!;
   const texts = screen.items.map(i => `${i.label} ${i.detail ?? ''}`).join('\n');
   assert.ok(!/brookit/i.test(texts), 'no row or detail names the unmet species');
-  assert.deepEqual(screen.items.map(i => i.label), ['Mistling +', 'Fernwick +', '???', 'Cindrel'], 'only the unmet species is hidden; the seen one shows its name');
+  assert.deepEqual(screen.items.map(i => i.label), ['Mistling +', 'Fernwick +', '???', 'Cindrel', '???'], 'only the unmet species is hidden; the seen one shows its name');
 });
 
 test('index: the ramp is real. Unmet is gray, seen clears but stays gray, captured and mastered have colour', () => {

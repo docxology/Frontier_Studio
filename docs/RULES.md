@@ -82,6 +82,31 @@ A creature is *able to act* while its vigor is above 0. *Why:* a party of only f
 
 A project may name a starting party with the optional top-level `start`: `{ "party": [{ "species", "level" }] }`, up to six entries in order. Each is created with `createCreature`, its variation seeded from its position in the list, and its species starts out captured. Without `start` the player begins with no creatures.
 
+## Change of form
+
+A species may name a form it becomes, with the optional `becomes`: `{ "species", "level"?, "attunement": { "stage", "share" } }`. A creature of it is **ready to change** when it has reached `level` (if given) and the player is attuned to a region of the creature's own hue: at least `share` of that region's tiles are at `stage` (`sketch`, `mono`, `spectrum` or `metallic`) or later. A region is of the creature's hue when its hue is within `HUE_REACH` = 30 degrees of the species' hue, around the circle. *Why:* growth is tied to exploration, the game's one subject. A creature does not change because it fought more but because the player has come to know the place it belongs to, and the reveal's stages already measure exactly that. The tolerance lets a region painted a little off the species' hue still count, and an achromatic species, which belongs to no hue, cannot have a form (the format reports it).
+
+The rules cannot read the world, so `readyToChange(creature, species, regions)` takes the figures as plain values: for each region its `hue` and `shares`, the share of its tiles at each reveal stage in `REVEAL_STAGES` order, which is what `attunement()` in `src/world/attunement.ts` returns. It answers `{ ready: true, into }` or a sentence saying what is missing, such as how far the attunement has come.
+
+`change(creature, from, to, moves)` returns the creature as the new form and never changes its input: the same level, experience, variation and known moves with their uses, and the same share of its maximum vigor (rounded, at least 1 for a living creature; a fainted one stays at 0). Moves the new form's learnset teaches at or below the level are added when fewer than four are known, and the rest are listed as `pending`. *Why:* a change should feel like growing, not starting over, so nothing is lost, and the new form's own moves arrive straight away because it has by definition been at that level a while. Changing is a choice offered to the player when the creature is ready; nothing in these rules changes a creature by itself.
+
+The format checks that the target exists, that no species becomes itself, and that the chain of forms never loops (`checkForms`). Optional, so no migration.
+
+## Items
+
+A project may declare an optional top-level `items` list: `{ id, name, kind, description?, amount?, stat? }`. The inventory is counts by item id in the story's progress (`give` and `take` steps, `item:<id>` conditions); the list gives each id a name, a description and a use. When a project declares any items, validation requires every `give`, `take` and `item:<id>` condition in its scripts to name a declared one; a project with no list accepts any id.
+
+| Kind | Fields | Effect |
+|---|---|---|
+| `tonic` | `amount` 1 to 999 | Restores that much vigor, never past the maximum, in or out of battle. Refused when the creature has fainted or is at full vigor. |
+| `whetstone` | `stat` (force, guard or pace), `amount` 1 to 3 | In battle only: the result carries a `boost` of that many steps in the stat for the rest of the battle, and the creature is unchanged. Refused outside battle and for a fainted creature. |
+| `key` | none | Has no use of its own; scripts test for it with `item:<id>`. Always refused with a sentence. |
+| `lens-filter` | `amount` 1 to 50 | Not used on a creature. It shifts capture odds by `amount` percentage points; `captureShift(item)` returns the number for the capture rule to read. |
+
+`useItem(item, target, { where, species, name? })` returns `{ ok: true, creature, message, boost? }` or `{ ok: false, reason }`, and never changes its input. *Why:* a tonic restores a flat amount rather than a share so that a stronger tonic stays worth carrying as creatures grow; a whetstone is a stage step rather than a stat change because the battle already has stages that reset when a creature leaves play, which is the "temporary" the item promises; keys and lens filters are plain data so that stories and the capture rule can read them without this file knowing about either. Using an item in battle as a turn action is not part of these rules yet.
+
+The pause menu's Bag (`src/ui/screens/bag.ts`) lists what is held with counts, shows an item's description, and uses a tonic on a chosen party member, spending one when it works.
+
 ## Knowledge of species
 
 Each species has a level of knowledge and a number from 0 to 1 that the index draws it with (through the reveal). A species the player has not met is `unmet`, value 0, and has no entry.

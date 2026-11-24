@@ -30,6 +30,7 @@ function build(patch: Patch = {}): { project: Project; maps: Record<string, any>
   const project = structuredClone(stored) as Record<string, any>;
   const files = structuredClone(maps) as Record<string, any>;
   project.flags = [...project.flags, { id: 'a', kind: 'flag' }, { id: 'b', kind: 'flag' }, { id: 'n', kind: 'counter', initial: 2 }, ...(patch.flags ?? [])];
+  project.items = [...project.items, { id: 'coin', name: 'Coin', kind: 'key' }, { id: 'key', name: 'Key', kind: 'key' }];
   project.tasks = [...project.tasks, ...(patch.tasks ?? [])];
   project.events = [...project.events, ...(patch.events ?? [])];
   files.meadow.entities = [...files.meadow.entities, ...(patch.entities ?? [])];
@@ -275,7 +276,7 @@ test('the keeper says one thing the first time and another the second, in either
     assert.match(pages[0]![0]!, /signal basin/, view);
     assert.match(pages[1]![0]!, /Back already/, `${view}: the second visit differs`);
     assert.deepEqual(live.progress.flags, { 'met-keeper': 1, talks: 2, 'fernreach-awake': 0 }, view);
-    assert.deepEqual(live.progress.inventory, { 'reed-lamp': 1 }, 'the lamp was given once');
+    assert.deepEqual(live.progress.inventory, { 'reed-lamp': 1, 'mist-tonic': 2 }, 'the lamp and the tonics were given once');
   }
 });
 
