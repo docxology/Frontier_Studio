@@ -1,7 +1,7 @@
 // One simulation, advanced in fixed steps. It knows which view is active only
 // to interpret the controls; nothing about the world depends on the view.
 
-import { bloom, createField, observe } from '../world/exploration.ts';
+import { bloom, createField, observeSight } from '../world/exploration.ts';
 import { kindAt, type WorldMap } from '../world/map.ts';
 import { TILE } from '../world/tiles.ts';
 import { createWatch, trackCrossings } from './events.ts';
@@ -71,7 +71,7 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   const ny = player.y + dy * TUNING.walkSpeed * dt;
   if (!blocked(map, player.x, ny, TUNING.bodyRadius)) player.y = ny;
 
-  observe(field, player.x, player.y, TUNING.sightRadius, TUNING.sightRate * dt);
+  observeSight(field, map, player.x, player.y, TUNING.sightRadius, TUNING.sightRate * dt);
 
   const cx = Math.floor(player.x);
   const cy = Math.floor(player.y);

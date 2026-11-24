@@ -2,14 +2,18 @@
 // This field is the only input the reveal reads.
 
 import { SIGHT_CAP } from '../reveal/reveal.ts';
+import type { WorldMap } from './map.ts';
+import { cachedVisible, type SightCache } from './sight.ts';
 
 export interface ExplorationField {
   readonly width: number;
   readonly height: number;
   readonly values: Float32Array;
+  /** Last visible set seen by `observeSight`. Derived data owned by this field; call `invalidateSight` if the map's tiles change. */
+  sightCache: SightCache | null;
 }
 
-export const createField = (width: number, height: number): ExplorationField => ({ width, height, values: new Float32Array(width * height) });
+export const createField = (width: number, height: number): ExplorationField => ({ width, height, values: new Float32Array(width * height), sightCache: null });
 
 /** Exploration at a cell; anything outside the map is unknown. */
 export function valueAt(field: ExplorationField, x: number, y: number): number {
@@ -17,26 +21,41 @@ export function valueAt(field: ExplorationField, x: number, y: number): number {
   return field.values[y * field.width + x]!;
 }
 
+function raiseTile(field: ExplorationField, x: number, y: number, cx: number, cy: number, radius: number, amount: number, cap: number): void {
+  const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+  if (d >= radius) return;
+  const i = y * field.width + x;
+  const v = field.values[i]!;
+  if (v >= cap) return;
+  field.values[i] = Math.min(cap, v + amount * (1 - d / radius));
+}
+
 function raise(field: ExplorationField, cx: number, cy: number, radius: number, amount: number, cap: number): void {
   const x0 = Math.max(0, Math.floor(cx - radius));
   const x1 = Math.min(field.width - 1, Math.ceil(cx + radius));
   const y0 = Math.max(0, Math.floor(cy - radius));
   const y1 = Math.min(field.height - 1, Math.ceil(cy + radius));
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-      if (d >= radius) continue;
-      const i = y * field.width + x;
-      const v = field.values[i]!;
-      if (v >= cap) continue;
-      field.values[i] = Math.min(cap, v + amount * (1 - d / radius));
-    }
-  }
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) raiseTile(field, x, y, cx, cy, radius, amount, cap);
 }
 
 /** Seeing: raises tiles near the observer, strongest at the centre, never above the sight cap. */
 export function observe(field: ExplorationField, cx: number, cy: number, radius: number, amount: number, cap = SIGHT_CAP): void {
   raise(field, cx, cy, radius, amount, cap);
+}
+
+/**
+ * Seeing with walls: like `observe`, with the same falloff and cap, but only tiles the observer's tile can see
+ * (see `visibleTiles`) are raised. Walls that stop the view are raised too.
+ */
+export function observeSight(field: ExplorationField, map: WorldMap, cx: number, cy: number, radius: number, amount: number, cap = SIGHT_CAP): void {
+  // Range is one tile past the radius because the observer stands somewhere inside its own tile.
+  const cells = cachedVisible(field, map, Math.floor(cx), Math.floor(cy), Math.ceil(radius) + 1);
+  for (const i of cells) raiseTile(field, i % field.width, Math.floor(i / field.width), cx, cy, radius, amount, cap);
+}
+
+/** Forget the cached visible set, for when tiles of the map change in place. */
+export function invalidateSight(field: ExplorationField): void {
+  field.sightCache = null;
 }
 
 /** A deed (a lit beacon, later a capture or a finished task): raises tiles past the sight cap, up to 1. */
