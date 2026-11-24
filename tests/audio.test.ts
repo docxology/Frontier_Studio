@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { measure, renderCue } from '../src/audio/check.ts';
-import { createAudioEngine, type AudioContextLike, type GainLike, type OscillatorLike } from '../src/audio/engine.ts';
+import { createAudioEngine, type AudioContextLike, type FilterLike, type GainLike, type OscillatorLike } from '../src/audio/engine.ts';
 import { installAudio, readSound } from '../src/audio/hookup.ts';
 import { createRateLimiter, cueForEvent } from '../src/audio/mapping.ts';
 import { CUES, CUE_NAMES, TUNES, cueByName, expandCue, expandTune, expandTunePass, noteFrequency, tuneForRegion, worstOverlap, type Tune } from '../src/audio/score.ts';
-import { REVEAL_STAGES } from '../src/reveal/reveal.ts';
+import { ALL_VOICES, CUTOFF_FOG, CUTOFF_OPEN, RAMP_SECONDS, soundFor } from '../src/audio/reveal.ts';
+import { DEFAULT_TUNING, REVEAL_STAGES } from '../src/reveal/reveal.ts';
 import { createEventBus } from '../src/sim/events.ts';
 import type { SimEvent } from '../src/sim/state.ts';
 
@@ -43,6 +44,12 @@ function fakeContext() {
         connect() { calls.push({ node, op: 'connect', args: [] }); },
         start(t: number) { rec.start = t; }, stop(t: number) { rec.stop = t; },
       };
+    },
+    createBiquadFilter(): FilterLike {
+      const node = `filter${id++}`;
+      calls.push({ node, op: 'createFilter', args: [] });
+      const rec = { type: '' };
+      return { set type(v: string) { rec.type = v; }, get type() { return rec.type; }, frequency: makeParam(node, 'cutoff'), connect() { calls.push({ node, op: 'connect', args: [] }); } };
     },
     createGain(): GainLike {
       const node = `gain${id++}`;
@@ -372,8 +379,94 @@ test('the page hook-up makes the engine on the first input only, then follows se
 });
 
 test('score, mapping and engine name no browser global', () => {
-  for (const file of ['score', 'mapping', 'engine', 'check']) {
+  for (const file of ['score', 'mapping', 'engine', 'check', 'reveal']) {
     const code = readFileSync(new URL(`../src/audio/${file}.ts`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
     assert.doesNotMatch(code, /\b(document|window|navigator|AudioContext|OfflineAudioContext|setInterval|setTimeout|Math\.random)\b/, file);
   }
+});
+
+test('following the reveal ramps the filters and the shimmer, never jumps, never schedules in the past', () => {
+  const { ctx, oscillators, calls } = fakeContext();
+  const engine = createAudioEngine(ctx);
+  engine.unlock();
+  engine.enterRegion(0);
+  const fogNow = soundFor(0);
+  ctx.currentTime = 2;
+  engine.follow(fogNow);
+  const cutoffs = () => calls.filter(c => c.op.startsWith('cutoff.'));
+  const afterFog = cutoffs().filter(c => c.op === 'cutoff.ramp').map(c => c.args[0]);
+  assert.ok(afterFog.includes(CUTOFF_FOG), 'the music filter ramps to the fog cutoff');
+  for (const c of cutoffs().filter(c => c.op === 'cutoff.ramp')) assert.ok((c.args[1] as number) >= 2 + RAMP_SECONDS - 1e-9, 'every cutoff change ramps over the ramp time');
+  assert.deepEqual(engine.soundState(), { cutoff: CUTOFF_FOG, cueCutoff: fogNow.cueCutoff, voices: 1, shimmer: 0 });
+
+  // Halfway through the ramp a new target starts from the halfway value, not from the old target.
+  ctx.currentTime = 2 + RAMP_SECONDS / 2;
+  engine.follow(soundFor(1));
+  const starts = calls.filter(c => c.op === 'cutoff.set').map(c => c.args[0] as number);
+  const halfway = starts.at(-2)!;
+  assert.ok(halfway > CUTOFF_FOG && halfway < CUTOFF_OPEN, `the ramp restarts from where it stands (${halfway})`);
+  assert.equal(engine.soundState().voices, ALL_VOICES);
+  assert.equal(engine.soundState().shimmer, 1);
+
+  // The shimmer sounds from the next update on, and nothing is scheduled before the clock.
+  const before = oscillators.length;
+  ctx.currentTime = 10;
+  engine.update();
+  assert.ok(oscillators.length > before, 'shimmer notes are scheduled');
+  for (const o of oscillators.slice(before)) assert.ok(o.start >= 10, `a note starts at ${o.start}, not in the past`);
+  const shimmerGain = calls.filter(c => c.op === 'gain.ramp' && c.args[0] === 0.6);
+  assert.ok(shimmerGain.length > 0, 'the shimmer bus ramps up to its level');
+});
+
+test('follow uses voices from the next pass and rejects nonsense', () => {
+  const { ctx } = fakeContext();
+  const engine = createAudioEngine(ctx);
+  assert.throws(() => engine.follow({ cutoff: 100, cueCutoff: 100, voices: -1, shimmer: 0 }), /voice count/);
+  engine.enterRegion(0);
+  engine.follow(soundFor(0));
+  assert.equal(engine.soundState().voices, 1);
+});
+
+test('muted or silent: following the reveal makes no sound', () => {
+  const { ctx, oscillators, masterValues } = fakeContext();
+  const engine = createAudioEngine(ctx);
+  engine.enterRegion(0);
+  engine.setMuted(true);
+  const n = oscillators.length;
+  ctx.currentTime = 5;
+  engine.follow(soundFor(1));
+  engine.update();
+  assert.equal(oscillators.length, n, 'no shimmer and no music while muted');
+  assert.equal(masterValues.at(-1), 0, 'the master is at zero');
+  engine.setMuted(false);
+  engine.setVolume(0);
+  assert.equal(masterValues.at(-1), 0, 'volume 0 puts the master at zero');
+});
+
+test('the hookup drives the engine from the exploration under the player', () => {
+  const { ctx } = fakeContext();
+  const bus = createEventBus();
+  const handlers = new Map<string, () => void>();
+  let e = 0;
+  const ticks: Array<() => void> = [];
+  const hook = installAudio({
+    bus,
+    settings: { get: () => ({ volume: 1, muted: false }), onChange: () => {} },
+    region: () => 0,
+    reveal: () => ({ exploration: e, tuning: DEFAULT_TUNING }),
+    listen: (type, h) => handlers.set(type, h),
+    createContext: () => ctx,
+    createOffline: () => { throw new Error('not used'); },
+    every: fn => void ticks.push(fn),
+  });
+  assert.equal(hook.state(), null, 'nothing before the first input');
+  handlers.get('keydown')!();
+  assert.equal(hook.state()!.voices, 1);
+  assert.equal(hook.state()!.cutoff, CUTOFF_FOG);
+  e = 0.9;
+  ctx.currentTime = 1;
+  ticks[0]!();
+  assert.equal(hook.state()!.voices, ALL_VOICES);
+  assert.equal(hook.state()!.cutoff, CUTOFF_OPEN);
+  assert.ok(hook.state()!.shimmer > 0);
 });
