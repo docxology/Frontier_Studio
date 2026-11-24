@@ -19,6 +19,8 @@ export interface KindDef {
   readonly color: readonly number[];
   readonly accent: readonly number[];
   readonly roofed?: boolean;
+  /** See `TileKind.tall`. */
+  readonly tall?: boolean;
 }
 
 /** A map as plain layers, one value per cell, row-major. */
@@ -39,7 +41,7 @@ const rgb = (v: readonly number[]): Rgb => [v[0]!, v[1]!, v[2]!];
 
 /** Tile kinds from a tileset's list. */
 export const tileKinds = (defs: readonly KindDef[]): TileKind[] =>
-  defs.map((d, id) => ({ id, key: d.key, solid: d.solid, wall: d.wall, color: rgb(d.color), accent: rgb(d.accent), ...(d.roofed === true ? { roofed: true } : {}) }));
+  defs.map((d, id) => ({ id, key: d.key, solid: d.solid, wall: d.wall, color: rgb(d.color), accent: rgb(d.accent), ...(d.roofed === true ? { roofed: true } : {}), ...(d.tall ? { tall: true } : {}) }));
 
 /** The built-in kinds in the form a tileset lists them. */
 export const defaultKindDefs = (): KindDef[] => TILES.map(t => ({ key: t.key, solid: t.solid, wall: t.wall, color: [...t.color], accent: [...t.accent], ...(t.roofed ? { roofed: true } : {}) }));

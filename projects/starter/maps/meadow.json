@@ -218,6 +218,7 @@
     {
       "id": "road-sign",
       "kind": "sign",
+      "sprite": "signpost",
       "x": 11,
       "y": 17,
       "facing": "south",

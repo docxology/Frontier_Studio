@@ -136,7 +136,8 @@ test('tilesets are validated, and need a solid wall for the edge of the world', 
 
 test('the starter tileset lists exactly the built-in tile kinds', () => {
   const { atlas: _art, ...tileset } = readProject().stored.tilesets[0]; // the drawn art is tests/atlas.test.ts's concern
-  assert.deepEqual(tileset, { id: 'frontier', kinds: defaultKindDefs() });
+  // `tall` only matters to a view that draws figures (tests/figures.test.ts), not to the kinds themselves.
+  assert.deepEqual({ ...tileset, kinds: tileset.kinds.map(({ tall: _tall, ...kind }: Record<string, unknown>) => kind) }, { id: 'frontier', kinds: defaultKindDefs() });
 });
 
 test('the baked starter map equals the generated world tile for tile', () => {

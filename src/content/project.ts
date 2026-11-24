@@ -52,6 +52,8 @@ export interface TileKindDef {
   readonly accent: readonly number[];
   /** A roof stands over this kind: first person draws a ceiling above it. Absent means open sky. */
   readonly roofed?: boolean;
+  /** Stands taller than its tile (a tree): from above, its upper half is drawn over figures behind it. Default false. */
+  readonly tall?: boolean;
 }
 
 /** Drawn art for a tileset; the same shape as `AtlasSpec` in src/world/art.ts. */
@@ -63,6 +65,8 @@ export interface AtlasDef {
   readonly cells: readonly { readonly name: string; readonly col: number; readonly row: number }[];
   /** Which cell draws which tile kind; `face` is its standing face in first person, `edges` turns on auto-tiling (`cell`, `cell-n`, `cell-ne`, ...). */
   readonly kinds: readonly { readonly key: string; readonly cell: string; readonly face?: string; readonly edges?: boolean }[];
+  /** Figures drawn from the atlas: things with four facings and walk frames (see `SpriteSpec` in src/world/art.ts). Optional. */
+  readonly sprites?: readonly { readonly id: string; readonly south: readonly string[]; readonly north: readonly string[]; readonly east: readonly string[]; readonly west?: readonly string[]; readonly mirrorWest?: boolean }[];
 }
 
 export interface TilesetDef {
@@ -138,6 +142,8 @@ export interface Project {
   /** Optional reveal curves; absent means the defaults. */
   readonly reveal?: RevealDef;
   readonly tilesets: readonly TilesetDef[];
+  /** How the player is drawn. Optional; absent means the dot. */
+  readonly player?: { readonly sprite: string };
   readonly moves: readonly MoveDef[];
   readonly species: readonly SpeciesDef[];
   /** Optional encounter tables, one per zone; absent means none. */

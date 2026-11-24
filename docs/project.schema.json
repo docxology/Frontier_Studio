@@ -226,6 +226,9 @@
                 },
                 "roofed": {
                   "type": "boolean"
+                },
+                "tall": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -304,6 +307,65 @@
                     "cell"
                   ]
                 }
+              },
+              "sprites": {
+                "type": "array",
+                "minItems": 1,
+                "description": "'id' is unique within the list",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]*$"
+                    },
+                    "south": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                      }
+                    },
+                    "north": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                      }
+                    },
+                    "east": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                      }
+                    },
+                    "west": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                      }
+                    },
+                    "mirrorWest": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "south",
+                    "north",
+                    "east"
+                  ]
+                }
               }
             },
             "required": [
@@ -319,6 +381,18 @@
           "kinds"
         ]
       }
+    },
+    "player": {
+      "type": "object",
+      "properties": {
+        "sprite": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        }
+      },
+      "required": [
+        "sprite"
+      ]
     },
     "moves": {
       "type": "array",

@@ -190,10 +190,128 @@ function withEdges(base, mask, [outer, inner], seed) {
 
 const variant = (base, mask) => (mask === 0 ? base : `${base}-${SIDES.filter(([bit]) => mask & bit).map(([, l]) => l).join('')}`);
 
+// ---- the figures: pixel rows with a letter per colour ------------------------
+// A figure is a sixteen by sixteen cell with see-through background and its feet on the bottom
+// row. Like the tiles it is meant to read in gray (outline dark, hair and trousers darker,
+// tunic middle, skin light), in one hue (the same differences) and in full colour (PALETTE).
+
+const PALETTE = {
+  o: [0.13, 0.1, 0.14], // outline
+  h: [0.64, 0.38, 0.14], // hair
+  H: [0.8, 0.55, 0.25], // hair, lit
+  s: [0.96, 0.78, 0.62], // skin
+  S: [0.8, 0.58, 0.44], // skin, shaded
+  e: [0.1, 0.08, 0.12], // eye
+  t: [0.2, 0.4, 0.8], // tunic
+  T: [0.45, 0.65, 0.98], // tunic, lit
+  u: [0.13, 0.26, 0.58], // tunic, shaded
+  r: [1, 0.55, 0.3], // scarf
+  p: [0.2, 0.18, 0.32], // trousers
+  b: [0.24, 0.15, 0.1], // boots and belt
+  g: [0.95, 0.78, 0.3], // buckle
+  k: [0.7, 0.5, 0.25], // pack
+  w: [0.82, 0.62, 0.36], // board
+  W: [0.93, 0.78, 0.52], // board, lit
+  d: [0.42, 0.28, 0.16], // post
+  D: [0.28, 0.18, 0.1], // post, shaded
+  m: [0.5, 0.4, 0.26], // earth
+};
+
+/** Head, body and the top of the legs for each facing; the last two rows of legs come from the walk frame. */
+const SOUTH_TOP = [
+  '................',
+  '.....oooooo.....',
+  '....ohhhhhho....',
+  '...ohhHHhhhho...',
+  '...ohhhhhhhho...',
+  '...ohssssssho...',
+  '...ohsessesho...',
+  '....ossssSso....',
+  '.....orrrro.....',
+  '..outtTtttttuo..',
+  '..outtttttttuo..',
+  '..osbbbggbbbso..',
+  '...opppppppppo..',
+  '...opppooopppo..',
+];
+const NORTH_TOP = [
+  '................',
+  '.....oooooo.....',
+  '....ohhhhhho....',
+  '...ohhhhhhhho...',
+  '...ohhhHhhhho...',
+  '...ohhhhhhhho...',
+  '...ohhhhhhhho...',
+  '....ohhhhhho....',
+  '.....oSSSSo.....',
+  '..outkkkkkktuo..',
+  '..outkkkkkktuo..',
+  '..osbbbbbbbbso..',
+  '...opppppppppo..',
+  '...opppooopppo..',
+];
+const EAST_TOP = [
+  '................',
+  '....oooooo......',
+  '...ohhhhhho.....',
+  '..ohhhhhhhho....',
+  '..ohhhhhhhsso...',
+  '..ohhhhhhssso...',
+  '..ohhhhhhssseo..',
+  '...ohhhhhssso...',
+  '....ohhsssso....',
+  '.....orrrrro....',
+  '....ottTtttuo...',
+  '....otttttsuo...',
+  '....obbgbbbso...',
+  '....oppppppo....',
+];
+/** The two bottom rows of the legs, one pair for each of the two walk frames. */
+const SOUTH_LEGS = [['...obbboopppo...', '...obbbo.ooo....'], ['...opppoobbbo...', '....ooo.obbbo...']];
+const EAST_LEGS = [['....oppo.oppo...', '...obbo..obbbo..'], ['....oppo.oppo...', '..obbbo..obbo...']];
+
+const SIGNPOST = [
+  '................',
+  '................',
+  '..oooooooooooo..',
+  '..owWWWWWWWWwo..',
+  '..owwDDwDDDwwo..',
+  '..owwwwwwwwwwo..',
+  '..owwDDDDDDwwo..',
+  '..owwwwwwwwwwo..',
+  '..oDDDDDDDDDDo..',
+  '..oooooooooooo..',
+  '......odDo......',
+  '......odDo......',
+  '......odDo......',
+  '....ommmmmmo....',
+  '...ommmmmmmmo...',
+  '....oooooooo....',
+];
+
+/** Rows of letters as the colours a cell is made of; `.` is see-through (null). */
+const letters = rows => {
+  if (rows.length !== SIZE || rows.some(r => r.length !== SIZE)) throw new Error(`a figure must be ${SIZE} rows of ${SIZE} letters`);
+  return rows.map(r => [...r].map(c => {
+    if (c === '.') return null;
+    if (!(c in PALETTE)) throw new Error(`no colour for the letter '${c}'`);
+    return PALETTE[c];
+  }));
+};
+
+/** The ids of the starter's figures and the cells they use: the player's walk frames for each facing, and the signpost. */
+const FIGURE_COLS = ['traveler-south-0', 'traveler-south-1', 'traveler-north-0', 'traveler-north-1', 'traveler-east-0', 'traveler-east-1', 'signpost'];
+const figureCells = () => [
+  ...[0, 1].map(f => letters([...SOUTH_TOP, ...SOUTH_LEGS[f]])),
+  ...[0, 1].map(f => letters([...NORTH_TOP, ...SOUTH_LEGS[f]])),
+  ...[0, 1].map(f => letters([...EAST_TOP, ...EAST_LEGS[f]])),
+  letters(SIGNPOST),
+];
+
 /** The atlas: its pixels, and the `atlas` block a tileset in project.json carries. `kinds` is that tileset's kind list. */
 export function drawAtlas(kinds) {
   const byKey = Object.fromEntries(kinds.map(k => [k.key, k]));
-  const rows = EDGED.length + 1;
+  const rows = EDGED.length + 2;
   const width = COLS * SIZE;
   const height = rows * SIZE;
   const data = new Uint8ClampedArray(width * height * 4);
@@ -203,6 +321,8 @@ export function drawAtlas(kinds) {
     for (let y = 0; y < SIZE; y++) {
       for (let x = 0; x < SIZE; x++) {
         const i = ((row * SIZE + y) * width + col * SIZE + x) * 4;
+        // A null pixel stays see-through (all four bytes zero).
+        if (px[y][x] === null) continue;
         for (let k = 0; k < 3; k++) data[i + k] = Math.round(Math.min(1, Math.max(0, px[y][x][k])) * 255);
         data[i + 3] = 255;
       }
@@ -219,6 +339,7 @@ export function drawAtlas(kinds) {
   place('rock', 3, EDGED.length, rock(byKey.rock));
   place('rock-face', 4, EDGED.length, rockFace(byKey.rock));
   place('beacon', 5, EDGED.length, beacon(byKey.beacon));
+  figureCells().forEach((px, col) => place(FIGURE_COLS[col], col, EDGED.length + 1, px));
   const spec = {
     file: FILE,
     size: SIZE,
@@ -230,6 +351,10 @@ export function drawAtlas(kinds) {
         ...(key === 'tree' || key === 'rock' ? { face: `${key}-face` } : {}),
         ...(EDGED.includes(key) ? { edges: true } : {}),
       })),
+    ],
+    sprites: [
+      { id: 'traveler', south: ['traveler-south-0', 'traveler-south-1'], north: ['traveler-north-0', 'traveler-north-1'], east: ['traveler-east-0', 'traveler-east-1'], mirrorWest: true },
+      { id: 'signpost', south: ['signpost'], north: ['signpost'], east: ['signpost'], mirrorWest: true },
     ],
   };
   return { image: { width, height, data }, spec };

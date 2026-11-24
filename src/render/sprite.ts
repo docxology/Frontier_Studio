@@ -19,9 +19,12 @@ export const createSprite = (width: number, height: number, data: Uint8ClampedAr
  * `value` is the reveal value: knowledge of the thing, or revealValue() of it and its tile.
  * The sprite is sampled through quantize() at the stage's texel count, so coarse stages
  * are drawn in blocks. Transparent pixels leave the frame untouched, at every stage.
+ * `sharp` keeps the sprite at full detail and out of the mist whatever the value, as the player is seen;
+ * its colour still follows the reveal, so a figure on unexplored ground is gray.
  */
-export function drawSprite(frame: Frame, sprite: Sprite, x: number, y: number, value: number, signatureHue: number, tuning: RevealTuning = DEFAULT_TUNING): void {
-  const p = reveal(value, tuning);
+export function drawSprite(frame: Frame, sprite: Sprite, x: number, y: number, value: number, signatureHue: number, tuning: RevealTuning = DEFAULT_TUNING, sharp = false): void {
+  const seen = reveal(value, tuning);
+  const p = sharp ? { ...seen, texels: Math.max(seen.texels, sprite.width, sprite.height), mist: 0 } : seen;
   for (let sy = 0; sy < sprite.height; sy++) {
     const fy = y + sy;
     if (fy < 0 || fy >= frame.height) continue;

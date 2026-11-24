@@ -12,7 +12,7 @@ import type { WorldMap } from '../world/map.ts';
 import { encounterSetup } from './encounters.ts';
 import { createWatch } from './events.ts';
 import { type SavedStory, loadStory, reannounce, saveStory, storyOf } from './script.ts';
-import type { GameState, ViewMode } from './state.ts';
+import type { GameState, Player, ViewMode } from './state.ts';
 
 export const SAVE_FORMAT = 1;
 
@@ -21,7 +21,8 @@ export interface SaveData {
   readonly projectId: string;
   readonly width: number;
   readonly height: number;
-  readonly player: { readonly x: number; readonly y: number; readonly angle: number };
+  /** `walk` is the distance walked, which sets the walk frame; absent in saves made before it and then 0. */
+  readonly player: { readonly x: number; readonly y: number; readonly angle: number; readonly walk?: number };
   readonly view: ViewMode;
   readonly time: number;
   readonly litBeacons: readonly number[];
@@ -100,7 +101,7 @@ export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveDa
     projectId: project.id,
     width: map.width,
     height: map.height,
-    player: { x: player.x, y: player.y, angle: player.angle },
+    player: { x: player.x, y: player.y, angle: player.angle, ...(player.walk === undefined ? {} : { walk: player.walk }) },
     view: state.view,
     time: state.time,
     litBeacons: [...state.litBeacons].sort((a, b) => a - b),
@@ -187,8 +188,8 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
   for (let i = 0; i < cells; i++) field.values[i] = bytes![i]! / 255;
   const setup = encounterSetup(project);
   for (const id of hiding) progress.hidden.push(...entities.splice(entities.findIndex(e => e.id === id), 1));
-  const pl = p as { x: number; y: number; angle: number };
-  const player = { x: pl.x, y: pl.y, angle: pl.angle };
+  const pl = p as { x: number; y: number; angle: number; walk?: unknown };
+  const player: Player = { x: pl.x, y: pl.y, angle: pl.angle, ...(isNum(pl.walk) && pl.walk >= 0 ? { walk: pl.walk } : {}) };
   const state: GameState = {
     map,
     field,
