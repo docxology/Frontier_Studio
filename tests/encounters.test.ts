@@ -153,9 +153,12 @@ test('the known flag follows exploration of the tile', () => {
     state.watch.tile = at.y * state.map.width + at.x;
     const next = at.x + 1;
     state.field.values.fill(explored);
-    state.player.x = next - 0.001;
-    // One step east carries the player onto the next tile.
-    step(state, { ...IDLE, axisX: 1 }, 1 / 60);
+    state.player.angle = 0;
+    // Holding east walks the player onto the next tile (a tile is about fourteen steps at a walk).
+    for (let i = 0; i < 12 && !state.events.some(ev => ev.type === 'encounter'); i++) {
+      state.field.values.fill(explored); // the sight of the steps on the way would otherwise raise it
+      step(state, { ...IDLE, axisX: 1 }, 1 / 60);
+    }
     const e = state.events.find(ev => ev.type === 'encounter');
     assert.ok(e && e.type === 'encounter', 'an encounter was raised');
     return e as unknown as Met;

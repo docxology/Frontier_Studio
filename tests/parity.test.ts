@@ -326,41 +326,46 @@ function firstPersonIntent(dx: number, dy: number, angle: number, rest: Partial<
   return { ...IDLE, ...rest, axisX: strafe, axisY: -forward };
 }
 
-test('collision does not depend on the view: the same world displacement is blocked or not in both', () => {
+/** Put the player at rest on the middle of their tile, as the top-down view leaves them (D-03). */
+function settle(state: GameState): void {
+  state.player.x = Math.floor(state.player.x) + 0.5;
+  state.player.y = Math.floor(state.player.y) + 0.5;
+  delete state.player.stepTo;
+  delete state.player.walkCtl;
+}
+
+// From above the player walks tile to tile and on the ground they move freely (docs/DECISIONS.md, D-03),
+// so the two views do not move the player identically step by step. What must not depend on the view is
+// the world: a way that is shut from above is shut on the ground, and a way that is open is open.
+test('collision does not depend on the view: a neighbouring tile can be walked onto from above exactly when it can on the ground', () => {
   const rng = createRng(77);
   let blocked = 0;
   let moved = 0;
-  let total = 0;
+  const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   for (const { name, state } of worlds()) {
     for (let n = 0; n < 80; n++) {
       randomise(state, rng);
-      // Aim into the walls half the time and take big steps, so blocking is common.
-      const dx = rng() < 0.2 ? 0 : rng() * 2 - 1;
-      const dy = rng() < 0.2 ? 0 : rng() * 2 - 1;
-      const sprint = rng() < 0.3;
-      const dt = [1 / 60, 0.05, 0.12, 0.25][Math.floor(rng() * 4)]!;
+      settle(state);
+      const [dx, dy] = DIRS[Math.floor(rng() * 4)]!;
       const a = cloneState(state);
       const b = cloneState(state);
+      a.view = 'topdown';
       b.view = 'firstperson';
-      const startX = a.player.x;
-      const startY = a.player.y;
-      const angle = a.player.angle;
-      step(a, { ...IDLE, axisX: dx, axisY: dy, sprint }, dt);
-      step(b, firstPersonIntent(dx, dy, angle, { sprint }), dt);
-      const ax = a.player.x - startX;
-      const ay = a.player.y - startY;
-      const bx = b.player.x - startX;
-      const by = b.player.y - startY;
-      assert.ok(Math.abs(ax - bx) < 1e-9 && Math.abs(ay - by) < 1e-9, `${name} state ${n}: from ${startX},${startY} wanted ${dx.toFixed(3)},${dy.toFixed(3)} dt ${dt}: top-down moved ${ax},${ay}, first person ${bx},${by}`);
-      // The same tile ends up entered, so the same events follow.
-      assert.deepEqual(a.events.filter(e => e.type !== 'view-changed'), b.events.filter(e => e.type !== 'view-changed'));
-      assert.equal(a.field.values.every((v, i) => v === b.field.values[i]), true, 'the same ground is seen');
-      total++;
-      if ((dx !== 0 && ax === 0) || (dy !== 0 && ay === 0)) blocked++;
-      else if (dx !== 0 || dy !== 0) moved++;
+      a.player.angle = b.player.angle = Math.atan2(dy, dx);
+      const fromX = Math.floor(a.player.x);
+      const fromY = Math.floor(a.player.y);
+      // Long enough to cross one tile in either view, with the turn already made.
+      for (let i = 0; i < 30; i++) {
+        step(a, { ...IDLE, axisX: dx, axisY: dy }, 1 / 60);
+        step(b, { ...IDLE, axisY: -1 }, 1 / 60);
+      }
+      const left = (s: GameState): boolean => Math.floor(s.player.x) !== fromX || Math.floor(s.player.y) !== fromY;
+      assert.equal(left(a), left(b), `${name} state ${n}: from tile ${fromX},${fromY} toward ${dx},${dy}: top-down ${left(a) ? 'left' : 'stayed'}, first person ${left(b) ? 'left' : 'stayed'}`);
+      if (left(a)) moved++;
+      else blocked++;
     }
   }
-  assert.ok(blocked > 20 && moved > 100, `blocked ${blocked}, moved ${moved} of ${total}`);
+  assert.ok(blocked > 20 && moved > 100, `blocked ${blocked}, moved ${moved}`);
   assert.equal(TUNING.bodyRadius, 0.3);
 });
 
@@ -375,6 +380,7 @@ test('interaction does not depend on the view: the target is the same whichever 
         const e = state.entities[Math.floor(rng() * state.entities.length)]!;
         state.player.angle = Math.atan2(e.y - state.player.y, e.x - state.player.x) + (rng() - 0.5) * 0.3;
       }
+      settle(state);
       state.view = 'topdown';
       const above = target(state);
       state.view = 'firstperson';
@@ -402,6 +408,8 @@ test('switching the view and switching back leaves the digest unchanged, apart f
       randomise(state, rng);
       // Some walking first, so the exploration, the facing and the clock are not at their start.
       for (let i = 0; i < 12; i++) step(state, { ...IDLE, axisX: rng() * 2 - 1, axisY: rng() * 2 - 1, sprint: rng() < 0.5 }, 1 / 30);
+      // Let a tile step under way finish, so the player is at rest on a tile as the view from above leaves them.
+      for (let i = 0; i < 40; i++) step(state, IDLE, 1 / 60);
       state.events.length = 0;
       const plain = cloneState(state);
       const flipped = cloneState(state);
