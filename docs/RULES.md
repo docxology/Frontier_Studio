@@ -53,7 +53,7 @@ Optional move fields, with the defaults used when they are absent:
 | `uses` | Uses before the move must be restored, 1 to 99; a creature starts with all of them | 20 |
 | `effects` | Up to four side effects | none |
 
-Two attacking categories exist so that pace can matter beyond turn order; both are defended by guard. The damage formula itself belongs to the battle resolver and is not defined here.
+Two attacking categories exist so that pace can matter beyond turn order; both are defended by guard. The damage formula belongs to the battle resolver and is defined under Battles below.
 
 An effect is `{ kind, amount, stat?, target? }`:
 
@@ -64,7 +64,7 @@ An effect is `{ kind, amount, stat?, target? }`:
 | `mend` | Percent of the user's maximum vigor restored | no | `self` |
 | `recoil` | Percent of the damage dealt that the user takes back | no | `self` |
 
-The format checks each field's range and spelling but not which fields go with which kind; the battle resolver reports a `raise` or `lower` without a `stat`. `moveDetails` fills in the defaults and the resolved target.
+The format checks each field's range and spelling but not which fields go with which kind; `checkMoves` in `src/rules/battle.ts` reports a `raise` or `lower` without a `stat`, and `validateProject` includes its findings. `moveDetails` fills in the defaults and the resolved target.
 
 ## Party and storage
 
@@ -94,3 +94,28 @@ Each species has a level of knowledge and a number from 0 to 1 that the index dr
 | `mastered` | 1 | `recordMastery` |
 
 Levels only rise: a sighting of a captured species, or a capture of a mastered one, changes nothing. **Mastery** means a captured species has had a creature of it reach level `MASTERY_LEVEL` = 20 (`recordMastery(book, species, creatureLevel)` ignores a lower level and a species not yet captured; `noteHeld` applies capture and mastery for every creature held). *Why:* reaching a level is something the player did with the species, not something that happened to them, and 20 is partway up the 50 levels so it takes real play. The values sit in the bands of the reveal ramp: seen is still gray but clearing, captured has colour, mastered is fully revealed.
+
+## Battles
+
+Implemented as pure functions in `src/rules/battle.ts` and pinned by `tests/battle.test.ts`. A battle has two sides, the player's (side 0) and the opponent's (side 1), each a party of one to six creatures with one in play. A battle is plain data, including its seeded generator (a seed and a count of draws made), so a whole battle can be saved, resumed and replayed. `choose(battle, [action0, action1], data)` returns the next battle and the list of events that tell, in order and with their numbers, what happened; it never changes the battle it is given, and an action that is not allowed throws a sentence. Kinds: `wild` (one opposing creature, running allowed) and `trainer`.
+
+**Turn.** Each side submits one action: use a move (by position), switch to another standing creature, or run (side 0, wild battles only). Switches and runs come before moves. Among actions of the same kind the higher staged pace goes first, and an exact tie is settled by one seeded draw. *Why:* leaving is quicker than any attack, so a switch is a real escape; pace decides everything else, and a draw keeps ties fair and replayable. Order is fixed at the start of the turn from the paces then. A creature that faints before its action does not act.
+
+**Stages.** Each creature in play has a stage from -6 to 6 for force, guard and pace, reset to 0 when it leaves play. A staged stat is `floor(stat * (4 + s) / 4)` for `s >= 0` and `floor(stat * 4 / (4 - s))` for `s < 0`, never below 1. *Why:* each step up adds a quarter of the stat (2.5 times at the top) and each step down divides by one more quarter (0.4 times at the bottom), so raising and lowering are not mirror images that cancel into nothing, and a step is felt at any level.
+
+**Accuracy.** A move with accuracy below 100 draws a whole number from 0 to 99 and hits if it is below the accuracy; moves at 100 draw nothing. A used move spends one use whether it hits or not. *Why:* a missed attempt still costs; certain moves leave the generator untouched so they cannot disturb replays.
+
+**Damage.** A `strike` or `surge` move with power above 0 that hits does
+
+    base = floor(power * (level + 9) * attack / (guard * 36))
+    damage = max(1, floor(base * spread * hue / 10000))
+
+where `attack` is the user's staged force (`strike`) or staged pace (`surge`), `guard` is the target's staged guard, `level` is the user's level, `spread` is a whole number from 90 to 100 drawn once, and `hue` is the hue chart's multiplier (`effectiveness` of the move's hue against the target species' hue) as a whole percent. The damage actually dealt is capped at the target's remaining vigor. The event says whether the hit was strong (above 100), weak (below) or even. *Why:* the `(level + 9)` factor tracks how vigor grows, so a move of power 45 takes roughly a quarter to a third of an equal creature's vigor at every level, and a fight lasts a few hits; dividing by 36 sets that scale; the spread keeps two equal hits from being identical; and a hit always does at least 1 so no hit is wasted.
+
+**Effects.** After a hit (or after any move that does not miss, for a `support` move) effects apply in order to their targets, skipping a target that has fainted. `raise` and `lower` change the stat's stage by `amount`, clamped to the bounds; the event reports the change actually made. `mend` restores `floor(max vigor * amount / 100)` (at least 1) up to the maximum. `recoil` takes back `floor(damage dealt * amount / 100)` (at least 1) from its target, normally the user, and does nothing if no damage was dealt. *Why:* clamping and reporting the real change lets a screen say "cannot go higher"; a 1 minimum makes small percentages still count.
+
+**Uses and the scramble.** A creature that has no uses left in any move may only scramble: a typeless strike of power 30 and accuracy 100 that costs no use and hurts the user by 25 percent of the damage dealt. *Why:* a battle can never stall with no legal action, and the recoil makes a spent creature's last resort costly, so restoring uses matters.
+
+**Running.** A run succeeds if a draw from 0 to 99 is below `min(100, floor(100 * ownPace / (ownPace + foePace)) + 15 * failedAttempts)`, with staged paces. *Why:* faster creatures slip away more easily, and every failure makes the next try likelier, so running always works eventually.
+
+**Fainting and ending.** A creature at 0 vigor faints. When the opponent's creature faints, the experience award (see above) is split evenly, at least 1 each, among the standing creatures of side 0 that have been in play since that opponent's creature appeared, and each gain is reported with any level-ups and moves learned. If a side still has standing creatures, it must send one in before the next turn (a `replace` step in which only that side submits a switch); the stages of the new creature start at 0. When a side has none left the battle ends: `won` if the opponent's party is out, `lost` if the player's is, `fled` after a successful run. If one blow empties both parties through recoil, the side that struck wins. *Why:* sharing keeps a substitute's brief appearance from earning a full award, and the tie rule gives mutual knockouts a single answer.

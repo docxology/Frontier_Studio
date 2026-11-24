@@ -5,6 +5,7 @@ import { type RegionMist, type RegionOrder, regionPaletteProblems } from '../cor
 import { decodeMap, validateMap, NO_OBJECT } from './map.ts';
 import { type EventDef, type FlagDef, type TaskDef, checkStory } from './script.ts';
 import { type Node, projectSchema } from './schema.ts';
+import { checkMoves } from '../rules/battle.ts';
 
 export const PROJECT_FORMAT = 2;
 
@@ -244,6 +245,7 @@ export function validateProject(value: unknown, generators: readonly string[] = 
   };
 
   check(schema, value, '');
+  if (isObject(value) && Array.isArray(value.moves)) problems.push(...checkMoves(value.moves));
   if (isObject(value)) {
     checkStory(value, maps, bad);
     const tilesets = Array.isArray(value.tilesets) ? value.tilesets : [];
