@@ -1,6 +1,6 @@
 # Project format
 
-A game made in the studio is a project: a folder with a `project.json` and, later, the maps and art it refers to. The types are in `src/content/project.ts`, and `validateProject()` there is the authority on what is valid. `projects/starter/` is the reference project.
+A game made in the studio is a project: a folder with a `project.json` and, later, the maps and art it refers to. The types are in `src/content/project.ts`, and `validateProject()` there is the authority on what is valid. The format is described once, as data, in `src/content/schema.ts`; the validator and [project.schema.json](project.schema.json) (a JSON Schema for editors and agents) are both derived from it. `node tools/schema.mjs` rewrites the schema file and the gate fails when it is stale. `projects/starter/` is the reference project.
 
 ## Version 1, as implemented
 
@@ -35,6 +35,10 @@ A game made in the studio is a project: a folder with a `project.json` and, late
 | `species[]` | `id`, `name`, `hue` (a hue, or `null` for achromatic), four stats from 1 to 255, and at least one move id that exists. |
 
 Validation reports every problem with its path, such as `species[0].moves[0]`. A project with any problem does not boot.
+
+## Migrations
+
+`src/content/migrate.ts` holds a chain of steps, each taking a project from version n to n + 1. `bootProject` runs `migrate()` before validation, so an older project opens as the current version; the stored value is copied, never changed. A project from a newer format than the build knows is refused with a message saying so. Version 1 is the first, so the chain is empty; any change to the format adds a step and raises `PROJECT_FORMAT`.
 
 ## Where it is going
 
