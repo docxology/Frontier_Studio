@@ -182,6 +182,11 @@ export function drawBattle(frame: Frame, scene: BattleScene, layout: BattleLayou
   fillRect(frame, 0, layout.horizon, frame.width, frame.height - layout.horizon, GROUND);
   if (scene.foe && scene.foe.vigor > 0) drawCreature(frame, layout.foe.sprite, scene.foe);
   if (scene.own && scene.own.vigor > 0) drawCreature(frame, layout.own.sprite, scene.own);
+  drawBattleHud(frame, scene, layout);
+}
+
+/** The plates, the message box and the menu alone, over whatever `frame` holds: the part of the screen both stagings share (battle3d.ts draws a world behind it). */
+export function drawBattleHud(frame: Frame, scene: BattleScene, layout: BattleLayout = battleLayout(frame.width, frame.height)): void {
   if (scene.foe) drawPlate(frame, layout.foe.plate, scene.foe);
   if (scene.own) drawPlate(frame, layout.own.plate, scene.own);
   const m = layout.message;
