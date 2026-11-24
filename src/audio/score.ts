@@ -367,6 +367,25 @@ const EMBER: Tune = {
 
 export const TUNES: readonly Tune[] = [FERN, TARN, EMBER].map(checkTune);
 
+/**
+ * The shimmer of a fully explored place: a high, quiet arpeggio of open fifths over a pair of
+ * held tones a few hertz apart, which beat slowly against each other. It belongs to no region
+ * and is not in TUNES; the engine brings it in at the Metallic stage.
+ */
+export const SHIMMER: Tune = checkTune({
+  name: 'shimmer',
+  tempo: 60,
+  beats: 8,
+  loopStart: 0,
+  voices: [
+    { name: 'glint', wave: 'triangle', volume: 0.1, envelope: soft(0.01, 0.2, 0.2, 0.6), notes: seq(0, [['D6', 1], ['A6', 1], ['D7', 1], ['A6', 1], ['E6', 1], ['B6', 1], ['E7', 1], ['B6', 1]]) },
+    { name: 'veil', wave: 'triangle', volume: 0.07, envelope: soft(0.8, 0.4, 0.8, 1.2), notes: [
+      ...[1174.7, 1178.4].map(pitch => ({ at: 0, length: 4, pitch })),
+      ...[1318.5, 1322.4].map(pitch => ({ at: 4, length: 4, pitch })),
+    ] },
+  ],
+});
+
 /** The tune a region plays: regions take the tunes in turn, so a project with more regions than tunes repeats them. */
 export function tuneForRegion(region: number): Tune {
   if (!Number.isInteger(region) || region < 0) throw new Error(`A region is a whole number from 0, not ${region}.`);

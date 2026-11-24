@@ -6,7 +6,8 @@
 import type { EventBus } from '../sim/events.ts';
 import type { SimEvent } from '../sim/state.ts';
 import { cueForEvent, createRateLimiter } from './mapping.ts';
-import { cueByName, expandCue, expandTunePass, tuneForRegion, type Expansion, type ScheduledNote, type Tune } from './score.ts';
+import { ALL_VOICES, CUTOFF_OPEN, RAMP_SECONDS, type RevealSound } from './reveal.ts';
+import { SHIMMER, cueByName, expandCue, expandTunePass, tuneForRegion, type Expansion, type ScheduledNote, type Tune } from './score.ts';
 
 export interface ParamLike {
   value: number;
@@ -21,6 +22,10 @@ export interface OscillatorLike extends NodeLike {
   readonly frequency: ParamLike;
   start(time: number): void;
   stop(time: number): void;
+}
+export interface FilterLike extends NodeLike {
+  type: string;
+  readonly frequency: ParamLike;
 }
 export interface GainLike extends NodeLike {
   readonly gain: ParamLike;
@@ -43,6 +48,7 @@ export interface AudioContextLike {
   resume(): unknown;
   createOscillator(): OscillatorLike;
   createGain(): GainLike;
+  createBiquadFilter(): FilterLike;
   createBuffer(channels: number, length: number, sampleRate: number): BufferLike;
   createBufferSource(): BufferSourceLike;
 }
@@ -68,6 +74,13 @@ export interface AudioEngine {
   enterRegion(region: number): void;
   /** How many of the music's voices play, from the next pass on. Default all. */
   setMusicVoices(count: number): void;
+  /**
+   * Follow the reveal: set the filters, the music's voice count and the shimmer. Changes ramp over
+   * RAMP_SECONDS from where the last one stands, so nothing jumps.
+   */
+  follow(sound: RevealSound): void;
+  /** What `follow` last asked for (the targets, not the point of a ramp in flight). Defaults: open filters, all voices, no shimmer. */
+  soundState(): { cutoff: number; cueCutoff: number; voices: number; shimmer: number };
   /** React to one simulation event. */
   handle(event: SimEvent): void;
   /** Subscribe to every event type on the bus. Returns a function that stops it. */
@@ -80,6 +93,12 @@ export interface AudioEngine {
 
 const SFX_LEVEL = 0.8;
 const MUSIC_LEVEL = 0.5;
+const SHIMMER_LEVEL = 0.6;
+
+/** A parameter that moves in straight lines to its targets, and knows where it is on the way. */
+interface Glide { value: number; target: number; from: number; start: number; end: number }
+const glide = (value: number): Glide => ({ value, target: value, from: value, start: 0, end: 0 });
+const glideNow = (g: Glide, now: number): number => (now >= g.end || g.end <= g.start ? g.target : g.from + (g.target - g.from) * ((now - g.start) / (g.end - g.start)));
 
 interface Music {
   readonly tune: Tune;
@@ -97,13 +116,26 @@ export function createAudioEngine(ctx: AudioContextLike, options: EngineOptions 
   const master = ctx.createGain();
   master.gain.setValueAtTime(1, ctx.currentTime);
   master.connect(ctx.destination as never);
+  const lowpass = (initial: number): FilterLike => {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(initial, ctx.currentTime);
+    filter.connect(master as never);
+    return filter;
+  };
+  const musicFilter = lowpass(CUTOFF_OPEN);
+  const cueFilter = lowpass(CUTOFF_OPEN);
   const sfx = ctx.createGain();
   sfx.gain.setValueAtTime(SFX_LEVEL, ctx.currentTime);
-  sfx.connect(master as never);
+  sfx.connect(cueFilter as never);
+  const cutoff = glide(CUTOFF_OPEN);
+  const cueCutoff = glide(CUTOFF_OPEN);
+  const shimmerLevel = glide(0);
+  let shimmer: Music | null = null;
 
   let volume = 1;
   let muted = false;
-  let musicVoices = Infinity;
+  let musicVoices = ALL_VOICES;
   let region: number | null = null;
   let music: Music | null = null;
   let noise: BufferLike | null = null;
@@ -159,12 +191,51 @@ export function createAudioEngine(ctx: AudioContextLike, options: EngineOptions 
   };
 
   const schedule = () => {
+    scheduleShimmer();
     if (!music || muted) return;
     while (music.nextTime < ctx.currentTime + lookahead) {
       const pass = expandTunePass(music.tune, music.nextPass, musicVoices);
       playAll(pass, music.nextTime, music.bus);
       music.nextTime += pass.span;
       music.nextPass += 1;
+    }
+  };
+
+  const scheduleShimmer = () => {
+    if (muted || shimmerLevel.target <= 0) return;
+    if (!shimmer) {
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0, ctx.currentTime);
+      bus.connect(master as never);
+      shimmer = { tune: SHIMMER, bus, nextPass: 0, nextTime: ctx.currentTime + leadIn };
+      moveGain();
+    }
+    // Never schedule in the past: if the shimmer sat idle, its next pass starts now.
+    shimmer.nextTime = Math.max(shimmer.nextTime, ctx.currentTime + leadIn);
+    while (shimmer.nextTime < ctx.currentTime + lookahead) {
+      const pass = expandTunePass(SHIMMER, shimmer.nextPass, Infinity);
+      playAll(pass, shimmer.nextTime, shimmer.bus);
+      shimmer.nextTime += pass.span;
+      shimmer.nextPass += 1;
+    }
+  };
+
+  /** Send a glide to a new target over RAMP_SECONDS from where it stands now. */
+  const aim = (g: Glide, param: ParamLike, target: number, scale = 1) => {
+    if (target === g.target) return;
+    const now = ctx.currentTime;
+    g.from = glideNow(g, now);
+    g.start = now;
+    g.end = now + RAMP_SECONDS;
+    g.target = target;
+    param.setValueAtTime(g.from * scale, now);
+    param.linearRampToValueAtTime(target * scale, g.end);
+  };
+  const moveGain = () => {
+    if (shimmer) {
+      const now = ctx.currentTime;
+      shimmer.bus.gain.setValueAtTime(glideNow(shimmerLevel, now) * SHIMMER_LEVEL, now);
+      shimmer.bus.gain.linearRampToValueAtTime(shimmerLevel.target * SHIMMER_LEVEL, Math.max(now, shimmerLevel.end));
     }
   };
 
@@ -179,7 +250,7 @@ export function createAudioEngine(ctx: AudioContextLike, options: EngineOptions 
     const now = ctx.currentTime;
     bus.gain.setValueAtTime(0, now);
     bus.gain.linearRampToValueAtTime(MUSIC_LEVEL, now + fade);
-    bus.connect(master as never);
+    bus.connect(musicFilter as never);
     music = { tune, bus, nextPass: 0, nextTime: now + leadIn };
     schedule();
   };
@@ -220,6 +291,22 @@ export function createAudioEngine(ctx: AudioContextLike, options: EngineOptions 
       if (!(count >= 0)) throw new Error(`A voice count is 0 or more, not ${count}.`);
       musicVoices = count;
     },
+    follow(sound) {
+      if (!(sound.voices >= 0)) throw new Error(`A voice count is 0 or more, not ${sound.voices}.`);
+      aim(cutoff, musicFilter.frequency, sound.cutoff);
+      aim(cueCutoff, cueFilter.frequency, sound.cueCutoff);
+      musicVoices = sound.voices;
+      if (sound.shimmer !== shimmerLevel.target) {
+        const now = ctx.currentTime;
+        shimmerLevel.from = glideNow(shimmerLevel, now);
+        shimmerLevel.start = now;
+        shimmerLevel.end = now + RAMP_SECONDS;
+        shimmerLevel.target = sound.shimmer;
+        scheduleShimmer();
+        moveGain();
+      }
+    },
+    soundState: () => ({ cutoff: cutoff.target, cueCutoff: cueCutoff.target, voices: musicVoices, shimmer: shimmerLevel.target }),
     handle(event) {
       const name = cueForEvent(event);
       if (name) engine.cue(name);

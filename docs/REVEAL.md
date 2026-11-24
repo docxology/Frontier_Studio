@@ -68,7 +68,7 @@ These hold for every view and are tested.
 
 - New things to draw (sprites, text, particles) call the same two functions with the exploration of the tile they stand on.
 - A new parameter gets a range in `RevealTuning`, a value in `DEFAULT_TUNING`, a line in `checkTuning` for every invariant it takes part in, a row in the golden table (`node tools/reveal-golden.mjs --record`) and a row in the tables above, all in one change. Views read the tuning from `state.tuning`; none reads a constant.
-- Sound follows the same value through its own mapping (R-07), documented here when it exists.
+- Sound follows the same value through its own mapping, in [Sound](#sound) below.
 
 ## Tuning
 
@@ -85,3 +85,16 @@ A creature or other thing has its own number, knowledge `k`, from 0 (never met) 
 A thing standing on the map is drawn with `revealValue(k, e)` in `src/reveal/knowledge.ts`: the lower of its knowledge and the exploration `e` of the tile under it. A mastered creature in unseen ground is still a gray shape, and a creature never met stays gray on mastered ground. Menus and index entries have no tile and use `k` alone.
 
 `drawSprite` in `src/render/sprite.ts` samples a sprite through `quantize()` at the stage's `texels`, so coarse stages draw it in blocks. Transparent pixels stay transparent; the veil changes colour only, never the outline.
+
+## Sound
+
+Sound reads the same exploration value under the player and the same tuning, through `soundFor(e, tuning)` in `src/audio/reveal.ts` (a pure function; `reveal(e, tuning)` supplies the stage and the metallic ramp). The one-direction rule holds: as `e` grows, no row below ever falls. The engine moves to each new setting over `RAMP_SECONDS` (0.5 s) so walking across tiles does not zipper, and it applies nothing audible when sound is muted or the volume is 0.
+
+| Parameter | Range | Changes while e is in |
+|-----------|-------|-----------------------|
+| Music low-pass cutoff | 600 Hz (`CUTOFF_FOG`) to 18000 Hz (`CUTOFF_OPEN`), a smoothstep on a log scale | 0 to the Mono start; fully open from Mono on |
+| Cue low-pass cutoff | the music cutoff times 3 (`CUE_REACH`), at most `CUTOFF_OPEN` | the same span, gentler |
+| Music voices | 1 in Unseen, 2 in Sketch, 3 in Mono, all (`ALL_VOICES`, 8) from Spectrum | stage starts: Sketch, Mono, Spectrum |
+| Shimmer level | 0 until the Metallic start, then the `metallic` ramp, 0 to 1 | the Metallic stage |
+
+Voices join in a tune's own order (foundation first); the count takes effect from the next pass of the loop. The shimmer is a high, quiet arpeggio over a detuned pair of held tones (`SHIMMER` in `src/audio/score.ts`), belonging to no region. `__frontier.audioState()` returns the cutoff, cue cutoff, voices and shimmer last asked for, so the mapping can be checked without hearing it. No reverb or stereo width is applied.
