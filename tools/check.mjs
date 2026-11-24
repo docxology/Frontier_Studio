@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkBoundaries } from './boundaries.mjs';
 import { build } from './build.mjs';
+import { checkExport } from './export.mjs';
 import { checkSchema } from './schema.mjs';
 import { checkFolder, templateNames } from './new-project.mjs';
 import { checkBacklog, parseBacklog } from './issues.mjs';
@@ -73,6 +74,8 @@ run('templates: every folder under templates/ is a valid project', () => templat
   });
   rmSync(out, { recursive: true, force: true });
 }
+
+run('export: the starter exports without studio or app code, with every import resolved, identically twice', () => checkExport(join(ROOT, 'projects', 'starter')));
 
 {
   const tsc = join(ROOT, 'node_modules', '.bin', 'tsc');

@@ -1,0 +1,96 @@
+// The player: the page an exported game runs. It fetches ./project.json and the map files
+// it names, boots the project, and runs the fixed-step loop. No studio, no inspector.
+
+import { createGamepad } from '../input/gamepad.ts';
+import { createKeyboard } from '../input/keyboard.ts';
+import { mergeIntents } from '../input/merge.ts';
+import { createPointerLook } from '../input/pointer.ts';
+import { drawFirstPerson } from '../render/firstperson.ts';
+import { createFrame, type Frame, type View } from '../render/frame.ts';
+import { drawTopDown } from '../render/topdown.ts';
+import { bootProject, mapNames } from '../runtime/boot.ts';
+import { createEventBus } from '../sim/events.ts';
+import type { ViewMode } from '../sim/state.ts';
+import { step } from '../sim/step.ts';
+
+const STEP = 1 / 60;
+const VIEWS: Record<ViewMode, { draw: View; frame: Frame }> = {
+  topdown: { draw: drawTopDown, frame: createFrame(240, 160) },
+  firstperson: { draw: drawFirstPerson, frame: createFrame(320, 200) },
+};
+
+function showFailure(error: unknown): void {
+  const box = document.getElementById('failure');
+  if (!box) throw error;
+  box.hidden = false;
+  box.textContent = error instanceof Error ? error.message : String(error);
+}
+
+async function fetchJson(url: string, what: string): Promise<unknown> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${what} could not be loaded (HTTP ${response.status}).`);
+  return response.json();
+}
+
+async function main(): Promise<void> {
+  const stored = await fetchJson('./project.json', 'The game (project.json)');
+  const maps: Record<string, unknown> = {};
+  for (const name of mapNames(stored)) maps[name] = await fetchJson(`./maps/${name}.json`, `The map file maps/${name}.json`);
+  const { state } = bootProject(stored, { maps });
+
+  const canvas = document.getElementById('view');
+  if (!(canvas instanceof HTMLCanvasElement)) throw new Error("The page has no canvas with the id 'view'.");
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('This browser gave no 2D canvas context.');
+
+  const keyboard = createKeyboard(window);
+  const pointer = createPointerLook(canvas, document);
+  const gamepad = createGamepad(() => navigator.getGamepads());
+  const bus = createEventBus();
+  canvas.addEventListener('click', () => {
+    if (state.view === 'firstperson') pointer.request();
+  });
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Escape') pointer.release();
+  });
+
+  const draw = () => {
+    const v = VIEWS[state.view];
+    if (canvas.width !== v.frame.width || canvas.height !== v.frame.height) {
+      canvas.width = v.frame.width;
+      canvas.height = v.frame.height;
+    }
+    v.draw(state, v.frame, { reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+    ctx.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
+    // Whole-number scaling keeps every pixel square.
+    const scale = Math.max(1, Math.floor(Math.min(window.innerWidth / v.frame.width, window.innerHeight / v.frame.height)));
+    canvas.style.width = `${v.frame.width * scale}px`;
+    canvas.style.height = `${v.frame.height * scale}px`;
+    bus.drain(state.events);
+  };
+
+  let last = performance.now();
+  let owed = 0;
+  const tick = (now: number) => {
+    try {
+      owed = Math.min(0.25, owed + (now - last) / 1000);
+      last = now;
+      while (owed >= STEP) {
+        const view = state.view;
+        const intent = mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read());
+        if (view === 'topdown') pointer.release();
+        step(state, intent, STEP);
+        owed -= STEP;
+      }
+      draw();
+    } catch (error) {
+      showFailure(error);
+      return;
+    }
+    requestAnimationFrame(tick);
+  };
+  draw();
+  requestAnimationFrame(tick);
+}
+
+main().catch(showFailure);
