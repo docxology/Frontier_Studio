@@ -17,6 +17,7 @@ import { createFrame, type Frame, type View } from '../../render/frame.ts';
 import { drawHud } from '../../render/hud.ts';
 import { drawPrompt } from '../../render/prompt.ts';
 import { drawTopDown } from '../../render/topdown.ts';
+import { createTransitionController, drawTransition } from '../../render/transition.ts'; // P-05
 import { drawWorldMap } from '../../render/worldmap.ts';
 import { REVEAL_STAGES, reveal } from '../../reveal/reveal.ts';
 import { bootProject } from '../../runtime/boot.ts';
@@ -118,6 +119,7 @@ function createSession(ctx: WorkshopContext): Session {
 
   // Everything that reacts to the simulation subscribes here; nothing reaches into the step.
   const bus = createEventBus();
+  const transitions = createTransitionController(); // P-05: the move between views, advanced with real time
 
   // The game, booted from whatever valid project the store holds.
   let game: { project: Project; state: GameState } | null = null;
@@ -231,6 +233,8 @@ function createSession(ctx: WorkshopContext): Session {
       canvas.width = v.frame.width;
       canvas.height = v.frame.height;
     }
+    transitions.observe(state.events, settings.get().reducedMotion); const moving = transitions.active(); // P-05
+    if (moving) drawTransition(state, v.frame, moving, { reducedMotion: settings.get().reducedMotion }); else
     v.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion });
     if (state.view === 'firstperson') drawHud(v.frame, state, { reducedMotion: settings.get().reducedMotion });
     if (state.view === 'topdown') drawPrompt(v.frame, state);
@@ -317,6 +321,7 @@ function createSession(ctx: WorkshopContext): Session {
   let last = performance.now();
   let owed = 0;
   const frame = (now: number) => {
+    transitions.advance(Math.min(0.25, (now - last) / 1000)); // P-05
     owed = Math.min(0.25, owed + tools.scaled((now - last) / 1000)); // S-09: time scale
     last = now;
     while (owed >= STEP) {
@@ -352,11 +357,14 @@ function createSession(ctx: WorkshopContext): Session {
   // Console hooks for driving the game without a visible tab; see AGENTS.md.
   const hooks = {
     get state(): GameState { return need().state; },
+    /** P-05: the move between views in progress, `{ from, to, t }`, or null. */
+    transition() { const t = transitions.active(); return t ? { from: t.from, to: t.to, t: t.t } : null; },
     step(seconds: number, intent = IDLE) {
       for (let t = 0; t < seconds; t += STEP) {
         advance(intent);
         stepBox(false, STEP);
       }
+      transitions.observe(need().state.events, settings.get().reducedMotion); transitions.advance(seconds); // P-05
       draw();
     },
     toggle() {
