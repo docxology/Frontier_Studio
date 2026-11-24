@@ -21,6 +21,8 @@ import { record, restart, type Recorder } from '../../sim/replay.ts';
 import { IDLE, type GameState, type Intent, type ViewMode } from '../../sim/state.ts';
 import { step } from '../../sim/step.ts';
 import { type Dialogue, drawDialogue, openDialogue, stepDialogue } from '../../ui/dialogue.ts';
+import { drawMenu, MENU_BUTTONS, MENU_KEYS, MENU_OPEN_KEYS, menuOpen, type MenuButton, type MenuInput, type MenuStack, NO_MENU_INPUT, openMenu, pausesWorld, stepMenu, topScreen } from '../../ui/menu.ts';
+import { createPauseMenu } from '../../ui/screens/pause.ts';
 import { coverage, valueAt } from '../../world/exploration.ts';
 import { regionAt } from '../../world/map.ts';
 import type { Project } from '../../content/project.ts';
@@ -151,6 +153,32 @@ function createSession(ctx: WorkshopContext): Session {
     if (dialogue.closed) dialogue = null;
   };
 
+  // The pause menu (T-06). Tab or P opens it (not while recording: a recording stays a pure
+  // replay). While it is open the keys go to it and a blocking screen stops the world.
+  let menu: MenuStack | null = null;
+  const menuHeld = new Set<string>();
+  const openPause = () => {
+    if (recorder) throw new Error('The pause menu does not open while recording; stop the recording first.');
+    menu = openMenu(createPauseMenu());
+    pointer.release();
+  };
+  window.addEventListener('keydown', e => {
+    if (!attached || !game || e.repeat) return;
+    if (menu) {
+      if (MENU_KEYS[e.code]) { menuHeld.add(e.code); e.preventDefault(); }
+    } else if (MENU_OPEN_KEYS.includes(e.code) && !recorder) { openPause(); e.preventDefault(); }
+  });
+  window.addEventListener('keyup', e => { menuHeld.delete(e.code); });
+  /** Step the menu; true while the world should wait. */
+  const menuTick = (dt: number): boolean => {
+    if (!menu) return false;
+    const held = { ...NO_MENU_INPUT } as Record<MenuButton, boolean>;
+    for (const code of menuHeld) held[MENU_KEYS[code]!] = true;
+    stepMenu(menu, held as MenuInput, dt);
+    if (!menuOpen(menu)) { menu = null; menuHeld.clear(); return false; }
+    return pausesWorld(menu);
+  };
+
   const draw = () => {
     if (!game) return;
     const { state } = game;
@@ -161,6 +189,7 @@ function createSession(ctx: WorkshopContext): Session {
     }
     v.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion });
     if (dialogue) drawDialogue(v.frame, dialogue);
+    if (menu) drawMenu(v.frame, menu);
     ctx2d.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
     const tx = Math.floor(state.player.x);
     const ty = Math.floor(state.player.y);
@@ -197,6 +226,7 @@ function createSession(ctx: WorkshopContext): Session {
     booted = store.value;
     recorder = null;
     dialogue = null;
+    menu = null;
     pointer.release();
     game = null;
     if (!store.valid) {
@@ -237,6 +267,7 @@ function createSession(ctx: WorkshopContext): Session {
       const view = game?.state.view ?? 'topdown';
       // Always read, so a toggle or tap made while hidden is not replayed later.
       const intent = mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read());
+      if (menuTick(STEP)) { owed -= STEP; continue; }
       if (game) {
         if (view === 'topdown' || !attached) pointer.release();
         advance(attached ? intent : IDLE);
@@ -305,6 +336,22 @@ function createSession(ctx: WorkshopContext): Session {
     deleteSave(slot: number | string) { saves.remove(need().project.id, slotOf(slot)); },
     exportSave(slot: number | string): string { return saves.exportSlot(need().project.id, slotOf(slot)); },
     importSave(slot: number | string, text: string) { saves.importSlot(need().project.id, slotOf(slot), text); },
+    /** Drive the pause menu: 'open', 'close', or one press of up, down, left, right, confirm, cancel. Returns where it stands. */
+    menu(name: string) {
+      need();
+      if (name === 'open') { if (!menu) openPause(); }
+      else if (name === 'close') menu = null;
+      else {
+        if (!menu) throw new Error(`The menu is not open; call menu('open') first.`);
+        if (!(MENU_BUTTONS as readonly string[]).includes(name)) throw new Error(`'${name}' is not a menu input; use open, close, ${MENU_BUTTONS.join(', ')}.`);
+        stepMenu(menu, { ...NO_MENU_INPUT, [name]: true }, 0);
+        stepMenu(menu, NO_MENU_INPUT, 0);
+        if (!menuOpen(menu)) menu = null;
+      }
+      draw();
+      const top = menu ? topScreen(menu) : null;
+      return top ? { title: top.title, cursor: top.cursor, items: top.items.map(i => i.label), depth: menu!.screens.length } : null;
+    },
     say(text: string | string[]) {
       dialogue = openDialogue(text, VIEWS[need().state.view].frame.width);
       draw();
@@ -338,6 +385,7 @@ function createSession(ctx: WorkshopContext): Session {
     detach() {
       attached = false;
       advanceHeld = false;
+      menuHeld.clear();
       pointer.release();
       root.remove();
     },
