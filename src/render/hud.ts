@@ -13,48 +13,32 @@
 
 import type { Rgb } from '../core/color.ts';
 import { applyReveal, reveal, stageOf, type RevealParams, type RevealTuning } from '../reveal/reveal.ts';
+import { target, TARGET_REACH, type Target as SimTarget } from '../sim/interact.ts';
 import type { GameState } from '../sim/state.ts';
 import { valueAt, type ExplorationField } from '../world/exploration.ts';
 import { kindAt, regionAt, type WorldMap } from '../world/map.ts';
 import { type Frame, type ViewOptions } from './frame.ts';
 import { GLYPH_H } from './font.ts';
+import { drawPrompt } from './prompt.ts';
 import { drawText, fillRect, lineWidth } from './text.ts';
 
 export interface HudOptions extends ViewOptions {
   /** Phase of the walking sway in radians. Omitted: derived from where the player stands. */
   readonly walkPhase?: number;
+  /** The label of the interact key for the prompt. Omitted: "F". */
+  readonly interactKey?: string;
 }
 
 // ---- Pure helpers, shared with tests and later with the interaction code ----
 
-/** How far ahead of the player the lens can pick something out, in tiles. */
-export const REACH = 2.5;
+/** How far ahead of the player the lens can pick something out, in tiles. The simulation's reach. */
+export const REACH = TARGET_REACH;
 
-export interface Target {
-  readonly type: 'beacon';
-  readonly x: number;
-  readonly y: number;
-  readonly distance: number;
-  readonly lit: boolean;
-}
+/** What the reticle rests on. Defined once in the simulation (`target`); re-exported here. */
+export type Target = SimTarget;
 
-/**
- * What the reticle rests on: the first beacon tile within reach along the facing direction,
- * unless a wall stands in between. This is the one place the later interaction code replaces.
- */
-export function targetAhead(state: GameState, reach = REACH): Target | null {
-  const { map, player, litBeacons } = state;
-  const dx = Math.cos(player.angle);
-  const dy = Math.sin(player.angle);
-  for (let d = 0.25; d <= reach; d += 0.05) {
-    const x = Math.floor(player.x + dx * d);
-    const y = Math.floor(player.y + dy * d);
-    const kind = kindAt(map, x, y);
-    if (kind.key === 'beacon') return { type: 'beacon', x, y, distance: d, lit: litBeacons.has(y * map.width + x) };
-    if (kind.wall) return null;
-  }
-  return null;
-}
+/** What the reticle rests on: the simulation's target, so the reticle, the prompt and the interact key agree. */
+export const targetAhead = (state: GameState, reach = REACH): Target | null => target(state, reach);
 
 /** Compass bearing in degrees clockwise from north, in [0, 360). Angle 0 faces east; a quarter turn is south. */
 export const bearingOf = (angle: number): number => ((((angle * 180) / Math.PI + 90) % 360) + 360) % 360;
@@ -354,6 +338,7 @@ export function drawHud(frame: Frame, state: GameState, options: HudOptions = {}
   drawCompass(frame, state, p, hue, base.compass, u, sparse);
   drawRegion(frame, state, p, hue, base.region, u);
   const reticle = drawReticle(frame, p, hue, u, target);
+  drawPrompt(frame, state, { key: options.interactKey, at: { x: reticle.x, y: reticle.y + 8 * u }, unit: u });
   const tool = drawTool(frame, state, p, hue, base.tool, u, phase, options.reducedMotion === true, target !== null);
   return { ...base, tool, reticle: { ...reticle, target } };
 }
