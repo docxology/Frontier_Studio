@@ -10,7 +10,7 @@ import { ROOT, isMain, requireNode, walk } from './lib.mjs';
 
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
 
-const toJs = text => text.replace(/((?:from|import)\s*\(?\s*['"])(\.{1,2}\/[^'"]+)\.ts(['"])/g, '$1$2.js$3');
+export const toJs = text => text.replace(/((?:from|import)\s*\(?\s*['"])(\.{1,2}\/[^'"]+)\.ts(['"])/g, '$1$2.js$3');
 
 export function build(outDir) {
   rmSync(outDir, { recursive: true, force: true });

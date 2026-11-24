@@ -17,6 +17,7 @@ export const LAYERS = {
   ui: ['core', 'reveal', 'sim', 'render'],
   input: ['sim'],
   runtime: ['core', 'reveal', 'world', 'rules', 'content', 'sim'],
+  player: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'runtime'],
   studio: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'runtime'],
   app: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'runtime', 'studio'],
 };
