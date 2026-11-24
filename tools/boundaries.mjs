@@ -14,14 +14,15 @@ export const LAYERS = {
   content: ['core', 'rules'],
   sim: ['core', 'reveal', 'world', 'rules', 'content'],
   render: ['core', 'reveal', 'world', 'sim'],
+  ui: ['core', 'reveal', 'sim', 'render'],
   input: ['sim'],
   runtime: ['core', 'reveal', 'world', 'rules', 'content', 'sim'],
-  studio: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'input', 'runtime'],
-  app: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'input', 'runtime', 'studio'],
+  studio: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'runtime'],
+  app: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'runtime', 'studio'],
 };
 
 /** Layers that must run without a browser, so they can be tested and reused headless. */
-export const HEADLESS = ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'runtime'];
+export const HEADLESS = ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'runtime'];
 
 const BROWSER_ONLY = /\b(document|window|navigator|localStorage|requestAnimationFrame|HTML[A-Za-z]*Element)\b/;
 const IMPORT = /(?:^|\n)\s*(?:import|export)\b[^'"\n]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
