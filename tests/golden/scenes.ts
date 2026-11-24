@@ -8,6 +8,7 @@ import { drawFirstPerson } from '../../src/render/firstperson.ts';
 import { type Frame, type View, createFrame } from '../../src/render/frame.ts';
 import { drawTopDown } from '../../src/render/topdown.ts';
 import type { GameState } from '../../src/sim/state.ts';
+import { decodePng, encodePng } from '../../tools/png.mjs';
 import { bootFromDisk } from '../support/project.ts';
 
 export const GOLDEN_DIR = new URL('./', import.meta.url);

@@ -1,12 +1,11 @@
 // Reading a project and its map files from disk, for tests and tools. Headless code
 // cannot read files, so whoever boots a project from disk goes through here.
 
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { atlasNames, bootProject, mapNames } from '../../src/runtime/boot.ts';
+import { readProjectDir } from '../../tools/project.mjs';
+import { bootProject } from '../../src/runtime/boot.ts';
 import type { AtlasImage } from '../../src/world/art.ts';
-import { decodePng } from './png.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -24,13 +23,7 @@ export interface DiskProject {
 
 /** A project's `project.json` and the map files it lists, read from `projects/<id>/`. */
 export function readProject(id = 'starter'): DiskProject {
-  const dir = projectDir(id);
-  const stored = JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8'));
-  const maps: Record<string, unknown> = {};
-  for (const name of mapNames(stored)) maps[name] = JSON.parse(readFileSync(join(dir, 'maps', `${name}.json`), 'utf8'));
-  const atlases: Record<string, AtlasImage> = {};
-  for (const file of atlasNames(stored)) atlases[file] = decodePng(readFileSync(join(dir, 'art', file)));
-  return { stored, maps, atlases };
+  return readProjectDir(projectDir(id));
 }
 
 /** Boots a project from disk, map files included. */
