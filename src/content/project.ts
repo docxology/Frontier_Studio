@@ -55,6 +55,18 @@ export interface MoveDef {
   readonly name: string;
   readonly hue: number | null;
   readonly power: number;
+  /** Chance to hit, 1 to 100. Default 100. */
+  readonly accuracy?: number;
+  /** Default 'strike'. */
+  readonly category?: 'strike' | 'surge' | 'support';
+  /** Uses before it must be restored, 1 to 99. Default 20. */
+  readonly uses?: number;
+  readonly effects?: readonly {
+    readonly kind: 'raise' | 'lower' | 'mend' | 'recoil';
+    readonly stat?: 'force' | 'guard' | 'pace';
+    readonly amount: number;
+    readonly target?: 'self' | 'foe';
+  }[];
 }
 
 export interface SpeciesDef {
@@ -64,6 +76,10 @@ export interface SpeciesDef {
   readonly hue: number | null;
   readonly stats: { readonly vigor: number; readonly force: number; readonly guard: number; readonly pace: number };
   readonly moves: readonly string[];
+  /** Moves learned on reaching a level, 2 to 50. Default none. */
+  readonly learnset?: readonly { readonly level: number; readonly move: string }[];
+  /** Experience weight when this species is defeated, 1 to 255. Default 40. */
+  readonly yield?: number;
 }
 
 /** A ramp of the reveal curves: 0 at or below `from`, 1 at or above `to`. */

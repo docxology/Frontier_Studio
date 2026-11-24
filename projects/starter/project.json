@@ -22,15 +22,15 @@
     }
   ],
   "moves": [
-    { "id": "nudge", "name": "Nudge", "hue": null, "power": 35 },
-    { "id": "frond-lash", "name": "Frond Lash", "hue": 128, "power": 45 },
-    { "id": "cold-spill", "name": "Cold Spill", "hue": 208, "power": 45 },
-    { "id": "coal-breath", "name": "Coal Breath", "hue": 24, "power": 45 }
+    { "id": "nudge", "name": "Nudge", "hue": null, "power": 35, "accuracy": 100, "category": "strike", "uses": 35 },
+    { "id": "frond-lash", "name": "Frond Lash", "hue": 128, "power": 45, "accuracy": 95, "category": "strike", "uses": 25, "effects": [{ "kind": "lower", "stat": "guard", "amount": 1 }] },
+    { "id": "cold-spill", "name": "Cold Spill", "hue": 208, "power": 45, "accuracy": 90, "category": "surge", "uses": 25, "effects": [{ "kind": "lower", "stat": "pace", "amount": 1 }] },
+    { "id": "coal-breath", "name": "Coal Breath", "hue": 24, "power": 55, "accuracy": 90, "category": "strike", "uses": 15, "effects": [{ "kind": "recoil", "amount": 20 }] }
   ],
   "species": [
-    { "id": "mistling", "name": "Mistling", "hue": null, "stats": { "vigor": 40, "force": 35, "guard": 35, "pace": 50 }, "moves": ["nudge"] },
-    { "id": "fernwick", "name": "Fernwick", "hue": 128, "stats": { "vigor": 45, "force": 49, "guard": 49, "pace": 45 }, "moves": ["nudge", "frond-lash"] },
-    { "id": "brookit", "name": "Brookit", "hue": 208, "stats": { "vigor": 44, "force": 48, "guard": 65, "pace": 43 }, "moves": ["nudge", "cold-spill"] },
-    { "id": "cindrel", "name": "Cindrel", "hue": 24, "stats": { "vigor": 39, "force": 52, "guard": 43, "pace": 65 }, "moves": ["nudge", "coal-breath"] }
+    { "id": "mistling", "name": "Mistling", "hue": null, "stats": { "vigor": 40, "force": 35, "guard": 35, "pace": 50 }, "moves": ["nudge"], "learnset": [{ "level": 5, "move": "cold-spill" }, { "level": 12, "move": "frond-lash" }], "yield": 30 },
+    { "id": "fernwick", "name": "Fernwick", "hue": 128, "stats": { "vigor": 45, "force": 49, "guard": 49, "pace": 45 }, "moves": ["nudge", "frond-lash"], "learnset": [{ "level": 8, "move": "coal-breath" }], "yield": 45 },
+    { "id": "brookit", "name": "Brookit", "hue": 208, "stats": { "vigor": 44, "force": 48, "guard": 65, "pace": 43 }, "moves": ["nudge", "cold-spill"], "learnset": [{ "level": 8, "move": "frond-lash" }], "yield": 50 },
+    { "id": "cindrel", "name": "Cindrel", "hue": 24, "stats": { "vigor": 39, "force": 52, "guard": 43, "pace": 65 }, "moves": ["nudge", "coal-breath"], "learnset": [{ "level": 8, "move": "cold-spill" }], "yield": 50 }
   ]
 }
