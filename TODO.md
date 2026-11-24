@@ -12,7 +12,9 @@ Keys refer to [docs/BACKLOG.md](docs/BACKLOG.md); [docs/ISSUES.md](docs/ISSUES.m
 
 ## Can start at once, alongside the above
 
-F-02, F-04, F-05, W-03, R-02, R-09, P-01, C-01, Q-03.
+F-02, F-03, F-04, F-05, F-07, W-03, W-10, R-02, R-06, T-05, P-01, Q-03.
+
+No two issues in this list or the one above own the same file, so each can go to its own agent. Every issue names the issues it shares files with; check that line before starting anything else in parallel.
 
 ## Waiting on a decision
 
