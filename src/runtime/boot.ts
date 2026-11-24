@@ -3,7 +3,7 @@
 import { type Problem, type Project, validateProject } from '../content/project.ts';
 import type { GameState } from '../sim/state.ts';
 import { createGame } from '../sim/step.ts';
-import { generateSampleWorld } from '../world/generate.ts';
+import { generateWorld, generatorNames } from '../world/generators/index.ts';
 
 export class ProjectError extends Error {
   readonly problems: readonly Problem[];
@@ -15,8 +15,8 @@ export class ProjectError extends Error {
 }
 
 export function bootProject(value: unknown): { project: Project; state: GameState } {
-  const problems = validateProject(value);
+  const problems = validateProject(value, generatorNames());
   if (problems.length > 0) throw new ProjectError(problems);
   const project = value as Project;
-  return { project, state: createGame(generateSampleWorld(project.world)) };
+  return { project, state: createGame(generateWorld(project.world.generator, project.world.seed, project.world)) };
 }

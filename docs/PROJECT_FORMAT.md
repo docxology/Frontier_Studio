@@ -27,7 +27,7 @@ A game made in the studio is a project: a folder with a `project.json` and, late
 |---|---|
 | `format` | The format version. This document describes 1. |
 | `id`, `name` | Non-empty strings. |
-| `world.generator` | Only `sample`, the seeded generator in `src/world/generate.ts`. |
+| `world.generator` | A name from the registry in `src/world/generators/`: `sample` (meadows and roads) or `cave` (tunnels in rock). Any other name is rejected and the valid names are listed. |
 | `world.seed` | An integer. The same seed always gives the same world. |
 | `world.width`, `world.height` | Integers from 16 to 255. |
 | `world.regions` | One to 255 regions, each with a name and a signature hue in degrees from 0 up to, not including, 360. |

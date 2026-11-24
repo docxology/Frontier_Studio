@@ -10,8 +10,8 @@ export interface RegionDef {
 }
 
 export interface WorldDef {
-  /** Only the seeded sample generator exists so far; authored maps arrive with the map format. */
-  readonly generator: 'sample';
+  /** A name from the generator registry in src/world/generators/. */
+  readonly generator: string;
   readonly seed: number;
   readonly width: number;
   readonly height: number;
@@ -53,7 +53,7 @@ const isHue = (v: unknown): boolean => typeof v === 'number' && v >= 0 && v < 36
 const isCount = (v: unknown, min: number, max: number): boolean => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
 /** Every problem found, never just the first. An empty list means the value is a Project. */
-export function validateProject(value: unknown): Problem[] {
+export function validateProject(value: unknown, generators: readonly string[] = ['sample']): Problem[] {
   const problems: Problem[] = [];
   const bad = (path: string, message: string) => problems.push({ path, message });
   if (!isObject(value)) return [{ path: '', message: 'a project is a JSON object' }];
@@ -63,7 +63,7 @@ export function validateProject(value: unknown): Problem[] {
   const world = value.world;
   if (!isObject(world)) bad('world', 'an object is required');
   else {
-    if (world.generator !== 'sample') bad('world.generator', "only 'sample' is supported");
+    if (typeof world.generator !== 'string' || !generators.includes(world.generator)) bad('world.generator', `expected one of: ${generators.join(', ')}`);
     if (!Number.isInteger(world.seed)) bad('world.seed', 'an integer is required');
     if (!isCount(world.width, 16, 255)) bad('world.width', 'an integer from 16 to 255 is required');
     if (!isCount(world.height, 16, 255)) bad('world.height', 'an integer from 16 to 255 is required');
