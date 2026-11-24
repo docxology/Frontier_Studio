@@ -61,3 +61,11 @@ These hold for every view and are tested.
 - New things to draw (sprites, text, particles) call the same two functions with the exploration of the tile they stand on.
 - Per-project tuning of the curves belongs in the project format, read into `reveal()` (R-01). The invariants above still hold for any tuning the validator accepts.
 - Sound follows the same value through its own mapping (R-07), documented here when it exists.
+
+## Things: knowledge and sprites
+
+A creature or other thing has its own number, knowledge `k`, from 0 (never met) to 1 (mastered), kept per species. It goes through the same `reveal()` and `applyReveal()` as a tile; there is no second ramp.
+
+A thing standing on the map is drawn with `revealValue(k, e)` in `src/reveal/knowledge.ts`: the lower of its knowledge and the exploration `e` of the tile under it. A mastered creature in unseen ground is still a gray shape, and a creature never met stays gray on mastered ground. Menus and index entries have no tile and use `k` alone.
+
+`drawSprite` in `src/render/sprite.ts` samples a sprite through `quantize()` at the stage's `texels`, so coarse stages draw it in blocks. Transparent pixels stay transparent; the veil changes colour only, never the outline.

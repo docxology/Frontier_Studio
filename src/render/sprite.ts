@@ -1,0 +1,46 @@
+import type { Frame } from './frame.ts';
+import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
+
+/** A small picture with transparency, held in memory. */
+export interface Sprite {
+  readonly width: number;
+  readonly height: number;
+  /** Red, green, blue, alpha bytes, row-major. Alpha 0 is transparent. */
+  readonly data: Uint8ClampedArray;
+}
+
+export const createSprite = (width: number, height: number, data: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4)): Sprite => {
+  if (data.length !== width * height * 4) throw new Error(`sprite data has ${data.length} bytes, expected ${width * height * 4}`);
+  return { width, height, data };
+};
+
+/**
+ * Draw a sprite with its top-left corner at (x, y), one frame pixel per sprite pixel.
+ * `value` is the reveal value: knowledge of the thing, or revealValue() of it and its tile.
+ * The sprite is sampled through quantize() at the stage's texel count, so coarse stages
+ * are drawn in blocks. Transparent pixels leave the frame untouched, at every stage.
+ */
+export function drawSprite(frame: Frame, sprite: Sprite, x: number, y: number, value: number, signatureHue: number): void {
+  const p = reveal(value);
+  for (let sy = 0; sy < sprite.height; sy++) {
+    const fy = y + sy;
+    if (fy < 0 || fy >= frame.height) continue;
+    const v = quantize((sy + 0.5) / sprite.height, p.texels);
+    const ty = Math.min(sprite.height - 1, Math.floor(v * sprite.height));
+    for (let sx = 0; sx < sprite.width; sx++) {
+      const fx = x + sx;
+      if (fx < 0 || fx >= frame.width) continue;
+      const u = quantize((sx + 0.5) / sprite.width, p.texels);
+      const own = (sy * sprite.width + sx) * 4;
+      const alpha = sprite.data[own + 3]! / 255;
+      if (alpha === 0) continue;
+      // Colour comes from the coarse texel; the outline keeps the sprite's own alpha.
+      const coarse = (ty * sprite.width + Math.min(sprite.width - 1, Math.floor(u * sprite.width))) * 4;
+      const i = sprite.data[coarse + 3] === 0 ? own : coarse;
+      const c = applyReveal([sprite.data[i]! / 255, sprite.data[i + 1]! / 255, sprite.data[i + 2]! / 255], p, signatureHue);
+      const o = (fy * frame.width + fx) * 4;
+      for (let k = 0; k < 3; k++) frame.data[o + k] = c[k]! * 255 * alpha + frame.data[o + k]! * (1 - alpha);
+      frame.data[o + 3] = 255;
+    }
+  }
+}
