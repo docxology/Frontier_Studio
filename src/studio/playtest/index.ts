@@ -64,7 +64,7 @@ function createSession(ctx: WorkshopContext): Session {
   const viewName = el('span', { id: 'view-name' });
   const keysText = el('span', { id: 'keys' });
   caption.append(viewName, '. ', keysText, '. Stand on a beacon to open a region’s full colour.');
-  stage.append(notice, canvas, caption, toggle);
+  stage.append(notice, toggle, canvas, caption);
 
   const inspector = el('aside', { className: 'inspector' });
   inspector.setAttribute('aria-label', 'Reveal inspector');
