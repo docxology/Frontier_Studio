@@ -6,12 +6,13 @@
 
 import { createRng } from '../core/rng.ts';
 import { effectiveness } from './elements.ts';
+import { attemptCapture } from './capture.ts';
 // One line: the export tool follows single-line imports only.
 import { gainExperience, experienceAward, DEFAULT_YIELD, moveDetails, statsOf, type Creature, type MoveData, type MoveDetails, type SpeciesData } from './creature.ts';
 
 export type SideId = 0 | 1;
 export type BattleKind = 'wild' | 'trainer';
-export type Outcome = 'won' | 'lost' | 'fled';
+export type Outcome = 'won' | 'lost' | 'fled' | 'captured';
 export type BattleStat = 'force' | 'guard' | 'pace';
 export type Stages = Readonly<Record<BattleStat, number>>;
 
@@ -32,6 +33,9 @@ export interface BattleSpecies extends SpeciesData {
 export interface BattleData {
   readonly species: Readonly<Record<string, BattleSpecies>>;
   readonly moves: Readonly<Record<string, MoveData>>;
+  /** Optional, for capture: knowledge value (0 to 1) by species id, and the hue the lens is set to. Absent means unmet and no hue. */
+  readonly knowledge?: Readonly<Record<string, number>>;
+  readonly lensHue?: number | null;
 }
 
 export interface BattleSide {
@@ -64,12 +68,14 @@ export type Action =
   | { readonly kind: 'move'; readonly slot: number }
   | { readonly kind: 'scramble' }
   | { readonly kind: 'switch'; readonly to: number }
-  | { readonly kind: 'run' };
+  | { readonly kind: 'run' }
+  | { readonly kind: 'capture' };
 
 export type BattleEvent =
   | { readonly type: 'turn'; readonly turn: number }
   | { readonly type: 'switch'; readonly side: SideId; readonly from: number; readonly to: number; readonly species: string; readonly forced: boolean }
   | { readonly type: 'run'; readonly side: SideId; readonly chance: number; readonly roll: number; readonly success: boolean }
+  | { readonly type: 'capture-attempt'; readonly species: string; readonly odds: number; readonly roll: number; readonly success: boolean }
   | { readonly type: 'move'; readonly side: SideId; readonly index: number; readonly species: string; readonly move: string; readonly usesLeft: number | null }
   | { readonly type: 'miss'; readonly side: SideId; readonly move: string; readonly accuracy: number; readonly roll: number }
   | {
@@ -183,12 +189,15 @@ export function legalActions(state: Battle, side: SideId): Action[] {
   return out;
 }
 
+/** True when `side` may attune the lens now: the player, in a wild battle, choosing a turn. Kept apart from `legalActions`, whose lists existing callers compare exactly. */
+export const canCapture = (state: Battle, side: SideId): boolean => side === 0 && state.kind === 'wild' && state.phase === 'choose';
+
 function check(state: Battle, side: SideId, action: Action | null | undefined): Action {
   if (!action) throw new Error(`battle: side ${side} submitted no action`);
   const ok = legalActions(state, side).some(a => a.kind === action.kind
     && (a.kind !== 'move' || (action.kind === 'move' && a.slot === action.slot))
     && (a.kind !== 'switch' || (action.kind === 'switch' && a.to === action.to)));
-  if (!ok) throw new Error(`battle: side ${side} may not ${JSON.stringify(action)} now`);
+  if (!ok && !(action.kind === 'capture' && canCapture(state, side))) throw new Error(`battle: side ${side} may not ${JSON.stringify(action)} now`);
   return action;
 }
 
@@ -293,6 +302,19 @@ function attemptRun(w: Work): void {
   }
 }
 
+function tryCapture(w: Work): void {
+  const foe = creatureOf(w, 1);
+  const species = speciesOf(w.data, foe.species);
+  const a = attemptCapture({
+    vigor: foe.vigor, maxVigor: maxVigor(w, 1), creatureHue: species.hue, lensHue: w.data.lensHue ?? null, familiarity: w.data.knowledge?.[foe.species] ?? 0,
+  }, () => roll(w));
+  w.events.push({ type: 'capture-attempt', species: foe.species, odds: a.odds, roll: a.roll, success: a.success });
+  if (a.success) {
+    w.outcome = 'captured';
+    w.events.push({ type: 'end', outcome: 'captured' });
+  }
+}
+
 function useMove(w: Work, side: SideId, action: Action): void {
   const foe = other(side);
   const user = creatureOf(w, side);
@@ -372,7 +394,7 @@ export function choose(state: Battle, actions: readonly [Action | null, Action |
 
   const chosen = [check(state, 0, actions[0]), check(state, 1, actions[1])] as const;
   w.events.push({ type: 'turn', turn: state.turn });
-  const prio = (a: Action): number => (a.kind === 'switch' || a.kind === 'run' ? 1 : 0);
+  const prio = (a: Action): number => (a.kind === 'switch' || a.kind === 'run' || a.kind === 'capture' ? 1 : 0);
   const paces = [paceOf(w, 0), paceOf(w, 1)] as const;
   const first: SideId = prio(chosen[0]) !== prio(chosen[1]) ? (prio(chosen[0]) > prio(chosen[1]) ? 0 : 1)
     : paces[0] !== paces[1] ? (paces[0] > paces[1] ? 0 : 1)
@@ -384,6 +406,7 @@ export function choose(state: Battle, actions: readonly [Action | null, Action |
     const action = chosen[side];
     if (action.kind === 'switch') bring(w, side, action.to, false);
     else if (action.kind === 'run') attemptRun(w);
+    else if (action.kind === 'capture') tryCapture(w);
     else useMove(w, side, action);
   }
 

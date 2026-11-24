@@ -119,3 +119,20 @@ where `attack` is the user's staged force (`strike`) or staged pace (`surge`), `
 **Running.** A run succeeds if a draw from 0 to 99 is below `min(100, floor(100 * ownPace / (ownPace + foePace)) + 15 * failedAttempts)`, with staged paces. *Why:* faster creatures slip away more easily, and every failure makes the next try likelier, so running always works eventually.
 
 **Fainting and ending.** A creature at 0 vigor faints. When the opponent's creature faints, the experience award (see above) is split evenly, at least 1 each, among the standing creatures of side 0 that have been in play since that opponent's creature appeared, and each gain is reported with any level-ups and moves learned. If a side still has standing creatures, it must send one in before the next turn (a `replace` step in which only that side submits a switch); the stages of the new creature start at 0. When a side has none left the battle ends: `won` if the opponent's party is out, `lost` if the player's is, `fled` after a successful run. If one blow empties both parties through recoil, the side that struck wins. *Why:* sharing keeps a substitute's brief appearance from earning a full award, and the tie rule gives mutual knockouts a single answer.
+
+## Capture
+
+Capture is *attuning* the lantern-lens to a creature in a wild battle (`src/rules/capture.ts`, pinned by `tests/capture.test.ts`). It is a battle action, `{ kind: 'capture' }`, legal only for the player's side and only in a wild battle (`canCapture(battle, side)`; `legalActions` does not list it, so callers that compare its lists are unaffected). It comes before moves in the turn, like a switch or a run, so a failed attempt costs the turn: the opponent then acts. One draw is made from the battle's own generator.
+
+    weakness = 1 - vigor / maxVigor
+    accord   = (1 + cos(lensHue - creatureHue)) / 2      (0.5 when either hue is missing)
+    pull     = 0.5 * weakness + 0.3 * accord + 0.2 * familiarity
+    odds     = round((0.05 + 0.90 * pull) * 100) / 100
+    success  = draw < odds
+
+- **Weakness** is the share of the creature's vigor already lost. *Why:* a creature worn down has little left to resist the lens, and it is the one ingredient the player changes during the fight, so fighting and collecting pull against each other (strike too hard and it faints, which ends the chance).
+- **Accord** is how near the lens's setting is to the creature's signature hue: 1 when equal, 0.5 a quarter of the wheel apart, 0 when opposite. The lens is set to the signature hue of the region the battle is in (`BattleData.lensHue`). *Why:* the lens shows each region in its own colour, so a creature that matches the colour it is seen in is easy to hold in the glass, and travelling to the creature's own region (or the one across from a rival's) matters. A creature without a hue, or a battle without a lens hue, takes the middle value, so neither helps nor hinders.
+- **Familiarity** is the species' knowledge value from the index (0 unmet, 0.2 to 0.45 seen, 0.5 captured, 1 mastered; `BattleData.knowledge`, absent means 0). *Why:* the lens is easier to attune to what the player already understands, and it rewards looking before reaching.
+- **Floor and ceiling.** The weights sum to 1 and every ingredient is clamped to 0..1, so the odds lie between 0.05 and 0.95 and never fall or rise outside it. *Why:* no attempt is hopeless (a patient player always has a chance) and none is certain (a failure is always possible, so the turn always costs something). The odds are non-decreasing in each ingredient and strictly rising before rounding.
+
+The resolver adds the action `capture`, the event `capture-attempt` (`species`, `odds`, `roll`, `success`) and the end state `captured` (an `end` event follows a success). On success the battle ends without experience, and the caller keeps the opposing creature: it joins the party or, when the party is full, storage (`addCreature`), its species becomes `captured`, and the first capture of a species asks for a capture deed (`src/sim/capture.ts`).
