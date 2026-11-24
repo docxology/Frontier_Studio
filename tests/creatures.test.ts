@@ -19,7 +19,8 @@ import { WORKSHOPS } from '../src/studio/workshops.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 
 const open = () => {
-  const { stored, maps } = readProject();
+  // The starter without what refers to its species (encounter tables, the starting party), so they can be deleted here.
+  const { stored: { encounters: _encounters, start: _start, ...stored }, maps } = readProject();
   return createProjectStore(structuredClone(stored), generatorNames(), structuredClone(maps));
 };
 const ids = (store: ReturnType<typeof open>) => readRoster(store.value).map(s => s.id);
@@ -296,4 +297,12 @@ test('drawn at rising knowledge the placeholder goes from gray to its colour', (
   assert.ok(s[0]! < 3, `unseen is gray (${s[0]})`);
   assert.ok(s[4]! > 40, `fully known is coloured (${s[4]})`);
   assert.ok(s[4]! > s[2]! && s[2]! >= s[0]!, 'colour grows with knowledge');
+});
+
+test('the starter itself refuses to lose a species its grass and starting party name', () => {
+  const { stored } = readProject();
+  const refs = findReferences(stored, 'mistling').map(r => r.path);
+  assert.ok(refs.some(p => p.startsWith('encounters')), refs.join(', '));
+  assert.ok(refs.some(p => p.startsWith('start.party')), refs.join(', '));
+  assert.equal(deleteSpecies(stored, 'mistling').ok, false);
 });
