@@ -4,6 +4,7 @@
 // Turning a decoded map into a runnable world is src/world/authored.ts.
 
 import { checkEntityScript } from './script.ts';
+import { type RegionMist, type RegionOrder, regionPaletteProblems } from '../core/palette.ts';
 
 export const MAP_FORMAT = 1;
 
@@ -23,6 +24,10 @@ export interface MapRegion {
   readonly hue: number;
   /** The sky first person shows in this region: colours at the top of the view and at the horizon, red, green, blue in [0, 1]. Absent means the default gradient. */
   readonly sky?: { readonly top: readonly number[]; readonly horizon: readonly number[] };
+  /** How other hues open; absent means both ways from the signature. */
+  readonly order?: RegionOrder;
+  /** A tint for the region's mist; absent means none. */
+  readonly mist?: RegionMist;
 }
 
 /** A thing standing on the map. Optional parts are described in docs/PROJECT_FORMAT.md. */
@@ -166,6 +171,7 @@ export function validateMap(value: unknown, options: MapCheckOptions = {}): MapP
       if (typeof r.name !== 'string' || r.name === '') bad(`regions[${i}].name`, 'a non-empty string is required');
       if (typeof r.hue !== 'number' || !(r.hue >= 0 && r.hue < 360)) bad(`regions[${i}].hue`, 'a hue in [0, 360) is required');
       if (r.sky !== undefined) checkSky(r.sky, `regions[${i}].sky`, bad);
+      for (const p of regionPaletteProblems(r, `regions[${i}]`)) bad(p.path, p.message);
     });
   }
 
@@ -257,7 +263,7 @@ export function decodeMap(value: unknown, options: MapCheckOptions = {}): Decode
     height: file.height,
     tileset: file.tileset,
     ...(file.generated ? { generated: { ...file.generated } } : {}),
-    regions: file.regions.map(copyRegion),
+    regions: file.regions.map(r => structuredClone(r)),
     ground: layer('ground'),
     objects: layer('objects'),
     collision: layer('collision'),
@@ -277,7 +283,7 @@ export function encodeMap(map: DecodedMap): MapFile {
     height: map.height,
     tileset: map.tileset,
     ...(map.generated ? { generated: { ...map.generated } } : {}),
-    regions: map.regions.map(copyRegion),
+    regions: map.regions.map(r => structuredClone(r)),
     layers: { ground: rows(map.ground), objects: rows(map.objects), collision: rows(map.collision), regions: rows(map.regionIds), encounters: rows(map.encounters) },
     ...(map.entities && map.entities.length > 0 ? { entities: map.entities.map(e => structuredClone(e)) } : {}),
   };

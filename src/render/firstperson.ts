@@ -4,7 +4,8 @@
 import { mistExtra } from '../reveal/mist.ts';
 import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
-import { kindAt, regionAt } from '../world/map.ts';
+import { kindAt } from '../world/map.ts';
+import { hueAt } from '../world/regions.ts';
 import { ceilingPixel, haze, hasRoofs, skyAt, skyColor } from './atmosphere.ts';
 import { drawBoards } from './billboard.ts';
 import { type View, put } from './frame.ts';
@@ -24,7 +25,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
   const horizon = h / 2;
   const wallDepth = options.wallDepth ?? new Float32Array(w);
   const here = reveal(valueAt(field, Math.floor(player.x), Math.floor(player.y)), tuning);
-  const hereHue = regionAt(map, Math.floor(player.x), Math.floor(player.y)).hue;
+  const hereHue = hueAt(map, player.x, player.y);
   const sky = skyAt(map, Math.floor(player.x), Math.floor(player.y));
   const roofs = hasRoofs(map);
 
@@ -65,7 +66,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
     const wallKind = kindAt(map, mapX, mapY);
     const wallE = valueAt(field, mapX, mapY);
     const wallP = reveal(wallE, tuning);
-    const wallHue = regionAt(map, mapX, mapY).hue;
+    const wallHue = hueAt(map, player.x + wallDist * rayX, player.y + wallDist * rayY);
     const along = side === 0 ? player.y + wallDist * rayY : player.x + wallDist * rayX;
     const wallU = quantize(along - Math.floor(along), wallP.texels);
     const shade = side === 0 ? 1 : 0.8;
@@ -92,7 +93,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         const u = quantize(fx - tx, p.texels);
         const v = quantize(fy - ty, p.texels);
         const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
-        put(frame, x, y, applyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, regionAt(map, tx, ty).hue, spec, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 1)));
+        put(frame, x, y, applyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, hueAt(map, fx, fy), spec, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 1)));
       }
     }
   }

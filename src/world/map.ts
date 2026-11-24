@@ -1,4 +1,5 @@
 import type { Rgb } from '../core/color.ts';
+import type { RegionMist, RegionOrder } from '../core/palette.ts';
 import type { EntityDef } from './entities.ts';
 import { TILES, type TileKind } from './tiles.ts';
 
@@ -15,6 +16,10 @@ export interface Region {
   readonly hue: number;
   /** The sky first person shows while the player stands in this region. Absent means the default gradient. */
   readonly sky?: Sky;
+  /** How other hues open; absent means both ways from the signature. */
+  readonly order?: RegionOrder;
+  /** A tint for the region's mist; absent means none. */
+  readonly mist?: RegionMist;
 }
 
 export interface WorldMap {
