@@ -118,7 +118,7 @@ test('identity starts gray and takes its hues from the regions', () => {
   assert.match(tinted.rule, /linear-gradient/);
 });
 
-test('workshops: unique ids, planned ones name a backlog entry that exists, one live', () => {
+test('workshops: unique ids, planned ones name a backlog entry that exists, live ones mount', () => {
   const backlog = readFileSync(new URL('../docs/BACKLOG.md', import.meta.url), 'utf8');
   assert.equal(new Set(WORKSHOPS.map(w => w.id)).size, WORKSHOPS.length);
   for (const w of WORKSHOPS) {
@@ -129,7 +129,10 @@ test('workshops: unique ids, planned ones name a backlog entry that exists, one 
       assert.ok(backlog.includes(`### ${w.backlog}:`), `${w.id}: ${w.backlog} is not in docs/BACKLOG.md`);
     }
   }
-  assert.deepEqual(WORKSHOPS.filter(w => w.status === 'live').map(w => w.id), ['playtest']);
+  // Whichever workshops are live, the playtest is one of them and each can be mounted.
+  const live = WORKSHOPS.filter(w => w.status === 'live');
+  assert.ok(live.some(w => w.id === 'playtest'));
+  for (const w of live) assert.equal(typeof w.mount, 'function', w.id);
 });
 
 test('the starter opens valid with its map files, and with problems without them', () => {
