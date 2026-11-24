@@ -12,6 +12,7 @@ import type { WorldMap } from '../world/map.ts';
 import { encounterSetup } from './encounters.ts';
 import { createWatch } from './events.ts';
 import { type SavedStory, loadStory, reannounce, saveStory, storyOf } from './script.ts';
+import { applyStart } from './start.ts';
 import type { GameState, Player, ViewMode } from './state.ts';
 
 export const SAVE_FORMAT = 1;
@@ -38,7 +39,7 @@ export interface SaveData {
   readonly knowledge?: GameState['knowledge'];
   /** Flags, inventory, tasks done and the running script. Absent in saves made before stories; the game then has its story's start. */
   readonly story?: SavedStory;
-  /** One byte per tile, row-major, base64: round(exploration * 255). */
+  /** One byte per tile, row-major, base64: exploration * 255, rounded down so a reloaded tile never reads as a later stage than it had reached. */
   readonly field: string;
 }
 
@@ -90,7 +91,7 @@ function fromBase64(text: string): Uint8Array | null {
 /** Pack the field to one byte per tile. Rounding keeps the error within 1/510. */
 const packField = (field: ExplorationField): Uint8Array => {
   const bytes = new Uint8Array(field.values.length);
-  for (let i = 0; i < bytes.length; i++) bytes[i] = Math.round(Math.min(1, Math.max(0, field.values[i]!)) * 255);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.min(1, Math.max(0, field.values[i]!)) * 255 + 1e-6);
   return bytes;
 };
 
@@ -211,5 +212,8 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
   };
   // A game saved while a script waited on the box asks for it again, so the presentation can show it.
   reannounce(state);
+  // A save from before creatures were carried begins with what the project starts with.
+  const whole = project as Partial<Project>;
+  if ((data as { party?: unknown }).party === undefined && whole.species !== undefined && whole.moves !== undefined) applyStart(state, project as Project);
   return state;
 }

@@ -6,6 +6,7 @@ import { encounterSetup } from './encounters.ts';
 import { generatorNames } from '../world/generators/index.ts';
 import { type MapFiles, loadWorld } from './load.ts';
 import { storyDigest } from './script.ts';
+import { applyStart } from './start.ts';
 import type { GameState, Intent } from './state.ts';
 import { createGame, step } from './step.ts';
 
@@ -58,10 +59,10 @@ export function newGame(project: Project, maps: MapFiles = {}): GameState {
 
 /**
  * Put a live state back to the start of its game, keeping the same object. The world is the one
- * the state already has, so an authored project needs no map files here; `project` is accepted
- * for callers that pass it and is not read.
+ * the state already has, so an authored project needs no map files here; `project`, when given,
+ * supplies the starting party.
  */
-export function restart(state: GameState, _project?: Project): void {
+export function restart(state: GameState, project?: Project): void {
   const fresh = createGame(state.map);
   Object.assign(state.player, fresh.player);
   state.view = fresh.view;
@@ -75,6 +76,11 @@ export function restart(state: GameState, _project?: Project): void {
   Object.assign(state.watch, fresh.watch);
   state.encounters.rng = state.encounters.seed;
   Object.assign(state.progress, fresh.progress);
+  // The creatures carried go back to what the project starts with (nothing, when no project is given).
+  state.party = [];
+  state.storage = [];
+  state.knowledge = {};
+  if (project) applyStart(state, project);
 }
 
 /** FNV-1a over bytes in two lanes, as 16 hex digits. Not cryptographic; it compares states. */

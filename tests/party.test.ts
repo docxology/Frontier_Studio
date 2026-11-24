@@ -127,7 +127,7 @@ test('start.party is validated: a species that exists, a level in range, at most
   assert.deepEqual(validateProject({ ...stored, start: undefined }, ['sample']).map(p => p.path), [], 'start is optional');
 });
 
-test('party, storage and knowledge save and load; an old save loads with none', () => {
+test('party, storage and knowledge save and load; an old save loads with the starting party', () => {
   const s = bootFromDisk().state;
   s.party = [...s.party, make('fernwick', 7, 9)];
   s.storage = [make('brookit', 4, 3)];
@@ -140,7 +140,8 @@ test('party, storage and knowledge save and load; an old save loads with none', 
   const { party, storage, knowledge, ...old } = wire;
   void party; void storage; void knowledge;
   const legacy = loadGame(old, project, s.map);
-  assert.deepEqual([legacy.party, legacy.storage, legacy.knowledge], [[], [], {}]);
+  // A save from before creatures were carried begins with the project's starting party.
+  assert.deepEqual([legacy.party.map(c => c.species), legacy.storage, Object.keys(legacy.knowledge)], [['mistling'], [], ['mistling']]);
   const broken = { ...wire, party: [{ species: 3 }], knowledge: { fernwick: { level: 'legendary', value: 2 } } };
   assert.throws(() => loadGame(broken, project, s.map), (e: unknown) => e instanceof SaveError && e.reasons.some(r => r.startsWith('party[0]')) && e.reasons.some(r => r.startsWith("knowledge['fernwick']")));
   assert.deepEqual(rosterProblems({ party: Array.from({ length: PARTY_SIZE + 1 }, () => make('mistling', 2)) }), [`party holds ${PARTY_SIZE + 1} creatures, but at most ${PARTY_SIZE} fit`]);
@@ -309,4 +310,20 @@ test('the placeholder blob is deterministic, differs between species, and is gra
   assert.notDeepEqual(a.data, placeholderBlob('brookit', 128, 24).data);
   const gray = placeholderBlob('fernwick', null, 24);
   for (let i = 0; i < gray.data.length; i += 4) if (gray.data[i + 3] !== 0) assert.equal(gray.data[i], gray.data[i + 1]);
+});
+
+test('a restart and a save from before creatures both begin with the starting party', async () => {
+  const { restart } = await import('../src/sim/replay.ts');
+  const { saveGame, loadGame } = await import('../src/sim/save.ts');
+  const { bootFromDisk } = await import('./support/project.ts');
+  const { project, state } = bootFromDisk();
+  const start = JSON.stringify([state.party, state.knowledge]);
+  assert.notEqual(state.party.length, 0);
+  state.party = [];
+  state.knowledge = {};
+  restart(state, project);
+  assert.equal(JSON.stringify([state.party, state.knowledge]), start);
+  const { party: _p, storage: _s, knowledge: _k, ...old } = saveGame(state, project) as unknown as Record<string, unknown>;
+  const loaded = loadGame(JSON.parse(JSON.stringify(old)), project, state.map, state.tuning);
+  assert.equal(JSON.stringify([loaded.party, loaded.knowledge]), start);
 });
