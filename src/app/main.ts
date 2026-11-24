@@ -9,6 +9,7 @@ import { mountSettingsPanel } from './settingsPanel.ts';
 import { drawFirstPerson } from '../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../render/frame.ts';
 import { drawTopDown } from '../render/topdown.ts';
+import { type Dialogue, drawDialogue, openDialogue, stepDialogue } from '../ui/dialogue.ts';
 import { REVEAL_STAGES, reveal } from '../reveal/reveal.ts';
 import { bootProject } from '../runtime/boot.ts';
 import { createEventBus } from '../sim/events.ts';
@@ -99,6 +100,17 @@ async function main(): Promise<void> {
     toggle.blur();
   });
 
+  // The dialogue box overlays whichever view is showing; Enter, Space or E advances it.
+  let dialogue: Dialogue | null = null;
+  let advanceHeld = false;
+  window.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') advanceHeld = true; });
+  window.addEventListener('keyup', e => { if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') advanceHeld = false; });
+  const stepBox = (advance: boolean, dt: number) => {
+    if (!dialogue) return;
+    stepDialogue(dialogue, { advance }, dt);
+    if (dialogue.closed) dialogue = null;
+  };
+
   const draw = () => {
     const v = VIEWS[state.view];
     if (canvas.width !== v.frame.width || canvas.height !== v.frame.height) {
@@ -106,6 +118,7 @@ async function main(): Promise<void> {
       canvas.height = v.frame.height;
     }
     v.draw(state, v.frame);
+    if (dialogue) drawDialogue(v.frame, dialogue);
     ctx.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
     const tx = Math.floor(state.player.x);
     const ty = Math.floor(state.player.y);
@@ -139,6 +152,7 @@ async function main(): Promise<void> {
     while (owed >= STEP) {
       if (state.view === 'topdown') pointer.release();
       advance(mergeIntents(keyboard.read(state.view), gamepad.read(state.view), pointer.read()));
+      stepBox(advanceHeld, STEP);
       owed -= STEP;
     }
     draw();
@@ -150,7 +164,10 @@ async function main(): Promise<void> {
   const hooks = {
     state,
     step(seconds: number, intent = IDLE) {
-      for (let t = 0; t < seconds; t += STEP) advance(intent);
+      for (let t = 0; t < seconds; t += STEP) {
+        advance(intent);
+        stepBox(false, STEP);
+      }
       draw();
     },
     toggle() {
@@ -177,6 +194,15 @@ async function main(): Promise<void> {
       const json = JSON.stringify(recorder.stop());
       recorder = null;
       return json;
+    },
+    say(text: string | string[]) {
+      dialogue = openDialogue(text, VIEWS[state.view].frame.width);
+      draw();
+    },
+    advance() {
+      stepBox(true, 0);
+      stepBox(false, 0);
+      draw();
     },
     info: () => ({ view: state.view, player: { ...state.player }, exploration: valueAt(state.field, Math.floor(state.player.x), Math.floor(state.player.y)), lit: state.litBeacons.size }),
   };

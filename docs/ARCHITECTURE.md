@@ -35,6 +35,7 @@ Each folder of `src/` is a layer. A layer may import only from the layers listed
 | `content` | The project format and its validation | core, rules | yes |
 | `sim` | Game state, intents, events, the fixed step | core, reveal, world, rules, content | yes |
 | `render` | Frames, textures, the two views | core, reveal, world, sim | yes |
+| `ui` | In-game interface drawn over a finished frame, the same in both views: the dialogue box | core, reveal, sim, render | yes |
 | `input` | Keyboard, pointer, pad and touch to intents | sim | no |
 | `runtime` | Booting a project into a game; what an exported game ships | every headless layer except render | yes |
 | `studio` | The workshops that edit a project | everything except app | no |
