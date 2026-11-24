@@ -262,6 +262,41 @@
   @media (max-width: 1100px) { .enc { grid-template-columns: 200px minmax(0, 1fr); } .enc-side { grid-column: 1 / -1; } }
   @media (max-width: 800px) { .enc { grid-template-columns: 1fr; } }
   /* End of Encounters workshop */
+
+  /* ==== Regions and reveal workshop (S-03) ==== */
+  .reveal-ws { display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(0, 560px); gap: 0; min-height: 100%; }
+  .reveal-ws h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 0 0 10px; }
+  .reveal-list, .reveal-form, .reveal-tuning, .reveal-scrub { padding: 14px 16px; min-width: 0; }
+  .reveal-list { background: var(--panel); grid-row: span 2; }
+  .reveal-scrub { grid-column: 2 / -1; border-top: 1px solid var(--line); }
+  .reveal-list ul { list-style: none; margin: 8px 0; padding: 0; }
+  .reveal-list li button { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid transparent; border-radius: 0; padding: 6px 8px; }
+  .reveal-list li button.active { border-left-color: var(--accent); background: #2b2e36; }
+  .reveal-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+  .reveal-ws input, .reveal-ws select { font: inherit; color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; max-width: 100%; }
+  .reveal-ws input[type=range] { padding: 0; }
+  .reveal-ws input[type=color] { padding: 0 2px; height: 28px; width: 56px; }
+  .reveal-field { display: grid; grid-template-columns: 9em minmax(6em, 1fr); gap: 8px; align-items: center; margin: 0 0 8px; }
+  .reveal-sub { border: 1px solid var(--line); border-radius: 4px; margin: 12px 0; padding: 8px 10px; }
+  .reveal-band { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+  .reveal-message, .reveal-warning { color: #f0b4a8; min-height: 1.4em; }
+  .reveal-warnings { padding-left: 16px; font-size: 12px; }
+  canvas.reveal-wheel { width: min(100%, 220px); height: auto; cursor: crosshair; }
+  canvas.reveal-plot { width: 100%; height: auto; background: var(--ink); border: 1px solid var(--line); border-radius: 4px; }
+  .reveal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 4px 18px; margin: 10px 0; }
+  .reveal-tune { display: grid; grid-template-columns: 9em minmax(4em, 1fr) 5em; gap: 6px; align-items: center; font-size: 12px; }
+  .reveal-invariant { min-height: 2.8em; }
+  .reveal-invariant[data-ok=false] { color: #f0b4a8; }
+  .reveal-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin-top: 6px; }
+  .reveal-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; }
+  .reveal-scrubrow { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .reveal-scrubrow input { flex: 1; }
+  .reveal-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 24px; }
+  .reveal-views figure { margin: 0; }
+  canvas.reveal-view { width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; }
+  @media (max-width: 1200px) { .reveal-ws { grid-template-columns: 220px minmax(0, 1fr); } .reveal-tuning { grid-column: 2; } }
+  @media (max-width: 800px) { .reveal-ws { grid-template-columns: 1fr; } .reveal-list { grid-row: auto; } .reveal-scrub, .reveal-tuning { grid-column: 1; } }
+  /* ==== end Regions and reveal workshop ==== */
 </style>
 </head>
 <body>
