@@ -45,9 +45,22 @@ export interface TileKindDef {
   readonly accent: readonly number[];
 }
 
+/** Drawn art for a tileset; the same shape as `AtlasSpec` in src/world/art.ts. */
+export interface AtlasDef {
+  /** The image's file name under the project's `art/` folder. */
+  readonly file: string;
+  /** Pixels per cell side. */
+  readonly size: number;
+  readonly cells: readonly { readonly name: string; readonly col: number; readonly row: number }[];
+  /** Which cell draws which tile kind; `face` is its standing face in first person, `edges` turns on auto-tiling (`cell`, `cell-n`, `cell-ne`, ...). */
+  readonly kinds: readonly { readonly key: string; readonly cell: string; readonly face?: string; readonly edges?: boolean }[];
+}
+
 export interface TilesetDef {
   readonly id: string;
   readonly kinds: readonly TileKindDef[];
+  /** Optional drawn art; absent means the procedural textures. */
+  readonly atlas?: AtlasDef;
 }
 
 export interface MoveDef {

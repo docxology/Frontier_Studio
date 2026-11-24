@@ -4,7 +4,6 @@
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { drawFirstPerson } from '../../src/render/firstperson.ts';
 import { type Frame, type View, createFrame } from '../../src/render/frame.ts';
 import { drawTopDown } from '../../src/render/topdown.ts';
@@ -80,58 +79,7 @@ export function scenes(): Scene[] {
 export const digest = (frame: Frame): string =>
   createHash('sha256').update(`${frame.width}x${frame.height}:`).update(frame.data).digest('hex');
 
-const chunk = (type: string, body: Uint8Array): Buffer => {
-  const out = Buffer.alloc(12 + body.length);
-  out.writeUInt32BE(body.length, 0);
-  out.write(type, 4, 'latin1');
-  out.set(body, 8);
-  out.writeUInt32BE(crc32(out.subarray(4, 8 + body.length)), 8 + body.length);
-  return out;
-};
-
-/** An 8-bit RGBA PNG, written with node:zlib alone. */
-export function encodePng(frame: Frame): Buffer {
-  const stride = frame.width * 4;
-  const raw = Buffer.alloc((stride + 1) * frame.height);
-  for (let y = 0; y < frame.height; y++) {
-    raw[y * (stride + 1)] = 0;
-    raw.set(frame.data.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
-  }
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(frame.width, 0);
-  head.writeUInt32BE(frame.height, 4);
-  head[8] = 8; // bit depth
-  head[9] = 6; // RGBA
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', new Uint8Array(0))]);
-}
-
-/** Reads back a PNG written by `encodePng`. Throws on anything else. */
-export function decodePng(png: Buffer): Frame {
-  if (!png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) throw new Error('not a PNG');
-  let width = 0;
-  let height = 0;
-  const idat: Buffer[] = [];
-  for (let at = 8; at < png.length; ) {
-    const len = png.readUInt32BE(at);
-    const type = png.toString('latin1', at + 4, at + 8);
-    const body = png.subarray(at + 8, at + 8 + len);
-    if (png.readUInt32BE(at + 8 + len) !== crc32(png.subarray(at + 4, at + 8 + len))) throw new Error(`bad checksum in ${type}`);
-    if (type === 'IHDR') {
-      width = body.readUInt32BE(0);
-      height = body.readUInt32BE(4);
-      if (body[8] !== 8 || body[9] !== 6) throw new Error('only 8-bit RGBA is supported');
-    } else if (type === 'IDAT') idat.push(body);
-    at += 12 + len;
-  }
-  const raw = inflateSync(Buffer.concat(idat));
-  const stride = width * 4;
-  const frame = createFrame(width, height);
-  for (let y = 0; y < height; y++) {
-    if (raw[y * (stride + 1)] !== 0) throw new Error('only unfiltered rows are supported');
-    frame.data.set(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)), y * stride);
-  }
-  return frame;
-}
+export { decodePng, encodePng } from '../support/png.ts';
 
 export type Digests = Record<string, string>;
 

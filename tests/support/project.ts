@@ -4,7 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bootProject, mapNames } from '../../src/runtime/boot.ts';
+import { atlasNames, bootProject, mapNames } from '../../src/runtime/boot.ts';
+import type { AtlasImage } from '../../src/world/art.ts';
+import { decodePng } from './png.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -16,6 +18,8 @@ export interface DiskProject {
   readonly stored: Record<string, any>;
   /** The map files the project lists, parsed, by name. */
   readonly maps: Record<string, unknown>;
+  /** The atlas images the tilesets name, decoded, by file name (from `art/`). */
+  readonly atlases: Record<string, AtlasImage>;
 }
 
 /** A project's `project.json` and the map files it lists, read from `projects/<id>/`. */
@@ -24,13 +28,15 @@ export function readProject(id = 'starter'): DiskProject {
   const stored = JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8'));
   const maps: Record<string, unknown> = {};
   for (const name of mapNames(stored)) maps[name] = JSON.parse(readFileSync(join(dir, 'maps', `${name}.json`), 'utf8'));
-  return { stored, maps };
+  const atlases: Record<string, AtlasImage> = {};
+  for (const file of atlasNames(stored)) atlases[file] = decodePng(readFileSync(join(dir, 'art', file)));
+  return { stored, maps, atlases };
 }
 
 /** Boots a project from disk, map files included. */
 export function bootFromDisk(id = 'starter'): ReturnType<typeof bootProject> {
-  const { stored, maps } = readProject(id);
-  return bootProject(stored, { maps });
+  const { stored, maps, atlases } = readProject(id);
+  return bootProject(stored, { maps, atlases });
 }
 
 /** The world the starter map was baked from, in the form a project states it. */
