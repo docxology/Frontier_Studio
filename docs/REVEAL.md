@@ -52,7 +52,7 @@ These hold for every view and are tested.
 
 - Every parameter moves in one direction only as `e` grows.
 - The order is fixed: detail and clear air first, then one colour, then all colours, then metal. No hue opens before saturation is full; no metal appears before the wheel is open.
-- A tile at or below the Sketch stage is exactly gray, whatever its source colour.
+- A tile whose exploration is below the start of the saturation ramp is exactly gray, whatever its source colour. That covers Unseen and most of Sketch; the first tint arrives late in Sketch.
 - In the Mono stage, every coloured pixel carries the region's signature hue.
 - Sight alone ends at one full colour: at the sight cap, saturation is 1 and `hueSpan` is 0.
 - At `e` of 1 with no highlight, a colour passes through unchanged apart from the metallic contrast.

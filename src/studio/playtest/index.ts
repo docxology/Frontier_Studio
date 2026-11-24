@@ -142,7 +142,7 @@ function createSession(ctx: WorkshopContext): Session {
     const tx = Math.floor(state.player.x);
     const ty = Math.floor(state.player.y);
     const e = valueAt(state.field, tx, ty);
-    const p = reveal(e);
+    const p = reveal(e, state.tuning);
     toggle.textContent = `Switch to ${VIEWS[state.view === 'topdown' ? 'firstperson' : 'topdown'].label.toLowerCase()} (V)`;
     viewName.textContent = v.label;
     keysText.textContent = v.keys;
