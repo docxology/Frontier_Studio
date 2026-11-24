@@ -10,7 +10,9 @@ import { join } from 'node:path';
 import { checkBoundaries } from './boundaries.mjs';
 import { build } from './build.mjs';
 import { checkBacklog, parseBacklog } from './issues.mjs';
-import { ROOT, walk } from './lib.mjs';
+import { ROOT, checkToolchain, requireNode, walk } from './lib.mjs';
+
+requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
 
 let failed = false;
 const report = (status, name, detail = '') => {
@@ -26,6 +28,8 @@ const run = (name, fn) => {
     report('FAIL', name, String(error.stack || error));
   }
 };
+
+run('toolchain: .node-version, package.json engines and package-lock.json agree', () => checkToolchain());
 
 run('layers: imports follow tools/boundaries.mjs and headless layers stay headless', () => checkBoundaries());
 

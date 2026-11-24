@@ -4,9 +4,11 @@
 //   node tools/build.mjs [outDir]    default dist/
 
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
+import nodeModule from 'node:module';
 import { dirname, join, resolve } from 'node:path';
-import { ROOT, isMain, walk } from './lib.mjs';
+import { ROOT, isMain, requireNode, walk } from './lib.mjs';
+
+requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
 
 const toJs = text => text.replace(/((?:from|import)\s*\(?\s*['"])(\.{1,2}\/[^'"]+)\.ts(['"])/g, '$1$2.js$3');
 
@@ -17,7 +19,7 @@ export function build(outDir) {
     if (!rel.endsWith('.ts')) continue;
     const target = join(outDir, 'src', rel.replace(/\.ts$/, '.js'));
     mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, toJs(stripTypeScriptTypes(readFileSync(join(ROOT, 'src', rel), 'utf8'), { mode: 'strip' })));
+    writeFileSync(target, toJs(nodeModule.stripTypeScriptTypes(readFileSync(join(ROOT, 'src', rel), 'utf8'), { mode: 'strip' })));
     modules++;
   }
   writeFileSync(join(outDir, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8').replace('./src/app/main.ts', './src/app/main.js'));
