@@ -150,6 +150,41 @@
   .art-new summary, .art-save h3 { cursor: pointer; }
   @media (max-width: 900px) { .art-body { grid-template-columns: 1fr; } }
   /* END ART WORKSHOP */
+  /* ==== Creatures workshop (S-04) ==== */
+  .creatures { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100%; }
+  .cr-side { padding: 14px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .cr-side input[type=search], .cr-form input, .cr-form select { font: inherit; color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; }
+  .cr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 50vh; overflow: auto; }
+  .cr-list button { display: block; width: 100%; text-align: left; border-left: 3px solid transparent; }
+  .cr-list button[aria-current] { border-left-color: var(--accent); background: #2b2e36; }
+  .cr-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+  .cr-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cr-actions button:disabled { opacity: 0.4; cursor: default; }
+  .cr-notice p { margin: 0 0 4px; color: #f0b4a8; }
+  .cr-notice ul { margin: 0; padding-left: 18px; font: 12px ui-monospace, monospace; }
+  .cr-detail { padding: 14px 20px 28px; min-width: 0; }
+  .cr-detail h2 { margin: 0 0 10px; font-size: 18px; }
+  .cr-detail h3 { margin: 18px 0 8px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+  .cr-form { display: grid; gap: 12px; max-width: 560px; }
+  .cr-field { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; align-items: center; }
+  .cr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .cr-stats .cr-field { grid-template-columns: 1fr; gap: 2px; }
+  .cr-form input[type=number] { width: 80px; }
+  .cr-hue { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .cr-id { margin: 0; }
+  .cr-form fieldset { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px 10px; display: grid; gap: 6px; }
+  .cr-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .cr-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; align-items: start; }
+  .cr-views figure { margin: 0; }
+  .cr-views canvas { max-width: 100%; border: 1px solid var(--line); border-radius: 4px; }
+  .cr-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12px; }
+  .cr-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; }
+  .cr-place { margin: 8px 0 0; padding-left: 18px; font-size: 12px; }
+  .cr-strip { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cr-cell { display: grid; justify-items: center; gap: 2px; font-size: 11px; }
+  .cr-cell canvas { width: 96px; height: 96px; image-rendering: pixelated; background: #2a2c33; }
+  @media (max-width: 900px) { .creatures { grid-template-columns: 1fr; } .cr-side { border-right: 0; border-bottom: 1px solid var(--line); } }
+  /* ==== end Creatures workshop ==== */
 </style>
 </head>
 <body>
