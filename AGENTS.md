@@ -15,6 +15,7 @@
 - **Types Node can strip.** Source runs through Node's own type stripping, so use only erasable TypeScript: no `enum`, no `namespace`, no constructor parameter properties. Imports name their file with the `.ts` ending.
 - **Seeded randomness.** Game outcomes use `createRng` from `src/core/rng.ts`. `hash` is for textures and noise only. Never call `Math.random` in `src/`.
 - **Everything is original.** No names, characters, art, music, maps or text from any existing game. Every file under `assets/` needs a record in `assets/PROVENANCE.json` or the gate fails. See [docs/ORIGINALITY.md](docs/ORIGINALITY.md).
+- **Studio-saved art is not the starter's art.** Saving from the studio writes canvas-encoded PNGs (same pixels, different bytes), which is right for a user's project but must never be committed over `projects/starter/art/frontier-tiles.png`: a test requires that file to be byte-identical to the output of `tools/draw-tiles.mjs`.
 - **Fail loudly.** No empty `catch`, no silent fallback. `validateProject` reports every problem; the studio shows failures in the page.
 
 ## The gate

@@ -4,7 +4,8 @@
 import { createProjectStore } from '../studio/store.ts';
 import { mountShell, showFailure } from '../studio/shell.ts';
 import { WORKSHOPS } from '../studio/workshops.ts';
-import { mapNames, setPageAtlases } from '../runtime/boot.ts';
+import { mapNames } from '../runtime/boot.ts';
+import { parseProvenance } from '../studio/projectFolder.ts';
 import { generatorNames } from '../world/generators/index.ts';
 import { loadAtlases } from '../web/atlasLoader.ts';
 import { createDiagnostics, installGlobalHandlers, mountDiagnosticsPanel } from './diagnostics.ts';
@@ -25,8 +26,12 @@ async function main(): Promise<void> {
     if (!file.ok) throw new Error(`The map file maps/${name}.json could not be loaded (HTTP ${file.status}).`);
     maps[name] = await file.json();
   }
-  setPageAtlases(await loadAtlases(stored, './projects/starter/'));
+  const provenanceResponse = await fetch('./projects/starter/art/PROVENANCE.json');
+  if (!provenanceResponse.ok) throw new Error(`The art records art/PROVENANCE.json could not be loaded (HTTP ${provenanceResponse.status}).`);
+  const provenance = parseProvenance(await provenanceResponse.text());
   const store = createProjectStore(stored, generatorNames(), maps);
+  // The art workshop reads the store, so it needs no fetch of its own; setArt also hands the page the images.
+  store.setArt(await loadAtlases(stored, './projects/starter/'), provenance);
 
   const settings = createSettingsStore(() => window.localStorage, (q) => window.matchMedia(q).matches);
   const applySettings = () => {

@@ -3,6 +3,8 @@
 // purpose (no browser globals); src/studio/folder.ts does the reading and writing.
 
 import { atlasNames, mapNames } from '../runtime/boot.ts';
+import type { AtlasImage } from '../world/art.ts';
+import { type ProvenanceRecords, PROVENANCE_FIELDS, artFilesToSave } from './art/files.ts';
 import { parseProject, serialiseProject } from './store.ts';
 
 export interface FileText {
@@ -93,4 +95,116 @@ export function planSave(base: Snapshot, value: unknown, maps: Readonly<Record<s
   const project = serialiseProject(value);
   if (project !== base.project) writes.push({ path: PROJECT_FILE, text: project });
   return { writes, left: Object.keys(base.maps).filter(name => !listed.includes(name)).map(mapFilePath) };
+}
+
+// ---- Art: the images a project's tilesets name and art/PROVENANCE.json ----
+
+export const PROVENANCE_PATH = artFilePath('PROVENANCE.json');
+
+/** A file of a project folder that may hold bytes (a PNG) or text (JSON). Exactly one of the two is set. */
+export interface FolderFile {
+  readonly path: string;
+  readonly text?: string;
+  readonly bytes?: Uint8Array;
+}
+
+/** Every art path a project needs: `art/<file>` for each tileset atlas, then `art/PROVENANCE.json`. */
+export function neededArtPaths(stored: unknown): string[] {
+  return [...atlasNames(stored).map(artFilePath), PROVENANCE_PATH];
+}
+
+/** The records of an `art/PROVENANCE.json` text, by file name. Throws a sentence when the text is not that format. Fields that are not text are read as empty, so the art workshop names them. */
+export function parseProvenance(text: string): ProvenanceRecords {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${PROVENANCE_PATH} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const files = typeof parsed === 'object' && parsed !== null ? (parsed as { files?: unknown }).files : undefined;
+  if (typeof files !== 'object' || files === null || Array.isArray(files)) throw new Error(`${PROVENANCE_PATH} has no "files" object listing each image with its origin, author and terms.`);
+  const out: Record<string, { origin: string; author: string; terms: string }> = {};
+  for (const [file, record] of Object.entries(files)) {
+    const r = typeof record === 'object' && record !== null ? (record as Record<string, unknown>) : {};
+    const text = (field: (typeof PROVENANCE_FIELDS)[number]) => (typeof r[field] === 'string' ? (r[field] as string) : '');
+    out[file] = { origin: text('origin'), author: text('author'), terms: text('terms') };
+  }
+  return out;
+}
+
+export interface OpenedArt {
+  readonly images: Record<string, AtlasImage>;
+  readonly provenance: ProvenanceRecords;
+  /** What could not be read, one sentence fragment each; empty when all of it was. */
+  readonly notes: readonly string[];
+}
+
+/** The art of a project folder: each atlas image decoded by `decode` and the provenance records. Anything missing or unreadable is a note and the project still opens, drawn with procedural textures where an image is absent. */
+export async function assembleArt(stored: unknown, files: readonly FolderFile[], decode: (bytes: Uint8Array) => Promise<AtlasImage>): Promise<OpenedArt> {
+  const byPath = new Map(files.map(f => [f.path, f]));
+  const images: Record<string, AtlasImage> = {};
+  const notes: string[] = [];
+  for (const file of atlasNames(stored)) {
+    const path = artFilePath(file);
+    const found = byPath.get(path);
+    if (found?.bytes === undefined) {
+      notes.push(`${path} is not in the folder`);
+      continue;
+    }
+    try {
+      images[file] = await decode(found.bytes);
+    } catch (error) {
+      notes.push(`${path} could not be decoded (${error instanceof Error ? error.message : String(error)})`);
+    }
+  }
+  let provenance: ProvenanceRecords = {};
+  const record = byPath.get(PROVENANCE_PATH);
+  if (record?.text === undefined) notes.push(`${PROVENANCE_PATH} is not in the folder`);
+  else {
+    try {
+      provenance = parseProvenance(record.text);
+    } catch (error) {
+      notes.push(error instanceof Error ? error.message : String(error));
+    }
+    for (const file of Object.keys(images)) if (!Object.hasOwn(provenance, file)) notes.push(`${PROVENANCE_PATH} has no record for ${file}`);
+  }
+  return { images, provenance, notes };
+}
+
+/** Partly transparent pixels (alpha neither 0 nor 255) in an image: a canvas stores colour premultiplied, so writing them as PNG could shift their colour. Returns how many, with the first position. */
+export function partialAlpha(image: AtlasImage): { count: number; first: { x: number; y: number } | null } {
+  let count = 0;
+  let first: { x: number; y: number } | null = null;
+  for (let i = 3; i < image.data.length; i += 4) {
+    const a = image.data[i]!;
+    if (a === 0 || a === 255) continue;
+    count++;
+    first ??= { x: ((i - 3) / 4) % image.width, y: Math.floor((i - 3) / 4 / image.width) };
+  }
+  return { count, first };
+}
+
+export interface ArtSavePlan {
+  /** The files to write: each changed image as PNG bytes, then `art/PROVENANCE.json`. Empty when nothing changed or the art is refused. */
+  readonly writes: readonly FolderFile[];
+  /** Why the art is not written (a sentence naming the files and fields), or null. Project and map files are saved regardless. */
+  readonly refused: string | null;
+}
+
+/** What a Save writes for art. `encode` turns an image into PNG bytes (the browser's canvas in the page). The art is refused as a whole when any changed file lacks origin, author or terms, or holds partly transparent pixels, so a PNG is never written without its record or in altered colours. */
+export async function planArtSave(store: Parameters<typeof artFilesToSave>[0], encode: (image: AtlasImage) => Promise<Uint8Array>): Promise<ArtSavePlan> {
+  const plan = artFilesToSave(store);
+  if (plan.files.length === 0) return { writes: [], refused: null };
+  const reasons: string[] = [];
+  for (const f of plan.files) if (f.missing.length > 0) reasons.push(`${f.file} lacks ${f.missing.join(', ')}`);
+  for (const f of plan.files) {
+    if (!f.image) continue;
+    const { count, first } = partialAlpha(f.image);
+    if (count > 0) reasons.push(`${f.file} has ${count} partly transparent pixel${count === 1 ? '' : 's'} (the first at ${first!.x},${first!.y}); the PNG writer would change their colour, so make each pixel fully opaque or fully clear`);
+  }
+  if (reasons.length > 0) return { writes: [], refused: `The art was not saved: ${reasons.join('; ')}.` };
+  const writes: FolderFile[] = [];
+  for (const f of plan.files) if (f.image) writes.push({ path: artFilePath(f.file), bytes: await encode(f.image) });
+  writes.push({ path: PROVENANCE_PATH, text: plan.provenanceText });
+  return { writes, refused: null };
 }
