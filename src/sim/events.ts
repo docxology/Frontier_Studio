@@ -5,6 +5,7 @@
 // never reach into the step.
 
 import { REVEAL_STAGES, stageOf } from '../reveal/reveal.ts';
+import type { ExplorationField } from '../world/exploration.ts';
 import { regionAt } from '../world/map.ts';
 import type { WorldMap } from '../world/map.ts';
 import type { GameState, Player, SimEvent, Watch } from './state.ts';
@@ -67,10 +68,13 @@ export function createEventBus(): EventBus {
 }
 
 /** Remembered state for a fresh game: the player's starting tile and region count as already entered. */
-export function createWatch(map: WorldMap, player: Player): Watch {
+export function createWatch(map: WorldMap, player: Player, field?: ExplorationField): Watch {
   const x = Math.floor(player.x);
   const y = Math.floor(player.y);
-  return { tile: y * map.width + x, region: map.regions[y * map.width + x] ?? 0, stages: new Uint8Array(map.width * map.height) };
+  const stages = new Uint8Array(map.width * map.height);
+  // A loaded game has stages already reached; they must not be announced again.
+  if (field) for (let i = 0; i < stages.length; i++) stages[i] = REVEAL_STAGES.findIndex(s => s.name === stageOf(field.values[i]!));
+  return { tile: y * map.width + x, region: map.regions[y * map.width + x] ?? 0, stages };
 }
 
 /**

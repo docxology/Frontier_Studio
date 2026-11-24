@@ -1,0 +1,166 @@
+// Record a play session and play it back exactly. The step is deterministic, so a
+// recording is only the project id, the seed, and one intent per fixed step.
+
+import { type Project, validateProject } from '../content/project.ts';
+import { generateSampleWorld } from '../world/generate.ts';
+import type { GameState, Intent } from './state.ts';
+import { createGame, step } from './step.ts';
+
+export const RECORDING_FORMAT = 1;
+
+/** Every recorded step advances the game by this many seconds. */
+export const REPLAY_DT = 1 / 60;
+
+/** Replays report a digest every this many steps. */
+export const CHECKPOINT_EVERY = 100;
+
+/**
+ * Compact JSON form. `runs` holds the intents in order, one run per stretch of equal
+ * intents: `[count, axisX, axisY, turn, toggleView]` with `toggleView` as 0 or 1.
+ * Expanded, there is exactly one intent per step.
+ */
+export interface Recording {
+  readonly format: number;
+  /** Id of the project the session was played in. */
+  readonly project: string;
+  /** World seed of that project, checked on replay so a changed world is caught. */
+  readonly seed: number;
+  readonly runs: readonly (readonly [number, number, number, number, number])[];
+  /** Digest of the state after the last step. */
+  readonly digest: string;
+}
+
+export class ReplayError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ReplayError';
+  }
+}
+
+/** A fresh game for a project, validated first. */
+export function newGame(project: Project): GameState {
+  const problems = validateProject(project);
+  if (problems.length > 0) throw new ReplayError('The project is not valid:\n' + problems.map(p => `  ${p.path || '(root)'}: ${p.message}`).join('\n'));
+  return createGame(generateSampleWorld(project.world));
+}
+
+/** Put a live state back to the start of the project, keeping the same object. */
+export function restart(state: GameState, project: Project): void {
+  const fresh = newGame(project);
+  Object.assign(state.player, fresh.player);
+  state.view = fresh.view;
+  state.time = 0;
+  state.field.values.set(fresh.field.values);
+  state.litBeacons.clear();
+  state.events.length = 0;
+  Object.assign(state.watch, fresh.watch);
+}
+
+/** FNV-1a over bytes in two lanes, as 16 hex digits. Not cryptographic; it compares states. */
+function fnv(bytes: Uint8Array): string {
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  for (const byte of bytes) {
+    a = Math.imul(a ^ byte, 0x01000193) >>> 0;
+    b = Math.imul(b ^ byte, 0x85ebca6b) >>> 0;
+    b = (b ^ (b >>> 13)) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+
+/** A digest of what play changes: player, view, clock, exploration field and lit beacons. */
+export function digest(state: GameState): string {
+  const head = new Float64Array([state.player.x, state.player.y, state.player.angle, state.time, state.view === 'topdown' ? 0 : 1]);
+  const beacons = Int32Array.from([...state.litBeacons].sort((x, y) => x - y));
+  const parts = [head, state.field.values, beacons].map(p => new Uint8Array(p.buffer, p.byteOffset, p.byteLength));
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    all.set(p, at);
+    at += p.length;
+  }
+  return fnv(all);
+}
+
+/** Make an intent exact: no negative zero, no other fields, so live play and replay agree. */
+const clean = (i: Intent): Intent => ({ axisX: i.axisX + 0, axisY: i.axisY + 0, turn: i.turn + 0, toggleView: i.toggleView === true });
+
+export interface Recorder {
+  /** Advance the game by one recorded step and remember the intent. */
+  step(intent: Intent): void;
+  /** Finish and return the recording. The recorder cannot be used afterwards. */
+  stop(): Recording;
+}
+
+/** Start recording a game that has not yet taken a step. */
+export function record(project: Project, state: GameState): Recorder {
+  if (state.time !== 0) throw new ReplayError('A recording starts at the beginning of a game; restart the game first.');
+  const runs: [number, number, number, number, number][] = [];
+  let stopped = false;
+  return {
+    step(intent) {
+      if (stopped) throw new ReplayError('This recording has been stopped.');
+      const i = clean(intent);
+      const last = runs[runs.length - 1];
+      const toggle = i.toggleView ? 1 : 0;
+      if (last && last[1] === i.axisX && last[2] === i.axisY && last[3] === i.turn && last[4] === toggle) last[0]++;
+      else runs.push([1, i.axisX, i.axisY, i.turn, toggle]);
+      step(state, i, REPLAY_DT);
+    },
+    stop() {
+      stopped = true;
+      return { format: RECORDING_FORMAT, project: project.id, seed: project.world.seed, runs, digest: digest(state) };
+    },
+  };
+}
+
+/** Check a parsed recording and say everything wrong with it. */
+export function checkRecording(value: unknown): string[] {
+  const bad: string[] = [];
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return ['a recording is a JSON object'];
+  const r = value as Record<string, unknown>;
+  if (r.format !== RECORDING_FORMAT) bad.push(`format: expected ${RECORDING_FORMAT}`);
+  if (typeof r.project !== 'string' || r.project === '') bad.push('project: expected a project id');
+  if (typeof r.seed !== 'number') bad.push('seed: expected a number');
+  if (typeof r.digest !== 'string') bad.push('digest: expected a string');
+  if (!Array.isArray(r.runs)) bad.push('runs: expected a list');
+  else {
+    r.runs.forEach((run, n) => {
+      const ok = Array.isArray(run) && run.length === 5 && run.every(v => typeof v === 'number' && Number.isFinite(v));
+      if (!ok) bad.push(`runs[${n}]: expected [count, axisX, axisY, turn, toggleView]`);
+      else if (!Number.isInteger(run[0]) || run[0] < 1) bad.push(`runs[${n}]: count must be a whole number of at least 1`);
+      else if (run[4] !== 0 && run[4] !== 1) bad.push(`runs[${n}]: toggleView must be 0 or 1`);
+    });
+  }
+  return bad;
+}
+
+/** How many steps a recording holds. */
+export const stepCount = (recording: Recording): number => recording.runs.reduce((n, run) => n + run[0], 0);
+
+export interface ReplayResult {
+  readonly state: GameState;
+  /** Digest after the last step. */
+  readonly digest: string;
+  /** Digest after every `CHECKPOINT_EVERY`th step: entry n is the state after step (n + 1) * CHECKPOINT_EVERY. */
+  readonly checkpoints: readonly string[];
+}
+
+/** Play a recording from the start of its project. Throws a ReplayError if it does not belong to the project. */
+export function replay(project: Project, recording: Recording): ReplayResult {
+  const problems = checkRecording(recording);
+  if (problems.length > 0) throw new ReplayError('The recording is not valid:\n' + problems.map(p => `  ${p}`).join('\n'));
+  if (recording.project !== project.id) throw new ReplayError(`The recording was made in project '${recording.project}', not '${project.id}'.`);
+  if (recording.seed !== project.world.seed) throw new ReplayError(`The recording used world seed ${recording.seed}; the project has ${project.world.seed}.`);
+  const state = newGame(project);
+  const checkpoints: string[] = [];
+  let n = 0;
+  for (const [count, axisX, axisY, turn, toggle] of recording.runs) {
+    const intent: Intent = { axisX, axisY, turn, toggleView: toggle === 1 };
+    for (let k = 0; k < count; k++) {
+      step(state, intent, REPLAY_DT);
+      if (++n % CHECKPOINT_EVERY === 0) checkpoints.push(digest(state));
+    }
+  }
+  return { state, digest: digest(state), checkpoints };
+}

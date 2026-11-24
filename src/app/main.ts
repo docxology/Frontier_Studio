@@ -7,7 +7,8 @@ import { drawTopDown } from '../render/topdown.ts';
 import { REVEAL_STAGES, reveal } from '../reveal/reveal.ts';
 import { bootProject } from '../runtime/boot.ts';
 import { createEventBus } from '../sim/events.ts';
-import { IDLE, type GameState, type ViewMode } from '../sim/state.ts';
+import { record, restart, type Recorder } from '../sim/replay.ts';
+import { IDLE, type GameState, type Intent, type ViewMode } from '../sim/state.ts';
 import { step } from '../sim/step.ts';
 import { WORKSHOPS } from '../studio/workshops.ts';
 import { coverage, valueAt } from '../world/exploration.ts';
@@ -97,13 +98,17 @@ async function main(): Promise<void> {
     bus.drain(state.events);
   };
 
+  // Every step goes through here, so a recording in progress sees all of them.
+  let recorder: Recorder | null = null;
+  const advance = (intent: Intent) => (recorder ? recorder.step(intent) : step(state, intent, STEP));
+
   let last = performance.now();
   let owed = 0;
   const tick = (now: number) => {
     owed = Math.min(0.25, owed + (now - last) / 1000);
     last = now;
     while (owed >= STEP) {
-      step(state, keyboard.read(state.view), STEP);
+      advance(keyboard.read(state.view));
       owed -= STEP;
     }
     draw();
@@ -115,16 +120,33 @@ async function main(): Promise<void> {
   const hooks = {
     state,
     step(seconds: number, intent = IDLE) {
-      for (let t = 0; t < seconds; t += STEP) step(state, intent, STEP);
+      for (let t = 0; t < seconds; t += STEP) advance(intent);
       draw();
     },
     toggle() {
-      step(state, { ...IDLE, toggleView: true }, 0);
+      // While recording, the switch is one recorded step; otherwise it takes no time.
+      if (recorder) recorder.step({ ...IDLE, toggleView: true });
+      else step(state, { ...IDLE, toggleView: true }, 0);
       draw();
     },
     teleport(x: number, y: number, angle = state.player.angle) {
+      if (recorder) throw new Error('A teleport cannot be replayed; stop the recording first.');
       Object.assign(state.player, { x, y, angle });
       draw();
+    },
+    /** Restart the game and record every step from here until stopRecording(). */
+    startRecording() {
+      if (recorder) throw new Error('A recording is already in progress.');
+      restart(state, project);
+      recorder = record(project, state);
+      draw();
+    },
+    /** Finish the recording and return it as JSON text. */
+    stopRecording(): string {
+      if (!recorder) throw new Error('No recording is in progress.');
+      const json = JSON.stringify(recorder.stop());
+      recorder = null;
+      return json;
     },
     info: () => ({ view: state.view, player: { ...state.player }, exploration: valueAt(state.field, Math.floor(state.player.x), Math.floor(state.player.y)), lit: state.litBeacons.size }),
   };
