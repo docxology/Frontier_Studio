@@ -43,6 +43,8 @@ export interface ProjectStore {
   replace(value: unknown, maps?: Readonly<Record<string, unknown>>): void;
   /** Change the project: `fn` gets the current value and returns the next one (never edit in place). */
   update(fn: (current: unknown) => unknown): void;
+  /** Change the map files: `fn` gets the current record and returns the next one (never edit in place). The project is revalidated against it. */
+  updateMaps(fn: (current: Readonly<Record<string, unknown>>) => Readonly<Record<string, unknown>>): void;
   /** Record that the current value is on disk. */
   markSaved(): void;
   serialise(): string;
@@ -101,6 +103,11 @@ export function createProjectStore(initial: unknown, generators?: readonly strin
     },
     update(fn) {
       set(fn(value));
+      notify();
+    },
+    updateMaps(fn) {
+      maps = fn(maps);
+      set(value);
       notify();
     },
     markSaved() {

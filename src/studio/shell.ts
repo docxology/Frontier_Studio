@@ -2,6 +2,7 @@
 // of workshops, and the host the active workshop is mounted into. The page supplies the
 // elements (index.html); the shell fills them and never creates a second copy of the layout.
 
+import { commandsFor, historyKey } from './commands.ts';
 import { identityFor } from './identity.ts';
 import { openProjectFile, saveProjectFile, type FileHandleLike } from './files.ts';
 import { parseProject, type ProjectStore } from './store.ts';
@@ -179,6 +180,29 @@ export function mountShell(options: ShellOptions): Shell {
       e.preventDefault();
       guarded(open)();
     }
+  });
+  // Undo and redo: the buttons say what they would do; the keys are ignored while typing.
+  const history = commandsFor(store);
+  const undoButton = $<HTMLButtonElement>('undo');
+  const redoButton = $<HTMLButtonElement>('redo');
+  const renderHistory = () => {
+    for (const [button, name, label] of [[undoButton, 'Undo', history.undoLabel], [redoButton, 'Redo', history.redoLabel]] as const) {
+      button.disabled = label === null;
+      button.title = label === null ? `Nothing to ${name.toLowerCase()}` : `${name}: ${label}`;
+      button.setAttribute('aria-label', button.title);
+    }
+  };
+  history.subscribe(renderHistory);
+  renderHistory();
+  undoButton.addEventListener('click', () => history.undo());
+  redoButton.addEventListener('click', () => history.redo());
+  window.addEventListener('keydown', (e) => {
+    const action = historyKey(e);
+    const t = e.target;
+    if (!action || (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+    e.preventDefault();
+    if (action === 'undo') history.undo();
+    else history.redo();
   });
   window.addEventListener('beforeunload', (e) => {
     if (store.dirty) e.preventDefault();
