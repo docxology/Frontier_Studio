@@ -12,7 +12,8 @@
 import { type Facing } from '../world/entities.ts';
 import { type SpriteArt, spritesFor } from '../world/art.ts';
 import { valueAt } from '../world/exploration.ts';
-import { kindAt, regionAt } from '../world/map.ts';
+import { kindAt } from '../world/map.ts';
+import { hueAt } from '../world/regions.ts';
 import { TILES } from '../world/tiles.ts';
 import type { GameState } from '../sim/state.ts';
 import { drawEntitiesTopDown } from './entities.ts';
@@ -108,7 +109,7 @@ export function drawFiguresTopDown(state: GameState, frame: Frame, tilePx = 16):
     const tx = Math.floor(item.x);
     const ty = Math.floor(item.y);
     // Through the reveal with the exploration of the tile it stands on; the player is seen sharp.
-    drawSprite(frame, sprite, px, py, valueAt(state.field, tx, ty), regionAt(map, tx, ty).hue, state.tuning, item.player);
+    drawSprite(frame, sprite, px, py, valueAt(state.field, tx, ty), hueAt(map, item.x, item.y), state.tuning, item.player);
     if (!feet) continue;
     const footLine = item.y + sprite.height / (2 * tilePx);
     for (let sy = 0; sy < sprite.height; sy++) {
