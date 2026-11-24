@@ -1,0 +1,66 @@
+// Wires the engine to a page: create it on the first key or pointer input (browsers hold
+// sound until a gesture), subscribe it to the event bus, follow the volume and mute
+// settings, keep the music scheduled, and offer an offline check of any cue. Everything the
+// page supplies comes in through `env`, so a Node test can drive it.
+
+import type { EventBus } from '../sim/events.ts';
+import { renderCue, type CueMeasure, type OfflineContextLike } from './check.ts';
+import { createAudioEngine, type AudioContextLike, type AudioEngine } from './engine.ts';
+
+export interface AudioEnv {
+  readonly bus: EventBus;
+  /** The settings store: `volume` (0 to 1) and `muted` are read when they are present. */
+  readonly settings: { get(): unknown; onChange(listener: () => void): void };
+  /** The region the player is in now, or null when there is no game. */
+  readonly region: () => number | null;
+  /** Listen for one kind of input on the page. */
+  readonly listen: (type: 'keydown' | 'pointerdown', handler: () => void) => void;
+  readonly createContext: () => AudioContextLike;
+  readonly createOffline: (channels: number, length: number, sampleRate: number) => OfflineContextLike;
+  /** Call `fn` repeatedly every `ms` milliseconds. */
+  readonly every: (fn: () => void, ms: number) => void;
+}
+
+export interface AudioHook {
+  /** The engine once the first input has made it; null before. */
+  engine(): AudioEngine | null;
+  /** Render a cue offline and report its level and length. */
+  audioCheck(cue: string): Promise<CueMeasure>;
+}
+
+/** Volume and mute from a settings value. Missing fields mean full volume and not muted; wrong types throw. */
+export function readSound(value: unknown): { volume: number; muted: boolean } {
+  const s = (value ?? {}) as Record<string, unknown>;
+  const volume = s.volume ?? 1;
+  const muted = s.muted ?? false;
+  if (typeof volume !== 'number' || !(volume >= 0 && volume <= 1)) throw new Error(`The volume setting must be a number from 0 to 1, not ${String(volume)}.`);
+  if (typeof muted !== 'boolean') throw new Error(`The mute setting must be true or false, not ${String(muted)}.`);
+  return { volume, muted };
+}
+
+export function installAudio(env: AudioEnv): AudioHook {
+  let engine: AudioEngine | null = null;
+  const apply = () => {
+    if (!engine) return;
+    const { volume, muted } = readSound(env.settings.get());
+    engine.setVolume(volume);
+    engine.setMuted(muted);
+  };
+  const wake = () => {
+    if (engine) return engine.unlock();
+    engine = createAudioEngine(env.createContext());
+    engine.unlock();
+    apply();
+    engine.subscribe(env.bus);
+    const region = env.region();
+    if (region !== null) engine.enterRegion(region);
+    env.every(() => engine?.update(), 250);
+  };
+  env.settings.onChange(apply);
+  env.listen('keydown', wake);
+  env.listen('pointerdown', wake);
+  return {
+    engine: () => engine,
+    audioCheck: cue => renderCue(cue, env.createOffline),
+  };
+}
