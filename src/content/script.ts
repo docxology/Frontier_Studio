@@ -214,12 +214,12 @@ export function createChecker(sink: Sink, refs?: ScriptRefs) {
     if (mustBeHere && v !== refs.here) ref(path, `a warp reaches only the map the script is in ('${refs.here ?? ''}') for now; '${v}' is another map`);
   };
 
-  const tile = (v: Record<string, unknown>, path: string): void => {
-    const size = refs?.here ? refs.sizes.get(refs.here) : undefined;
+  const tile = (v: Record<string, unknown>, path: string, onMap: string | null | undefined = refs?.here): void => {
+    const size = onMap ? refs?.sizes.get(onMap) : undefined;
     if (!isInt(v.x, 0, 254)) shape(`${path}.x`, 'a tile column from 0 to 254 is required');
-    else if (size && v.x >= size.width) ref(`${path}.x`, `column ${v.x} is outside map '${refs!.here}', which is ${size.width} wide`);
+    else if (size && v.x >= size.width) ref(`${path}.x`, `column ${v.x} is outside map '${onMap}', which is ${size.width} wide`);
     if (!isInt(v.y, 0, 254)) shape(`${path}.y`, 'a tile row from 0 to 254 is required');
-    else if (size && v.y >= size.height) ref(`${path}.y`, `row ${v.y} is outside map '${refs!.here}', which is ${size.height} high`);
+    else if (size && v.y >= size.height) ref(`${path}.y`, `row ${v.y} is outside map '${onMap}', which is ${size.height} high`);
   };
 
   const step = (v: unknown, path: string): void => {
@@ -259,8 +259,9 @@ export function createChecker(sink: Sink, refs?: ScriptRefs) {
       case 'hide':
         return entityRef(v.entity, `${path}.entity`);
       case 'warp':
-        tile(v, path);
-        if (v.map !== undefined) mapRef(v.map, `${path}.map`, true);
+        // The tile is a tile of the map warped to, which is this one unless `map` says another.
+        tile(v, path, isText(v.map) ? v.map : refs?.here);
+        if (v.map !== undefined) mapRef(v.map, `${path}.map`, false);
         if (v.facing !== undefined && !FACINGS.includes(v.facing as string)) shape(`${path}.facing`, `one of ${FACINGS.join(', ')}`);
         return;
       case 'battle': {

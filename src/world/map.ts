@@ -1,6 +1,7 @@
 import type { Rgb } from '../core/color.ts';
 import type { RegionMist, RegionOrder } from '../core/palette.ts';
 import type { EntityDef } from './entities.ts';
+import type { Warp } from './warps.ts';
 import { TILES, type TileKind } from './tiles.ts';
 
 /** Two colours of a sky, at the top of the view and at the horizon, full colour before the reveal. */
@@ -39,6 +40,8 @@ export interface WorldMap {
   readonly encounters?: Uint8Array;
   /** The things that stand on the map when a game begins. Absent means none. */
   readonly entities?: readonly EntityDef[];
+  /** The tiles that lead to other maps (src/world/warps.ts). Absent means none. */
+  readonly warps?: readonly Warp[];
 }
 
 export const inBounds = (map: WorldMap, x: number, y: number): boolean => x >= 0 && y >= 0 && x < map.width && y < map.height;

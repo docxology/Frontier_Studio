@@ -6,6 +6,7 @@ import { checkTuning } from '../reveal/reveal.ts';
 import { encounterSetup } from '../sim/encounters.ts';
 import type { GameState } from '../sim/state.ts';
 import { type MapFiles, loadWorld } from '../sim/load.ts';
+import { mapsOf } from '../sim/maps.ts';
 import { createGame } from '../sim/step.ts';
 import { applyStart } from './start.ts';
 import { type AtlasImage, bindArt } from '../world/art.ts';
@@ -73,15 +74,17 @@ export function bootProject(stored: unknown, files: ProjectFiles = { maps: {} })
   const map = loadWorld(project, files.maps);
   const images = files.atlases ?? pageAtlases;
   if (!isGenerated(project.world)) {
-    // Only the start map's tileset is bound: that is the world that plays.
-    const file = files.maps[project.world.start.map];
-    const tileset = project.tilesets.find(t => typeof file === 'object' && file !== null && t.id === (file as { tileset?: unknown }).tileset);
-    const image = tileset?.atlas ? images[tileset.atlas.file] : undefined;
-    if (tileset?.atlas && image) {
-      try {
-        bindArt(map, tileset.atlas, image, project.player?.sprite);
-      } catch (error) {
-        throw new ProjectError([{ path: `tilesets[${project.tilesets.indexOf(tileset)}].atlas`, message: error instanceof Error ? error.message : String(error) }]);
+    // Every map of the game gets the art of its own tileset, so a map reached by a warp draws like the start map.
+    for (const { name, map: loaded } of mapsOf(map)) {
+      const file = files.maps[name];
+      const tileset = project.tilesets.find(t => typeof file === 'object' && file !== null && t.id === (file as { tileset?: unknown }).tileset);
+      const image = tileset?.atlas ? images[tileset.atlas.file] : undefined;
+      if (tileset?.atlas && image) {
+        try {
+          bindArt(loaded, tileset.atlas, image, project.player?.sprite);
+        } catch (error) {
+          throw new ProjectError([{ path: `tilesets[${project.tilesets.indexOf(tileset)}].atlas`, message: error instanceof Error ? error.message : String(error) }]);
+        }
       }
     }
   }

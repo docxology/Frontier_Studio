@@ -6,6 +6,7 @@ import type { Rgb } from '../core/color.ts';
 import type { RegionMist, RegionOrder } from '../core/palette.ts';
 import type { EntityDef } from './entities.ts';
 import type { Region, WorldMap } from './map.ts';
+import type { Warp } from './warps.ts';
 import { TILES, type TileKind } from './tiles.ts';
 
 /** The value in an objects layer for a cell with no object on it. */
@@ -35,6 +36,8 @@ export interface MapSource {
   readonly regions: readonly { readonly name: string; readonly hue: number; readonly order?: RegionOrder; readonly mist?: RegionMist; readonly sky?: { readonly top: readonly number[]; readonly horizon: readonly number[] } }[];
   /** Absent means no entities. */
   readonly entities?: readonly EntityDef[];
+  /** Absent means no warps. */
+  readonly warps?: readonly Warp[];
 }
 
 const rgb = (v: readonly number[]): Rgb => [v[0]!, v[1]!, v[2]!];
@@ -63,6 +66,7 @@ export function worldFromMap(src: MapSource, kinds: readonly TileKind[], start: 
     collision: Uint8Array.from(src.collision),
     encounters: Uint8Array.from(src.encounters),
     ...(src.entities && src.entities.length > 0 ? { entities: src.entities } : {}),
+    ...(src.warps && src.warps.length > 0 ? { warps: src.warps } : {}),
   };
 }
 

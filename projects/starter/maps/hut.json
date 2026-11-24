@@ -1,0 +1,130 @@
+{
+  "format": 1,
+  "name": "hut",
+  "width": 16,
+  "height": 16,
+  "tileset": "frontier",
+  "regions": [
+    {
+      "name": "Hearth",
+      "hue": 36
+    }
+  ],
+  "layers": {
+    "ground": [
+      "5x16",
+      "5x16",
+      "5x16",
+      "5x16",
+      "5x16",
+      "5x5 9x6 5x5",
+      "5x5 9x6 5x5",
+      "5x5 9x6 5x5",
+      "5x5 9x6 5x5",
+      "5x5 9x6 5x5",
+      "5x7 8 5x8",
+      "5x16",
+      "5x16",
+      "5x16",
+      "5x16",
+      "5x16"
+    ],
+    "objects": [
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16",
+      "255x16"
+    ],
+    "collision": [
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16"
+    ],
+    "regions": [
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16"
+    ],
+    "encounters": [
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16",
+      "0x16"
+    ]
+  },
+  "entities": [
+    {
+      "id": "hearth-note",
+      "kind": "sign",
+      "sprite": "signpost",
+      "x": 8,
+      "y": 6,
+      "facing": "south",
+      "interact": {
+        "text": "Pinned to a roof beam: \"Trim the wick short and a reed lamp burns the whole night. Latch the door when you leave.\""
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 7,
+      "y": 10,
+      "to": {
+        "map": "meadow",
+        "x": 21,
+        "y": 6,
+        "facing": "south"
+      }
+    }
+  ]
+}

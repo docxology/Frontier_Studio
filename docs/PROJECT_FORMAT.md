@@ -31,7 +31,7 @@ A game made in the studio is a project: a folder with a `project.json` and, late
 | `id`, `name` | Non-empty strings. |
 | `world` | Either generated or authored, never both. A world with a `maps` field is authored; any other is generated. |
 | `world.maps` | Authored. One to 255 map names, each unique. The map named `foo` is the file `maps/foo.json` beside `project.json`. |
-| `world.start` | Authored. `map` (one of `world.maps`) and the tile `x`, `y` the player begins on. It must lie inside that map and not be blocked. Only the start map is played so far; the other listed maps wait for warps. |
+| `world.start` | Authored. `map` (one of `world.maps`) and the tile `x`, `y` the player begins on. It must lie inside that map and not be blocked. The game begins on that map; the other listed maps are reached through warps (a map file's `warps`, or a script's `warp` step). Each map keeps its own exploration, lit beacons and things. |
 | `world.generator` | Generated. A name from the registry in `src/world/generators/`: `sample` (meadows and roads) or `cave` (tunnels in rock). Any other name is rejected and the valid names are listed. |
 | `world.seed` | Generated. An integer. The same seed always gives the same world. |
 | `world.width`, `world.height` | Generated. Integers from 16 to 255. |
@@ -87,6 +87,7 @@ One authored map, plain JSON, at `projects/<id>/maps/<name>.json`. The types, th
 | `regions` | One to 255 regions, each with a name and a hue as in the project, and an optional `sky`: `{ "top": [r, g, b], "horizon": [r, g, b] }`, colours from 0 to 1, the sky first person shows while the player stands in that region (absent means the default blue gradient). The `regions` layer indexes this list. |
 | `layers` | All five layers, each with exactly `height` rows and no others. |
 | `entities` | Optional, so older map files stay valid. The things standing on the map; see below. |
+| `warps` | Optional. The tiles that lead to other maps; see below. |
 
 Each layer is a list of rows, top row first, and a row is a string of runs separated by spaces. A run `7` is one cell with the value 7; `7x12` is twelve cells with the value 7. A row must cover exactly `width` cells. Runs keep files small, and with one row to a line a changed tile is a changed line in a diff.
 
@@ -99,6 +100,8 @@ Each layer is a list of rows, top row first, and a row is a string of runs separ
 | `encounters` | An encounter zone id from 0 to 255, `0` for none. Zones get meaning with encounter tables (W-06). |
 
 Each entity in `entities` is an object: `id` (lowercase, unique in the map), `kind` (`sign`, `person`, `item`, `creature`, `door` or a lowercase name of your own), the tile `x`, `y`, and optionally `facing` (`north`, `east`, `south` or `west`; south when absent), `blocks` (true or false; every kind blocks except `item`), `sprite` (the picture's name; the kind's name when absent) and `interact` (`{ "text": "..." }`). Only an entity with an `interact` can be interacted with: the player faces it, within 1.5 tiles and about half a tile off the facing line, and presses the interact key (F), which raises an `entity-interacted` event; the Playtest opens the dialogue box with a sign's text. Both views decide this the same way, in `src/sim/interact.ts`. `tools/bake-map.mjs` carries the `entities` of an existing map file into the file it writes.
+
+Each warp in `warps` is `{ "x": 21, "y": 5, "to": { "map": "hut", "x": 7, "y": 9, "facing": "north" } }`: walking onto the tile (x, y) takes the player to the middle of the tile (`to.x`, `to.y`) of the map `to.map`, which the project lists, facing `to.facing` (the facing is kept when it is absent). Only walking onto the tile sets a warp off: a player placed on it, on arrival or by a script, stays, and a warp's target may itself be a warp's tile. A tile has at most one warp. Validation (`src/content/warps.ts`, `src/content/warp-targets.ts`) reports, with a path into the map file, a target map the project does not list, a target tile outside that map or blocked, and a warp on a tile the player cannot walk onto. A warp to the same map is allowed. A map no warp or `warp` step leads to is a warning in the studio. The game raises `map-left` and then `map-entered` (which carries the region of the arrival tile, so its music begins). `tools/bake-map.mjs` also carries `warps` and the objects an author placed by hand over a baked map.
 
 `validateProject(project, generators, maps)` checks every listed map file when the files are supplied, and reports problems with a path into the file, such as `maps/meadow.json#layers.ground[3]`. A listed map with no file, a file whose `name` differs, a tileset the project lacks, and a start tile outside the map or blocked are all reported. Headless code cannot read files, so whoever boots a project reads the map files and passes them in: `bootProject(project, { maps: { meadow: parsedFile } })`. The page fetches them (`mapNames(project)` lists which); tests and tools read them from disk through `tests/support/project.ts`.
 

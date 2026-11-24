@@ -27,6 +27,12 @@ export function cueForEvent(event: SimEvent): string | null {
     case 'task-completed':
       // No cue yet: the battle, the deed and the task have no sound of their own.
       return null;
+    case 'map-entered':
+      // A new place is announced with the same cue as crossing into a new region.
+      return 'region-enter';
+    case 'map-left':
+      // The cue is the arrival's; leaving is silent so the two do not sound together.
+      return null;
     case 'tile-entered':
       // Walking is silent: a step per tile would drown everything else.
       return null;

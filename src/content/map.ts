@@ -4,6 +4,7 @@
 // Turning a decoded map into a runnable world is src/world/authored.ts.
 
 import { checkEntityScript } from './script.ts';
+import { type MapWarp, checkWarpShapes } from './warps.ts';
 import { type RegionMist, type RegionOrder, regionPaletteProblems } from '../core/palette.ts';
 
 export const MAP_FORMAT = 1;
@@ -63,6 +64,8 @@ export interface MapFile {
   readonly layers: Readonly<Record<LayerName, readonly string[]>>;
   /** The things on the map. Absent means none, so maps made before entities stay valid. */
   readonly entities?: readonly MapEntity[];
+  /** The tiles that lead to other maps (src/content/warps.ts). Absent means none, so maps made before warps stay valid. */
+  readonly warps?: readonly MapWarp[];
 }
 
 /** A map file decoded to one byte per cell, row-major. */
@@ -80,6 +83,8 @@ export interface DecodedMap {
   readonly encounters: Uint8Array;
   /** Absent when the file lists none. */
   readonly entities?: readonly MapEntity[];
+  /** Absent when the file lists none. */
+  readonly warps?: readonly MapWarp[];
 }
 
 export interface MapProblem {
@@ -205,6 +210,7 @@ export function validateMap(value: unknown, options: MapCheckOptions = {}): MapP
     });
   }
   if (value.entities !== undefined) checkEntities(value.entities, width, height, bad);
+  if (value.warps !== undefined) checkWarpShapes(value.warps, width, height, bad);
   return problems;
 }
 
@@ -270,6 +276,7 @@ export function decodeMap(value: unknown, options: MapCheckOptions = {}): Decode
     regionIds: layer('regions'),
     encounters: layer('encounters'),
     ...(file.entities ? { entities: file.entities.map(e => structuredClone(e)) } : {}),
+    ...(file.warps ? { warps: file.warps.map(w => structuredClone(w)) } : {}),
   };
 }
 
@@ -286,6 +293,7 @@ export function encodeMap(map: DecodedMap): MapFile {
     regions: map.regions.map(r => structuredClone(r)),
     layers: { ground: rows(map.ground), objects: rows(map.objects), collision: rows(map.collision), regions: rows(map.regionIds), encounters: rows(map.encounters) },
     ...(map.entities && map.entities.length > 0 ? { entities: map.entities.map(e => structuredClone(e)) } : {}),
+    ...(map.warps && map.warps.length > 0 ? { warps: map.warps.map(w => structuredClone(w)) } : {}),
   };
 }
 

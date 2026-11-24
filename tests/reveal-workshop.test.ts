@@ -34,7 +34,8 @@ test('the workshop is live in the registry, once, under its old id', () => {
 test('the starter regions are read from the map file, with keys that are validation paths', () => {
   const store = open();
   const rows = readRegions(store.value, store.maps);
-  assert.deepEqual(rows.map((r) => r.name), ['Fernreach', 'Tarnwater', 'Emberlow']);
+  // The meadow's three regions come first; other maps' regions (the hut's) follow.
+  assert.deepEqual(rows.map((r) => r.name).slice(0, 3), ['Fernreach', 'Tarnwater', 'Emberlow']);
   assert.equal(rows[0]!.key, 'maps/meadow.json#regions[0]');
   assert.equal(regionKey({ kind: 'world', index: 2 }), 'world.regions[2]');
   assert.equal(rows[0]!.skyAllowed, true);

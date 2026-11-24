@@ -64,7 +64,7 @@ test('warnings find what the current format can show', () => {
     'moves[4]', // idle
     'species[1].moves',
     'tilesets[1]',
-    'world.maps[1]',
+    'world.maps[2]',
   ].sort());
 });
 

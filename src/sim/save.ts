@@ -11,13 +11,15 @@ import { type ExplorationField, createField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
 import { encounterSetup } from './encounters.ts';
 import { createWatch } from './events.ts';
+import { createWorld } from './maps.ts';
 import { type SavedStory, loadStory, reannounce, saveStory, storyOf } from './script.ts';
 import { applyStart } from './start.ts';
 import type { GameState, Player, ViewMode } from './state.ts';
+import { type SavedWorld, adoptOtherMaps, currentMapOf, loadOtherMaps, mergedStory, saveWorld } from './worldsave.ts';
 
 export const SAVE_FORMAT = 1;
 
-export interface SaveData {
+export interface SaveData extends SavedWorld {
   readonly format: number;
   readonly projectId: string;
   readonly width: number;
@@ -117,6 +119,7 @@ export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveDa
     knowledge: state.knowledge,
     story: saveStory(state.progress),
     field: toBase64(packField(state.field)),
+    ...saveWorld(state),
   };
 }
 
@@ -128,9 +131,11 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
  * save never carries the map, only what the player changed. Throws a SaveError
  * naming every reason the save does not fit.
  */
-export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounters'>, map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING): GameState {
+export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounters'>, given: WorldMap, tuning: RevealTuning = DEFAULT_TUNING): GameState {
   if (!isObject(data)) throw new SaveError(['the save is not an object']);
   const why: string[] = [];
+  // The save's own fields describe the map it was made on; `given` is any map of the game.
+  const map = currentMapOf(data, given, why);
   if (data.format !== SAVE_FORMAT) why.push(`the save has format ${String(data.format)}, but this game reads format ${SAVE_FORMAT}`);
   if (data.projectId !== project.id) why.push(`the save was made for project '${String(data.projectId)}', but this is project '${project.id}'`);
   if (data.width !== map.width || data.height !== map.height) {
@@ -178,11 +183,12 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
   }
   if (data.encounterRng !== undefined && !(isNum(data.encounterRng) && Number.isInteger(data.encounterRng) && data.encounterRng >= 0 && data.encounterRng < 2 ** 32)) why.push('encounterRng must be a whole number from 0 to 4294967295');
   why.push(...rosterProblems(data));
-  const story = storyOf(map);
+  const story = mergedStory(map, storyOf(map));
   const progress = loadStory(data.story, story, why);
   const bytes = typeof data.field === 'string' ? fromBase64(data.field) : null;
   if (bytes === null) why.push('field is not valid base64');
   else if (bytes.length !== cells) why.push(`field holds ${bytes.length} tiles, but the world has ${cells}`);
+  const others = loadOtherMaps(data, map, tuning, why);
   if (why.length > 0) throw new SaveError(why);
 
   const field = createField(map.width, map.height);
@@ -191,17 +197,19 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
   for (const id of hiding) progress.hidden.push(...entities.splice(entities.findIndex(e => e.id === id), 1));
   const pl = p as { x: number; y: number; angle: number; walk?: unknown };
   const player: Player = { x: pl.x, y: pl.y, angle: pl.angle, ...(isNum(pl.walk) && pl.walk >= 0 ? { walk: pl.walk } : {}) };
+  const litBeacons = new Set(beacons as number[]);
+  const watch = createWatch(map, player, field, tuning);
   const state: GameState = {
     map,
     field,
     player,
     view: data.view as ViewMode,
     time: data.time as number,
-    litBeacons: new Set(beacons as number[]),
+    litBeacons,
     deeds,
     entities,
     events: [],
-    watch: createWatch(map, player, field, tuning),
+    watch,
     tuning,
     encounters: { ...setup, rng: typeof data.encounterRng === 'number' ? data.encounterRng : setup.seed },
     party: (data.party ?? []) as GameState['party'],
@@ -209,7 +217,9 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
     knowledge: (data.knowledge ?? {}) as GameState['knowledge'],
     story,
     progress,
+    world: createWorld(map, story, { field, entities, watch, litBeacons }, tuning),
   };
+  adoptOtherMaps(state, others);
   // A game saved while a script waited on the box asks for it again, so the presentation can show it.
   reannounce(state);
   // A save from before creatures were carried begins with what the project starts with.

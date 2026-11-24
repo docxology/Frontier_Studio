@@ -11,12 +11,14 @@ import { kindAt, solidAt } from '../src/world/map.ts';
 import { TILES } from '../src/world/tiles.ts';
 import { STARTER_GENERATOR, generatedStarter, readProject } from './support/project.ts';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { bake } from '../tools/bake-map.mjs';
+import { bake, handPlaced } from '../tools/bake-map.mjs';
 import { readFileSync } from 'node:fs';
 
 const starterMap = (): Record<string, any> => structuredClone(readProject().maps.meadow as Record<string, any>);
 const v1 = (): Record<string, any> => JSON.parse(readFileSync(new URL('./support/starter-v1.json', import.meta.url), 'utf8'));
-const problemsFor = (map: unknown) => validateProject(readProject().stored, generatorNames(), { meadow: map });
+// The starter lists a second map, the hut; every check of the meadow supplies it as it is.
+const HUT = { hut: readProject().maps.hut };
+const problemsFor = (map: unknown) => validateProject(readProject().stored, generatorNames(), { ...HUT, meadow: map });
 
 test('rows round-trip through run-length coding, and single cells carry no count', () => {
   const row = [0, 0, 0, 4, 4, 1, 255, 255, 255, 255, 3];
@@ -30,10 +32,10 @@ test('rows round-trip through run-length coding, and single cells carry no count
 test('a map file decodes and encodes back to the same bytes of text', () => {
   const text = readFileSync(new URL('../projects/starter/maps/meadow.json', import.meta.url), 'utf8');
   const file = JSON.parse(text);
-  const decoded = decodeMap(file, { kinds: TILES.length });
+  const decoded = decodeMap(file, { kinds: TILES.length + 2 }); // the built-in kinds and the starter's door and floor
   assert.equal(decoded.width * decoded.height, decoded.ground.length);
   assert.equal(formatMap(encodeMap(decoded)), text);
-  assert.deepEqual(decodeMap(JSON.parse(formatMap(encodeMap(decoded))), { kinds: TILES.length }), decoded);
+  assert.deepEqual(decodeMap(JSON.parse(formatMap(encodeMap(decoded))), { kinds: TILES.length + 2 }), decoded);
   assert.equal(file.format, MAP_FORMAT);
   assert.deepEqual(Object.keys(file.layers), [...LAYER_NAMES]);
   assert.equal(NO_OBJECT, WORLD_NO_OBJECT, 'content and world agree on the empty-object value');
@@ -82,7 +84,7 @@ test('a bad map file reports every problem with a path into the file', () => {
   const found = problemsFor(n);
   assert.deepEqual(found.map(p => p.path), ['maps/meadow.json#layers.ground[2]', 'maps/meadow.json#layers.ground[3]', 'maps/meadow.json#layers.collision[0]', 'maps/meadow.json#layers.regions[5]', 'maps/meadow.json#layers.encounters[1]']);
   assert.match(found[0]!.message, /covers 59 cells, expected 60/);
-  assert.match(found[1]!.message, /cell 30 holds 99; expected a tile kind id from 0 to 7/);
+  assert.match(found[1]!.message, /cell 30 holds 99; expected a tile kind id from 0 to 9/);
   assert.match(found[2]!.message, /0 \(the tile decides\), 1 \(blocked\) or 2 \(open\)/);
   assert.match(found[3]!.message, /region id from 0 to 2/);
   assert.match(found[4]!.message, /'nope'/);
@@ -93,21 +95,21 @@ test('a bad map file reports every problem with a path into the file', () => {
 test('the project checks its map files: missing, misnamed, unknown tileset, start tile', () => {
   const { stored } = readProject();
   const check = (maps: Record<string, unknown>, project: unknown = stored) => validateProject(project, generatorNames(), maps);
-  assert.deepEqual(check({ meadow: starterMap() }), []);
-  assert.deepEqual(check({}).map(p => p.path), ['world.maps[0]']);
+  assert.deepEqual(check({ ...HUT, meadow: starterMap() }), []);
+  assert.deepEqual(check({}).map(p => p.path), ['world.maps[0]', 'world.maps[1]']);
   assert.deepEqual(validateProject(stored, generatorNames()), [], 'without map files only the project itself is checked');
 
   const renamed = { ...starterMap(), name: 'other' };
-  assert.deepEqual(check({ meadow: renamed }).map(p => p.path), ['maps/meadow.json#name']);
+  assert.deepEqual(check({ ...HUT, meadow: renamed }).map(p => p.path), ['maps/meadow.json#name']);
   const wrongSet = { ...starterMap(), tileset: 'nope' };
-  assert.deepEqual(check({ meadow: wrongSet }).map(p => p.path), ['maps/meadow.json#tileset']);
+  assert.deepEqual(check({ ...HUT, meadow: wrongSet }).map(p => p.path), ['maps/meadow.json#tileset']);
 
   const outside = { ...stored, world: { ...stored.world, start: { map: 'meadow', x: 200, y: 3 } } };
-  assert.match(check({ meadow: starterMap() }, outside)[0]!.message, /outside the 60 by 36 map/);
+  assert.match(check({ ...HUT, meadow: starterMap() }, outside)[0]!.message, /outside the 60 by 36 map/);
   const onTree = { ...stored, world: { ...stored.world, start: { map: 'meadow', x: 0, y: 0 } } };
-  assert.equal(check({ meadow: starterMap() }, onTree)[0]!.path, 'world.start');
+  assert.equal(check({ ...HUT, meadow: starterMap() }, onTree)[0]!.path, 'world.start');
   const elsewhere = { ...stored, world: { ...stored.world, start: { map: 'nowhere', x: 3, y: 3 } } };
-  assert.deepEqual(check({ meadow: starterMap() }, elsewhere).map(p => p.path), ['world.start.map']);
+  assert.deepEqual(check({ ...HUT, meadow: starterMap() }, elsewhere).map(p => p.path), ['world.start.map']);
 
   assert.throws(() => bootProject(stored, { maps: { meadow: null } }), ProjectError);
   assert.throws(() => bootProject(stored), (e: unknown) => e instanceof ProjectError && /maps\/meadow\.json was not supplied/.test(e.message));
@@ -134,10 +136,14 @@ test('tilesets are validated, and need a solid wall for the edge of the world', 
   assert.deepEqual(validateProject(dup, generatorNames()).map(p => p.path), ['tilesets[1].id']);
 });
 
-test('the starter tileset lists exactly the built-in tile kinds', () => {
+test('the starter tileset lists the built-in tile kinds, then the building kinds', () => {
   const { atlas: _art, ...tileset } = readProject().stored.tilesets[0]; // the drawn art is tests/atlas.test.ts's concern
   // `tall` only matters to a view that draws figures (tests/figures.test.ts), not to the kinds themselves.
-  assert.deepEqual({ ...tileset, kinds: tileset.kinds.map(({ tall: _tall, ...kind }: Record<string, unknown>) => kind) }, { id: 'frontier', kinds: defaultKindDefs() });
+  const kinds = tileset.kinds.map(({ tall: _tall, ...kind }: Record<string, unknown>) => kind);
+  const builtIn = defaultKindDefs();
+  assert.deepEqual({ ...tileset, kinds: kinds.slice(0, builtIn.length) }, { id: 'frontier', kinds: builtIn });
+  // The door and the floor of the hut (W-06) follow, so every built-in kind keeps its id.
+  assert.deepEqual(kinds.slice(builtIn.length).map((k: Record<string, unknown>) => [k.key, k.solid, k.wall, k.roofed === true]), [['door', false, false, false], ['floor', false, false, true]]);
 });
 
 test('the baked starter map equals the generated world tile for tile', () => {
@@ -150,22 +156,34 @@ test('the baked starter map equals the generated world tile for tile', () => {
   const map = state.map;
   assert.equal(map.width, generated.width);
   assert.equal(map.height, generated.height);
-  assert.deepEqual(map.tiles, generated.tiles);
+  // The hut's door (W-06) and the stones either side of it are placed by hand on the meadow; everything else is the generated world.
+  const hand: [number, number][] = [[20, 4], [21, 4], [22, 4], [20, 5], [21, 5], [22, 5]];
+  const handCells = new Set(hand.map(([x, y]) => y * map.width + x));
+  const differing = Array.from(map.tiles, (t, i) => (t === generated.tiles[i] ? -1 : i)).filter(i => i >= 0);
+  assert.deepEqual(differing, [...handCells].sort((a, b) => a - b), 'only the hand-placed cells differ from the generated world');
+  assert.equal(kindAt(map, 21, 5).key, 'door');
+  assert.deepEqual(map.tiles.map((t, i) => (handCells.has(i) ? generated.tiles[i]! : t)), generated.tiles);
   assert.deepEqual(map.regions, generated.regions);
   assert.deepEqual(map.regionTable, generated.regionTable);
   assert.deepEqual(map.spawn, generated.spawn);
-  assert.deepEqual(project.world, { maps: ['meadow'], start: { map: 'meadow', x: 10, y: 18 } });
+  assert.deepEqual(project.world, { maps: ['meadow', 'hut'], start: { map: 'meadow', x: 10, y: 18 } });
   for (let y = -2; y < map.height + 2; y++) {
     for (let x = -2; x < map.width + 2; x++) {
+      if (handCells.has(y * map.width + x)) continue;
       assert.equal(kindAt(map, x, y).key, kindAt(generated, x, y).key);
       assert.equal(solidAt(map, x, y), kindAt(generated, x, y).solid);
     }
   }
   // Baking again reproduces the committed file, so the tool and the file cannot drift apart.
   const again = bake({ ...STARTER_GENERATOR, regions: [...STARTER_GENERATOR.regions], name: 'meadow' });
-  const { entities: _authored, ...generatedPart } = file;
-  // The encounter layer is painted by hand (tools/paint-encounters.mjs), not generated.
-  assert.deepEqual(again.file, { ...generatedPart, layers: { ...generatedPart.layers, encounters: again.file.layers.encounters } });
+  const { entities: _authored, warps: _warps, ...generatedPart } = file;
+  // The encounter layer is painted by hand (tools/paint-encounters.mjs), and the hut's door and its stones and warp are placed by hand; none is generated.
+  const objects = Uint8Array.from(decodeMap(file, { kinds: 10 }).objects);
+  for (const [x, y] of hand) objects[y * map.width + x] = NO_OBJECT; // back to what the generator put there, which is nothing
+  assert.deepEqual(again.file, { ...generatedPart, layers: { ...generatedPart.layers, encounters: again.file.layers.encounters, objects: again.file.layers.objects } });
+  assert.deepEqual(handPlaced(file), [{ x: 20, y: 4, kind: 5 }, { x: 21, y: 4, kind: 5 }, { x: 22, y: 4, kind: 5 }, { x: 20, y: 5, kind: 5 }, { x: 21, y: 5, kind: 8 }, { x: 22, y: 5, kind: 5 }], 'the tool finds the hand-placed objects');
+  assert.deepEqual(bake({ ...STARTER_GENERATOR, regions: [...STARTER_GENERATOR.regions], name: 'meadow', entities: file.entities, warps: file.warps, stamps: handPlaced(file), encounters: decodeMap(file, { kinds: 10 }).encounters }).file, file, 'baking with what the author added gives the committed file');
+  assert.deepEqual(objects.filter(v => v !== NO_OBJECT).length, decodeMap(again.file).objects.filter(v => v !== NO_OBJECT).length);
   assert.deepEqual(again.start, { x: 10, y: 18 });
 });
 
@@ -190,7 +208,7 @@ test('the collision layer overrides the tile kind, and objects stand above groun
   const { stored, maps } = readProject();
   const file = starterMap();
   const open = (x: number, y: number) => ({ x, y });
-  const decoded = decodeMap(file, { kinds: 8 });
+  const decoded = decodeMap(file, { kinds: 10 });
   // Block a path tile and open a water tile through the collision layer.
   const pathCell = decoded.ground.findIndex((g, i) => g === 1 && decoded.objects[i] === NO_OBJECT);
   const waterCell = decoded.ground.findIndex((g, i) => g === 3 && decoded.objects[i] === NO_OBJECT);
