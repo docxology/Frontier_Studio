@@ -23,9 +23,12 @@ export function cueForEvent(event: SimEvent): string | null {
     case 'entity-interacted':
       // The tick comes with what the entity says (dialogue-requested), so a press that says nothing is silent.
     case 'battle-requested':
+    case 'battle-started':
+    case 'battle-turn':
+    case 'battle-ended':
     case 'deed-requested':
     case 'task-completed':
-      // No cue yet: the battle, the deed and the task have no sound of their own.
+      // No cue yet: the battle (asked for, begun, played, ended), the deed and the task have no sound of their own.
       return null;
     case 'map-entered':
       // A new place is announced with the same cue as crossing into a new region.

@@ -13,6 +13,7 @@ import { createTransitionController, drawTransition } from '../render/transition
 import { bootProject, mapNames } from '../runtime/boot.ts';
 import { loadAtlases } from '../web/atlasLoader.ts';
 import { createEventBus } from '../sim/events.ts';
+import { createBattleSession } from '../ui/battle-session.ts';
 import { createSpeaker } from '../ui/speech.ts';
 import type { ViewMode } from '../sim/state.ts';
 import { step } from '../sim/step.ts';
@@ -60,6 +61,11 @@ async function main(): Promise<void> {
   window.addEventListener('keydown', e => { if (advanceKey(e.code)) advanceHeld = true; });
   window.addEventListener('keyup', e => { if (advanceKey(e.code)) advanceHeld = false; });
   bus.on('dialogue-requested', e => speaker.say(e.pages, VIEWS[state.view].frame.width, e.speaker));
+  // A battle takes the keys, replaces the intent and is drawn over the view (src/ui/battle.ts).
+  const battle = createBattleSession(() => state);
+  bus.on('battle-turn', e => battle.feed(e));
+  window.addEventListener('keydown', e => { if (!e.repeat && battle.key(e.code, true)) e.preventDefault(); });
+  window.addEventListener('keyup', e => { battle.key(e.code, false); });
   canvas.addEventListener('click', () => {
     if (state.view === 'firstperson') pointer.request();
   });
@@ -80,6 +86,7 @@ async function main(): Promise<void> {
     if (moving) drawTransition(state, v.frame, moving, { reducedMotion });
     else v.draw(state, v.frame, { reducedMotion });
     moments.draw(state, v.frame, { reducedMotion }); // R-10
+    battle.draw(v.frame);
     speaker.draw(v.frame);
     ctx.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
     // Whole-number scaling keeps every pixel square.
@@ -101,7 +108,7 @@ async function main(): Promise<void> {
         const view = state.view;
         const intent = mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read());
         if (view === 'topdown') pointer.release();
-        step(state, speaker.takeConfirm() ? { ...intent, confirm: true } : intent, STEP);
+        step(state, battle.shape(speaker.takeConfirm() ? { ...intent, confirm: true } : intent, STEP), STEP);
         speaker.step(advanceHeld, STEP);
         owed -= STEP;
       }

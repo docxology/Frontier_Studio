@@ -6,6 +6,7 @@ import { beaconDeed } from '../world/deeds.ts';
 import { entityBlocks, createEntities } from '../world/entities.ts';
 import { createField, observeSight } from '../world/exploration.ts';
 import { kindAt, solidAt, type WorldMap } from '../world/map.ts';
+import { startBattleFromEvents, stepBattle } from './battles.ts';
 import { type EncounterSetup, rollEncounters } from './encounters.ts';
 import { createWatch, trackCrossings } from './events.ts';
 import { applyDeeds, requestDeed } from './deeds.ts';
@@ -54,6 +55,8 @@ export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING,
     story,
     progress: createProgress(story.flags),
     world: createWorld(map, story, { field, entities, watch, litBeacons }, tuning),
+    battle: null,
+    battleData: null,
   };
   startScripts(state);
   return state;
@@ -66,6 +69,9 @@ const blocked = (map: WorldMap, x: number, y: number, r: number): boolean =>
   solidAt(map, Math.floor(x + r), Math.floor(y + r));
 
 export function step(state: GameState, intent: Intent, dt: number): void {
+  // While a battle is on the world stands still: no walking, no scripts, no time (src/sim/battles.ts).
+  if (state.battle !== null) return stepBattle(state, intent);
+  const startedAt = state.events.length;
   const { map, player, field } = state;
   // While a script runs the player stands still; the view may still be switched.
   if (isBusy(state)) intent = { ...intent, axisX: 0, axisY: 0, turn: 0, look: 0, sprint: false, interact: false };
@@ -132,4 +138,6 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   if (intent.interact) interact(state);
   runScripts(state, intent, dt);
   state.time += dt;
+  // An encounter or a script's battle raised in this step begins its battle in the same step.
+  startBattleFromEvents(state, startedAt);
 }

@@ -142,6 +142,12 @@ export function describeEvent(event: SimEvent): string {
       return `${event.speaker ?? 'someone'} says ${event.pages.length} page${event.pages.length === 1 ? '' : 's'}`;
     case 'battle-requested':
       return `battle against ${event.opponent.species} at level ${event.opponent.level}`;
+    case 'battle-started':
+      return `${event.kind} battle began against ${event.species} at level ${event.level}`;
+    case 'battle-turn':
+      return `battle turn played: ${event.events.length} event${event.events.length === 1 ? '' : 's'}`;
+    case 'battle-ended':
+      return `battle ${event.outcome}`;
     case 'deed-requested':
       return `deed '${event.kind}' at ${event.place.x},${event.place.y}, radius ${event.radius}, amount ${event.amount}`;
     case 'task-completed':
