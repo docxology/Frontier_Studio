@@ -10,6 +10,7 @@ import { planned } from './planned.ts';
 import { art } from './art/index.ts';
 import { revealWorkshop } from './reveal/index.ts';
 import { playtest } from './playtest/index.ts';
+import { story } from './story/index.ts';
 import type { Workshop } from './workshop.ts';
 
 export type { Workshop } from './workshop.ts';
@@ -20,7 +21,7 @@ export const WORKSHOPS: readonly Workshop[] = [
   revealWorkshop,
   creatures,
   moves,
-  planned('story', 'Dialogue and events', 'People, signs, scripts and flags.', 'S-06'),
+  story,
   encounters,
   art,
   planned('export', 'Export', 'Build a standalone game.', 'X-02'),

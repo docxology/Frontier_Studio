@@ -186,6 +186,26 @@ export function interactWith(state: GameState, entity: Entity): boolean {
   return queued;
 }
 
+/**
+ * Start a script by its id (`event:<id>`, `task:<id>` for a task's `done`, `<entity>#<n>` for a case) the way the
+ * editor's "run this" does: its own condition is ignored, and it queues behind any script already running.
+ * Throws a sentence when this game has no such script (an event that speaks of another map has none).
+ */
+export function startScript(state: GameState, id: string): void {
+  if (!state.story.scripts[id]) throw new Error(`This game has no script '${id}'. An event that speaks of a map other than the one being played has none.`);
+  state.progress.runner.queue.push(id);
+  runScripts(state, undefined, 0);
+}
+
+/** Do what interacting with an entity does, without walking up to it: true when anything ran (no case holds, no text: false). */
+export function runEntityScript(state: GameState, entityId: string): boolean {
+  const entity = state.entities.find(e => e.id === entityId);
+  if (!entity) throw new Error(`There is no entity '${entityId}' on the map being played${state.progress.hidden.some(e => e.id === entityId) ? ' (a script hid it)' : ''}.`);
+  const queued = interactWith(state, entity);
+  runScripts(state, undefined, 0);
+  return queued;
+}
+
 const entityNamed = (state: GameState, id: string): Entity =>
   state.entities.find(e => e.id === id) ?? state.progress.hidden.find(e => e.id === id) ?? (note(state, 'there is no entity', `'${id}'`) as never);
 
