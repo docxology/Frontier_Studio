@@ -37,6 +37,8 @@ A hidden tab stops `requestAnimationFrame`, so drive time with `step()` and read
 
 ## The backlog and the issues
 
-[docs/BACKLOG.md](docs/BACKLOG.md) is the source of the GitHub issues. To add work, add an entry there and run `node tools/issues.mjs --apply`, which creates only what GitHub does not have yet, then `node tools/issues.mjs --map docs/ISSUES.md`. Editing an entry does not rewrite an issue that already exists; update the issue on GitHub as well.
+[docs/BACKLOG.md](docs/BACKLOG.md) is the source of the GitHub issues. To add work, add an entry there and run `node tools/issues.mjs --apply`, which creates what GitHub does not have yet and brings existing titles and bodies up to date, then `node tools/issues.mjs --map docs/ISSUES.md`. Labels, milestones and open or closed state are set only at creation; change those on GitHub.
+
+Each issue lists the issues it shares files with, worked out from the `owns` lines. Never work on two such issues at the same time.
 
 When you finish an issue, close it, add the `ready` label to any issue it was the last blocker of, and move [TODO.md](TODO.md) forward so it still names the next piece of work.

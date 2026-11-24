@@ -2,11 +2,12 @@
 // and (with --apply) creates whatever GitHub does not have yet.
 //
 //   node tools/issues.mjs --check                   parse and check only
-//   node tools/issues.mjs --apply [--repo O/R]      create missing labels, milestones and issues
+//   node tools/issues.mjs --apply [--repo O/R]      create what is missing; bring titles and bodies up to date
 //   node tools/issues.mjs --map docs/ISSUES.md      write the key-to-number table from GitHub
 //
 // Applying twice is safe: every issue body starts with a hidden marker naming
-// its backlog key, and a key that already has an issue is skipped.
+// its backlog key, and a key that already has an issue is updated, never duplicated.
+// Labels, milestones and open or closed state are set only at creation.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -51,7 +52,11 @@ export function parseBacklog(file = join(ROOT, 'docs', 'BACKLOG.md')) {
     i.parallelSafe = i.meta['parallel-safe'];
     i.owns = i.meta.owns;
     i.body = i.body.join('\n').trim();
+    i.paths = [...(i.owns || '').matchAll(/`([^`]+)`/g)].map(m => m[1]);
   }
+  // Two issues share files when one owns a path the other owns, or a folder containing it.
+  const within = (a, b) => a === b || a.startsWith(b.endsWith('/') ? b : `${b}/`);
+  for (const i of backlog.issues) i.shares = backlog.issues.filter(o => o !== i && o.paths.some(a => i.paths.some(b => within(a, b) || within(b, a)))).map(o => o.key);
   return backlog;
 }
 
@@ -69,7 +74,7 @@ export function checkBacklog(backlog) {
     for (const l of i.labels) if (!labels.has(l)) problems.push(`${i.key}: label '${l}' is not declared`);
     for (const b of i.blockedBy) if (!seen.has(b)) problems.push(`${i.key}: blocked by '${b}', which must be an issue listed earlier`);
     if (!['yes', 'no'].includes(i.parallelSafe)) problems.push(`${i.key}: parallel-safe must be yes or no`);
-    if (!i.owns) problems.push(`${i.key}: owns is required`);
+    if (!i.paths || i.paths.length === 0) problems.push(`${i.key}: owns must name at least one path in backticks`);
     if (i.labels.includes('ready') !== (i.blockedBy.length === 0)) problems.push(`${i.key}: the ready label must be present exactly when nothing blocks the issue`);
     for (const part of ['**Why.**', '**Do.**', '**Done when.**']) if (!i.body.includes(part)) problems.push(`${i.key}: the body needs a ${part} part`);
     seen.add(i.key);
@@ -86,7 +91,8 @@ function issueBody(issue, numbers) {
     '---',
     `- **Owns:** ${issue.owns}`,
     `- **Blocked by:** ${blocked}`,
-    `- **Safe to work on alongside other issues:** ${issue.parallelSafe}`,
+    `- **Shares files with:** ${issue.shares.length ? `${issue.shares.map(k => `#${numbers.get(k)} (${k})`).join(', ')}. Do not work on these at the same time as this one.` : 'no other issue.'}`,
+    `- **Alongside other work:** ${issue.parallelSafe === 'yes' ? 'fine, apart from the issues it shares files with.' : 'land it on its own. It reshapes files that many issues build on.'}`,
     '- **Gate:** `npm ci` once, then `npm run check` prints no `FAIL` and no `skip` line. Add or extend a test for everything under "Done when".',
     `- **Read first:** \`AGENTS.md\`, \`docs/ARCHITECTURE.md\`, and this entry (\`${issue.key}\`) in \`docs/BACKLOG.md\`.`,
   ].join('\n');
@@ -136,14 +142,28 @@ async function apply(backlog, repo) {
     await pause(1500);
   }
   console.log(`${created} created, ${backlog.issues.length - created} already present`);
+  // Bodies name other issues by number, so they are settled only once every issue exists.
+  const live = new Map(all('issues?state=all&per_page=100').map(i => [i.number, i]));
+  let updated = 0;
+  for (const i of backlog.issues) {
+    const number = numbers.get(i.key);
+    const body = issueBody(i, numbers);
+    const title = `[${i.key}] ${i.title}`;
+    if (live.get(number).body === body && live.get(number).title === title) continue;
+    api('PATCH', `issues/${number}`, { title, body });
+    updated++;
+    console.log(`updated #${number} [${i.key}]`);
+    await pause(800);
+  }
+  console.log(`${updated} updated to match the backlog`);
 }
 
 function writeMap(backlog, repo, file) {
   const numbers = existingNumbers(github(repo).all);
   const missing = backlog.issues.filter(i => !numbers.has(i.key)).map(i => i.key);
   if (missing.length) throw new Error(`GitHub has no issue for: ${missing.join(', ')}`);
-  const rows = backlog.issues.map(i => `| ${i.key} | #${numbers.get(i.key)} | ${i.title} | ${i.milestone} | ${i.blockedBy.map(k => `#${numbers.get(k)}`).join(', ') || 'none'} | ${i.parallelSafe} |`);
-  writeFileSync(file, ['# Issue numbers', '', `Written by \`node tools/issues.mjs --map\` from the issues of ${repo}. The entries themselves are in [BACKLOG.md](BACKLOG.md).`, '', '| Key | Issue | Title | Milestone | Blocked by | Parallel-safe |', '|---|---|---|---|---|---|', ...rows, ''].join('\n'));
+  const rows = backlog.issues.map(i => `| ${i.key} | #${numbers.get(i.key)} | ${i.title} | ${i.milestone} | ${i.blockedBy.map(k => `#${numbers.get(k)}`).join(', ') || 'none'} | ${i.shares.map(k => `#${numbers.get(k)}`).join(', ') || 'none'} |`);
+  writeFileSync(file, ['# Issue numbers', '', `Written by \`node tools/issues.mjs --map\` from the issues of ${repo}. The entries themselves are in [BACKLOG.md](BACKLOG.md).`, '', '| Key | Issue | Title | Milestone | Blocked by | Shares files with |', '|---|---|---|---|---|---|', ...rows, ''].join('\n'));
   console.log(`wrote ${rows.length} rows to ${file}`);
 }
 
