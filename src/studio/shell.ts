@@ -5,6 +5,7 @@
 import { commandsFor, historyKey } from './commands.ts';
 import { identityFor } from './identity.ts';
 import { openProjectFile, saveProjectFile, type FileHandleLike } from './files.ts';
+import { renderProblems as renderPanel, warnings } from './problems.ts';
 import { parseProject, type ProjectStore } from './store.ts';
 import type { StudioSettings, Workshop, WorkshopContext } from './workshop.ts';
 
@@ -50,6 +51,7 @@ export function mountShell(options: ShellOptions): Shell {
     store,
     settings,
     fail: showFailure,
+    get focus() { return focus; },
     keep<T>(key: string, create: () => T): T {
       if (!kept.has(key)) kept.set(key, create());
       return kept.get(key) as T;
@@ -67,11 +69,13 @@ export function mountShell(options: ShellOptions): Shell {
   // Workshop rail and switching.
   const buttons = new Map<string, HTMLButtonElement>();
   let current = '';
+  let focus: string | undefined;
   let unmount: (() => void) | null = null;
-  const select = (id: string) => {
+  const select = (id: string, to?: string) => {
     const workshop = workshops.find(w => w.id === id);
     if (!workshop) throw new Error(`There is no workshop '${id}'.`);
-    if (id === current) return;
+    if (id === current && to === undefined) return;
+    focus = to;
     unmount?.();
     unmount = null;
     host.replaceChildren();
@@ -103,23 +107,15 @@ export function mountShell(options: ShellOptions): Shell {
   }
 
   // Header: name, dirty marker, validation, colours from the project.
-  const renderProblems = () => {
-    problemsEl.replaceChildren();
-    const title = document.createElement('h2');
-    title.textContent = store.valid ? 'No problems' : `${store.problems.length} problem${store.problems.length === 1 ? '' : 's'}`;
-    problemsEl.append(title);
-    if (!store.valid) {
-      const list = document.createElement('ul');
-      for (const p of store.problems) {
-        const li = document.createElement('li');
-        const path = document.createElement('code');
-        path.textContent = p.path || '(root)';
-        li.append(path, ` ${p.message}`);
-        list.append(li);
-      }
-      problemsEl.append(list);
-    }
-  };
+  const renderProblems = () => renderPanel(problemsEl, {
+    problems: store.problems,
+    warnings: store.valid ? warnings(store.project()!, store.maps) : [],
+    titles: new Map(workshops.map(w => [w.id, w.title])),
+    open: (id, to) => {
+      select(id, to);
+      setProblemsOpen(false);
+    },
+  });
   const renderHeader = () => {
     nameEl.textContent = store.name;
     dirtyEl.hidden = !store.dirty;
