@@ -19,6 +19,8 @@ export interface MapRegion {
   readonly name: string;
   /** Signature hue in degrees, [0, 360). */
   readonly hue: number;
+  /** The sky first person shows in this region: colours at the top of the view and at the horizon, red, green, blue in [0, 1]. Absent means the default gradient. */
+  readonly sky?: { readonly top: readonly number[]; readonly horizon: readonly number[] };
 }
 
 /** A thing standing on the map. Optional parts are described in docs/PROJECT_FORMAT.md. */
@@ -159,6 +161,7 @@ export function validateMap(value: unknown, options: MapCheckOptions = {}): MapP
       if (!isObject(r)) return bad(`regions[${i}]`, 'an object is required');
       if (typeof r.name !== 'string' || r.name === '') bad(`regions[${i}].name`, 'a non-empty string is required');
       if (typeof r.hue !== 'number' || !(r.hue >= 0 && r.hue < 360)) bad(`regions[${i}].hue`, 'a hue in [0, 360) is required');
+      if (r.sky !== undefined) checkSky(r.sky, `regions[${i}].sky`, bad);
     });
   }
 
@@ -194,6 +197,17 @@ export function validateMap(value: unknown, options: MapCheckOptions = {}): MapP
   if (value.entities !== undefined) checkEntities(value.entities, width, height, bad);
   return problems;
 }
+
+const isColour = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && n >= 0 && n <= 1);
+
+function checkSky(sky: unknown, at: string, bad: (path: string, message: string) => void): void {
+  if (!isObject(sky)) return bad(at, 'expected { "top": a colour, "horizon": a colour }');
+  for (const key of Object.keys(sky)) if (key !== 'top' && key !== 'horizon') bad(`${at}.${key}`, 'not a part of a sky; a sky has top and horizon');
+  for (const key of ['top', 'horizon']) if (!isColour(sky[key])) bad(`${at}.${key}`, 'three numbers from 0 to 1 (red, green, blue) are required');
+}
+
+/** A region as stored, with its optional sky copied. */
+const copyRegion = (r: MapRegion): MapRegion => ({ name: r.name, hue: r.hue, ...(r.sky ? { sky: { top: [...r.sky.top], horizon: [...r.sky.horizon] } } : {}) });
 
 const FACING_WORDS = ['north', 'east', 'south', 'west'];
 
@@ -238,7 +252,7 @@ export function decodeMap(value: unknown, options: MapCheckOptions = {}): Decode
     height: file.height,
     tileset: file.tileset,
     ...(file.generated ? { generated: { ...file.generated } } : {}),
-    regions: file.regions.map(r => ({ name: r.name, hue: r.hue })),
+    regions: file.regions.map(copyRegion),
     ground: layer('ground'),
     objects: layer('objects'),
     collision: layer('collision'),
@@ -258,7 +272,7 @@ export function encodeMap(map: DecodedMap): MapFile {
     height: map.height,
     tileset: map.tileset,
     ...(map.generated ? { generated: { ...map.generated } } : {}),
-    regions: map.regions.map(r => ({ name: r.name, hue: r.hue })),
+    regions: map.regions.map(copyRegion),
     layers: { ground: rows(map.ground), objects: rows(map.objects), collision: rows(map.collision), regions: rows(map.regionIds), encounters: rows(map.encounters) },
     ...(map.entities && map.entities.length > 0 ? { entities: map.entities.map(e => structuredClone(e)) } : {}),
   };

@@ -168,6 +168,9 @@
                     "minimum": 0,
                     "maximum": 1
                   }
+                },
+                "roofed": {
+                  "type": "boolean"
                 }
               },
               "required": [

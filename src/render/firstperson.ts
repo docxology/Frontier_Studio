@@ -1,24 +1,18 @@
 // The first-person view: the same tiles, stood up around the player.
 // A grid raycaster on the CPU. It is the reference any faster renderer must match.
 
-import type { Rgb } from '../core/color.ts';
-import { lerp, smoothstep } from '../core/math.ts';
 import { mistExtra } from '../reveal/mist.ts';
 import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
 import { kindAt, regionAt } from '../world/map.ts';
-import { drawEntitiesFirstPerson } from './entities.ts';
+import { ceilingPixel, haze, hasRoofs, skyAt, skyColor } from './atmosphere.ts';
+import { drawBoards } from './billboard.ts';
 import { type View, put } from './frame.ts';
 import { tileColor } from './textures.ts';
 
 /** Half the horizontal field of view, as the length of the camera plane (0.66 is about 66 degrees). */
 export const PLANE = 0.66;
 const MAX_STEPS = 64;
-const SKY_TOP: Rgb = [0.3, 0.55, 0.92];
-const SKY_LOW: Rgb = [0.72, 0.86, 0.98];
-
-/** Distance veil. Known ground stays clearer at range than unknown ground. */
-const haze = (distance: number, e: number): number => smoothstep(3, 16, distance) * lerp(0.9, 0.3, e);
 
 export const drawFirstPerson: View = (state, frame, options = {}) => {
   const { map, field, player, time, tuning } = state;
@@ -31,6 +25,8 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
   const wallDepth = options.wallDepth ?? new Float32Array(w);
   const here = reveal(valueAt(field, Math.floor(player.x), Math.floor(player.y)), tuning);
   const hereHue = regionAt(map, Math.floor(player.x), Math.floor(player.y)).hue;
+  const sky = skyAt(map, Math.floor(player.x), Math.floor(player.y));
+  const roofs = hasRoofs(map);
 
   for (let x = 0; x < w; x++) {
     const cam = (2 * (x + 0.5)) / w - 1;
@@ -82,8 +78,8 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         put(frame, x, y, applyReveal([src[0] * shade, src[1] * shade, src[2] * shade], wallP, wallHue, spec, haze(wallDist, wallE) + mistExtra(wallP, player.x + wallDist * rayX, player.y + wallDist * rayY, time, options, wallDist, 0)));
       } else if (y < horizon) {
         const t = y / horizon;
-        const sky: Rgb = [lerp(SKY_TOP[0], SKY_LOW[0], t), lerp(SKY_TOP[1], SKY_LOW[1], t), lerp(SKY_TOP[2], SKY_LOW[2], t)];
-        put(frame, x, y, applyReveal(sky, here, hereHue, 0, 0.35 * t));
+        const roof = roofs ? ceilingPixel(state, rayX, rayY, horizon / (horizon - y - 0.5), options) : null;
+        put(frame, x, y, roof ?? applyReveal(skyColor(sky, t), here, hereHue, 0, 0.35 * t));
       } else {
         // Ground: where this pixel's ray meets the floor plane.
         const rowDist = horizon / (y + 0.5 - horizon);
@@ -100,5 +96,5 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
       }
     }
   }
-  drawEntitiesFirstPerson(state, frame, wallDepth);
+  drawBoards(state, frame, wallDepth, options);
 };

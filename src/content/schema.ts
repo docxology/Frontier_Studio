@@ -96,7 +96,7 @@ export function projectSchema(version: number): Node {
         id: idString,
         kinds: {
           kind: 'array', min: 1, max: 254, unique: 'key', message: 'between 1 and 254 tile kinds are required; a kind\'s id is its position',
-          items: object({ key: idString, solid: boolean, wall: boolean, color: rgb, accent: rgb }),
+          items: object({ key: idString, solid: boolean, wall: boolean, color: rgb, accent: rgb, roofed: { kind: 'optional', of: boolean } }),
         },
         atlas: atlas,
       }),

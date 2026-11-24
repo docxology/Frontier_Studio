@@ -1,0 +1,117 @@
+// Things in first person: each entity as a board that stands on the ground at its tile and
+// faces the camera, one tile square, drawn far to near, clipped column by column against the
+// walls' depth buffer, every colour through the reveal with the exploration of its own tile
+// and the same distance haze and mist the walls use.
+//
+// The picture on a board comes from ONE function, `boardTexel`. Today it returns flat marker
+// colours. The coordinator points it at the atlas sprite cells (facing and walk frame) once
+// the sprite work is merged; nothing else in this file changes when it does.
+
+import type { Rgb } from '../core/color.ts';
+import { mistExtra, type MistOptions } from '../reveal/mist.ts';
+import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
+import { facedEntity } from '../sim/interact.ts';
+import type { GameState } from '../sim/state.ts';
+import type { Entity } from '../world/entities.ts';
+import { valueAt } from '../world/exploration.ts';
+import { regionAt } from '../world/map.ts';
+import { haze } from './atmosphere.ts';
+import { type Frame, put } from './frame.ts';
+
+/** The camera plane length of the first-person view; keep equal to PLANE in firstperson.ts. */
+const PLANE = 0.66;
+/** A board is one tile wide and one tile tall, standing on the ground at the middle of its tile, so a sprite cell maps onto it one to one. */
+export const BOARD_SIZE = 1;
+/** Texels across the flat marker, for its outline. */
+const MARKER_TEXELS = 16;
+/** Where the flat marker sits on its board, as fractions of the board: it is a smaller thing than the cell it stands in. */
+const MARKER = { left: 0.2, right: 0.8, top: 0.3, bottom: 1 };
+
+const INK: Rgb = [0.08, 0.08, 0.08];
+const PAPER: Rgb = [1, 1, 1];
+const FILLS: Readonly<Record<string, Rgb>> = {
+  sign: [0.72, 0.52, 0.28],
+  person: [0.85, 0.55, 0.5],
+  item: [0.95, 0.85, 0.3],
+  creature: [0.45, 0.7, 0.45],
+  door: [0.5, 0.35, 0.22],
+};
+const OTHER: Rgb = [0.6, 0.6, 0.7];
+
+/** The picture on a board: full colour at (u, v) in [0, 1), u from the board's left to its right as the camera sees it and v from its top down, or null where the board is see-through. */
+export type BoardTexel = (state: GameState, entity: Entity, u: number, v: number) => Rgb | null;
+
+/**
+ * THE HOOK FOR SPRITES. Today: a flat coloured marker with an outline (paper for the entity the
+ * player faces, ink otherwise) on a see-through board. The coordinator replaces the body with a
+ * lookup of the entity's sprite cell for the facing it shows the camera and its walk frame,
+ * returning null for transparent pixels, once the atlas sprite definitions have merged.
+ */
+export const boardTexel: BoardTexel = (state, entity, u, v) => {
+  if (u < MARKER.left || u >= MARKER.right || v < MARKER.top || v >= MARKER.bottom) return null;
+  const iu = Math.floor(((u - MARKER.left) / (MARKER.right - MARKER.left)) * MARKER_TEXELS);
+  const iv = Math.floor(((v - MARKER.top) / (MARKER.bottom - MARKER.top)) * MARKER_TEXELS);
+  const edge = iu === 0 || iv === 0 || iu === MARKER_TEXELS - 1 || iv === MARKER_TEXELS - 1;
+  if (edge) return entity === facedEntity(state) ? PAPER : INK;
+  return FILLS[entity.kind] ?? OTHER;
+};
+
+export interface BoardOptions extends MistOptions {
+  /** The picture source; defaults to `boardTexel`. Tests pass their own. */
+  readonly texel?: BoardTexel;
+}
+
+/**
+ * Draws every entity in front of the camera. `wallDepth` holds the perpendicular distance to the
+ * wall in each screen column; a board column farther than the wall is hidden, so a board half
+ * behind a wall stops exactly where the wall's column begins.
+ */
+export function drawBoards(state: GameState, frame: Frame, wallDepth: Float32Array, options: BoardOptions = {}): void {
+  if (state.entities.length === 0) return;
+  const texel = options.texel ?? boardTexel;
+  const { player, map, field, tuning, time } = state;
+  const { width: w, height: h } = frame;
+  const dirX = Math.cos(player.angle);
+  const dirY = Math.sin(player.angle);
+  const planeX = -dirY * PLANE;
+  const planeY = dirX * PLANE;
+  const invDet = 1 / (planeX * dirY - dirX * planeY);
+  const horizon = h / 2;
+  const seen: { e: Entity; side: number; depth: number }[] = [];
+  for (const e of state.entities) {
+    const rx = e.x - player.x;
+    const ry = e.y - player.y;
+    const depth = invDet * (-planeY * rx + planeX * ry);
+    if (depth > 0.1) seen.push({ e, side: invDet * (dirY * rx - dirX * ry), depth });
+  }
+  // Far to near, so a nearer board covers a farther one; equal depths keep the order of the list.
+  seen.sort((a, b) => b.depth - a.depth);
+  for (const { e, side, depth } of seen) {
+    const centre = (w / 2) * (1 + side / depth);
+    const halfWide = ((BOARD_SIZE / 2) * (w / 2)) / (PLANE * depth);
+    const bottom = horizon + h / (2 * depth);
+    const top = bottom - (BOARD_SIZE * h) / depth;
+    const x0 = Math.max(0, Math.ceil(centre - halfWide));
+    const x1 = Math.min(w - 1, Math.floor(centre + halfWide));
+    const y0 = Math.max(0, Math.ceil(top));
+    const y1 = Math.min(h - 1, Math.floor(bottom));
+    if (x0 > x1 || y0 > y1) continue;
+    const tx = Math.floor(e.x);
+    const ty = Math.floor(e.y);
+    const exploration = valueAt(field, tx, ty);
+    const p = reveal(exploration, tuning);
+    const hue = regionAt(map, tx, ty).hue;
+    const veil = haze(depth, exploration) + mistExtra(p, e.x, e.y, time, options, depth, 1);
+    const across = 2 * halfWide;
+    const tall = bottom - top;
+    for (let x = x0; x <= x1; x++) {
+      if (depth >= wallDepth[x]!) continue;
+      const u = quantize(Math.min(0.999999, Math.max(0, (x + 0.5 - (centre - halfWide)) / across)), p.texels);
+      for (let y = y0; y <= y1; y++) {
+        const v = quantize(Math.min(0.999999, Math.max(0, (y + 0.5 - top) / tall)), p.texels);
+        const c = texel(state, e, u, v);
+        if (c !== null) put(frame, x, y, applyReveal(c, p, hue, 0, veil));
+      }
+    }
+  }
+}

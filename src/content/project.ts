@@ -43,6 +43,8 @@ export interface TileKindDef {
   /** Full-colour base and accent, red, green, blue in [0, 1]. */
   readonly color: readonly number[];
   readonly accent: readonly number[];
+  /** A roof stands over this kind: first person draws a ceiling above it. Absent means open sky. */
+  readonly roofed?: boolean;
 }
 
 /** Drawn art for a tileset; the same shape as `AtlasSpec` in src/world/art.ts. */

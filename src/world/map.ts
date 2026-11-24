@@ -1,11 +1,20 @@
+import type { Rgb } from '../core/color.ts';
 import type { EntityDef } from './entities.ts';
 import { TILES, type TileKind } from './tiles.ts';
+
+/** Two colours of a sky, at the top of the view and at the horizon, full colour before the reveal. */
+export interface Sky {
+  readonly top: Rgb;
+  readonly horizon: Rgb;
+}
 
 export interface Region {
   readonly id: number;
   readonly name: string;
   /** Signature hue in degrees: the first colour this region shows. */
   readonly hue: number;
+  /** The sky first person shows while the player stands in this region. Absent means the default gradient. */
+  readonly sky?: Sky;
 }
 
 export interface WorldMap {
