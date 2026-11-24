@@ -64,6 +64,8 @@ A view is `(state, frame) => void`, where a frame is a width, a height and RGBA 
 
 Top-down draws sixteen pixels per tile around the player. First person is a grid raycaster: one ray per column finds the wall, and each ground pixel is traced back to the tile it lands on. Above the horizon a pixel is sky (the player's region's own, `src/render/atmosphere.ts`) or, over a tile whose kind is `roofed`, ceiling. Entities are boards stood on the ground, drawn far to near and clipped against the walls' per-column depth (`src/render/billboard.ts`); the one function `boardTexel` says what picture a board shows.
 
+`src/render/visible.ts` says, without drawing anything, what each view should show for a state: `visibleTopDown` lists the tiles whose area meets the frame and the entities on them, `visibleFirstPerson` casts the same rays (one per column, camera plane `PLANE`) and lists the wall tile each ends on, the floor tiles the ground pixels land on, and the entities whose board has a column nearer than the wall, each with its reveal stage. It shares no drawing code with the views, so `tests/parity.test.ts` can hold the real frames, the sight set, collision, targeting and the digest to it over a thousand seeded random states: the views never disagree about the world.
+
 ## The studio
 
 The studio is a shell around one open project. `src/app/main.ts` creates the project store, loads the starter project and mounts the shell; nothing else lives there.
