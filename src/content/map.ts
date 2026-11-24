@@ -3,6 +3,8 @@
 // (every problem, with a path into the file) and the run-length coding of its rows.
 // Turning a decoded map into a runnable world is src/world/authored.ts.
 
+import { checkEntityScript } from './script.ts';
+
 export const MAP_FORMAT = 1;
 
 /** The layers every map file carries, in file order. */
@@ -36,6 +38,8 @@ export interface MapEntity {
   readonly blocks?: boolean;
   readonly sprite?: string;
   readonly interact?: { readonly text: string };
+  /** What happens when the player interacts with it: a list of `ScriptCase` (src/content/script.ts), the first whose condition holds runs (docs/SCRIPTS.md). Checked by `validateMap`; typed loosely so the world layer can carry it. */
+  readonly script?: unknown;
 }
 
 /** The stored form. Each layer is one run-length string per row, top row first. */
@@ -217,7 +221,7 @@ function checkEntities(list: unknown, width: number, height: number, bad: (path:
   list.forEach((e, i) => {
     const at = `entities[${i}]`;
     if (!isObject(e)) return bad(at, 'an object is required');
-    for (const key of Object.keys(e)) if (!['id', 'kind', 'x', 'y', 'facing', 'blocks', 'sprite', 'interact'].includes(key)) bad(`${at}.${key}`, 'not a field of an entity');
+    for (const key of Object.keys(e)) if (!['id', 'kind', 'x', 'y', 'facing', 'blocks', 'sprite', 'interact', 'script'].includes(key)) bad(`${at}.${key}`, 'not a field of an entity');
     if (typeof e.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(e.id)) bad(`${at}.id`, 'a lowercase id is required');
     else if (seen.has(e.id)) bad(`${at}.id`, `'${e.id}' is used by another entity; ids are unique`);
     else seen.add(e.id);
@@ -231,6 +235,7 @@ function checkEntities(list: unknown, width: number, height: number, bad: (path:
       if (!isObject(e.interact) || typeof e.interact.text !== 'string' || e.interact.text === '') bad(`${at}.interact`, 'expected { "text": what is said }');
       else for (const key of Object.keys(e.interact)) if (key !== 'text') bad(`${at}.interact.${key}`, 'not a field of an interaction');
     }
+    if (e.script !== undefined) checkEntityScript(e.script, `${at}.script`, bad);
   });
 }
 

@@ -138,6 +138,14 @@ export function describeEvent(event: SimEvent): string {
       return `met ${event.known ? event.species : 'an unknown creature'} at level ${event.level} on ${event.x},${event.y} (zone ${event.zone})`;
     case 'entity-interacted':
       return `interacted with ${event.kind} '${event.id}' at ${event.x},${event.y}`;
+    case 'dialogue-requested':
+      return `${event.speaker ?? 'someone'} says ${event.pages.length} page${event.pages.length === 1 ? '' : 's'}`;
+    case 'battle-requested':
+      return `battle against ${event.opponent.species} at level ${event.opponent.level}`;
+    case 'deed-requested':
+      return `deed '${event.kind}' at ${event.place.x},${event.place.y}, radius ${event.radius}, amount ${event.amount}`;
+    case 'task-completed':
+      return `task '${event.id}' done`;
     default:
       return assertNever(event);
   }

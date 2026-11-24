@@ -224,6 +224,93 @@
       "interact": {
         "text": "Fernreach. The road runs east through Tarnwater to Emberlow. Stand on a beacon to open a region's full colour."
       }
+    },
+    {
+      "id": "keeper",
+      "kind": "person",
+      "x": 9,
+      "y": 8,
+      "facing": "east",
+      "script": [
+        {
+          "when": {
+            "flag": "beacon:10,3"
+          },
+          "steps": [
+            {
+              "do": "face",
+              "entity": "keeper",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The basin is burning. I have not seen the meadow so loud with colour since I was small."
+              ],
+              "speaker": "Keeper"
+            },
+            {
+              "do": "add",
+              "flag": "talks",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "met-keeper"
+          },
+          "steps": [
+            {
+              "do": "face",
+              "entity": "keeper",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Back already? The basin is still dark. Follow the causeway north and stand in it."
+              ],
+              "speaker": "Keeper"
+            },
+            {
+              "do": "add",
+              "flag": "talks",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "face",
+              "entity": "keeper",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "I keep the old signal basin at the end of this causeway. Nothing has burned in it for years.",
+                "Light it, and the whole of Fernreach remembers its colours. Take this lamp; reeds burn slowly."
+              ],
+              "speaker": "Keeper"
+            },
+            {
+              "do": "give",
+              "item": "reed-lamp"
+            },
+            {
+              "do": "set",
+              "flag": "met-keeper"
+            },
+            {
+              "do": "add",
+              "flag": "talks",
+              "amount": 1
+            }
+          ]
+        }
+      ]
     }
   ]
 }

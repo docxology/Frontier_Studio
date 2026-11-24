@@ -3,6 +3,8 @@ import type { KnowledgeBook } from '../rules/party.ts';
 import type { RevealStage, RevealTuning } from '../reveal/reveal.ts';
 import type { Deed } from '../world/deeds.ts';
 import type { EncounterTable } from '../world/encounters.ts';
+import type { Progress } from './flags.ts';
+import type { Story } from './script.ts';
 import type { Entity } from '../world/entities.ts';
 import type { ExplorationField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
@@ -32,9 +34,11 @@ export interface Intent {
   readonly sprint?: boolean;
   /** Interact with the entity faced this step. Absent means false. */
   readonly interact?: boolean;
+  /** The player closed the dialogue box (or a battle ended) that a script was waiting on. Absent means false. */
+  readonly confirm?: boolean;
 }
 
-export const IDLE: Intent = { axisX: 0, axisY: 0, turn: 0, toggleView: false, look: 0, sprint: false, interact: false };
+export const IDLE: Intent = { axisX: 0, axisY: 0, turn: 0, toggleView: false, look: 0, sprint: false, interact: false, confirm: false };
 
 export type SimEvent =
   | { readonly type: 'view-changed'; readonly view: ViewMode }
@@ -48,7 +52,15 @@ export type SimEvent =
   /** Entering a tile of an encounter zone met a creature. `known` is false on ground the player has barely explored (an unknown, gray creature). */
   | { readonly type: 'encounter'; readonly species: string; readonly level: number; readonly x: number; readonly y: number; readonly zone: number; readonly known: boolean }
   /** The player interacted with the entity they face. `x`, `y` are its tile. */
-  | { readonly type: 'entity-interacted'; readonly id: string; readonly kind: string; readonly x: number; readonly y: number; readonly text: string };
+  | { readonly type: 'entity-interacted'; readonly id: string; readonly kind: string; readonly x: number; readonly y: number; readonly text: string }
+  /** A script says something. The script waits until the player's `confirm` arrives. */
+  | { readonly type: 'dialogue-requested'; readonly speaker: string | null; readonly pages: readonly string[] }
+  /** A script starts a battle. The resolver, when there is one, answers; the script waits only if it asked to. */
+  | { readonly type: 'battle-requested'; readonly opponent: { readonly species: string; readonly level: number } }
+  /** A script asks for a deed at a place (the deed system answers). */
+  | { readonly type: 'deed-requested'; readonly kind: string; readonly place: { readonly x: number; readonly y: number }; readonly radius: number; readonly amount: number }
+  /** A task's condition came true. `region` is the region it belongs to, or null. */
+  | { readonly type: 'task-completed'; readonly id: string; readonly name: string; readonly region: string | null };
 
 /** What the step remembers so it can tell when something is crossed rather than merely held. */
 export interface Watch {
@@ -95,4 +107,8 @@ export interface GameState {
   storage: readonly Creature[];
   /** What is known of each species, by id; an absent species is unmet. */
   knowledge: KnowledgeBook;
+  /** The scripts, tasks and flags of the world, fixed when it was loaded (src/sim/script.ts). */
+  readonly story: Story;
+  /** Flags, inventory, tasks done and the running script: the story's state, saved with the game (src/sim/flags.ts). */
+  readonly progress: Progress;
 }

@@ -11,6 +11,7 @@ import { type ExplorationField, createField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
 import { encounterSetup } from './encounters.ts';
 import { createWatch } from './events.ts';
+import { type SavedStory, loadStory, reannounce, saveStory, storyOf } from './script.ts';
 import type { GameState, ViewMode } from './state.ts';
 
 export const SAVE_FORMAT = 1;
@@ -27,13 +28,15 @@ export interface SaveData {
   /** Deeds requested and not yet applied. Absent in older saves and when there are none. */
   readonly deeds?: readonly Deed[];
   /** Where each entity stands and faces. Absent in saves made before entities; the map's own list is used then. */
-  readonly entities?: readonly { readonly id: string; readonly x: number; readonly y: number; readonly facing: number }[];
+  readonly entities?: readonly { readonly id: string; readonly x: number; readonly y: number; readonly facing: number; readonly hidden?: boolean }[];
   /** The encounter generator's state. Absent in saves made before encounters, and for projects without tables. */
   readonly encounterRng?: number;
   /** The party, storage and species knowledge (src/rules/party.ts). Absent in saves made before the party; they load with none. */
   readonly party?: GameState['party'];
   readonly storage?: GameState['storage'];
   readonly knowledge?: GameState['knowledge'];
+  /** Flags, inventory, tasks done and the running script. Absent in saves made before stories; the game then has its story's start. */
+  readonly story?: SavedStory;
   /** One byte per tile, row-major, base64: round(exploration * 255). */
   readonly field: string;
 }
@@ -102,11 +105,15 @@ export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveDa
     time: state.time,
     litBeacons: [...state.litBeacons].sort((a, b) => a - b),
     ...(state.deeds.length > 0 ? { deeds: state.deeds.map(d => ({ ...d })) } : {}),
-    entities: state.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing })),
+    entities: [
+      ...state.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing })),
+      ...state.progress.hidden.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, hidden: true })),
+    ],
     ...(state.encounters.tables.length > 0 ? { encounterRng: state.encounters.rng } : {}),
     party: state.party,
     storage: state.storage,
     knowledge: state.knowledge,
+    story: saveStory(state.progress),
     field: toBase64(packField(state.field)),
   };
 }
@@ -152,6 +159,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
     }
   }
   const entities = createEntities(map.entities);
+  const hiding: string[] = [];
   if (data.entities !== undefined) {
     if (!Array.isArray(data.entities)) why.push('entities must be a list');
     else {
@@ -162,11 +170,14 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
         if (!live) return void why.push(`entities[${i}] names '${s.id}', which this world does not have`);
         if (s.x < 0 || s.y < 0 || s.x >= map.width || s.y >= map.height) return void why.push(`entities[${i}] is outside the world`);
         Object.assign(live, { x: s.x, y: s.y, facing: s.facing });
+        if (s.hidden === true) hiding.push(s.id);
       });
     }
   }
   if (data.encounterRng !== undefined && !(isNum(data.encounterRng) && Number.isInteger(data.encounterRng) && data.encounterRng >= 0 && data.encounterRng < 2 ** 32)) why.push('encounterRng must be a whole number from 0 to 4294967295');
   why.push(...rosterProblems(data));
+  const story = storyOf(map);
+  const progress = loadStory(data.story, story, why);
   const bytes = typeof data.field === 'string' ? fromBase64(data.field) : null;
   if (bytes === null) why.push('field is not valid base64');
   else if (bytes.length !== cells) why.push(`field holds ${bytes.length} tiles, but the world has ${cells}`);
@@ -175,9 +186,10 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
   const field = createField(map.width, map.height);
   for (let i = 0; i < cells; i++) field.values[i] = bytes![i]! / 255;
   const setup = encounterSetup(project);
+  for (const id of hiding) progress.hidden.push(...entities.splice(entities.findIndex(e => e.id === id), 1));
   const pl = p as { x: number; y: number; angle: number };
   const player = { x: pl.x, y: pl.y, angle: pl.angle };
-  return {
+  const state: GameState = {
     map,
     field,
     player,
@@ -193,5 +205,10 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
     party: (data.party ?? []) as GameState['party'],
     storage: (data.storage ?? []) as GameState['storage'],
     knowledge: (data.knowledge ?? {}) as GameState['knowledge'],
+    story,
+    progress,
   };
+  // A game saved while a script waited on the box asks for it again, so the presentation can show it.
+  reannounce(state);
+  return state;
 }

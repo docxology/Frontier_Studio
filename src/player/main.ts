@@ -11,6 +11,7 @@ import { drawTopDown } from '../render/topdown.ts';
 import { bootProject, mapNames } from '../runtime/boot.ts';
 import { loadAtlases } from '../web/atlasLoader.ts';
 import { createEventBus } from '../sim/events.ts';
+import { createSpeaker } from '../ui/speech.ts';
 import type { ViewMode } from '../sim/state.ts';
 import { step } from '../sim/step.ts';
 
@@ -48,6 +49,13 @@ async function main(): Promise<void> {
   const pointer = createPointerLook(canvas, document);
   const gamepad = createGamepad(() => navigator.getGamepads());
   const bus = createEventBus();
+  // A script that says something opens a box; closing it puts `confirm` on the next step's intent.
+  const speaker = createSpeaker();
+  let advanceHeld = false;
+  const advanceKey = (code: string) => code === 'Enter' || code === 'Space' || code === 'KeyE';
+  window.addEventListener('keydown', e => { if (advanceKey(e.code)) advanceHeld = true; });
+  window.addEventListener('keyup', e => { if (advanceKey(e.code)) advanceHeld = false; });
+  bus.on('dialogue-requested', e => speaker.say(e.pages, VIEWS[state.view].frame.width, e.speaker));
   canvas.addEventListener('click', () => {
     if (state.view === 'firstperson') pointer.request();
   });
@@ -62,6 +70,7 @@ async function main(): Promise<void> {
       canvas.height = v.frame.height;
     }
     v.draw(state, v.frame, { reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+    speaker.draw(v.frame);
     ctx.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
     // Whole-number scaling keeps every pixel square.
     const scale = Math.max(1, Math.floor(Math.min(window.innerWidth / v.frame.width, window.innerHeight / v.frame.height)));
@@ -80,7 +89,8 @@ async function main(): Promise<void> {
         const view = state.view;
         const intent = mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read());
         if (view === 'topdown') pointer.release();
-        step(state, intent, STEP);
+        step(state, speaker.takeConfirm() ? { ...intent, confirm: true } : intent, STEP);
+        speaker.step(advanceHeld, STEP);
         owed -= STEP;
       }
       draw();

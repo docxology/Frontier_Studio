@@ -34,6 +34,8 @@ export interface EntityDef {
   readonly sprite?: string;
   /** Absent means nothing happens when the player interacts with it. */
   readonly interact?: EntityInteraction;
+  /** The entity's script as the map file lists it (cases of steps, see src/content/script.ts); opaque here, run by src/sim. */
+  readonly script?: unknown;
 }
 
 /** A thing in the running game. Position is in world units, the middle of its tile to begin with. */
@@ -47,6 +49,8 @@ export interface Entity {
   readonly blocks: boolean;
   readonly sprite: string;
   readonly interact: EntityInteraction | null;
+  /** True when the map gives it a script, so it can be interacted with even without text. */
+  readonly scripted?: boolean;
 }
 
 /** Kinds that do not block walking unless the map says they do. */
@@ -65,6 +69,7 @@ export function createEntity(def: EntityDef): Entity {
     blocks: def.blocks ?? blocksByDefault(def.kind),
     sprite: def.sprite ?? def.kind,
     interact: def.interact ? { text: def.interact.text } : null,
+    ...(def.script !== undefined ? { scripted: true } : {}),
   };
 }
 
@@ -82,7 +87,7 @@ export const entityBlocks = (entities: readonly Entity[], x: number, y: number, 
   blockedByEntity(entities, Math.floor(x + r), Math.floor(y + r));
 
 /** Whether the player can interact with an entity. The one place later fields (scripts, visibility) plug in. */
-export const isInteractable = (e: Entity): boolean => e.interact !== null;
+export const isInteractable = (e: Entity): boolean => e.interact !== null || e.scripted === true;
 
 /** How far from the player's middle to an entity's middle an interaction reaches, in tiles. A player standing against a tile is 0.8 from its middle. */
 export const INTERACT_REACH = 1.5;

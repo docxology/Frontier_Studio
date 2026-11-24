@@ -17,9 +17,16 @@ export function cueForEvent(event: SimEvent): string | null {
     case 'encounter':
       // Something stirring is announced with the same cue as crossing into a new region.
       return 'region-enter';
-    case 'entity-interacted':
-      // Reading or talking opens with the same soft tick the dialogue uses.
+    case 'dialogue-requested':
+      // Reading or talking: each time a script speaks, the soft tick the dialogue uses.
       return 'dialogue-tick';
+    case 'entity-interacted':
+      // The tick comes with what the entity says (dialogue-requested), so a press that says nothing is silent.
+    case 'battle-requested':
+    case 'deed-requested':
+    case 'task-completed':
+      // No cue yet: the battle, the deed and the task have no sound of their own.
+      return null;
     case 'tile-entered':
       // Walking is silent: a step per tile would drown everything else.
       return null;

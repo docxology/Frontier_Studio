@@ -83,5 +83,25 @@
       ]
     }
   ],
-  "start": { "party": [{ "species": "mistling", "level": 3 }] }
+  "start": { "party": [{ "species": "mistling", "level": 3 }] },
+  "flags": [
+    { "id": "met-keeper", "kind": "flag" },
+    { "id": "talks", "kind": "counter" },
+    { "id": "fernreach-awake", "kind": "flag" }
+  ],
+  "tasks": [
+    {
+      "id": "light-fernreach", "name": "Light the Fernreach basin", "region": "Fernreach", "when": { "flag": "beacon:10,3" },
+      "done": [
+        { "do": "set", "flag": "fernreach-awake" },
+        { "do": "deed", "kind": "bloom", "place": { "x": 10, "y": 3 }, "radius": 8, "amount": 0.5 }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "basin-lit", "trigger": { "kind": "flag", "flag": "fernreach-awake" },
+      "steps": [{ "do": "say", "pages": ["The Fernreach basin is alight. Far to the east, Tarnwater is waiting."] }]
+    }
+  ]
 }

@@ -27,6 +27,7 @@ import { record, restart, type Recorder } from '../../sim/replay.ts';
 import { IDLE, type GameState, type Intent, type ViewMode } from '../../sim/state.ts';
 import { step } from '../../sim/step.ts';
 import { type Dialogue, drawDialogue, openDialogue, stepDialogue } from '../../ui/dialogue.ts';
+import { openSpeech } from '../../ui/speech.ts';
 import { drawMenu, MENU_BUTTONS, MENU_KEYS, MENU_OPEN_KEYS, menuOpen, type MenuButton, type MenuInput, type MenuStack, NO_MENU_INPUT, openMenu, pausesWorld, stepMenu, topScreen } from '../../ui/menu.ts';
 import { createPauseMenu } from '../../ui/screens/pause.ts';
 import { pauseEnv } from './pause-env.ts';
@@ -130,9 +131,13 @@ function createSession(ctx: WorkshopContext): Session {
   const saves = createSaveStore(() => window.localStorage);
   const autosave = createAutosave(saves, (m) => queueMicrotask(() => { notice.textContent = m; notice.hidden = false; }));
   const slotOf = (slot: number | string): SlotId => { const s = String(slot); if ((SLOTS as readonly string[]).includes(s)) return s as SlotId; throw new SaveStorageError('bad-slot', `'${s}' is not a save slot; use ${SLOTS.join(', ')}.`); };
-  // Reading a sign opens the dialogue box with the sign's text, unless one is already open.
-  bus.on('entity-interacted', e => {
-    if (e.kind === 'sign' && !dialogue && game) dialogue = openDialogue(e.text, VIEWS[game.state.view].frame.width);
+  // A script that says something opens the box. Closing it acknowledges through the simulation (a `confirm` on the next step), so a recording carries it.
+  let scripted = false;
+  let confirmNext = false;
+  bus.on('dialogue-requested', e => {
+    if (!game) return;
+    dialogue = openSpeech(e.pages, VIEWS[game.state.view].frame.width, e.speaker);
+    scripted = true;
   });
 
   // Something stirring in the grass: a line of dialogue, at most once every 8 seconds of play.
@@ -185,7 +190,11 @@ function createSession(ctx: WorkshopContext): Session {
   const stepBox = (advance: boolean, dt: number) => {
     if (!dialogue) return;
     stepDialogue(dialogue, { advance }, dt);
-    if (dialogue.closed) dialogue = null;
+    if (dialogue.closed) {
+      dialogue = null;
+      confirmNext = scripted;
+      scripted = false;
+    }
   };
 
   // The pause menu (T-06). Tab or P opens it (not while recording: a recording stays a pure
@@ -251,8 +260,10 @@ function createSession(ctx: WorkshopContext): Session {
   };
 
   // Every step goes through here, so a recording in progress sees all of them.
-  const advance = (intent: Intent) => {
+  const advance = (given: Intent) => {
     const g = need();
+    const intent = confirmNext ? { ...given, confirm: true } : given;
+    confirmNext = false;
     if (recorder) recorder.step(intent);
     else step(g.state, intent, STEP);
   };
@@ -268,6 +279,8 @@ function createSession(ctx: WorkshopContext): Session {
     held = previous;
     recorder = null;
     dialogue = null;
+    scripted = false;
+    confirmNext = false;
     menu = null;
     pointer.release();
     game = null;
@@ -382,6 +395,9 @@ function createSession(ctx: WorkshopContext): Session {
       if (!data) throw new Error(`Slot ${slot} is empty.`);
       g.state = loadGame(data, g.project, g.state.map, g.state.tuning);
       recorder = null;
+      dialogue = null;
+      scripted = false;
+      confirmNext = false;
       draw();
     },
     /** What each slot of the open project holds. */

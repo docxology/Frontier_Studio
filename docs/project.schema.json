@@ -696,6 +696,113 @@
       "required": [
         "party"
       ]
+    },
+    "flags": {
+      "type": "array",
+      "description": "declared flags (true or false) and counters (whole numbers); 'id' is unique",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "kind": {
+            "enum": [
+              "flag",
+              "counter"
+            ]
+          },
+          "initial": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "description": "named goals over flags; 'id' is unique; when its condition first holds the task is done and 'done' runs",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "region": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "when": {
+            "$ref": "#/$defs/condition"
+          },
+          "done": {
+            "$ref": "#/$defs/steps"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "region",
+          "when"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "events": {
+      "type": "array",
+      "description": "scripts run by a trigger; 'id' is unique; 'map' is the map the event speaks of (default the start map)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "map": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "trigger": {
+            "$ref": "#/$defs/trigger"
+          },
+          "when": {
+            "$ref": "#/$defs/condition"
+          },
+          "steps": {
+            "$ref": "#/$defs/steps"
+          }
+        },
+        "required": [
+          "id",
+          "trigger",
+          "steps"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
@@ -706,5 +813,600 @@
     "tilesets",
     "moves",
     "species"
-  ]
+  ],
+  "$defs": {
+    "condition": {
+      "description": "all/any/not over comparisons of a flag, counter or built-in name (beacon:<x>,<y>, task:<id>, item:<id>) with a value",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          },
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          },
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "flag": {
+              "type": "string",
+              "minLength": 1
+            },
+            "op": {
+              "enum": [
+                "==",
+                "!=",
+                "<",
+                "<=",
+                ">",
+                ">="
+              ]
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            }
+          },
+          "required": [
+            "flag"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "step": {
+      "description": "one step of a script; \"do\" names what it does; a \"when\" skips it when the condition does not hold",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "say"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "pages": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "speaker": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "do",
+            "pages"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "set"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "flag": {
+              "type": "string"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "flag"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "add"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "flag": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "do",
+            "flag",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "give"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "item": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "take"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "item": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "move"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "entity": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 254
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 254
+            }
+          },
+          "required": [
+            "do",
+            "entity",
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "face"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "entity": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "facing": {
+              "enum": [
+                "north",
+                "east",
+                "south",
+                "west",
+                "player"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "entity",
+            "facing"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "show"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "entity": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            }
+          },
+          "required": [
+            "do",
+            "entity"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "hide"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "entity": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            }
+          },
+          "required": [
+            "do",
+            "entity"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "warp"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 254
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 254
+            },
+            "map": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "facing": {
+              "enum": [
+                "north",
+                "east",
+                "south",
+                "west"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "battle"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "opponent": {
+              "type": "object",
+              "properties": {
+                "species": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$"
+                },
+                "level": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "species",
+                "level"
+              ],
+              "additionalProperties": false
+            },
+            "wait": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "opponent"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "deed"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "kind": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "place": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 254
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 254
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 64
+            },
+            "amount": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "do",
+            "kind",
+            "place",
+            "radius",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "wait"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60
+            }
+          },
+          "required": [
+            "do",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "end"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "start"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "interact"
+            },
+            "entity": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            }
+          },
+          "required": [
+            "kind",
+            "entity"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "enter"
+            },
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 254
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 254
+            }
+          },
+          "required": [
+            "kind",
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "flag"
+            },
+            "flag": {
+              "type": "string"
+            },
+            "is": {
+              "oneOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "flag"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "scriptCase": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/condition"
+        },
+        "steps": {
+          "$ref": "#/$defs/steps"
+        }
+      },
+      "required": [
+        "steps"
+      ],
+      "additionalProperties": false,
+      "description": "one branch of an entity's script; the first whose \"when\" holds runs on interaction"
+    }
+  }
 }

@@ -4,8 +4,11 @@
 
 import { MAX_LEVEL } from '../rules/creature.ts';
 import { PARTY_SIZE } from '../rules/party.ts';
+import { STORY_DEFS, STORY_FIELDS } from './script.ts';
 
 export type Node =
+  /** A field checked by its own code (the story fields in script.ts); `json` is its JSON Schema. */
+  | { readonly kind: 'custom'; readonly json: Readonly<Record<string, unknown>>; readonly message: string }
   | { readonly kind: 'string'; readonly message: string; readonly pattern?: string }
   | { readonly kind: 'integer'; readonly min?: number; readonly max?: number; readonly message: string }
   | { readonly kind: 'number'; readonly min: number; readonly max: number; readonly message: string }
@@ -169,6 +172,10 @@ export function projectSchema(version: number): Node {
         },
       }),
     },
+    // Flags, tasks and scripted events (docs/SCRIPTS.md); checked by `checkStory` in script.ts.
+    flags: { kind: 'optional', of: { kind: 'custom', json: STORY_FIELDS.flags, message: 'a list of flags is required' } },
+    tasks: { kind: 'optional', of: { kind: 'custom', json: STORY_FIELDS.tasks, message: 'a list of tasks is required' } },
+    events: { kind: 'optional', of: { kind: 'custom', json: STORY_FIELDS.events, message: 'a list of events is required' } },
   }, 'a project is a JSON object');
 }
 
@@ -178,6 +185,7 @@ type Json = Record<string, unknown>;
 
 function toJson(node: Node, generators: readonly string[]): Json {
   switch (node.kind) {
+    case 'custom': return { ...node.json };
     case 'string': return { type: 'string', ...(node.pattern ? { pattern: node.pattern } : { minLength: 1 }) };
     case 'integer': return { type: 'integer', ...(node.min === undefined ? {} : { minimum: node.min }), ...(node.max === undefined ? {} : { maximum: node.max }) };
     case 'number': return { type: 'number', minimum: node.min, maximum: node.max };
@@ -215,5 +223,6 @@ export function jsonSchema(version: number, generators: readonly string[]): Json
     title: 'Frontier Studio project',
     description: `project.json, format ${version}. Generated from src/content/schema.ts by tools/schema.mjs; do not edit.`,
     ...toJson(projectSchema(version), generators),
+    $defs: STORY_DEFS,
   };
 }

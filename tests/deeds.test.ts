@@ -10,7 +10,15 @@ import { attunement, attunementAll } from '../src/world/attunement.ts';
 import { applyDeed, beaconDeed, captureDeed, taskDeed } from '../src/world/deeds.ts';
 import { createField, observeSight } from '../src/world/exploration.ts';
 import { TILE } from '../src/world/tiles.ts';
-import { bootFromDisk } from './support/project.ts';
+import { bootProject } from '../src/runtime/boot.ts';
+import { readProject } from './support/project.ts';
+
+/** The starter without its tasks and events, so nothing but the deed under test touches the field. */
+function bootFromDisk(): ReturnType<typeof bootProject> {
+  const disk = readProject();
+  const { tasks: _tasks, events: _events, ...stored } = disk.stored;
+  return bootProject(stored, disk);
+}
 
 const DT = 1 / 60;
 
@@ -161,4 +169,20 @@ test('a state with no pending deeds digests as before', () => {
   assert.notEqual(digest(state), plain);
   state.deeds.length = 0;
   assert.equal(digest(state), plain);
+});
+
+test("a script's deed step opens ground through the deed path", () => {
+  const disk = readProject();
+  const full = bootProject(disk.stored, disk).state;
+  const quiet = bootFromDisk().state;
+  for (const s of [full, quiet]) {
+    s.player.x = 10.5;
+    s.player.y = 3.5;
+    step(s, IDLE, DT);
+    step(s, IDLE, DT);
+  }
+  // Five tiles from the beacon: the starter's task (done by lighting it) asks for a circle of radius 8, once.
+  const cell = 3 * full.map.width + 15;
+  assert.ok(full.field.values[cell]! > quiet.field.values[cell]! + 0.1, `${full.field.values[cell]} against ${quiet.field.values[cell]}`);
+  assert.deepEqual(full.progress.done, ['light-fernreach']);
 });

@@ -5,6 +5,7 @@ import { type Project, isGenerated, validateProject } from '../content/project.t
 import { encounterSetup } from './encounters.ts';
 import { generatorNames } from '../world/generators/index.ts';
 import { type MapFiles, loadWorld } from './load.ts';
+import { storyDigest } from './script.ts';
 import type { GameState, Intent } from './state.ts';
 import { createGame, step } from './step.ts';
 
@@ -20,11 +21,13 @@ export const CHECKPOINT_EVERY = 100;
  * Compact JSON form. `runs` holds the intents in order, one run per stretch of equal
  * intents: `[count, axisX, axisY, turn, toggleView]` with `toggleView` as 0 or 1.
  * A run with mouse look or sprint carries two more entries: `look` in radians and
- * `sprint` as 0 or 1.
+ * `sprint` as 0 or 1. A run that interacts or confirms carries two more after those:
+ * `interact` and `confirm`, each 0 or 1 (so it has nine entries, with `look` and `sprint`
+ * written as 0 when unused). Runs of five and seven entries, made before, still replay.
  * Expanded, there is exactly one intent per step.
  */
-/** One stretch of equal intents; the last two entries are present only with mouse look or sprint. */
-export type Run = readonly [count: number, axisX: number, axisY: number, turn: number, toggleView: number, look?: number, sprint?: number];
+/** One stretch of equal intents; entries six and seven are present only with mouse look or sprint, eight and nine only with interact or confirm. */
+export type Run = readonly [count: number, axisX: number, axisY: number, turn: number, toggleView: number, look?: number, sprint?: number, interact?: number, confirm?: number];
 
 export interface Recording {
   readonly format: number;
@@ -67,9 +70,11 @@ export function restart(state: GameState, _project?: Project): void {
   state.litBeacons.clear();
   state.deeds.length = 0;
   state.entities.splice(0, state.entities.length, ...fresh.entities);
-  state.events.length = 0;
+  // A game's own first events (a start script's dialogue) are the fresh game's.
+  state.events.splice(0, state.events.length, ...fresh.events);
   Object.assign(state.watch, fresh.watch);
   state.encounters.rng = state.encounters.seed;
+  Object.assign(state.progress, fresh.progress);
 }
 
 /** FNV-1a over bytes in two lanes, as 16 hex digits. Not cryptographic; it compares states. */
@@ -93,6 +98,9 @@ export function digest(state: GameState): string {
   // The encounter generator is part of the state only for a project that has encounter tables.
   const rng = state.encounters.tables.length > 0 ? [Uint32Array.of(state.encounters.rng)] : [];
   const parts = [head, state.field.values, beacons, ...rng].map(p => new Uint8Array(p.buffer, p.byteOffset, p.byteLength)).concat(pending);
+  // The story joins the digest only once it has moved off its start, so a game without one digests as it always did.
+  const story = storyDigest(state);
+  if (story !== '') parts.push(new TextEncoder().encode(story));
   const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts) {
@@ -103,7 +111,10 @@ export function digest(state: GameState): string {
 }
 
 /** Make an intent exact: no negative zero, no other fields, so live play and replay agree. */
-const clean = (i: Intent): Intent => ({ axisX: i.axisX + 0, axisY: i.axisY + 0, turn: i.turn + 0, toggleView: i.toggleView === true });
+const clean = (i: Intent): Intent => ({
+  axisX: i.axisX + 0, axisY: i.axisY + 0, turn: i.turn + 0, toggleView: i.toggleView === true,
+  look: (i.look ?? 0) + 0, sprint: i.sprint === true, interact: i.interact === true, confirm: i.confirm === true,
+});
 
 export interface Recorder {
   /** Advance the game by one recorded step and remember the intent. */
@@ -115,7 +126,7 @@ export interface Recorder {
 /** Start recording a game that has not yet taken a step. */
 export function record(project: Project, state: GameState): Recorder {
   if (state.time !== 0) throw new ReplayError('A recording starts at the beginning of a game; restart the game first.');
-  const runs: [number, number, number, number, number, number?, number?][] = [];
+  const runs: [number, number, number, number, number, number?, number?, number?, number?][] = [];
   let stopped = false;
   return {
     step(intent) {
@@ -125,8 +136,11 @@ export function record(project: Project, state: GameState): Recorder {
       const toggle = i.toggleView ? 1 : 0;
       const look = i.look ?? 0;
       const sprint = i.sprint ? 1 : 0;
-      const same = last && last[1] === i.axisX && last[2] === i.axisY && last[3] === i.turn && last[4] === toggle && (last[5] ?? 0) === look && (last[6] ?? 0) === sprint;
+      const act = i.interact ? 1 : 0;
+      const ok = i.confirm ? 1 : 0;
+      const same = last && last[1] === i.axisX && last[2] === i.axisY && last[3] === i.turn && last[4] === toggle && (last[5] ?? 0) === look && (last[6] ?? 0) === sprint && (last[7] ?? 0) === act && (last[8] ?? 0) === ok;
       if (same) last[0]++;
+      else if (act !== 0 || ok !== 0) runs.push([1, i.axisX, i.axisY, i.turn, toggle, look, sprint, act, ok]);
       else runs.push(look !== 0 || sprint !== 0 ? [1, i.axisX, i.axisY, i.turn, toggle, look, sprint] : [1, i.axisX, i.axisY, i.turn, toggle]);
       step(state, i, REPLAY_DT);
     },
@@ -153,11 +167,12 @@ export function checkRecording(value: unknown): string[] {
   if (!Array.isArray(r.runs)) bad.push('runs: expected a list');
   else {
     r.runs.forEach((run, n) => {
-      const ok = Array.isArray(run) && (run.length === 5 || run.length === 7) && run.every(v => typeof v === 'number' && Number.isFinite(v));
-      if (!ok) bad.push(`runs[${n}]: expected [count, axisX, axisY, turn, toggleView] or the same with look and sprint`);
+      const ok = Array.isArray(run) && (run.length === 5 || run.length === 7 || run.length === 9) && run.every(v => typeof v === 'number' && Number.isFinite(v));
+      if (!ok) bad.push(`runs[${n}]: expected [count, axisX, axisY, turn, toggleView], or the same with look and sprint, or with interact and confirm too`);
       else if (!Number.isInteger(run[0]) || run[0] < 1) bad.push(`runs[${n}]: count must be a whole number of at least 1`);
       else if (run[4] !== 0 && run[4] !== 1) bad.push(`runs[${n}]: toggleView must be 0 or 1`);
-      else if (run.length === 7 && run[6] !== 0 && run[6] !== 1) bad.push(`runs[${n}]: sprint must be 0 or 1`);
+      else if (run.length >= 7 && run[6] !== 0 && run[6] !== 1) bad.push(`runs[${n}]: sprint must be 0 or 1`);
+      else if (run.length === 9 && ((run[7] !== 0 && run[7] !== 1) || (run[8] !== 0 && run[8] !== 1))) bad.push(`runs[${n}]: interact and confirm must be 0 or 1`);
     });
   }
   return bad;
@@ -191,7 +206,7 @@ export function replay(project: Project, recording: Recording, maps: MapFiles = 
   let n = 0;
   for (const run of recording.runs) {
     const [count, axisX, axisY, turn, toggle] = run;
-    const intent: Intent = { axisX, axisY, turn, toggleView: toggle === 1, look: run[5] ?? 0, sprint: run[6] === 1 };
+    const intent: Intent = { axisX, axisY, turn, toggleView: toggle === 1, look: run[5] ?? 0, sprint: run[6] === 1, interact: run[7] === 1, confirm: run[8] === 1 };
     for (let k = 0; k < count; k++) {
       step(state, intent, REPLAY_DT);
       if (++n % CHECKPOINT_EVERY === 0) checkpoints.push(digest(state));
