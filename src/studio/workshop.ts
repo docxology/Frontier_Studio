@@ -20,6 +20,8 @@ export interface WorkshopContext {
   keep<T>(key: string, create: () => T): T;
   /** The path of the item to bring into view (a validation path such as `species[2].stats.pace`), when the workshop was opened from the validation panel. */
   readonly focus?: string;
+  /** Switch to another workshop, optionally handing it a focus path. A workshop that sends the player there (the map workshop's "Playtest here") uses this. */
+  open?(id: string, focus?: string): void;
 }
 
 export interface Workshop {

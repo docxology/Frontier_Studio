@@ -34,6 +34,9 @@ export function setPageAtlases(atlases: Readonly<Record<string, AtlasImage>>): v
   pageAtlases = atlases;
 }
 
+/** The images given to `setPageAtlases`, by file name, so a tool that draws tiles (the map workshop) can bind the same art. */
+export const pageAtlasImages = (): Readonly<Record<string, AtlasImage>> => pageAtlases;
+
 /** The atlas file names a stored project's tilesets list, without repeats, so the caller can fetch and decode them. Empty for anything unreadable. */
 export function atlasNames(stored: unknown): string[] {
   const tilesets = typeof stored === 'object' && stored !== null ? (stored as { tilesets?: unknown }).tilesets : undefined;

@@ -108,6 +108,33 @@
   .touch-ring, .touch-knob { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.12); }
   .touch-knob { background: rgba(255, 255, 255, 0.3); }
   .touch-switch { position: absolute; right: 24px; bottom: 24px; min-width: 56px; min-height: 56px; padding: 8px 14px; border-radius: 28px; pointer-events: auto; touch-action: none; }
+  /* === Map workshop (src/studio/map) === */
+  .mapshop { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100%; }
+  .map-side { padding: 12px 14px; background: var(--panel); overflow: auto; max-height: calc(100vh - 90px); }
+  .map-side h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 14px 0 6px; }
+  .map-side h2:first-child { margin-top: 0; }
+  .map-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 3px; }
+  .map-list button { padding: 3px 10px; }
+  .map-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .map-side button[aria-pressed="true"] { border-color: var(--accent); background: #2b2e36; }
+  .map-form { margin: 8px 0; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
+  .map-form summary { cursor: pointer; }
+  .map-field { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 6px; margin: 4px 0; }
+  .map-side input[type="text"], .map-side input[type="number"], .map-side select { font: inherit; color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; min-width: 0; }
+  .map-palette { display: grid; gap: 3px; max-height: 240px; overflow: auto; }
+  .map-palette button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 3px 8px; }
+  .map-palette i { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--dim); flex: none; }
+  .map-checks { display: grid; gap: 2px; }
+  .map-check { display: flex; align-items: center; gap: 6px; }
+  .map-stage { padding: 12px 16px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .map-stage p { margin: 0; }
+  .map-canvas { position: relative; width: min(100%, 960px); }
+  .map-canvas canvas { display: block; width: 100%; }
+  .map-canvas canvas.map-over { position: absolute; inset: 0; background: transparent; border: 0; cursor: crosshair; touch-action: none; }
+  .map-message { min-height: 1.4em; }
+  .map-status { font: 12px ui-monospace, monospace; min-height: 1.4em; }
+  @media (max-width: 900px) { .mapshop { grid-template-columns: 1fr; } .map-side { max-height: none; } }
+  /* === end Map workshop === */
   @media (max-width: 900px) {
     main { grid-template-columns: 1fr; }
     nav.rail { padding: 8px 0; }
