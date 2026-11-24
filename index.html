@@ -236,6 +236,32 @@
   .moves-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
   @media (max-width: 900px) { .moves { grid-template-columns: 1fr; } }
   /* End of Moves workshop */
+  /* ==== Encounters workshop (S-07) ==== */
+  .enc { display: grid; grid-template-columns: 230px minmax(0, 1fr) 300px; min-height: 100%; }
+  .enc-zones, .enc-table, .enc-side { padding: 14px 16px; min-width: 0; }
+  .enc-zones { background: var(--panel); }
+  .enc-zones ul { list-style: none; margin: 8px 0; padding: 0; }
+  .enc-zones li button { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid transparent; border-radius: 0; padding: 6px 8px; }
+  .enc-zones li button.active { border-left-color: var(--accent); background: #2b2e36; }
+  .enc-cover { display: block; font-size: 11px; }
+  .enc-flag { float: right; font-size: 11px; color: #f0b4a8; }
+  .enc-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .enc-field { display: grid; grid-template-columns: 10em minmax(5em, 8em); gap: 8px; align-items: center; margin: 0 0 8px; }
+  .enc-grid, .enc-tally { border-collapse: collapse; width: 100%; margin: 8px 0; }
+  .enc-grid th, .enc-grid td, .enc-tally th, .enc-tally td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .enc-grid input[type=number] { width: 4.5em; }
+  .enc-levels input { width: 3.5em; }
+  .enc-odds { min-width: 9em; }
+  .enc-bar { display: inline-block; width: 6em; height: 8px; background: #2b2e36; border-radius: 4px; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+  .enc-bar span { display: block; height: 100%; background: var(--accent); }
+  .enc-tools { white-space: nowrap; }
+  .enc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .enc-message { min-height: 1.4em; color: #f0b4a8; }
+  .enc-meetings { max-height: 18em; overflow: auto; padding-left: 2em; font-size: 12px; }
+  .enc-warnings { padding-left: 1.2em; color: #f0b4a8; }
+  @media (max-width: 1100px) { .enc { grid-template-columns: 200px minmax(0, 1fr); } .enc-side { grid-column: 1 / -1; } }
+  @media (max-width: 800px) { .enc { grid-template-columns: 1fr; } }
+  /* End of Encounters workshop */
 </style>
 </head>
 <body>
