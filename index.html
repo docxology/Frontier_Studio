@@ -297,6 +297,56 @@
   @media (max-width: 1200px) { .reveal-ws { grid-template-columns: 220px minmax(0, 1fr); } .reveal-tuning { grid-column: 2; } }
   @media (max-width: 800px) { .reveal-ws { grid-template-columns: 1fr; } .reveal-list { grid-row: auto; } .reveal-scrub, .reveal-tuning { grid-column: 1; } }
   /* ==== end Regions and reveal workshop ==== */
+  /* Story workshop (S-06) */
+  .story { display: grid; grid-template-columns: 240px minmax(0, 1fr) 340px; min-height: 100%; }
+  .story h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 14px 0 8px; }
+  .story h2:first-child { margin-top: 0; }
+  .story h3 { font-size: 13px; margin: 12px 0 6px; }
+  .story h4 { font-size: 11px; color: var(--dim); margin: 8px 0 4px; font-weight: 600; }
+  .story-nav, .story-main, .story-side { padding: 14px 16px; min-width: 0; }
+  .story-nav { background: var(--panel); }
+  .story-side { border-left: 1px solid var(--line); }
+  .story ul, .story ol { list-style: none; margin: 4px 0 8px; padding: 0; }
+  .story-nav li button { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid transparent; border-radius: 0; padding: 6px 8px; }
+  .story-nav li button.active { border-left-color: var(--accent); background: #2b2e36; }
+  .story-map { color: var(--dim); font-weight: 400; }
+  .story input, .story select, .story textarea { font: inherit; color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; max-width: 100%; }
+  .story textarea { width: 100%; resize: vertical; }
+  .story-field { display: grid; grid-template-columns: 7em minmax(6em, 1fr); gap: 8px; align-items: start; margin: 0 0 6px; }
+  .story-field > span:first-child { padding-top: 5px; }
+  .story-inline { display: contents; }
+  .story-pages { display: grid; gap: 6px; }
+  .story-page { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: start; }
+  .story-step, .story-case { border: 1px solid var(--line); border-radius: 4px; margin: 0 0 10px; padding: 8px 10px; }
+  .story-step-head, .story-case-head, .story-cond-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+  .story-step-head select { min-width: 8em; }
+  .story-case-head h3 { margin: 0; flex: 1; }
+  .story-num { display: inline-block; min-width: 1.6em; text-align: center; color: var(--dim); }
+  .story-tools { margin-left: auto; display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .story-small { padding: 2px 8px; font-size: 12px; }
+  .story-blurb { margin: 4px 0 8px; font-size: 12px; }
+  .story-when { margin-top: 6px; }
+  .story-when summary { cursor: pointer; color: var(--dim); font-size: 12px; }
+  .story-cond { border-left: 2px solid var(--line); margin: 4px 0; padding: 2px 0 2px 8px; }
+  .story-cond-kids { margin-left: 12px; }
+  .story-add, .story-actions, .story-newflag { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .story-newflag input { flex: 1; min-width: 8em; }
+  .story-problems, .story-validation ul, .story-warnings { color: #f0b4a8; font-size: 12px; }
+  .story-validation { margin-top: 14px; }
+  .story-message { min-height: 1.4em; color: #f0b4a8; }
+  .story-link { background: none; border: 0; padding: 0; color: var(--accent); text-align: left; cursor: pointer; font: inherit; }
+  .story-link:hover { text-decoration: underline; }
+  .story-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .story-table caption { text-align: left; color: var(--dim); padding-bottom: 4px; }
+  .story-table th, .story-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
+  .story-table tr.active { background: #2b2e36; }
+  .story-zero { color: #f0b4a8; font-weight: 600; }
+  .story-others li { margin: 2px 0; font-size: 12px; }
+  .story-target { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .story-run { border-color: var(--accent); }
+  @media (max-width: 1300px) { .story { grid-template-columns: 220px minmax(0, 1fr); } .story-side { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); } }
+  @media (max-width: 900px) { .story { grid-template-columns: 1fr; } }
+  /* End of Story workshop */
 </style>
 </head>
 <body>

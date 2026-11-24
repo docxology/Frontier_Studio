@@ -24,6 +24,7 @@ import { REVEAL_STAGES, reveal } from '../../reveal/reveal.ts';
 import { bootProject } from '../../runtime/boot.ts';
 import { SaveStorageError, SLOTS, type SlotId, createAutosave, createSaveStore } from '../../runtime/storage.ts';
 import { loadGame } from '../../sim/save.ts';
+import { runEntityScript, startScript } from '../../sim/script.ts'; // S-06
 import { createEventBus } from '../../sim/events.ts';
 import { record, restart, type Recorder } from '../../sim/replay.ts';
 import { IDLE, type GameState, type Intent, type ViewMode } from '../../sim/state.ts';
@@ -434,6 +435,10 @@ function createSession(ctx: WorkshopContext): Session {
       const top = menu ? topScreen(menu) : null;
       return top ? { title: top.title, cursor: top.cursor, items: top.items.map(i => i.label), depth: menu!.screens.length } : null;
     },
+    /** S-06: run an event of the project from the story workshop: `__frontier.runEvent('basin-lit')`. */
+    runEvent(id: string) { const g = need(); startScript(g.state, `event:${id}`); bus.drain(g.state.events); draw(); },
+    /** S-06: do what talking to an entity does, whatever the player's place: true when something ran. */
+    runEntityScript(entityId: string): boolean { const g = need(); const ran = runEntityScript(g.state, entityId); bus.drain(g.state.events); draw(); return ran; },
     say(text: string | string[]) {
       dialogue = openDialogue(text, VIEWS[need().state.view].frame.width);
       draw();
