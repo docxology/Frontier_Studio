@@ -2,6 +2,7 @@
 
 import { MigrationError, migrate } from '../content/migrate.ts';
 import { type Problem, type Project, isGenerated, validateProject } from '../content/project.ts';
+import { checkStrings, languageProblems } from '../content/strings.ts';
 import { checkTuning } from '../reveal/reveal.ts';
 import { encounterSetup } from '../sim/encounters.ts';
 import type { GameState } from '../sim/state.ts';
@@ -26,6 +27,8 @@ export interface ProjectFiles {
   readonly maps: MapFiles;
   /** Decoded atlas images by file name (`art/<file>`). Omitted: the images given to `setPageAtlases`, if any. A tileset whose image is not supplied keeps the procedural textures. */
   readonly atlases?: Readonly<Record<string, AtlasImage>>;
+  /** The string tables of the project's other languages by code (`strings/<code>.json`, parsed). When given they are checked: a missing table or a stale key is a problem. The game itself does not use them; the presentation does (src/ui/strings.ts). */
+  readonly strings?: Readonly<Record<string, unknown>>;
 }
 
 let pageAtlases: Readonly<Record<string, AtlasImage>> = {};
@@ -67,6 +70,8 @@ export function bootProject(stored: unknown, files: ProjectFiles = { maps: {} })
   const problems = validateProject(value, generatorNames(), files.maps);
   if (problems.length > 0) throw new ProjectError(problems);
   const project = value as Project;
+  const stringProblems = files.strings ? checkStrings(project, files.maps, files.strings) : languageProblems(project);
+  if (stringProblems.length > 0) throw new ProjectError(stringProblems);
   if (project.reveal) {
     const broken = checkTuning(project.reveal);
     if (broken.length > 0) throw new ProjectError(broken.map(message => ({ path: 'reveal', message })));

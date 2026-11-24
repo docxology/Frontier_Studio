@@ -8,6 +8,7 @@ import { LINE_HEIGHT } from '../../render/font.ts';
 import { fillRect } from '../../render/text.ts';
 import type { GameState } from '../../sim/state.ts';
 import { createScreen, POP, push, STAY, type MenuAction, type MenuItem, type MenuPanel, type MenuScreen } from '../menu.ts';
+import { t } from '../strings.ts';
 
 export type Creature = GameState['party'][number];
 
@@ -70,14 +71,14 @@ const short = (name: string): string => (name.length > 9 ? name.slice(0, 8) + '.
 export function cardText(card: CreatureCard): string {
   const s = card.stats;
   return [
-    `${card.name}  Lv ${card.level}`,
-    `Vigor ${card.vigor}/${card.maxVigor}  Pace ${s.pace}`,
-    `Force ${s.force}  Guard ${s.guard}`,
+    `${card.name}  ${t('party.level')} ${card.level}`,
+    `${t('stat.vigor')} ${card.vigor}/${card.maxVigor}  ${t('stat.pace')} ${s.pace}`,
+    `${t('stat.force')} ${s.force}  ${t('stat.guard')} ${s.guard}`,
     ...card.moves.map(m => `${m.name} ${m.uses}/${m.maxUses}`),
   ].join('\n');
 }
 
-const notice = (title: string, text: string): MenuScreen => createScreen({ title, body: text, items: [{ label: 'Back', onConfirm: () => POP }] });
+const notice = (title: string, text: string): MenuScreen => createScreen({ title, body: text, items: [{ label: t('common.back'), onConfirm: () => POP }] });
 
 export function createPartyScreen(env: PartyEnv): MenuScreen {
   const items: MenuItem[] = [];
@@ -88,7 +89,7 @@ export function createPartyScreen(env: PartyEnv): MenuScreen {
     let asking = false;
     const rows: MenuItem[] = [];
     const settle = (reason: string | null, landOn: number): MenuAction => {
-      if (reason !== null) return push(notice('Not possible', `${card.name} stays where it is: ${reason}.`));
+      if (reason !== null) return push(notice(t('party.notPossible'), t('party.stays', { name: card.name, reason })));
       refresh(landOn);
       return POP;
     };
@@ -96,13 +97,13 @@ export function createPartyScreen(env: PartyEnv): MenuScreen {
       rows.length = 0;
       const last = env.state().party.length - 1;
       rows.push(
-        { label: 'Move up', detail: 'One place earlier in the party.', enabled: at > 0, onConfirm: () => settle(env.ops.moveUp(at), at - 1) },
-        { label: 'Move down', detail: 'One place later in the party.', enabled: at < last, onConfirm: () => settle(env.ops.moveDown(at), at + 1) },
-        { label: 'To storage', detail: 'Leave it in storage; bring it back from there later.', onConfirm: () => settle(env.ops.toStorage(at), Math.max(0, at - 1)) },
+        { label: t('party.moveUp'), detail: t('party.moveUpDetail'), enabled: at > 0, onConfirm: () => settle(env.ops.moveUp(at), at - 1) },
+        { label: t('party.moveDown'), detail: t('party.moveDownDetail'), enabled: at < last, onConfirm: () => settle(env.ops.moveDown(at), at + 1) },
+        { label: t('party.toStorage'), detail: t('party.toStorageDetail'), onConfirm: () => settle(env.ops.toStorage(at), Math.max(0, at - 1)) },
         asking
-          ? { label: 'Really release?', detail: `${card.name} is gone for good. Confirm to release.`, onConfirm: () => settle(env.ops.release(at), Math.max(0, at - 1)) }
-          : { label: 'Release', detail: 'Asks once more before letting it go.', onConfirm: () => { asking = true; build(); return STAY; } },
-        { label: 'Back', onConfirm: () => POP },
+          ? { label: t('party.reallyRelease'), detail: t('party.reallyReleaseDetail', { name: card.name }), onConfirm: () => settle(env.ops.release(at), Math.max(0, at - 1)) }
+          : { label: t('party.release'), detail: t('party.releaseDetail'), onConfirm: () => { asking = true; build(); return STAY; } },
+        { label: t('common.back'), onConfirm: () => POP },
       );
     };
     build();
@@ -115,17 +116,17 @@ export function createPartyScreen(env: PartyEnv): MenuScreen {
     state.party.forEach((creature, at) => {
       const card = env.card(creature);
       items.push({
-        label: `${short(card.name)} L${card.level}`,
-        detail: `Vigor ${card.vigor}/${card.maxVigor}. ${state.storage.length} in storage.`,
+        label: `${short(card.name)} ${t('party.levelShort')}${card.level}`,
+        detail: t('party.rowDetail', { vigor: card.vigor, max: card.maxVigor, stored: state.storage.length }),
         onConfirm: () => push(detailScreen(at)),
       });
     });
-    if (items.length === 0) items.push({ label: '(no creatures)', enabled: false, onConfirm: () => STAY });
+    if (items.length === 0) items.push({ label: t('party.none'), enabled: false, onConfirm: () => STAY });
     screen.cursor = Math.max(0, Math.min(cursor, items.length - 1));
   };
 
   const screen = createScreen({
-    title: 'Party',
+    title: t('party.title'),
     items,
     rows: 6,
     draw: (frame, panel, s) => {

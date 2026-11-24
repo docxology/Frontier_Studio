@@ -62,7 +62,7 @@ async function boot(dir) {
   const folder = readProjectFolder(dir);
   if (folder.stored === null) throw new CliError(folder.problems);
   try {
-    return { ...bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases }), maps: folder.maps, stored: folder.stored, readProblems: folder.problems };
+    return { ...bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings }), maps: folder.maps, stored: folder.stored, readProblems: folder.problems };
   } catch (error) {
     if (error instanceof ProjectError) throw new CliError([...folder.problems, ...error.problems]);
     throw error;

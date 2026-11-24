@@ -163,6 +163,8 @@ export interface Project {
   readonly tasks?: readonly TaskDef[];
   /** Scripted events with their triggers. Absent means none. */
   readonly events?: readonly EventDef[];
+  /** Optional: the language the project's text is written in and the others it has string tables for (src/content/strings.ts). Absent means English only. */
+  readonly languages?: { readonly default: string; readonly others: readonly string[] };
 }
 
 export interface Problem {

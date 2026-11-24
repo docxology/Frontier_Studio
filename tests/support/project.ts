@@ -19,17 +19,24 @@ export interface DiskProject {
   readonly maps: Record<string, unknown>;
   /** The atlas images the tilesets name, decoded, by file name (from `art/`). */
   readonly atlases: Record<string, AtlasImage>;
+  /**
+   * The string tables of the languages the project lists, parsed, by code (from `strings/`). Deliberately not
+   * called `strings`: many tests pass a DiskProject straight to `bootProject` as its files after swapping part of
+   * the project, and tables checked against a swapped project would be stale. `bootFromDisk` passes them.
+   */
+  readonly stringTables: Record<string, unknown>;
 }
 
 /** A project's `project.json` and the map files it lists, read from `projects/<id>/`. */
 export function readProject(id = 'starter'): DiskProject {
-  return readProjectDir(projectDir(id));
+  const { strings, ...files } = readProjectDir(projectDir(id));
+  return { ...files, stringTables: strings };
 }
 
 /** Boots a project from disk, map files included. */
 export function bootFromDisk(id = 'starter'): ReturnType<typeof bootProject> {
-  const { stored, maps, atlases } = readProject(id);
-  return bootProject(stored, { maps, atlases });
+  const { stored, maps, atlases, stringTables } = readProject(id);
+  return bootProject(stored, { maps, atlases, strings: stringTables });
 }
 
 /** The world the starter map was baked from, in the form a project states it. */

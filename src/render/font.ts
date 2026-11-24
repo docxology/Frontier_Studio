@@ -1,10 +1,18 @@
-// The Frontier bitmap font: printable ASCII, drawn by hand as data for this
-// repository. This module is the source of truth; assets/fonts/frontier-5x8.json
+// The Frontier bitmap font: printable ASCII and the accented Latin letters of Spanish,
+// French, German and Portuguese, drawn by hand as data for this repository. This module is the source of truth; assets/fonts/frontier-5x8.json
 // is its record (a test keeps the two identical).
 //
 // Each glyph is 5 columns by 8 rows. Capitals and digits use rows 0 to 5,
 // lowercase letters sit on row 5 (the baseline) and descend into rows 6 and 7.
 // '#' is ink, '.' is empty. Rows left out at the end of an entry are empty.
+//
+// Accented letters (Q-04): a lowercase accent sits in rows 0 and 1, above the four-row
+// x-height (rows 2 to 5). A capital has no room above row 0, so an accented capital is
+// merged: the letter is squeezed from six rows into rows 1 to 5 (one middle row dropped)
+// and the accent is one row of ink in row 0. A cedilla hangs in rows 6 and 7. Not covered:
+// non-Latin scripts, right-to-left text, combining marks (text is composed to NFC before it
+// is drawn, so a letter plus a combining accent that composes to a glyph here still works),
+// and letters such as the ligatures oe and ae.
 
 export const GLYPH_W = 5;
 export const GLYPH_H = 8;
@@ -109,6 +117,68 @@ const SOURCE: Record<string, string> = {
   '|': '..#../..#../..#../..#../..#../..#../..#..',
   '}': '.##../...#./...##/...#./...#./.##..',
   '~': '...../...../.#.../#.#.#/...#.',
+  // Accented Latin letters (Q-04). Lowercase: the accent sits in rows 0 and 1 above the 4-row x-height.
+  'á': '...#./..#../.###./....#/#...#/.####',
+  'à': '.#.../..#../.###./....#/#...#/.####',
+  'â': '..#../.#.#./.###./....#/#...#/.####',
+  'ä': '.#.#./...../.###./....#/#...#/.####',
+  'ã': '.##.#/...../.###./....#/#...#/.####',
+  'é': '...#./..#../.###./#...#/####./.####',
+  'è': '.#.../..#../.###./#...#/####./.####',
+  'ê': '..#../.#.#./.###./#...#/####./.####',
+  'ë': '.#.#./...../.###./#...#/####./.####',
+  'í': '...#./..#../.##../..#../..#../.###.',
+  'ì': '.#.../..#../.##../..#../..#../.###.',
+  'î': '..#../.#.#./.##../..#../..#../.###.',
+  'ï': '.#.#./...../.##../..#../..#../.###.',
+  'ó': '...#./..#../.###./#...#/#...#/.###.',
+  'ò': '.#.../..#../.###./#...#/#...#/.###.',
+  'ô': '..#../.#.#./.###./#...#/#...#/.###.',
+  'ö': '.#.#./...../.###./#...#/#...#/.###.',
+  'õ': '.##.#/...../.###./#...#/#...#/.###.',
+  'ú': '...#./..#../#...#/#...#/#...#/.####',
+  'ù': '.#.../..#../#...#/#...#/#...#/.####',
+  'û': '..#../.#.#./#...#/#...#/#...#/.####',
+  'ü': '.#.#./...../#...#/#...#/#...#/.####',
+  'ñ': '.##.#/...../####./#...#/#...#/#...#',
+  'ç': '...../...../.####/#..../#..../.####/..#../.##..',
+  'ß': '.##../#..#./#.##./#..#./#..#./#.##.',
+  // Capitals have no room above row 0, so an accented capital is merged: the letter is squeezed from 6 rows into rows 1 to 5 (one of its middle rows is dropped) and the accent is a single row 0 mark.
+  'Á': '...#./.###./#...#/#####/#...#/#...#',
+  'À': '.#.../.###./#...#/#####/#...#/#...#',
+  'Â': '..#../.###./#...#/#####/#...#/#...#',
+  'Ä': '.#.#./.###./#...#/#####/#...#/#...#',
+  'Ã': '.##.#/.###./#...#/#####/#...#/#...#',
+  'É': '...#./#####/#..../####./#..../#####',
+  'È': '.#.../#####/#..../####./#..../#####',
+  'Ê': '..#../#####/#..../####./#..../#####',
+  'Ë': '.#.#./#####/#..../####./#..../#####',
+  'Í': '...#./#####/..#../..#../..#../#####',
+  'Ì': '.#.../#####/..#../..#../..#../#####',
+  'Î': '..#../#####/..#../..#../..#../#####',
+  'Ï': '.#.#./#####/..#../..#../..#../#####',
+  'Ó': '...#./.###./#...#/#...#/#...#/.###.',
+  'Ò': '.#.../.###./#...#/#...#/#...#/.###.',
+  'Ô': '..#../.###./#...#/#...#/#...#/.###.',
+  'Ö': '.#.#./.###./#...#/#...#/#...#/.###.',
+  'Õ': '.##.#/.###./#...#/#...#/#...#/.###.',
+  'Ú': '...#./#...#/#...#/#...#/#...#/.###.',
+  'Ù': '.#.../#...#/#...#/#...#/#...#/.###.',
+  'Û': '..#../#...#/#...#/#...#/#...#/.###.',
+  'Ü': '.#.#./#...#/#...#/#...#/#...#/.###.',
+  'Ñ': '.##.#/#...#/##..#/#.#.#/#..##/#...#',
+  'Ç': '.####/#..../#..../#..../#..../.####/..#../.##..',
+  // Punctuation of Spanish, French and Portuguese text.
+  '¿': '..#../...../..#../.#.../#...#/.###.',
+  '¡': '..#../...../..#../..#../..#../..#..',
+  '«': '...../..#.#/.#.#./#.#../.#.#./..#.#',
+  '»': '...../#.#../.#.#./..#.#/.#.#./#.#..',
+  '’': '..#../.#...',
+  '“': '.#.#./#.#..',
+  '”': '..#.#/.#.#.',
+  '—': '...../...../...../#####',
+  '…': '...../...../...../...../...../#.#.#',
+  '°': '.##../#..#./.##..',
 };
 
 /** Rows of '#' and '.', exactly GLYPH_H of them, each exactly GLYPH_W wide. */
@@ -121,7 +191,10 @@ function expand(char: string, entry: string): readonly string[] {
   return rows;
 }
 
-/** Every printable ASCII character, space to tilde, with its rows. */
+/** What is drawn for a character the font lacks: a hollow box, so the gap is visible and not silent. */
+export const MISSING_GLYPH: readonly string[] = Object.freeze(expand('?', '#####/#...#/#...#/#...#/#...#/#####'));
+
+/** Every character the font draws, with its rows: printable ASCII and the accented Latin letters. */
 export const GLYPHS: Readonly<Record<string, readonly string[]>> = Object.freeze(
   Object.fromEntries(Object.entries(SOURCE).map(([char, entry]) => [char, expand(char, entry)])),
 );

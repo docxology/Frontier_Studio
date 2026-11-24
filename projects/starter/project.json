@@ -2,6 +2,7 @@
   "format": 2,
   "id": "starter",
   "name": "Starter Frontier",
+  "languages": { "default": "en", "others": ["es"] },
   "world": {
     "maps": ["meadow", "hut"],
     "start": { "map": "meadow", "x": 10, "y": 18 }

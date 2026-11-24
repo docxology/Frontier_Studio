@@ -2,7 +2,7 @@
 // Text is interface, not world: it is not passed through the reveal.
 
 import type { Rgb } from '../core/color.ts';
-import { ADVANCE, GLYPH_H, GLYPH_W, GLYPHS, LINE_HEIGHT } from './font.ts';
+import { ADVANCE, GLYPH_H, GLYPH_W, GLYPHS, LINE_HEIGHT, MISSING_GLYPH } from './font.ts';
 import { type Frame, put } from './frame.ts';
 
 /** The pixels a piece of text occupies. */
@@ -21,6 +21,8 @@ export interface TextStyle {
   readonly maxWidth?: number;
   /** Draw only the first this-many characters of the wrapped text (a typing reveal). */
   readonly limit?: number;
+  /** Throw on a character the font lacks, as tests want. Default false: a hollow box is drawn and the character is reported once (see `missingGlyphs`). */
+  readonly strict?: boolean;
 }
 
 function scaleOf(style: TextStyle): number {
@@ -29,14 +31,44 @@ function scaleOf(style: TextStyle): number {
   return s;
 }
 
-function check(text: string): void {
-  for (const ch of text) {
-    if (ch !== '\n' && !(ch in GLYPHS)) throw new RangeError(`The font has no glyph for ${JSON.stringify(ch)}; it covers printable ASCII.`);
+const missing = new Set<string>();
+let onMissing: ((char: string) => void) | null = null;
+
+/** Every character the font lacked when text was drawn, each once, in the order met. A character here was drawn as a hollow box. */
+export const missingGlyphs = (): readonly string[] => [...missing];
+
+/** Forget what was reported, so the next missing character is reported again (a test's, or a new game's, start). */
+export function resetMissingGlyphs(): void {
+  missing.clear();
+}
+
+/** Call `handler` once for each distinct character the font lacks, the first time it is drawn; null removes it. The page uses this to say so in the console. */
+export function setMissingGlyphHandler(handler: ((char: string) => void) | null): void {
+  onMissing = handler;
+}
+
+/** Text is composed (NFC) before it is measured or drawn, so a letter and a combining accent that make one letter the font has are that letter. */
+const compose = (text: string): string => text.normalize('NFC');
+
+/** The rows for a character: its glyph, or in strict mode a thrown sentence, or the hollow box (reported once). */
+function glyphFor(ch: string, strict: boolean): readonly string[] {
+  const glyph = Object.hasOwn(GLYPHS, ch) ? GLYPHS[ch] : undefined;
+  if (glyph) return glyph;
+  if (strict) throw new RangeError(`The font has no glyph for ${JSON.stringify(ch)}; it covers printable ASCII and the accented Latin letters (docs/PROJECT_FORMAT.md).`);
+  if (!missing.has(ch)) {
+    missing.add(ch);
+    onMissing?.(ch);
   }
+  return MISSING_GLYPH;
+}
+
+function check(text: string): void {
+  for (const ch of text) if (ch !== '\n') glyphFor(ch, true);
 }
 
 /** Width in pixels of one line of text (no wrapping), including no trailing gap. */
 export function lineWidth(line: string, scale = 1): number {
+  line = compose(line);
   return line.length === 0 ? 0 : ((line.length - 1) * ADVANCE + GLYPH_W) * scale;
 }
 
@@ -46,8 +78,9 @@ export function columnsFor(maxWidth: number, scale = 1): number {
 }
 
 /** Break text into lines no wider than `maxWidth`. Breaks at spaces and newlines; a word longer than a line is split. */
-export function wrapText(text: string, maxWidth: number, scale = 1): string[] {
-  check(text);
+export function wrapText(text: string, maxWidth: number, scale = 1, strict = false): string[] {
+  text = compose(text);
+  if (strict) check(text);
   const cols = columnsFor(maxWidth, scale);
   if (cols < 1) throw new RangeError(`A width of ${maxWidth} pixels does not fit one character at scale ${scale}.`);
   const out: string[] = [];
@@ -93,10 +126,11 @@ export function fillRect(frame: Frame, x: number, y: number, w: number, h: numbe
 export function drawLines(frame: Frame, lines: readonly string[], x: number, y: number, color: Rgb, style: TextStyle = {}): TextBounds {
   const scale = scaleOf(style);
   let left = style.limit ?? Infinity;
+  const strict = style.strict === true;
   lines.forEach((line, row) => {
-    check(line);
+    line = compose(line);
     for (let i = 0; i < line.length && left > 0; i++, left--) {
-      const glyph = GLYPHS[line[i]!]!;
+      const glyph = glyphFor(line[i]!, strict);
       for (let gy = 0; gy < GLYPH_H; gy++) {
         for (let gx = 0; gx < GLYPH_W; gx++) {
           if (glyph[gy]![gx] === '#') fillRect(frame, x + (i * ADVANCE + gx) * scale, y + (row * LINE_HEIGHT + gy) * scale, scale, scale, color);
@@ -110,6 +144,7 @@ export function drawLines(frame: Frame, lines: readonly string[], x: number, y: 
 /** Wrap (if `maxWidth` is set) and draw text. Returns the box it occupies. */
 export function drawText(frame: Frame, text: string, x: number, y: number, color: Rgb, style: TextStyle = {}): TextBounds {
   const scale = scaleOf(style);
-  const lines = style.maxWidth === undefined ? (check(text), text.split('\n')) : wrapText(text, style.maxWidth, scale);
+  if (style.strict) check(compose(text));
+  const lines = style.maxWidth === undefined ? compose(text).split('\n') : wrapText(text, style.maxWidth, scale, style.strict === true);
   return drawLines(frame, lines, x, y, color, style);
 }

@@ -3,6 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { languageNames } from '../src/content/strings.ts';
 import { atlasNames, mapNames } from '../src/runtime/boot.ts';
 import { decodePng } from './png.mjs';
 
@@ -30,11 +31,17 @@ export function readProjectFolder(dir) {
   const problems = [];
   const maps = {};
   const project = readJson(join(dir, 'project.json'), 'project.json');
-  if (project.problem) return { stored: null, maps, atlases: {}, problems: [project.problem] };
+  if (project.problem) return { stored: null, maps, atlases: {}, strings: {}, problems: [project.problem] };
   for (const name of mapNames(project.value)) {
     const map = readJson(join(dir, 'maps', `${name}.json`), `maps/${name}.json`);
     if (map.problem) problems.push(map.problem);
     else maps[name] = map.value;
+  }
+  const strings = {};
+  for (const language of languageNames(project.value)) {
+    const table = readJson(join(dir, 'strings', `${language}.json`), `strings/${language}.json`);
+    if (table.problem) problems.push(table.problem);
+    else strings[language] = table.value;
   }
   const atlases = {};
   for (const file of atlasNames(project.value)) {
@@ -44,12 +51,12 @@ export function readProjectFolder(dir) {
       problems.push({ path: `art/${file}`, message: `cannot read the atlas image: ${error.code ?? error.message}` });
     }
   }
-  return { stored: project.value, maps, atlases, problems };
+  return { stored: project.value, maps, atlases, strings, problems };
 }
 
 /** Like `readProjectFolder`, but throws an Error listing every problem. */
 export function readProjectDir(dir) {
-  const { stored, maps, atlases, problems } = readProjectFolder(dir);
+  const { stored, maps, atlases, strings, problems } = readProjectFolder(dir);
   if (problems.length > 0) throw new Error(problems.map(p => `${p.path}: ${p.message}`).join('\n'));
-  return { stored, maps, atlases };
+  return { stored, maps, atlases, strings };
 }

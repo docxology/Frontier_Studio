@@ -1,0 +1,215 @@
+// The game's own words, in more than one language. Two kinds of text are shown in play:
+//
+//  - The engine's interface (menu labels, the party and index pages, the prompt's verbs, the
+//    "something stirs" line). Their words are the built-in tables below, English and Spanish,
+//    looked up by `t(key)` in the active language. A language without a table shows English.
+//  - The project's own text (names, what people say, region names). The default language is
+//    written in the project; `tr(key, fallback)` returns the active language's string table
+//    entry for the key, else the fallback.
+//
+// Text is translated when it is about to be SHOWN, never in the simulation, so recordings and
+// digests do not depend on the language. The studio's own interface (its workshops and buttons)
+// is not translated.
+
+import { lookup, pageKey, type StringTable, speakerKey } from '../core/textkeys.ts';
+import { setVerbText } from '../render/prompt.ts';
+import type { Dialogue } from './dialogue.ts';
+
+/** The interface text of one language: keys to text, with `{name}` marking a value filled in at use. */
+export type InterfaceTable = Readonly<Record<string, string>>;
+
+const EN: InterfaceTable = {
+  'common.back': 'Back',
+  'pause.title': 'Paused',
+  'pause.Party': 'Party',
+  'pause.Bag': 'Bag',
+  'pause.Index': 'Index',
+  'pause.World map': 'World map',
+  'pause.Save': 'Save',
+  'pause.Settings': 'Settings',
+  'pause.opens': 'Opens the {name} screen.',
+  'pause.placeholder': 'Opens a placeholder until {key} is done.',
+  'pause.resume': 'Resume',
+  'pause.resumeDetail': 'Back to the game.',
+  'party.title': 'Party',
+  'party.level': 'Lv',
+  'party.levelShort': 'L',
+  'stat.vigor': 'Vigor',
+  'stat.force': 'Force',
+  'stat.guard': 'Guard',
+  'stat.pace': 'Pace',
+  'party.notPossible': 'Not possible',
+  'party.stays': '{name} stays where it is: {reason}.',
+  'party.moveUp': 'Move up',
+  'party.moveUpDetail': 'One place earlier in the party.',
+  'party.moveDown': 'Move down',
+  'party.moveDownDetail': 'One place later in the party.',
+  'party.toStorage': 'To storage',
+  'party.toStorageDetail': 'Leave it in storage; bring it back from there later.',
+  'party.reallyRelease': 'Really release?',
+  'party.reallyReleaseDetail': '{name} is gone for good. Confirm to release.',
+  'party.release': 'Release',
+  'party.releaseDetail': 'Asks once more before letting it go.',
+  'party.rowDetail': 'Vigor {vigor}/{max}. {stored} in storage.',
+  'party.none': '(no creatures)',
+  'index.title': 'Index',
+  'index.notMet': 'Not met yet.',
+  'index.levelDetail': '{level}, {percent}% known.',
+  'index.known': 'Known: {percent}%',
+  'index.seen': 'You have seen it. Little else is known.',
+  'index.hue': 'Hue {hue}',
+  'index.hueNone': 'none (achromatic)',
+  'index.base1': 'Base vigor {vigor}  force {force}',
+  'index.base2': 'guard {guard}  pace {pace}',
+  'index.startsWith': 'Starts with: {moves}',
+  'level.unmet': 'unmet',
+  'level.seen': 'seen',
+  'level.captured': 'captured',
+  'level.mastered': 'mastered',
+  'verb.sign': 'Read',
+  'verb.person': 'Talk',
+  'verb.item': 'Take',
+  'verb.door': 'Open',
+  'verb.creature': 'Look',
+  'verb.beacon': 'Look',
+  'verb.use': 'Use',
+  'playtest.stirs': 'Something stirs in the grass: {name}',
+  'playtest.unknownShape': 'an unknown shape',
+};
+
+const ES: InterfaceTable = {
+  'common.back': 'Volver',
+  'pause.title': 'Pausa',
+  'pause.Party': 'Grupo',
+  'pause.Bag': 'Mochila',
+  'pause.Index': 'Índice',
+  'pause.World map': 'Mapa del mundo',
+  'pause.Save': 'Guardar',
+  'pause.Settings': 'Ajustes',
+  'pause.opens': 'Abre la sección: {name}.',
+  'pause.placeholder': 'Muestra un marcador hasta que se haga {key}.',
+  'pause.resume': 'Seguir',
+  'pause.resumeDetail': 'Vuelve al juego.',
+  'party.title': 'Grupo',
+  'party.level': 'Nv',
+  'party.levelShort': 'N',
+  'stat.vigor': 'Vigor',
+  'stat.force': 'Fuerza',
+  'stat.guard': 'Defensa',
+  'stat.pace': 'Ritmo',
+  'party.notPossible': 'No es posible',
+  'party.stays': '{name} se queda donde está: {reason}.',
+  'party.moveUp': 'Subir',
+  'party.moveUpDetail': 'Un puesto antes en el grupo.',
+  'party.moveDown': 'Bajar',
+  'party.moveDownDetail': 'Un puesto después en el grupo.',
+  'party.toStorage': 'Al almacén',
+  'party.toStorageDetail': 'Lo deja en el almacén; podrás traerlo de vuelta más tarde.',
+  'party.reallyRelease': '¿Soltar de verdad?',
+  'party.reallyReleaseDetail': '{name} se va para siempre. Confirma para soltarlo.',
+  'party.release': 'Soltar',
+  'party.releaseDetail': 'Pregunta una vez más antes de dejarlo ir.',
+  'party.rowDetail': 'Vigor {vigor}/{max}. {stored} en el almacén.',
+  'party.none': '(sin criaturas)',
+  'index.title': 'Índice',
+  'index.notMet': 'Aún no lo has conocido.',
+  'index.levelDetail': '{level}, {percent}% conocido.',
+  'index.known': 'Conocido: {percent}%',
+  'index.seen': 'Lo has visto. Se sabe poco más.',
+  'index.hue': 'Tono {hue}',
+  'index.hueNone': 'ninguno (acromático)',
+  'index.base1': 'Vigor base {vigor}  fuerza {force}',
+  'index.base2': 'defensa {guard}  ritmo {pace}',
+  'index.startsWith': 'Empieza con: {moves}',
+  'level.unmet': 'sin conocer',
+  'level.seen': 'visto',
+  'level.captured': 'capturado',
+  'level.mastered': 'dominado',
+  'verb.sign': 'Leer',
+  'verb.person': 'Hablar',
+  'verb.item': 'Tomar',
+  'verb.door': 'Abrir',
+  'verb.creature': 'Mirar',
+  'verb.beacon': 'Mirar',
+  'verb.use': 'Usar',
+  'playtest.stirs': 'Algo se mueve en la hierba: {name}',
+  'playtest.unknownShape': 'una forma desconocida',
+};
+
+/** The languages the engine's own interface is written in. Any other shows English. */
+export const INTERFACE_TABLES: Readonly<Record<string, InterfaceTable>> = { en: EN, es: ES };
+
+/** The keys the interface uses; the English table is the list, and every other table must have exactly these. */
+export const interfaceKeys = (): string[] => Object.keys(EN);
+
+let language = 'en';
+let projectTables: Readonly<Record<string, StringTable>> = {};
+const listeners: Array<() => void> = [];
+
+/** The language text is shown in now. */
+export const getLanguage = (): string => language;
+
+/** Show text in `code` from now on. Interface words without a table in that language stay English. Listeners run so a screen can rebuild what it baked. */
+export function setLanguage(code: string): void {
+  if (code === language) return;
+  language = code;
+  // The prompt (src/render/prompt.ts) may not import this layer, so it is handed its words.
+  setVerbText(key => t(`verb.${key}`));
+  for (const listener of listeners) listener();
+}
+
+/** Run `listener` whenever the language changes; the returned function stops it. */
+export function onLanguage(listener: () => void): () => void {
+  listeners.push(listener);
+  return () => {
+    const at = listeners.indexOf(listener);
+    if (at >= 0) listeners.splice(at, 1);
+  };
+}
+
+/** The string tables of the open project's other languages, by code. Replaced whole. */
+export function setProjectStrings(tables: Readonly<Record<string, StringTable>>): void {
+  projectTables = tables;
+}
+
+const fill = (text: string, values: Readonly<Record<string, string | number>>): string => text.replace(/\{(\w+)\}/g, (whole, name: string) => (Object.hasOwn(values, name) ? String(values[name]) : whole));
+
+/**
+ * The engine's own text for `key` in the active language, with `{name}` replaced from `values`.
+ * A key the active language lacks shows the English; a key English lacks is a mistake and throws.
+ */
+export function t(key: string, values: Readonly<Record<string, string | number>> = {}): string {
+  const text = INTERFACE_TABLES[language]?.[key] ?? EN[key];
+  if (text === undefined) throw new RangeError(`There is no interface string '${key}'; add it to src/ui/strings.ts.`);
+  return fill(text, values);
+}
+
+const LANGUAGE_LABELS: Readonly<Record<string, string>> = { en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', pt: 'Português', 'pt-br': 'Português (Brasil)', it: 'Italiano' };
+
+/** A language's own name for a menu of languages; the code itself when it is not one of the common ones. */
+export const languageLabel = (code: string): string => LANGUAGE_LABELS[code] ?? code;
+
+/** True when the interface has words for `key` in English. */
+export const hasInterfaceString = (key: string): boolean => Object.hasOwn(EN, key);
+
+/** The project's own text for `key` in the active language, else `fallback`, the default-language text written in the project. */
+export const tr = (key: string, fallback: string): string => lookup(projectTables[language], key, fallback);
+
+/** What a `dialogue-requested` event says, in the active language: the speaker and each page translated by the event's key. */
+export function localizeSpeech(event: { readonly speaker: string | null; readonly pages: readonly string[]; readonly key?: string }): { speaker: string | null; pages: string[] } {
+  const { key } = event;
+  if (key === undefined) return { speaker: event.speaker, pages: [...event.pages] };
+  const speaker = speakerKey(key);
+  return {
+    speaker: event.speaker === null || speaker === null ? event.speaker : tr(speaker, event.speaker),
+    pages: event.pages.map((page, i) => tr(pageKey(key, i), page)),
+  };
+}
+
+/** A freshly built box that carries on where `old` was (same page, typed as far as before), so a change of language does not send the player back to the start. */
+export function reopenDialogue(old: Dialogue, fresh: Dialogue): Dialogue {
+  fresh.page = Math.min(old.page, fresh.pages.length - 1);
+  fresh.shown = fresh.page === old.page ? old.shown : 0;
+  fresh.time = old.time;
+  return fresh;
+}

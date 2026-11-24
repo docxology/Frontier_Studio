@@ -6,6 +6,7 @@
 // arrives as an intent, so a recording that carries the intents carries the script too.
 // The dialogue box is presentation; the script's progress is simulation.
 
+import { stepKey } from '../core/textkeys.ts';
 import type { Condition, EventDef, FlagDef, ScriptCase, Step, TaskDef } from '../content/script.ts';
 import { type EntityDef, FACING_ANGLE, type Entity, createEntity } from '../world/entities.ts';
 import { captureDeed, taskDeed } from '../world/deeds.ts';
@@ -232,13 +233,20 @@ function hideEntity(state: GameState, id: string): void {
 
 const FACING = FACING_ANGLE;
 
+/** Where the running step's text lives in the project, as the optional `key` of a dialogue event; the presentation translates by it. */
+function keyOf(state: GameState): { key?: string } {
+  const { script, pc } = state.progress.runner;
+  const key = script === null ? null : stepKey(script, pc, state.story.map);
+  return key === null ? {} : { key };
+}
+
 /** Run one step. 'wait' means the script stops here until the thing waited for happens. */
 function exec(state: GameState, step: Step): 'next' | 'wait' | 'end' {
   const runner = state.progress.runner;
   if (step.when && !holds(state, step.when)) return 'next';
   switch (step.do) {
     case 'say':
-      state.events.push({ type: 'dialogue-requested', speaker: step.speaker ?? null, pages: [...step.pages] });
+      state.events.push({ type: 'dialogue-requested', speaker: step.speaker ?? null, pages: [...step.pages], ...keyOf(state) });
       runner.waiting = 'say';
       return 'wait';
     case 'set':
@@ -375,7 +383,7 @@ export function reannounce(state: GameState): void {
   const { runner } = state.progress;
   if (runner.script === null || runner.waiting === null || runner.waiting === 'time') return;
   const step = state.story.scripts[runner.script]?.steps[runner.pc];
-  if (step?.do === 'say') state.events.push({ type: 'dialogue-requested', speaker: step.speaker ?? null, pages: [...step.pages] });
+  if (step?.do === 'say') state.events.push({ type: 'dialogue-requested', speaker: step.speaker ?? null, pages: [...step.pages], ...keyOf(state) });
   else if (step?.do === 'battle') state.events.push({ type: 'battle-requested', opponent: { species: step.opponent.species, level: step.opponent.level } });
 }
 

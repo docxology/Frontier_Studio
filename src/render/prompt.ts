@@ -23,8 +23,18 @@ export interface PromptOptions {
 
 const VERBS: Readonly<Record<string, string>> = { sign: 'Read', person: 'Talk', item: 'Take', door: 'Open', creature: 'Look', beacon: 'Look' };
 
+let verbText: ((key: string) => string) | null = null;
+
+/** Hand the prompt its words in another language: `text` is given the kind of target (`sign`, `person`, ... or `use`). The interface layer sets this; absent means English. */
+export function setVerbText(text: ((key: string) => string) | null): void {
+  verbText = text;
+}
+
 /** The action named for a target: by its kind, "Use" for a kind of the author's own. */
-export const verbFor = (t: Target): string => VERBS[t.kind] ?? 'Use';
+export const verbFor = (t: Target): string => {
+  const english = Object.hasOwn(VERBS, t.kind) ? VERBS[t.kind]! : 'Use';
+  return verbText === null ? english : verbText(Object.hasOwn(VERBS, t.kind) ? t.kind : 'use');
+};
 
 /** The prompt text for a target: the key, two spaces, the action. Null for no target. */
 export const promptText = (t: Target | null, key = 'F'): string | null => (t ? `${key.replace(/[^\x20-\x7e]/g, '?')}  ${verbFor(t)}` : null);

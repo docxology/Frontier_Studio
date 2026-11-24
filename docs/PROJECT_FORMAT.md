@@ -109,6 +109,35 @@ To make a map file from a generator, run `tools/bake-map.mjs`; its header shows 
 
 A recording made in an authored project stores the start map's name (`map`) where a generated project's stores its `seed`. A recording that carries only a seed (made before authored worlds) still replays in an authored project: its digest is the check.
 
+## Text in more than one language
+
+Player-visible game text lives in the project: species, move, task and region names, the pages a `say` step speaks (and its `speaker`), and a sign's text. An optional top-level `languages` lists the languages the game can be shown in; the text written in the project itself is the default language.
+
+```json
+"languages": { "default": "en", "others": ["es"] }
+```
+
+Each other language has a string table, `projects/<id>/strings/<code>.json`: an object of keys to text. A key says where the text lives, so authors invent no ids. A table overrides by key, and a key it lacks (or leaves empty) shows the default text.
+
+| Key | Text |
+|---|---|
+| `species.<id>.name`, `moves.<id>.name`, `tasks.<id>.name` | The name. |
+| `events.<id>.steps[<n>].pages[<m>]` and `.speaker` | A `say` step of an event. |
+| `tasks.<id>.done[<n>].pages[<m>]` and `.speaker` | A `say` step of a task's `done`. |
+| `maps.<map>.regions[<i>].name` | A region of a map file (`world.regions[<i>].name` for a generated world). |
+| `maps.<map>.entities.<id>.text` | What an entity says when it has `interact` and no script. |
+| `maps.<map>.entities.<id>.script[<c>].steps[<n>].pages[<m>]` and `.speaker` | A `say` step of case `c` of an entity's script. |
+
+`stringKeys(project, maps)` in `src/content/strings.ts` lists every key with its default text. Item names have no key because the format has no item list yet.
+
+**What is checked.** A key in a table that matches no text is a *problem* (a stale translation): `bootProject(stored, { maps, strings })` refuses it with the path `strings/es.json#<key>`, as do a listed language with no table, a table for a language the project does not list or for its default, and a value that is not text. The gate checks every project folder with a `strings/` folder. A key a table lacks is *not* a problem: the project stays valid and shows the default text. `missingStrings(project, maps, tables)` returns what each language lacks, for a tool to show as a warning. The caller supplies the tables, as with map files: `tools/project.mjs` reads `strings/` beside `project.json`, the page fetches `./projects/starter/strings/<code>.json` (the player `./strings/<code>.json`).
+
+**Where translation happens.** When text is about to be shown, never in the simulation, so recordings and digests are the same in every language. A `dialogue-requested` event carries the default text and an optional `key` (the step's key, or the sign's text key) so the presentation can translate it. The engine's own words (pause menu, party and index screens, the prompt's verbs, the "Something stirs in the grass" line) are built-in tables in `src/ui/strings.ts`, English and Spanish; a language with no table shows English. The player's choice is the `language` setting (null: the project's default), chosen in the settings panel's *Language* list, or `__frontier.language('es')` for one session. The exported player uses the project's default unless the address says `?lang=es`.
+
+**Characters.** The font (`src/render/font.ts`, recorded in `assets/fonts/frontier-5x8.json`) covers printable ASCII and the accented Latin letters of Spanish, French, German and Portuguese: `á é í ó ú ñ ü à è ì ò ù â ê î ô û ä ö ë ï ç ã õ ß`, the same capitals, `¿ ¡ « » ’ “ ” — … °`. A lowercase accent sits in rows 0 and 1 above the letter. A capital has no room above its top row in the eight-row cell, so an accented capital is merged: the letter is squeezed into rows 1 to 5 (one of its middle rows is dropped) and the accent is one row of ink in row 0; a cedilla hangs in rows 6 and 7. Text is composed (NFC) before it is drawn, so a letter followed by a combining accent that makes a letter above is drawn as that letter.
+
+**Not supported:** non-Latin scripts (Cyrillic, Greek, Arabic, Hebrew, CJK, Devanagari and the rest), right-to-left text, combining marks that make no letter the font has, ligatures such as `æ` and `œ`, and characters outside the Basic Multilingual Plane (emoji). A character the font lacks is drawn as a hollow box and reported once (`missingGlyphs()` in `src/render/text.ts`; the Playtest logs it to the console); tests ask for the old throwing behaviour with `strict: true`. The studio's own interface (its workshops, buttons and settings panel) stays in English, and the Playtest's region line in the inspector panel is not translated. The studio keeps the tables it loaded at start; Open folder and Save do not carry `strings/` yet.
+
 ## Templates and new projects
 
 `templates/blank/` is the smallest valid version-2 project with an authored map: a 24 by 16 field walled in by trees, a path along its middle row leading to a beacon, one region, the built-in tileset, one achromatic species (`wisp`) and one move. Its map `maps/field.json` is written by hand as run-length rows (the layers are mostly uniform, so each row is one or two runs); `node tools/bake-map.mjs` makes a larger map from a generator when you want one instead.

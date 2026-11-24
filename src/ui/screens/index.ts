@@ -8,6 +8,7 @@ import { drawSprite } from '../../render/sprite.ts';
 import { fillRect } from '../../render/text.ts';
 import type { GameState } from '../../sim/state.ts';
 import { createScreen, POP, push, STAY, type MenuItem, type MenuPanel, type MenuScreen } from '../menu.ts';
+import { t } from '../strings.ts';
 import { placeholderBlob } from './blob.ts';
 import { swatchColor } from './party.ts';
 
@@ -47,13 +48,13 @@ export function drawSpecies(frame: Parameters<typeof drawSprite>[0], card: Speci
 export const rowSpriteAt = (panel: MenuPanel, rowTop: number): { x: number; y: number } => ({ x: panel.x + panel.width - 12 - ROW_SPRITE, y: rowTop });
 
 function describe(card: SpeciesCard, level: Level, value: number): string {
-  const lines = [`Known: ${Math.round(value * 100)}%`];
-  if (level === 'seen') lines.push('You have seen it. Little else is known.');
+  const lines = [t('index.known', { percent: Math.round(value * 100) })];
+  if (level === 'seen') lines.push(t('index.seen'));
   if (level === 'captured' || level === 'mastered') {
     const s = card.stats;
-    lines.push(`Hue ${card.hue === null ? 'none (achromatic)' : Math.round(card.hue)}`, `Base vigor ${s.vigor}  force ${s.force}`, `guard ${s.guard}  pace ${s.pace}`);
+    lines.push(t('index.hue', { hue: card.hue === null ? t('index.hueNone') : Math.round(card.hue) }), t('index.base1', { vigor: s.vigor, force: s.force }), t('index.base2', { guard: s.guard, pace: s.pace }));
   }
-  if (level === 'mastered') lines.push(`Starts with: ${card.moves.join(', ')}`);
+  if (level === 'mastered') lines.push(t('index.startsWith', { moves: card.moves.join(', ') }));
   return '\n\n\n' + lines.join('\n');
 }
 
@@ -64,7 +65,7 @@ export function createIndexScreen(env: IndexEnv): MenuScreen {
     createScreen({
       title: card.name,
       body: describe(card, level, value),
-      items: [{ label: 'Back', onConfirm: () => POP }],
+      items: [{ label: t('common.back'), onConfirm: () => POP }],
       draw: (frame, panel) => {
         drawSpecies(frame, card, level, value, panel.x + 6, panel.bodyTop, BIG_SPRITE);
         if (level === 'captured' || level === 'mastered') fillRect(frame, panel.x + 36, panel.bodyTop + 2, 6, 6, swatchColor(card.hue));
@@ -74,12 +75,12 @@ export function createIndexScreen(env: IndexEnv): MenuScreen {
     const { level, value } = levelOf(state, card.id);
     return {
       label: rowLabel(card, level),
-      detail: level === 'unmet' ? 'Not met yet.' : `${level}, ${Math.round(value * 100)}% known.`,
+      detail: level === 'unmet' ? t('index.notMet') : t('index.levelDetail', { level: t(`level.${level}`), percent: Math.round(value * 100) }),
       onConfirm: () => (level === 'unmet' ? STAY : push(detailScreen(card, level, value))),
     };
   });
   return createScreen({
-    title: 'Index',
+    title: t('index.title'),
     items,
     rows: 6,
     draw: (frame, panel, s) => {

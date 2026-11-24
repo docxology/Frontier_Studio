@@ -654,7 +654,7 @@ test('running the starter\'s basin-lit event raises its dialogue', () => {
   assert.deepEqual(state.events.filter(e => e.type === 'dialogue-requested'), []);
   startScript(state, 'event:basin-lit');
   const raised = state.events.filter(e => e.type === 'dialogue-requested');
-  assert.deepEqual(raised, [{ type: 'dialogue-requested', speaker: null, pages: ['The Fernreach basin is alight. Far to the east, Tarnwater is waiting.'] }]);
+  assert.deepEqual(raised, [{ type: 'dialogue-requested', speaker: null, pages: ['The Fernreach basin is alight. Far to the east, Tarnwater is waiting.'], key: 'events.basin-lit.steps[0]' }]);
   assert.equal(state.progress.runner.waiting, 'say', 'the script waits for the box to be closed');
 });
 

@@ -18,7 +18,7 @@ import type { GameState } from '../sim/state.ts';
 import { valueAt, type ExplorationField } from '../world/exploration.ts';
 import { kindAt, regionAt, type WorldMap } from '../world/map.ts';
 import { type Frame, type ViewOptions } from './frame.ts';
-import { GLYPH_H } from './font.ts';
+import { GLYPH_H, GLYPHS } from './font.ts';
 import { drawPrompt } from './prompt.ts';
 import { drawText, fillRect, lineWidth } from './text.ts';
 
@@ -27,6 +27,8 @@ export interface HudOptions extends ViewOptions {
   readonly walkPhase?: number;
   /** The label of the interact key for the prompt. Omitted: "F". */
   readonly interactKey?: string;
+  /** The region's name to show, given its id and the name written in the map: how a game in another language shows it. Omitted: the written name. */
+  readonly regionName?: (regionId: number, name: string) => string;
 }
 
 // ---- Pure helpers, shared with tests and later with the interaction code ----
@@ -168,7 +170,7 @@ function blend(frame: Frame, x: number, y: number, w: number, h: number, c: Rgb,
   }
 }
 
-const printable = (s: string): string => s.replace(/[^\x20-\x7e]/g, '?');
+const printable = (s: string): string => [...s.normalize('NFC')].map(c => (Object.hasOwn(GLYPHS, c) ? c : '?')).join('');
 
 // ---- The held tool ----
 
@@ -295,12 +297,12 @@ function drawMinimap(frame: Frame, state: GameState, p: RevealParams, hue: numbe
 
 const STAGE_LIGHT = [0.28, 0.4, 0.55, 0.75, 0.95] as const;
 
-function drawRegion(frame: Frame, state: GameState, p: RevealParams, hue: number, rect: Rect, u: number): void {
+function drawRegion(frame: Frame, state: GameState, p: RevealParams, hue: number, rect: Rect, u: number, regionName?: HudOptions['regionName']): void {
   const model = hudModel(state);
   const at = attunementCached(state, model.regionId);
   const ink = applyReveal(INK, p, hue);
   const dark = applyReveal(SHADOW, p, hue);
-  const name = printable(model.region);
+  const name = printable(regionName ? regionName(model.regionId, model.region) : model.region);
   drawText(frame, name, rect.x + u, rect.y + u, dark, { scale: u });
   drawText(frame, name, rect.x, rect.y, ink, { scale: u });
   // One bar: the region's tiles by stage, unseen on the left to metallic on the right.
@@ -336,7 +338,7 @@ export function drawHud(frame: Frame, state: GameState, options: HudOptions = {}
 
   drawMinimap(frame, state, p, hue, base.minimap, u);
   drawCompass(frame, state, p, hue, base.compass, u, sparse);
-  drawRegion(frame, state, p, hue, base.region, u);
+  drawRegion(frame, state, p, hue, base.region, u, options.regionName);
   const reticle = drawReticle(frame, p, hue, u, target);
   drawPrompt(frame, state, { key: options.interactKey, at: { x: reticle.x, y: reticle.y + 8 * u }, unit: u });
   const tool = drawTool(frame, state, p, hue, base.tool, u, phase, options.reducedMotion === true, target !== null);

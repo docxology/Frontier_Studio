@@ -2,13 +2,17 @@
 
 import { ACTIONS, keyLabel, VIEW_IDS } from '../input/bindings.ts';
 import type { ActionId } from '../input/bindings.ts';
+import type { Languages } from '../content/strings.ts';
+import { allLanguages, resolveLanguage } from '../content/strings.ts';
 import type { ViewMode } from '../sim/state.ts';
+import { languageLabel } from '../ui/strings.ts';
 import type { SettingsStore } from './settings.ts';
 
 const VIEW_TITLES: Record<ViewMode, string> = { topdown: 'Top-down keys', firstperson: 'First person keys' };
 
 /** Fill `root` with the panel and keep it in step with the store. */
-export function mountSettingsPanel(root: HTMLElement, store: SettingsStore, target: Window): void {
+/** `project` gives the open project's languages (a project with none offers no choice); asked again at every redraw, so a project opened later is seen. */
+export function mountSettingsPanel(root: HTMLElement, store: SettingsStore, target: Window, project: () => { readonly languages?: Languages } = () => ({})): void {
   let listening: { view: ViewMode; action: ActionId } | null = null;
 
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = ''): HTMLElementTagNameMap[K] => {
@@ -56,7 +60,23 @@ export function mountSettingsPanel(root: HTMLElement, store: SettingsStore, targ
     const reset = el('button', 'Restore default keys');
     reset.type = 'button';
     reset.addEventListener('click', () => store.resetBindings());
-    root.append(reset, el('h3', 'Comfort and sound'));
+    root.append(reset);
+    const offered = allLanguages(project());
+    if (offered.length > 1) {
+      // Q-04: the language of the game's text, not of this studio. Changing it redraws the game's text at once.
+      const pick = el('select');
+      for (const code of offered) {
+        const option = el('option', languageLabel(code));
+        option.value = code;
+        pick.append(option);
+      }
+      pick.value = resolveLanguage(s.language, project());
+      pick.addEventListener('change', () => store.update({ language: pick.value }));
+      const row = el('label', 'Game language ');
+      row.append(pick);
+      root.append(el('h3', 'Language'), row);
+    }
+    root.append(el('h3', 'Comfort and sound'));
     const volume = el('input');
     volume.type = 'range';
     volume.min = '0';

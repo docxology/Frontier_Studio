@@ -5,13 +5,14 @@ import { CLOSE, createScreen, POP, push, type MenuItem, type MenuScreen } from '
 import { createBagScreen, type BagEnv } from './bag.ts';
 import { createIndexScreen, type IndexEnv } from './index.ts';
 import { createPartyScreen, type PartyEnv } from './party.ts';
+import { hasInterfaceString, t } from '../strings.ts';
 
 /** A screen that says what is missing and which backlog key builds it. */
 export function placeholder(title: string, key: string, what: string): MenuScreen {
   return createScreen({
     title,
     body: `${what} is not built yet. Backlog issue ${key} builds it.`,
-    items: [{ label: 'Back', onConfirm: () => POP }],
+    items: [{ label: t('common.back'), onConfirm: () => POP }],
   });
 }
 
@@ -37,12 +38,13 @@ export function createPauseMenu(env: PauseEnv = {}): MenuScreen {
     label === 'Party' && env.party ? () => createPartyScreen(env.party!) : label === 'Index' && env.index ? () => createIndexScreen(env.index!) : label === 'Bag' && env.bag ? () => createBagScreen(env.bag!) : null;
   const items: MenuItem[] = PAUSE_DESTINATIONS.map(([label, key, what]) => {
     const open = real(label);
+    const shown = hasInterfaceString(`pause.${label}`) ? t(`pause.${label}`) : label; // a destination added without words shows its own label
     return {
-      label,
-      detail: open ? `Opens the ${label.toLowerCase()} screen.` : `Opens a placeholder until ${key} is done.`,
-      onConfirm: () => push(open ? open() : placeholder(label, key, what)),
+      label: shown,
+      detail: open ? t('pause.opens', { name: shown.toLowerCase() }) : t('pause.placeholder', { key }),
+      onConfirm: () => push(open ? open() : placeholder(shown, key, what)),
     };
   });
-  items.push({ label: 'Resume', detail: 'Back to the game.', onConfirm: () => CLOSE });
-  return createScreen({ title: 'Paused', items });
+  items.push({ label: t('pause.resume'), detail: t('pause.resumeDetail'), onConfirm: () => CLOSE });
+  return createScreen({ title: t('pause.title'), items });
 }
