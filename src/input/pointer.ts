@@ -1,0 +1,67 @@
+// Mouse look. Movement counts only while the pointer is locked to the canvas.
+// The browser objects come in as parameters, so tests can pass fakes.
+
+import type { Intent } from '../sim/state.ts';
+import { IDLE } from '../sim/state.ts';
+
+export interface PointerTarget {
+  requestPointerLock(): unknown;
+}
+
+export interface PointerDocument {
+  readonly pointerLockElement: unknown;
+  exitPointerLock(): void;
+  addEventListener(type: string, listener: (e: any) => void): void;
+  removeEventListener(type: string, listener: (e: any) => void): void;
+}
+
+export interface PointerLook {
+  /** Ask the browser to lock the pointer to the canvas. Must run from a user gesture. */
+  request(): void;
+  /** Give the pointer back. Safe to call when it is not locked. */
+  release(): void;
+  readonly locked: boolean;
+  /** Radians per pixel of mouse movement. */
+  sensitivity: number;
+  /** Turn accumulated since the last read, as an intent. Zero when unlocked. */
+  read(): Intent;
+  dispose(): void;
+}
+
+export const DEFAULT_SENSITIVITY = 0.0025;
+
+export function createPointerLook(target: PointerTarget, doc: PointerDocument, sensitivity = DEFAULT_SENSITIVITY): PointerLook {
+  let pixels = 0;
+  const isLocked = () => doc.pointerLockElement === target;
+  const onMove = (e: { movementX?: number }) => {
+    if (isLocked() && Number.isFinite(e.movementX)) pixels += e.movementX!;
+  };
+  const onLockChange = () => {
+    if (!isLocked()) pixels = 0;
+  };
+  doc.addEventListener('mousemove', onMove);
+  doc.addEventListener('pointerlockchange', onLockChange);
+  const self: PointerLook = {
+    sensitivity,
+    get locked() {
+      return isLocked();
+    },
+    request() {
+      if (!isLocked()) target.requestPointerLock();
+    },
+    release() {
+      if (isLocked()) doc.exitPointerLock();
+      pixels = 0;
+    },
+    read() {
+      const look = isLocked() ? pixels * self.sensitivity : 0;
+      pixels = 0;
+      return { ...IDLE, look };
+    },
+    dispose() {
+      doc.removeEventListener('mousemove', onMove);
+      doc.removeEventListener('pointerlockchange', onLockChange);
+    },
+  };
+  return self;
+}

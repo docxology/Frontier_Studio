@@ -17,15 +17,20 @@ export const CHECKPOINT_EVERY = 100;
 /**
  * Compact JSON form. `runs` holds the intents in order, one run per stretch of equal
  * intents: `[count, axisX, axisY, turn, toggleView]` with `toggleView` as 0 or 1.
+ * A run with mouse look or sprint carries two more entries: `look` in radians and
+ * `sprint` as 0 or 1.
  * Expanded, there is exactly one intent per step.
  */
+/** One stretch of equal intents; the last two entries are present only with mouse look or sprint. */
+export type Run = readonly [count: number, axisX: number, axisY: number, turn: number, toggleView: number, look?: number, sprint?: number];
+
 export interface Recording {
   readonly format: number;
   /** Id of the project the session was played in. */
   readonly project: string;
   /** World seed of that project, checked on replay so a changed world is caught. */
   readonly seed: number;
-  readonly runs: readonly (readonly [number, number, number, number, number])[];
+  readonly runs: readonly Run[];
   /** Digest of the state after the last step. */
   readonly digest: string;
 }
@@ -95,7 +100,7 @@ export interface Recorder {
 /** Start recording a game that has not yet taken a step. */
 export function record(project: Project, state: GameState): Recorder {
   if (state.time !== 0) throw new ReplayError('A recording starts at the beginning of a game; restart the game first.');
-  const runs: [number, number, number, number, number][] = [];
+  const runs: [number, number, number, number, number, number?, number?][] = [];
   let stopped = false;
   return {
     step(intent) {
@@ -103,8 +108,11 @@ export function record(project: Project, state: GameState): Recorder {
       const i = clean(intent);
       const last = runs[runs.length - 1];
       const toggle = i.toggleView ? 1 : 0;
-      if (last && last[1] === i.axisX && last[2] === i.axisY && last[3] === i.turn && last[4] === toggle) last[0]++;
-      else runs.push([1, i.axisX, i.axisY, i.turn, toggle]);
+      const look = i.look ?? 0;
+      const sprint = i.sprint ? 1 : 0;
+      const same = last && last[1] === i.axisX && last[2] === i.axisY && last[3] === i.turn && last[4] === toggle && (last[5] ?? 0) === look && (last[6] ?? 0) === sprint;
+      if (same) last[0]++;
+      else runs.push(look !== 0 || sprint !== 0 ? [1, i.axisX, i.axisY, i.turn, toggle, look, sprint] : [1, i.axisX, i.axisY, i.turn, toggle]);
       step(state, i, REPLAY_DT);
     },
     stop() {
@@ -126,10 +134,11 @@ export function checkRecording(value: unknown): string[] {
   if (!Array.isArray(r.runs)) bad.push('runs: expected a list');
   else {
     r.runs.forEach((run, n) => {
-      const ok = Array.isArray(run) && run.length === 5 && run.every(v => typeof v === 'number' && Number.isFinite(v));
-      if (!ok) bad.push(`runs[${n}]: expected [count, axisX, axisY, turn, toggleView]`);
+      const ok = Array.isArray(run) && (run.length === 5 || run.length === 7) && run.every(v => typeof v === 'number' && Number.isFinite(v));
+      if (!ok) bad.push(`runs[${n}]: expected [count, axisX, axisY, turn, toggleView] or the same with look and sprint`);
       else if (!Number.isInteger(run[0]) || run[0] < 1) bad.push(`runs[${n}]: count must be a whole number of at least 1`);
       else if (run[4] !== 0 && run[4] !== 1) bad.push(`runs[${n}]: toggleView must be 0 or 1`);
+      else if (run.length === 7 && run[6] !== 0 && run[6] !== 1) bad.push(`runs[${n}]: sprint must be 0 or 1`);
     });
   }
   return bad;
@@ -155,8 +164,9 @@ export function replay(project: Project, recording: Recording): ReplayResult {
   const state = newGame(project);
   const checkpoints: string[] = [];
   let n = 0;
-  for (const [count, axisX, axisY, turn, toggle] of recording.runs) {
-    const intent: Intent = { axisX, axisY, turn, toggleView: toggle === 1 };
+  for (const run of recording.runs) {
+    const [count, axisX, axisY, turn, toggle] = run;
+    const intent: Intent = { axisX, axisY, turn, toggleView: toggle === 1, look: run[5] ?? 0, sprint: run[6] === 1 };
     for (let k = 0; k < count; k++) {
       step(state, intent, REPLAY_DT);
       if (++n % CHECKPOINT_EVERY === 0) checkpoints.push(digest(state));
