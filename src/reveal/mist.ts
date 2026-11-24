@@ -48,7 +48,15 @@ export function mistNoise(wx: number, wy: number, time: number, options: MistOpt
  */
 export function mistExtra(p: RevealParams, wx: number, wy: number, time: number, options: MistOptions = {}, distance = 0, floor = 0): number {
   if (p.mist <= 0) return 0;
-  const body = 1 + 0.6 * smoothstep(2, 14, distance) + 0.4 * floor;
+  return mistExtraWith(p, wx, wy, time, options, mistBody(distance, floor));
+}
+
+/** The part of `mistExtra` that depends only on distance and floor, so a view can compute it once per row. */
+export const mistBody = (distance: number, floor: number): number => 1 + 0.6 * smoothstep(2, 14, distance) + 0.4 * floor;
+
+/** `mistExtra` with `body = mistBody(distance, floor)` already in hand; `mistExtra` calls this, so they cannot differ. */
+export function mistExtraWith(p: RevealParams, wx: number, wy: number, time: number, options: MistOptions, body: number): number {
+  if (p.mist <= 0) return 0;
   const swing = (mistNoise(wx, wy, time, options) - 0.5) * 0.7 * body;
   return p.mist * swing;
 }

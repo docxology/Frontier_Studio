@@ -27,9 +27,18 @@ const smooth = (t: number): number => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 
 /** Per tile: 1 when some tile within REACH tiles belongs to another region, so the hue may be blended there. */
 const NEAR = new WeakMap<WorldMap, Uint8Array>();
 
+/** The last map asked about, so the per-pixel call skips the WeakMap lookup. */
+let lastMap: WorldMap | undefined;
+let lastNear: Uint8Array | undefined;
+
 function nearBorder(map: WorldMap): Uint8Array {
+  if (map === lastMap) return lastNear!;
   let near = NEAR.get(map);
-  if (near) return near;
+  if (near) {
+    lastMap = map;
+    lastNear = near;
+    return near;
+  }
   const { width, height, regions } = map;
   near = new Uint8Array(width * height);
   // Mark the tiles that touch another region, then spread the mark REACH tiles each way (a square window, in two passes).
@@ -56,7 +65,21 @@ function nearBorder(map: WorldMap): Uint8Array {
     }
   }
   NEAR.set(map, near);
+  lastMap = map;
+  lastNear = near;
   return near;
+}
+
+/**
+ * The hue of every position inside tile (tx, ty) when none of them blends, else NaN (the tile is
+ * outside the map or near a border, and `hueAt` must be asked per position). A view that draws
+ * many pixels of one tile asks this once per tile; whenever it is a number, `hueAt` returns
+ * exactly that number anywhere in the tile.
+ */
+export function steadyHue(map: WorldMap, tx: number, ty: number): number {
+  if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return Number.NaN;
+  const i = ty * map.width + tx;
+  return nearBorder(map)[i] ? Number.NaN : map.regionTable[map.regions[i]!]!.hue;
 }
 
 /**
@@ -66,6 +89,11 @@ function nearBorder(map: WorldMap): Uint8Array {
  * Several regions meeting at a corner blend as a running average. Deterministic.
  */
 export function hueAt(map: WorldMap, wx: number, wy: number): number {
+  // The common call, a position inside the map: skip the edge handling below (NaN fails these tests too).
+  if (wx >= 0 && wx < map.width && wy >= 0 && wy < map.height) {
+    const i = Math.floor(wy) * map.width + Math.floor(wx);
+    if (!nearBorder(map)[i]) return map.regionTable[map.regions[i]!]!.hue;
+  }
   // A ray that never hit anything can hand in a non-finite position; it sits at the map's edge.
   if (!Number.isFinite(wx)) wx = Number.isNaN(wx) || wx < 0 ? 0 : map.width;
   if (!Number.isFinite(wy)) wy = Number.isNaN(wy) || wy < 0 ? 0 : map.height;
@@ -76,7 +104,8 @@ export function hueAt(map: WorldMap, wx: number, wy: number): number {
   if (!nearBorder(map)[ty * map.width + tx]) return base;
 
   // The distance from the point to the nearest cell of each other region within reach.
-  const closest = new Map<number, number>();
+  // Regions are bytes, so a reused table stands in for a Map; only the entries touched are reset.
+  let seenCount = 0;
   for (let y = Math.max(0, ty - REACH); y <= Math.min(map.height - 1, ty + REACH); y++) {
     const dy = wy < y ? y - wy : wy > y + 1 ? wy - (y + 1) : 0;
     for (let x = Math.max(0, tx - REACH); x <= Math.min(map.width - 1, tx + REACH); x++) {
@@ -84,16 +113,23 @@ export function hueAt(map: WorldMap, wx: number, wy: number): number {
       if (r === own) continue;
       const dx = wx < x ? x - wx : wx > x + 1 ? wx - (x + 1) : 0;
       const d = Math.hypot(dx, dy);
-      const seen = closest.get(r);
-      if (d < BLEND_TILES && (seen === undefined || d < seen)) closest.set(r, d);
+      const seen = CLOSEST[r]!;
+      if (d < BLEND_TILES && (seen < 0 || d < seen)) {
+        if (seen < 0) SEEN[seenCount++] = r;
+        CLOSEST[r] = d;
+      }
     }
   }
-  if (closest.size === 0) return base;
+  if (seenCount === 0) return base;
+  // The neighbours in ascending region order, as the running mean below depends on the order.
+  const order = SEEN.subarray(0, seenCount).sort();
   // Running weighted mean: the own region weighs 1, each neighbour up to 1 on the border.
   let hue = base;
   let total = 1;
-  for (const r of [...closest.keys()].sort((a, b) => a - b)) {
-    const w = smooth(1 - closest.get(r)! / BLEND_TILES);
+  for (let k = 0; k < seenCount; k++) {
+    const r = order[k]!;
+    const w = smooth(1 - CLOSEST[r]! / BLEND_TILES);
+    CLOSEST[r] = -1;
     if (w <= 0) continue;
     total += w;
     hue = mixHue(hue, map.regionTable[r]!.hue, w / total);
@@ -101,3 +137,6 @@ export function hueAt(map: WorldMap, wx: number, wy: number): number {
   return hue;
 }
 
+/** Scratch for `hueAt`: the nearest distance per region id (negative when unseen), and the ids seen. */
+const CLOSEST = new Float64Array(256).fill(-1);
+const SEEN = new Uint8Array(256);
