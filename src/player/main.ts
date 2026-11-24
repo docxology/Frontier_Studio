@@ -7,6 +7,7 @@ import { mergeIntents } from '../input/merge.ts';
 import { createPointerLook } from '../input/pointer.ts';
 import { drawFirstPerson } from '../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../render/frame.ts';
+import { createMomentsOverlay } from '../render/moments.ts';
 import { drawTopDown } from '../render/topdown.ts';
 import { createTransitionController, drawTransition } from '../render/transition.ts';
 import { bootProject, mapNames } from '../runtime/boot.ts';
@@ -50,6 +51,8 @@ async function main(): Promise<void> {
   const pointer = createPointerLook(canvas, document);
   const gamepad = createGamepad(() => navigator.getGamepads());
   const bus = createEventBus();
+  const moments = createMomentsOverlay(); // R-10: the pulse where a place changes stage
+  moments.attach(bus, () => state);
   // A script that says something opens a box; closing it puts `confirm` on the next step's intent.
   const speaker = createSpeaker();
   let advanceHeld = false;
@@ -76,6 +79,7 @@ async function main(): Promise<void> {
     const moving = transitions.active();
     if (moving) drawTransition(state, v.frame, moving, { reducedMotion });
     else v.draw(state, v.frame, { reducedMotion });
+    moments.draw(state, v.frame, { reducedMotion }); // R-10
     speaker.draw(v.frame);
     ctx.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
     // Whole-number scaling keeps every pixel square.
@@ -91,6 +95,7 @@ async function main(): Promise<void> {
     try {
       transitions.advance(Math.min(0.25, (now - last) / 1000));
       owed = Math.min(0.25, owed + (now - last) / 1000);
+      moments.advance((now - last) / 1000); // R-10
       last = now;
       while (owed >= STEP) {
         const view = state.view;
