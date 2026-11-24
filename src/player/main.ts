@@ -8,6 +8,7 @@ import { createPointerLook } from '../input/pointer.ts';
 import { drawFirstPerson } from '../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../render/frame.ts';
 import { drawTopDown } from '../render/topdown.ts';
+import { createTransitionController, drawTransition } from '../render/transition.ts';
 import { bootProject, mapNames } from '../runtime/boot.ts';
 import { loadAtlases } from '../web/atlasLoader.ts';
 import { createEventBus } from '../sim/events.ts';
@@ -63,13 +64,18 @@ async function main(): Promise<void> {
     if (e.code === 'Escape') pointer.release();
   });
 
+  const transitions = createTransitionController();
   const draw = () => {
     const v = VIEWS[state.view];
     if (canvas.width !== v.frame.width || canvas.height !== v.frame.height) {
       canvas.width = v.frame.width;
       canvas.height = v.frame.height;
     }
-    v.draw(state, v.frame, { reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    transitions.observe(state.events, reducedMotion);
+    const moving = transitions.active();
+    if (moving) drawTransition(state, v.frame, moving, { reducedMotion });
+    else v.draw(state, v.frame, { reducedMotion });
     speaker.draw(v.frame);
     ctx.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
     // Whole-number scaling keeps every pixel square.
@@ -83,6 +89,7 @@ async function main(): Promise<void> {
   let owed = 0;
   const tick = (now: number) => {
     try {
+      transitions.advance(Math.min(0.25, (now - last) / 1000));
       owed = Math.min(0.25, owed + (now - last) / 1000);
       last = now;
       while (owed >= STEP) {
