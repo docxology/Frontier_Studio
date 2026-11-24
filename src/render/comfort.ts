@@ -1,0 +1,76 @@
+// Comfort for the first-person view: field of view, turn speed, head bob and a fixed horizon.
+// These are presentation settings (src/app/settings.ts). They never enter the simulation state, the
+// digest or a save; the view reads them through its options, and the defaults leave the picture as it was.
+
+import type { Intent } from '../sim/state.ts';
+import type { ViewOptions } from './frame.ts';
+
+/** Half the horizontal field of view as a camera plane length. Keep equal to PLANE in firstperson.ts (a test checks it). */
+export const DEFAULT_PLANE = 0.66;
+/** The field of view, in degrees, that DEFAULT_PLANE gives (about 66.8). Choosing exactly this keeps the original picture. */
+export const DEFAULT_FOV = (2 * Math.atan(DEFAULT_PLANE) * 180) / Math.PI;
+export const FOV_MIN = 50;
+export const FOV_MAX = 100;
+export const TURN_MIN = 0.25;
+export const TURN_MAX = 2;
+/** Head bob lifts and drops the horizon by this fraction of the frame height at most. */
+export const BOB_HEIGHT = 0.012;
+/** Radians of bob phase per tile walked. */
+const BOB_RATE = 2.2;
+
+/** The comfort settings. `fixedHorizon` wins over `headBob`. */
+export interface Comfort {
+  /** Horizontal field of view in degrees. */
+  readonly fov: number;
+  /** A multiplier on how fast keys, pads and the mouse turn the player; 1 is the game's own speed. */
+  readonly turnSpeed: number;
+  readonly headBob: boolean;
+  readonly fixedHorizon: boolean;
+}
+
+export const DEFAULT_COMFORT: Comfort = { fov: DEFAULT_FOV, turnSpeed: 1, headBob: false, fixedHorizon: false };
+
+const clampTo = (n: number, lo: number, hi: number, fallback: number): number => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback);
+
+export const clampFov = (n: number): number => clampTo(n, FOV_MIN, FOV_MAX, DEFAULT_FOV);
+export const clampTurnSpeed = (n: number): number => clampTo(n, TURN_MIN, TURN_MAX, 1);
+
+/** The camera plane length for a field of view in degrees. The default field of view gives exactly DEFAULT_PLANE. */
+export function planeForFov(fov: number): number {
+  const f = clampFov(fov);
+  return Math.abs(f - DEFAULT_FOV) < 1e-9 ? DEFAULT_PLANE : Math.tan((f * Math.PI) / 360);
+}
+
+/** Rows the horizon moves down (negative: up) after `walk` tiles of walking, in a frame `height` rows tall. */
+export function headBobShift(walk: number, height: number): number {
+  return Math.sin(walk * BOB_RATE) * BOB_HEIGHT * height;
+}
+
+/** What a first-person view must be told for these settings: nothing at the defaults. */
+export function comfortPlane(c: Comfort): number | undefined {
+  const plane = planeForFov(c.fov);
+  return plane === DEFAULT_PLANE ? undefined : plane;
+}
+
+export function comfortShift(c: Comfort, walk: number | undefined, height: number): number {
+  return c.headBob && !c.fixedHorizon ? headBobShift(walk ?? 0, height) : 0;
+}
+
+/** The view options for one frame: the motion preference always, and the comfort values in first person only, when they differ from the defaults. */
+export function comfortViewOptions(given: Partial<Comfort> & { readonly reducedMotion: boolean }, state: { readonly view: string; readonly player: { readonly walk?: number } }, frame: { readonly height: number }): ViewOptions {
+  const c: Comfort = { ...DEFAULT_COMFORT, ...given };
+  const options: { reducedMotion: boolean; plane?: number; horizonShift?: number } = { reducedMotion: given.reducedMotion };
+  if (state.view !== 'firstperson') return options;
+  const plane = comfortPlane(c);
+  if (plane !== undefined) options.plane = plane;
+  const shift = comfortShift(c, state.player.walk, frame.height);
+  if (shift !== 0) options.horizonShift = shift;
+  return options;
+}
+
+/** The player's intent with its turning (keys, pad and mouse look) scaled by the turn speed. The same object at speed 1. */
+export function scaleTurn(intent: Intent, c: Partial<Pick<Comfort, 'turnSpeed'>>): Intent {
+  const k = clampTurnSpeed(c.turnSpeed ?? 1);
+  if (k === 1) return intent;
+  return { ...intent, turn: intent.turn * k, look: (intent.look ?? 0) * k };
+}

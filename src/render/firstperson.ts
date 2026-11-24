@@ -35,9 +35,11 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
   const revealAt = revealCache(tuning);
   const dirX = Math.cos(player.angle);
   const dirY = Math.sin(player.angle);
-  const planeX = -dirY * PLANE;
-  const planeY = dirX * PLANE;
-  const horizon = h / 2;
+  const plane = options.plane ?? PLANE;
+  const planeX = -dirY * plane;
+  const planeY = dirX * plane;
+  const camHeight = h / 2;
+  const horizon = camHeight + (options.horizonShift ?? 0);
   const wallDepth = options.wallDepth ?? new Float32Array(w);
   const here = revealAt(valueAt(field, Math.floor(player.x), Math.floor(player.y)));
   const hereHue = hueAt(map, player.x, player.y);
@@ -58,7 +60,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
       skyRow[y * 3 + 1] = PIXEL[1]!;
       skyRow[y * 3 + 2] = PIXEL[2]!;
     } else {
-      const rowDist = horizon / (y + 0.5 - horizon);
+      const rowDist = camHeight / (y + 0.5 - horizon);
       rowDists[y] = rowDist;
       hazeRamp[y] = hazeRampAt(rowDist);
       bodies[y] = mistBody(rowDist, 1);
@@ -132,7 +134,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         data[o + 2] = PIXEL[2]! * 255;
         data[o + 3] = 255;
       } else if (y < horizon) {
-        const roof = roofs ? ceilingPixel(state, rayX, rayY, horizon / (horizon - y - 0.5), options) : null;
+        const roof = roofs ? ceilingPixel(state, rayX, rayY, camHeight / (horizon - y - 0.5), options) : null;
         if (roof) {
           data[o] = roof[0] * 255;
           data[o + 1] = roof[1] * 255;

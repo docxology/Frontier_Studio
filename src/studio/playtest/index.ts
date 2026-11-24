@@ -43,6 +43,7 @@ import { coverage, valueAt } from '../../world/exploration.ts';
 import { regionAt } from '../../world/map.ts';
 import type { Project } from '../../content/project.ts';
 import type { Workshop, WorkshopContext } from '../workshop.ts';
+import { comfortViewOptions, scaleTurn } from '../../render/comfort.ts'; // P-07
 
 const STEP = 1 / 60;
 const VIEWS: Record<ViewMode, { draw: View; frame: Frame; label: string; keys: string }> = {
@@ -255,8 +256,8 @@ function createSession(ctx: WorkshopContext): Session {
     }
     transitions.observe(state.events, settings.get().reducedMotion); const moving = transitions.active(); // P-05
     if (moving) drawTransition(state, v.frame, moving, { reducedMotion: settings.get().reducedMotion }); else
-    v.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion });
-    moments.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion }); // R-10
+    v.draw(state, v.frame, comfortViewOptions(settings.get(), state, v.frame)); // P-07
+    moments.draw(state, v.frame, comfortViewOptions(settings.get(), state, v.frame)); // R-10, P-07
     if (state.view === 'firstperson') drawHud(v.frame, state, { reducedMotion: settings.get().reducedMotion, regionName: (id, name) => tr(regionKey(state.story.map, id), name) });
     if (state.view === 'topdown') drawPrompt(v.frame, state);
     battle.draw(v.frame);
@@ -350,7 +351,7 @@ function createSession(ctx: WorkshopContext): Session {
     while (owed >= STEP) {
       const view = game?.state.view ?? 'topdown';
       // Always read, so a toggle or tap made while hidden is not replayed later.
-      const intent = mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), touch.read(view));
+      const intent = scaleTurn(mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), touch.read(view)), settings.get()); // P-07
       if (menuTick(STEP)) { owed -= STEP; continue; }
       if (game) {
         if (view === 'topdown' || !attached) pointer.release();

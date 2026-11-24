@@ -4,6 +4,7 @@
 import { DEFAULT_BINDINGS, type ActionId, type Bindings, parseBindings, rebind } from '../input/bindings.ts';
 import { LANGUAGE_CODE } from '../content/strings.ts';
 import type { ViewMode } from '../sim/state.ts';
+import { clampFov, clampTurnSpeed, DEFAULT_FOV, FOV_MAX, FOV_MIN, TURN_MAX, TURN_MIN } from '../render/comfort.ts';
 
 export interface Settings {
   readonly bindings: Bindings;
@@ -14,6 +15,11 @@ export interface Settings {
   readonly muted: boolean;
   /** The language the player chose for the game's text, or null for the project's default (src/content/strings.ts `resolveLanguage`). */
   readonly language: string | null;
+  /** First-person comfort (src/render/comfort.ts): field of view in degrees, a turn-speed multiplier, head bob (off by default) and a fixed horizon (on when the system asks for reduced motion). */
+  readonly fov: number;
+  readonly turnSpeed: number;
+  readonly headBob: boolean;
+  readonly fixedHorizon: boolean;
 }
 
 export interface KeyValueStorage {
@@ -66,7 +72,12 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
     volume: 1,
     muted: false,
     language: null,
+    fov: DEFAULT_FOV,
+    turnSpeed: 1,
+    headBob: false,
+    fixedHorizon: false,
   };
+  settings = { ...settings, fixedHorizon: settings.reducedMotion };
 
   if (storage) {
     let text: string | null = null;
@@ -97,7 +108,9 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
     notes: () => notes,
     update(patch) {
       const volume = patch.volume === undefined ? settings.volume : clamp01(patch.volume);
-      settings = { ...settings, ...patch, volume };
+      const fov = patch.fov === undefined ? settings.fov : clampFov(patch.fov);
+      const turnSpeed = patch.turnSpeed === undefined ? settings.turnSpeed : clampTurnSpeed(patch.turnSpeed);
+      settings = { ...settings, ...patch, volume, fov, turnSpeed };
       changed();
     },
     rebind(view, action, code) {
@@ -139,7 +152,7 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     return base;
   }
   const r = raw as Record<string, unknown>;
-  const flag = (name: 'reducedMotion' | 'highContrast' | 'muted', fallback: boolean): boolean => {
+  const flag = (name: 'reducedMotion' | 'highContrast' | 'muted' | 'headBob' | 'fixedHorizon', fallback: boolean): boolean => {
     if (r[name] === undefined) return fallback;
     if (typeof r[name] === 'boolean') return r[name] as boolean;
     notes.push(`Saved '${name}' was not true or false; using the default.`);
@@ -155,6 +168,13 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     if (r.language === null || (typeof r.language === 'string' && LANGUAGE_CODE.test(r.language))) language = r.language;
     else notes.push("Saved 'language' was not a language code such as en or es; using the project's default.");
   }
+  const ranged = (name: 'fov' | 'turnSpeed', lo: number, hi: number, fallback: number): number => {
+    if (r[name] === undefined) return fallback;
+    const v = r[name];
+    if (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi) return v;
+    notes.push(`Saved '${name}' was not a number from ${lo} to ${hi}; using the default.`);
+    return fallback;
+  };
   const parsed = parseBindings(r.bindings);
   notes.push(...parsed.notes);
   return {
@@ -164,5 +184,9 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     volume,
     muted: flag('muted', base.muted),
     language,
+    fov: ranged('fov', FOV_MIN, FOV_MAX, base.fov),
+    turnSpeed: ranged('turnSpeed', TURN_MIN, TURN_MAX, base.turnSpeed),
+    headBob: flag('headBob', base.headBob),
+    fixedHorizon: flag('fixedHorizon', base.fixedHorizon),
   };
 }

@@ -80,6 +80,9 @@ export function shownFacing(state: GameState, entity: Entity): Facing {
 export interface BoardOptions extends MistOptions {
   /** The picture source; defaults to `boardTexel`. Tests pass their own. */
   readonly texel?: BoardTexel;
+  /** Camera plane length and horizon shift, as in ViewOptions; absent means the defaults. */
+  readonly plane?: number;
+  readonly horizonShift?: number;
 }
 
 /**
@@ -94,10 +97,11 @@ export function drawBoards(state: GameState, frame: Frame, wallDepth: Float32Arr
   const { width: w, height: h } = frame;
   const dirX = Math.cos(player.angle);
   const dirY = Math.sin(player.angle);
-  const planeX = -dirY * PLANE;
-  const planeY = dirX * PLANE;
+  const plane = options.plane ?? PLANE;
+  const planeX = -dirY * plane;
+  const planeY = dirX * plane;
   const invDet = 1 / (planeX * dirY - dirX * planeY);
-  const horizon = h / 2;
+  const horizon = h / 2 + (options.horizonShift ?? 0);
   const seen: { e: Entity; side: number; depth: number }[] = [];
   for (const e of state.entities) {
     const rx = e.x - player.x;
@@ -109,7 +113,7 @@ export function drawBoards(state: GameState, frame: Frame, wallDepth: Float32Arr
   seen.sort((a, b) => b.depth - a.depth);
   for (const { e, side, depth } of seen) {
     const centre = (w / 2) * (1 + side / depth);
-    const halfWide = ((BOARD_SIZE / 2) * (w / 2)) / (PLANE * depth);
+    const halfWide = ((BOARD_SIZE / 2) * (w / 2)) / (plane * depth);
     const bottom = horizon + h / (2 * depth);
     const top = bottom - (BOARD_SIZE * h) / depth;
     const x0 = Math.max(0, Math.ceil(centre - halfWide));

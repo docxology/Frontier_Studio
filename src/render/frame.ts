@@ -24,6 +24,10 @@ export function put(frame: Frame, x: number, y: number, c: Rgb): void {
 export type ViewOptions = MistOptions & {
   /** A view that stands things up (first person) writes each screen column's wall distance here, for the entity pass. */
   readonly wallDepth?: Float32Array;
+  /** First person only: the camera plane length (src/render/comfort.ts, field of view). Absent means the default. */
+  readonly plane?: number;
+  /** First person only: rows the horizon moves down (head bob). Absent means 0. */
+  readonly horizonShift?: number;
 };
 
 /** The options are presentation only; a view without them draws with the defaults. */
