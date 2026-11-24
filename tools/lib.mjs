@@ -1,6 +1,6 @@
 // Shared by the tools: where the repository is, and how to walk it.
 
-import { readdirSync, realpathSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,7 +9,8 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** True when `metaUrl` is the script Node was started with. Symlinked temp folders are resolved first. */
 export function isMain(metaUrl) {
-  if (!process.argv[1]) return false;
+  // Under `node -e` or stdin there is no script file, so nothing here is the main module.
+  if (!process.argv[1] || !existsSync(process.argv[1])) return false;
   return realpathSync(fileURLToPath(metaUrl)) === realpathSync(process.argv[1]);
 }
 
