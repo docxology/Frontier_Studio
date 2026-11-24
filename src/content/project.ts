@@ -133,6 +133,8 @@ export interface Project {
   readonly species: readonly SpeciesDef[];
   /** Optional encounter tables, one per zone; absent means none. */
   readonly encounters?: readonly EncounterTableDef[];
+  /** Optional: what the player begins with. */
+  readonly start?: { readonly party: readonly { readonly species: string; readonly level: number }[] };
 }
 
 export interface Problem {

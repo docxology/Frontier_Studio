@@ -2,6 +2,8 @@
 // names the backlog issue which builds them; each is replaced by its owner.
 
 import { CLOSE, createScreen, POP, push, type MenuItem, type MenuScreen } from '../menu.ts';
+import { createIndexScreen, type IndexEnv } from './index.ts';
+import { createPartyScreen, type PartyEnv } from './party.ts';
 
 /** A screen that says what is missing and which backlog key builds it. */
 export function placeholder(title: string, key: string, what: string): MenuScreen {
@@ -22,12 +24,23 @@ export const PAUSE_DESTINATIONS: ReadonlyArray<readonly [label: string, key: str
   ['Settings', 'Q-03', 'The settings screen'],
 ];
 
-export function createPauseMenu(): MenuScreen {
-  const items: MenuItem[] = PAUSE_DESTINATIONS.map(([label, key, what]) => ({
-    label,
-    detail: `Opens a placeholder until ${key} is done.`,
-    onConfirm: () => push(placeholder(label, key, what)),
-  }));
+/** What the pause menu's real screens need. A destination whose part is absent opens its placeholder. */
+export interface PauseEnv {
+  readonly party?: PartyEnv;
+  readonly index?: IndexEnv;
+}
+
+export function createPauseMenu(env: PauseEnv = {}): MenuScreen {
+  const real = (label: string): (() => MenuScreen) | null =>
+    label === 'Party' && env.party ? () => createPartyScreen(env.party!) : label === 'Index' && env.index ? () => createIndexScreen(env.index!) : null;
+  const items: MenuItem[] = PAUSE_DESTINATIONS.map(([label, key, what]) => {
+    const open = real(label);
+    return {
+      label,
+      detail: open ? `Opens the ${label.toLowerCase()} screen.` : `Opens a placeholder until ${key} is done.`,
+      onConfirm: () => push(open ? open() : placeholder(label, key, what)),
+    };
+  });
   items.push({ label: 'Resume', detail: 'Back to the game.', onConfirm: () => CLOSE });
   return createScreen({ title: 'Paused', items });
 }

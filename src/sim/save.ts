@@ -5,6 +5,7 @@
 import type { Project } from '../content/project.ts';
 import { DEFAULT_TUNING, type RevealTuning } from '../reveal/reveal.ts';
 import { deedProblem, type Deed } from '../world/deeds.ts';
+import { rosterProblems } from '../rules/party.ts';
 import { createEntities } from '../world/entities.ts';
 import { type ExplorationField, createField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
@@ -29,6 +30,10 @@ export interface SaveData {
   readonly entities?: readonly { readonly id: string; readonly x: number; readonly y: number; readonly facing: number }[];
   /** The encounter generator's state. Absent in saves made before encounters, and for projects without tables. */
   readonly encounterRng?: number;
+  /** The party, storage and species knowledge (src/rules/party.ts). Absent in saves made before the party; they load with none. */
+  readonly party?: GameState['party'];
+  readonly storage?: GameState['storage'];
+  readonly knowledge?: GameState['knowledge'];
   /** One byte per tile, row-major, base64: round(exploration * 255). */
   readonly field: string;
 }
@@ -99,6 +104,9 @@ export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveDa
     ...(state.deeds.length > 0 ? { deeds: state.deeds.map(d => ({ ...d })) } : {}),
     entities: state.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing })),
     ...(state.encounters.tables.length > 0 ? { encounterRng: state.encounters.rng } : {}),
+    party: state.party,
+    storage: state.storage,
+    knowledge: state.knowledge,
     field: toBase64(packField(state.field)),
   };
 }
@@ -158,6 +166,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
     }
   }
   if (data.encounterRng !== undefined && !(isNum(data.encounterRng) && Number.isInteger(data.encounterRng) && data.encounterRng >= 0 && data.encounterRng < 2 ** 32)) why.push('encounterRng must be a whole number from 0 to 4294967295');
+  why.push(...rosterProblems(data));
   const bytes = typeof data.field === 'string' ? fromBase64(data.field) : null;
   if (bytes === null) why.push('field is not valid base64');
   else if (bytes.length !== cells) why.push(`field holds ${bytes.length} tiles, but the world has ${cells}`);
@@ -181,5 +190,8 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
     watch: createWatch(map, player, field, tuning),
     tuning,
     encounters: { ...setup, rng: typeof data.encounterRng === 'number' ? data.encounterRng : setup.seed },
+    party: (data.party ?? []) as GameState['party'],
+    storage: (data.storage ?? []) as GameState['storage'],
+    knowledge: (data.knowledge ?? {}) as GameState['knowledge'],
   };
 }

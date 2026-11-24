@@ -68,6 +68,19 @@ export interface MenuItem {
   readonly onAdjust?: (direction: -1 | 1) => void;
 }
 
+/** Where a panel's parts sit, handed to a screen's own `draw`. `bodyTop` and `listTop` are the first pixel rows of the body text and of the visible list rows. */
+export interface MenuPanel {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly bodyTop: number;
+  readonly listTop: number;
+}
+
+/** A screen's own drawing, run after the standard panel: swatches, bars, pictures. */
+export type PanelDraw = (frame: Frame, panel: MenuPanel, screen: MenuScreen) => void;
+
 export interface MenuScreen {
   readonly title: string;
   readonly items: readonly MenuItem[];
@@ -77,6 +90,8 @@ export interface MenuScreen {
   readonly blocking: boolean;
   /** List rows shown at once; the list scrolls beyond that. */
   readonly rows: number;
+  /** Optional extra drawing over the panel. */
+  readonly draw?: PanelDraw;
   /** Index of the item under the cursor. */
   cursor: number;
   /** Index of the first item shown. */
@@ -89,6 +104,7 @@ export interface ScreenSpec {
   readonly body?: string;
   readonly blocking?: boolean;
   readonly rows?: number;
+  readonly draw?: PanelDraw;
 }
 
 const isEnabled = (item: MenuItem): boolean => item.enabled !== false;
@@ -104,6 +120,7 @@ export function createScreen(spec: ScreenSpec): MenuScreen {
     ...(spec.body === undefined ? {} : { body: spec.body }),
     blocking: spec.blocking ?? true,
     rows,
+    ...(spec.draw === undefined ? {} : { draw: spec.draw }),
     cursor: Math.max(0, first),
     scroll: 0,
   };
@@ -239,11 +256,13 @@ export function drawMenu(frame: Frame, stack: MenuStack): TextBounds | null {
   let y = r.y + PADDING;
   drawLines(frame, [clip(screen.title, inner)], left, y, TITLE);
   y += LINE_HEIGHT + 2;
+  const bodyTop = y;
   if (screen.body !== undefined) {
     const lines = wrapText(screen.body, inner);
     drawLines(frame, lines, left, y, INK);
     y += lines.length * LINE_HEIGHT;
   }
+  const listTop = y;
   const shown = screen.items.slice(screen.scroll, screen.scroll + screen.rows);
   shown.forEach((item, row) => {
     const index = screen.scroll + row;
@@ -260,5 +279,6 @@ export function drawMenu(frame: Frame, stack: MenuStack): TextBounds | null {
   if (screen.scroll + screen.rows < screen.items.length) for (let i = 0; i < 3; i++) fillRect(frame, ax + i, y - 5 + i, 5 - 2 * i, 1, INK);
   const detail = screen.items[screen.cursor]?.detail;
   if (detail !== undefined) drawLines(frame, [clip(detail, inner)], left, y + 2, DIM);
+  screen.draw?.(frame, { x: r.x, y: r.y, width: r.width, height: r.height, bodyTop, listTop }, screen);
   return { x: r.x, y: r.y, width: r.width, height: r.height, lines: 0 };
 }

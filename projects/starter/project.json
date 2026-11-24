@@ -82,5 +82,6 @@
         { "species": "brookit", "weight": 1, "level": { "min": 3, "max": 5 } }
       ]
     }
-  ]
+  ],
+  "start": { "party": [{ "species": "mistling", "level": 3 }] }
 }

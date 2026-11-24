@@ -1,3 +1,5 @@
+import type { Creature } from '../rules/creature.ts';
+import type { KnowledgeBook } from '../rules/party.ts';
 import type { RevealStage, RevealTuning } from '../reveal/reveal.ts';
 import type { Deed } from '../world/deeds.ts';
 import type { EncounterTable } from '../world/encounters.ts';
@@ -87,4 +89,10 @@ export interface GameState {
   /** The reveal curves this game is drawn and tracked with; read by the views and the stage events. */
   readonly tuning: RevealTuning;
   readonly encounters: EncounterState;
+  /** The creatures the player carries, in order (src/rules/party.ts). Replaced, never edited in place. Not part of the replay digest. */
+  party: readonly Creature[];
+  /** Creatures beyond the party. */
+  storage: readonly Creature[];
+  /** What is known of each species, by id; an absent species is unmet. */
+  knowledge: KnowledgeBook;
 }

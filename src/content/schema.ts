@@ -2,6 +2,9 @@
 // docs/project.schema.json (tools/schema.mjs) are both derived from this, so they
 // cannot disagree. Change the format here and nowhere else.
 
+import { MAX_LEVEL } from '../rules/creature.ts';
+import { PARTY_SIZE } from '../rules/party.ts';
+
 export type Node =
   | { readonly kind: 'string'; readonly message: string; readonly pattern?: string }
   | { readonly kind: 'integer'; readonly min?: number; readonly max?: number; readonly message: string }
@@ -156,6 +159,16 @@ export function projectSchema(version: number): Node {
       },
     },
     reveal: revealTuning,
+    // Optional; absent means the player begins with no creatures (docs/RULES.md, Party).
+    start: {
+      kind: 'optional',
+      of: object({
+        party: {
+          kind: 'array', min: 0, max: PARTY_SIZE, message: `a list of up to ${PARTY_SIZE} species and levels is required`,
+          items: object({ species: { kind: 'ref', to: 'species', message: 'a species id' }, level: integer(1, MAX_LEVEL, `an integer from 1 to ${MAX_LEVEL} is required`) }),
+        },
+      }),
+    },
   }, 'a project is a JSON object');
 }
 
