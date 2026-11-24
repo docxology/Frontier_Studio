@@ -179,7 +179,8 @@ test('baking a generated world and loading it gives back the generated world', (
   assert.ok(source.objects.some(v => v !== NO_OBJECT), 'trees became objects');
   const file = encodeMap({ ...source, name: 'five', tileset: 'frontier' });
   const { stored } = readProject();
-  const project = { ...stored, world: { maps: ['five'], start: { map: 'five', x: Math.floor(world.spawn.x), y: Math.floor(world.spawn.y) } } };
+  // The starter's task is about the Fernreach region, which this map does not have.
+  const project = { ...stored, tasks: undefined, world: { maps: ['five'], start: { map: 'five', x: Math.floor(world.spawn.x), y: Math.floor(world.spawn.y) } } };
   const booted = bootProject(project, { maps: { five: file } });
   assert.deepEqual(booted.state.map.tiles, world.tiles);
 });

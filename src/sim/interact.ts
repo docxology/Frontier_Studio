@@ -21,6 +21,7 @@
 
 import { INTERACT_REACH, INTERACT_WIDTH, blockedByEntity, isInteractable, type Entity } from '../world/entities.ts';
 import { inBounds, kindAt, solidAt } from '../world/map.ts';
+import { interactWith } from './script.ts';
 import type { GameState } from './state.ts';
 
 /** How far ahead a target can be, in tiles from the player to the target's middle. */
@@ -97,7 +98,8 @@ export const facedEntity = (state: GameState): Entity | null => target(state)?.e
 /** Interact with the target: for an entity, queue an `entity-interacted` event and return it; null when the target is not an entity with something to say. */
 export function interact(state: GameState): Entity | null {
   const entity = target(state)?.entity;
-  if (!entity?.interact) return null;
-  state.events.push({ type: 'entity-interacted', id: entity.id, kind: entity.kind, x: Math.floor(entity.x), y: Math.floor(entity.y), text: entity.interact.text });
+  if (!entity) return null;
+  state.events.push({ type: 'entity-interacted', id: entity.id, kind: entity.kind, x: Math.floor(entity.x), y: Math.floor(entity.y), text: entity.interact?.text ?? '' });
+  interactWith(state, entity);
   return entity;
 }

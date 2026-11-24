@@ -2,6 +2,7 @@
 // A project is plain JSON; docs/PROJECT_FORMAT.md describes it in prose.
 
 import { decodeMap, validateMap, NO_OBJECT } from './map.ts';
+import { type EventDef, type FlagDef, type TaskDef, checkStory } from './script.ts';
 import { type Node, projectSchema } from './schema.ts';
 
 export const PROJECT_FORMAT = 2;
@@ -137,6 +138,12 @@ export interface Project {
   readonly encounters?: readonly EncounterTableDef[];
   /** Optional: what the player begins with. */
   readonly start?: { readonly party: readonly { readonly species: string; readonly level: number }[] };
+  /** Declared flags and counters (docs/SCRIPTS.md). Absent means none. */
+  readonly flags?: readonly FlagDef[];
+  /** Named goals over flags. Absent means none. */
+  readonly tasks?: readonly TaskDef[];
+  /** Scripted events with their triggers. Absent means none. */
+  readonly events?: readonly EventDef[];
 }
 
 export interface Problem {
@@ -191,6 +198,8 @@ export function validateProject(value: unknown, generators: readonly string[] = 
         for (const f of node.forbid) if (Object.hasOwn(v, f)) bad(`${path}.${f}`, `a world is either generated or authored; '${f}' cannot appear with '${node.key}'`);
         return check(node.present, v, path);
       }
+      case 'custom':
+        return; // checked by checkStory below, which needs the whole project
       case 'hue':
         if (!(node.nullable && v === null) && !isHue(v)) bad(path, node.message);
         return;
@@ -231,6 +240,7 @@ export function validateProject(value: unknown, generators: readonly string[] = 
 
   check(schema, value, '');
   if (isObject(value)) {
+    checkStory(value, maps, bad);
     const tilesets = Array.isArray(value.tilesets) ? value.tilesets : [];
     tilesets.forEach((t, i) => {
       if (isObject(t) && Array.isArray(t.kinds) && t.kinds.length > 0 && !t.kinds.some(k => isObject(k) && k.solid === true && k.wall === true)) {

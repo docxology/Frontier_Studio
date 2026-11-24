@@ -1,0 +1,446 @@
+// Scripts: the steps of an event, run across frames by the step. A `Story` is the static
+// side, compiled once from the project and its start map (which scripts exist, what sets
+// each off); the dynamic side is `state.progress` (flags.ts), plain data that is saved and
+// digested. The running script is `progress.runner`: which script, which step, what it
+// waits for. A `say` raises `dialogue-requested` and waits until the player's `confirm`
+// arrives as an intent, so a recording that carries the intents carries the script too.
+// The dialogue box is presentation; the script's progress is simulation.
+
+import type { Condition, EventDef, FlagDef, ScriptCase, Step, TaskDef } from '../content/script.ts';
+import { type EntityDef, FACING_ANGLE, type Entity, createEntity } from '../world/entities.ts';
+import { captureDeed, taskDeed } from '../world/deeds.ts';
+import { regionAt, type WorldMap } from '../world/map.ts';
+import { requestDeed } from './deeds.ts';
+import { type FlagInfo, type Progress, type Waiting, changeItem, getFlag, holds, idleRunner, setFlag } from './flags.ts';
+import type { GameState, Intent } from './state.ts';
+
+/** One script: steps, and the condition checked when a trigger would start it. */
+export interface ScriptDef {
+  readonly when?: Condition;
+  readonly steps: readonly Step[];
+}
+
+/** A task as the game holds it: `done` names the script that runs on completion. */
+export interface StoryTask {
+  readonly id: string;
+  readonly name: string;
+  readonly region: string | null;
+  readonly when: Condition;
+  readonly done: string | null;
+}
+
+/** Everything a game's scripts are made of, fixed when the world is loaded. */
+export interface Story {
+  /** The name of the map being played, or null for a generated world. */
+  readonly map: string | null;
+  readonly flags: Readonly<Record<string, FlagInfo>>;
+  readonly scripts: Readonly<Record<string, ScriptDef>>;
+  /** Scripts run when the game begins, in order. */
+  readonly start: readonly string[];
+  /** An entity's own script, as one script per case; the first whose condition holds runs. */
+  readonly cases: Readonly<Record<string, readonly string[]>>;
+  /** Project events triggered by interacting with an entity; all whose condition holds run. */
+  readonly onInteract: Readonly<Record<string, readonly string[]>>;
+  /** An entity that says its text and has no script: the one-step script that says it. */
+  readonly sign: Readonly<Record<string, string>>;
+  readonly onEnter: readonly { readonly x: number; readonly y: number; readonly script: string }[];
+  readonly onFlag: readonly { readonly flag: string; readonly is: number; readonly script: string }[];
+  readonly tasks: readonly StoryTask[];
+  /** The ids of the map's entities in file order, so `show` puts one back where it was. */
+  readonly order: readonly string[];
+}
+
+export const EMPTY_STORY: Story = { map: null, flags: {}, scripts: {}, start: [], cases: {}, onInteract: {}, sign: {}, onEnter: [], onFlag: [], tasks: [], order: [] };
+
+// ---- Compiling ------------------------------------------------------------------
+
+const num = (v: boolean | number | undefined, otherwise: number): number => (v === undefined ? otherwise : typeof v === 'boolean' ? (v ? 1 : 0) : v);
+
+/** The parts of a project a story is made of. */
+export interface StorySource {
+  readonly flags?: readonly FlagDef[];
+  readonly tasks?: readonly TaskDef[];
+  readonly events?: readonly EventDef[];
+}
+
+/**
+ * Compile the story of a world: the project's flags, tasks and events, and the scripts of the
+ * entities standing on its map. `map` names the map being played (null for a generated world);
+ * events that speak of another map wait for the warps that will reach it.
+ */
+export function compileStory(source: StorySource, world: WorldMap, map: string | null): Story {
+  const scripts: Record<string, ScriptDef> = {};
+  const start: string[] = [];
+  const cases: Record<string, string[]> = {};
+  const onInteract: Record<string, string[]> = {};
+  const sign: Record<string, string> = {};
+  const onEnter: { x: number; y: number; script: string }[] = [];
+  const onFlag: { flag: string; is: number; script: string }[] = [];
+
+  const flags: Record<string, FlagInfo> = {};
+  for (const f of source.flags ?? []) flags[f.id] = { kind: f.kind, initial: f.kind === 'flag' ? num(f.initial, 0) ? 1 : 0 : Math.trunc(num(f.initial, 0)) };
+
+  const entities: readonly EntityDef[] = world.entities ?? [];
+  for (const e of entities) {
+    const list = Array.isArray(e.script) ? (e.script as readonly ScriptCase[]) : [];
+    list.forEach((c, i) => {
+      const id = `${e.id}#${i}`;
+      scripts[id] = { ...(c.when ? { when: c.when } : {}), steps: c.steps };
+      (cases[e.id] ??= []).push(id);
+    });
+    if (e.interact) {
+      const id = `${e.id}#text`;
+      scripts[id] = { steps: [{ do: 'say', pages: [e.interact.text] }] };
+      sign[e.id] = id;
+    }
+  }
+
+  for (const ev of source.events ?? []) {
+    if ((ev.map ?? map) !== map) continue;
+    const id = `event:${ev.id}`;
+    scripts[id] = { ...(ev.when ? { when: ev.when } : {}), steps: ev.steps };
+    const t = ev.trigger;
+    if (t.kind === 'start') start.push(id);
+    else if (t.kind === 'interact') (onInteract[t.entity] ??= []).push(id);
+    else if (t.kind === 'enter') onEnter.push({ x: t.x, y: t.y, script: id });
+    else onFlag.push({ flag: t.flag, is: num(t.is, 1), script: id });
+  }
+
+  const tasks: StoryTask[] = (source.tasks ?? []).map(t => {
+    let done: string | null = null;
+    if (t.done && t.done.length > 0) {
+      done = `task:${t.id}`;
+      scripts[done] = { steps: t.done };
+    }
+    return { id: t.id, name: t.name, region: t.region, when: t.when, done };
+  });
+
+  return { map, flags, scripts, start, cases, onInteract, sign, onEnter, onFlag, tasks, order: entities.map(e => e.id) };
+}
+
+// A world carries its story without the world layer knowing what a story is.
+const stories = new WeakMap<WorldMap, Story>();
+
+/** Give a world its story. Returns the world. */
+export function attachStory(world: WorldMap, story: Story): WorldMap {
+  stories.set(world, story);
+  return world;
+}
+
+/** The story a world was loaded with; a world made any other way has none. */
+export const storyOf = (world: WorldMap): Story => stories.get(world) ?? EMPTY_STORY;
+
+// ---- Running --------------------------------------------------------------------
+
+/** The most scripts one step may start, so two events that set off each other end with a sentence rather than a hang. */
+const MAX_STARTS = 64;
+
+const note = (state: GameState, kind: string, ...rest: unknown[]): never => {
+  throw new Error(`Script '${state.progress.runner.script ?? '?'}': ${kind} ${rest.join(' ')}`.trim());
+};
+
+/** True while a script runs or waits to run. The player does not move meanwhile. */
+export const isBusy = (state: GameState): boolean => state.progress.runner.script !== null || state.progress.runner.queue.length > 0;
+
+/** Queue a script to run, unless its condition fails. */
+function enqueue(state: GameState, id: string): boolean {
+  const def = state.story.scripts[id];
+  if (!def) return note(state, 'there is no script', `'${id}'`);
+  if (def.when && !holds(state, def.when)) return false;
+  state.progress.runner.queue.push(id);
+  return true;
+}
+
+/** A flag or built-in changed to its current value: queue the events that wait for it. */
+export function noteFlag(state: GameState, name: string): void {
+  const value = getFlag(state, name);
+  for (const t of state.story.onFlag) if (t.flag === name && t.is === value) enqueue(state, t.script);
+}
+
+/** Set a declared flag and, when it changed, queue what waits for it. */
+function assign(state: GameState, name: string, value: boolean | number): void {
+  if (setFlag(state, name, value)) noteFlag(state, name);
+}
+
+/** The player's tile is `x`, `y` and was another a step ago. */
+export function enteredTile(state: GameState, x: number, y: number): void {
+  for (const t of state.story.onEnter) if (t.x === x && t.y === y) enqueue(state, t.script);
+}
+
+/**
+ * Queue what interacting with `entity` does: its first case whose condition holds, then every
+ * project event triggered by it that holds, else the entity's own text. True when anything was queued.
+ */
+export function interactWith(state: GameState, entity: Entity): boolean {
+  const { story } = state;
+  let queued = false;
+  for (const id of story.cases[entity.id] ?? []) {
+    if (enqueue(state, id)) {
+      queued = true;
+      break;
+    }
+  }
+  for (const id of story.onInteract[entity.id] ?? []) queued = enqueue(state, id) || queued;
+  const text = story.sign[entity.id];
+  if (!queued && text) queued = enqueue(state, text);
+  return queued;
+}
+
+const entityNamed = (state: GameState, id: string): Entity =>
+  state.entities.find(e => e.id === id) ?? state.progress.hidden.find(e => e.id === id) ?? (note(state, 'there is no entity', `'${id}'`) as never);
+
+function showEntity(state: GameState, id: string): void {
+  const at = state.progress.hidden.findIndex(e => e.id === id);
+  if (at < 0) return;
+  const [entity] = state.progress.hidden.splice(at, 1);
+  const rank = (e: Entity): number => state.story.order.indexOf(e.id);
+  let index = 0;
+  while (index < state.entities.length && rank(state.entities[index]!) < rank(entity!)) index++;
+  state.entities.splice(index, 0, entity!);
+}
+
+function hideEntity(state: GameState, id: string): void {
+  const at = state.entities.findIndex(e => e.id === id);
+  if (at >= 0) state.progress.hidden.push(...state.entities.splice(at, 1));
+  else entityNamed(state, id);
+}
+
+const FACING = FACING_ANGLE;
+
+/** Run one step. 'wait' means the script stops here until the thing waited for happens. */
+function exec(state: GameState, step: Step): 'next' | 'wait' | 'end' {
+  const runner = state.progress.runner;
+  if (step.when && !holds(state, step.when)) return 'next';
+  switch (step.do) {
+    case 'say':
+      state.events.push({ type: 'dialogue-requested', speaker: step.speaker ?? null, pages: [...step.pages] });
+      runner.waiting = 'say';
+      return 'wait';
+    case 'set':
+      assign(state, step.flag, step.value ?? true);
+      return 'next';
+    case 'add':
+      assign(state, step.flag, (state.progress.flags[step.flag] ?? 0) + step.amount);
+      return 'next';
+    case 'give':
+    case 'take':
+      if (changeItem(state, step.item, (step.do === 'give' ? 1 : -1) * (step.count ?? 1))) noteFlag(state, `item:${step.item}`);
+      return 'next';
+    case 'move': {
+      const e = entityNamed(state, step.entity);
+      e.x = step.x + 0.5;
+      e.y = step.y + 0.5;
+      return 'next';
+    }
+    case 'face': {
+      const e = entityNamed(state, step.entity);
+      e.facing = step.facing === 'player' ? Math.atan2(state.player.y - e.y, state.player.x - e.x) : FACING[step.facing];
+      return 'next';
+    }
+    case 'show':
+      showEntity(state, step.entity);
+      return 'next';
+    case 'hide':
+      hideEntity(state, step.entity);
+      return 'next';
+    case 'warp':
+      state.player.x = step.x + 0.5;
+      state.player.y = step.y + 0.5;
+      if (step.facing) state.player.angle = FACING[step.facing];
+      return 'next';
+    case 'battle':
+      state.events.push({ type: 'battle-requested', opponent: { species: step.opponent.species, level: step.opponent.level } });
+      if (!step.wait) return 'next';
+      runner.waiting = 'battle';
+      return 'wait';
+    case 'deed':
+      state.events.push({ type: 'deed-requested', kind: step.kind, place: { x: step.place.x, y: step.place.y }, radius: step.radius, amount: step.amount });
+      // The deed itself: a 'task' deed fills the region the place lies in; a 'capture' deed is the standard small
+      // circle; any other kind opens the circle the step describes, once (src/world/deeds.ts, docs/REVEAL.md).
+      requestDeed(state, step.kind === 'task'
+        ? taskDeed(regionAt(state.map, step.place.x, step.place.y).id)
+        : step.kind === 'capture'
+          ? captureDeed(step.place.x + 0.5, step.place.y + 0.5)
+          : { kind: 'capture', x: step.place.x + 0.5, y: step.place.y + 0.5, region: 0, radius: step.radius, amount: step.amount, rises: false, fill: false });
+      return 'next';
+    case 'wait':
+      if (step.seconds <= 0) return 'next';
+      runner.waiting = 'time';
+      runner.timer = step.seconds;
+      return 'wait';
+    case 'end':
+      return 'end';
+  }
+}
+
+/** Run queued scripts and the steps of the running one until something waits or nothing is left. */
+function drive(state: GameState): void {
+  const runner = state.progress.runner;
+  let starts = 0;
+  for (;;) {
+    if (runner.script === null) {
+      const next = runner.queue.shift();
+      if (next === undefined) return;
+      if (++starts > MAX_STARTS) note(state, `started more than ${MAX_STARTS} scripts in one step; two events are setting each other off, at`, `'${next}'`);
+      Object.assign(runner, { script: next, pc: 0, waiting: null, timer: 0 });
+    }
+    const def = state.story.scripts[runner.script!];
+    if (!def) return note(state, 'there is no script', `'${runner.script}'`);
+    while (runner.waiting === null) {
+      if (runner.pc >= def.steps.length) break;
+      const outcome = exec(state, def.steps[runner.pc]!);
+      if (outcome === 'end') {
+        runner.pc = def.steps.length;
+        break;
+      }
+      if (outcome === 'next') runner.pc++;
+    }
+    if (runner.waiting !== null) return;
+    Object.assign(runner, { script: null, pc: 0 });
+  }
+}
+
+/** Mark every task whose condition now holds as done; true when any was. */
+function completeTasks(state: GameState): boolean {
+  let any = false;
+  for (const task of state.story.tasks) {
+    if (state.progress.done.includes(task.id) || !holds(state, task.when)) continue;
+    state.progress.done.push(task.id);
+    state.events.push({ type: 'task-completed', id: task.id, name: task.name, region: task.region });
+    if (task.done) state.progress.runner.queue.push(task.done);
+    noteFlag(state, `task:${task.id}`);
+    any = true;
+  }
+  return any;
+}
+
+/**
+ * Advance the scripts by one step of `dt` seconds: a `confirm` ends a wait for the box or a
+ * battle, time ends a `wait`, then queued scripts run until one waits. Tasks are checked after.
+ */
+export function runScripts(state: GameState, intent: Pick<Intent, 'confirm'> | undefined, dt: number): void {
+  const runner = state.progress.runner;
+  if (runner.script !== null) {
+    if ((runner.waiting === 'say' || runner.waiting === 'battle') && intent?.confirm) Object.assign(runner, { waiting: null, pc: runner.pc + 1 });
+    else if (runner.waiting === 'time') {
+      runner.timer -= dt;
+      if (runner.timer <= 0) Object.assign(runner, { waiting: null, timer: 0, pc: runner.pc + 1 });
+    }
+  }
+  for (let round = 0; round < MAX_STARTS; round++) {
+    drive(state);
+    if (!completeTasks(state)) return;
+  }
+  note(state, `finished tasks for more than ${MAX_STARTS} rounds in one step`);
+}
+
+/** Queue the scripts that begin with the game and run them as far as they go. Called once, when a game is created. */
+export function startScripts(state: GameState): void {
+  for (const id of state.story.start) enqueue(state, id);
+  runScripts(state, undefined, 0);
+}
+
+/** After loading a game that was waiting, ask again for what it was waiting on, so the presentation can show it. */
+export function reannounce(state: GameState): void {
+  const { runner } = state.progress;
+  if (runner.script === null || runner.waiting === null || runner.waiting === 'time') return;
+  const step = state.story.scripts[runner.script]?.steps[runner.pc];
+  if (step?.do === 'say') state.events.push({ type: 'dialogue-requested', speaker: step.speaker ?? null, pages: [...step.pages] });
+  else if (step?.do === 'battle') state.events.push({ type: 'battle-requested', opponent: { species: step.opponent.species, level: step.opponent.level } });
+}
+
+// ---- Saving, loading, digesting ----------------------------------------------------
+
+/** What a save keeps of the story. */
+export interface SavedStory {
+  readonly flags: Readonly<Record<string, number>>;
+  readonly inventory: Readonly<Record<string, number>>;
+  readonly done: readonly string[];
+  readonly runner: { readonly script: string | null; readonly pc: number; readonly waiting: Waiting | null; readonly timer: number; readonly queue: readonly string[] };
+}
+
+export function saveStory(progress: Progress): SavedStory {
+  const { runner } = progress;
+  return {
+    flags: { ...progress.flags },
+    inventory: { ...progress.inventory },
+    done: [...progress.done],
+    runner: { script: runner.script, pc: runner.pc, waiting: runner.waiting, timer: runner.timer, queue: [...runner.queue] },
+  };
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isInt = (v: unknown): v is number => Number.isInteger(v);
+const WAITING: readonly unknown[] = ['say', 'battle', 'time', null];
+
+/** Rebuild progress from a saved story, adding a reason to `why` for everything that does not fit this story. A save without one is a game that has not begun. */
+export function loadStory(data: unknown, story: Story, why: string[]): Progress {
+  const progress: Progress = { flags: Object.fromEntries(Object.entries(story.flags).map(([n, f]) => [n, f.initial])), inventory: {}, done: [], hidden: [], runner: idleRunner() };
+  if (data === undefined) return progress;
+  if (!isObject(data)) {
+    why.push('story must be an object');
+    return progress;
+  }
+  if (isObject(data.flags)) {
+    for (const [name, v] of Object.entries(data.flags)) {
+      if (!Object.hasOwn(story.flags, name)) why.push(`story.flags names '${name}', which this project does not declare`);
+      else if (!isInt(v) || (story.flags[name]!.kind === 'flag' && v !== 0 && v !== 1)) why.push(`story.flags.${name} must be ${story.flags[name]!.kind === 'flag' ? '0 or 1' : 'a whole number'}`);
+      else progress.flags[name] = v;
+    }
+  } else why.push('story.flags must be an object');
+  if (isObject(data.inventory)) {
+    for (const [item, v] of Object.entries(data.inventory)) {
+      if (!isInt(v) || v < 1) why.push(`story.inventory.${item} must be a whole number of at least 1`);
+      else progress.inventory[item] = v;
+    }
+  } else why.push('story.inventory must be an object');
+  if (Array.isArray(data.done)) {
+    for (const id of data.done as unknown[]) {
+      if (typeof id !== 'string' || !story.tasks.some(t => t.id === id)) why.push(`story.done names '${String(id)}', which is not a task of this project`);
+      else if (!progress.done.includes(id)) progress.done.push(id);
+    }
+  } else why.push('story.done must be a list');
+  const r = data.runner;
+  if (!isObject(r)) why.push('story.runner must be an object');
+  else {
+    const known = (id: unknown): id is string => typeof id === 'string' && Object.hasOwn(story.scripts, id);
+    if (r.script !== null && !known(r.script)) why.push(`story.runner.script '${String(r.script)}' is not a script of this project`);
+    else if (r.script !== null) {
+      const steps = story.scripts[r.script as string]!.steps.length;
+      if (!isInt(r.pc) || (r.pc as number) < 0 || (r.pc as number) >= steps) why.push(`story.runner.pc must be a step of '${String(r.script)}', from 0 to ${steps - 1}`);
+      else progress.runner.script = r.script as string;
+      progress.runner.pc = isInt(r.pc) ? (r.pc as number) : 0;
+    }
+    if (!WAITING.includes(r.waiting)) why.push("story.runner.waiting must be 'say', 'battle', 'time' or null");
+    else progress.runner.waiting = r.waiting as Waiting | null;
+    if (typeof r.timer !== 'number' || !Number.isFinite(r.timer) || r.timer < 0) why.push('story.runner.timer must be a number of seconds, zero or more');
+    else progress.runner.timer = r.timer;
+    if (!Array.isArray(r.queue) || !r.queue.every(known)) why.push('story.runner.queue must list scripts of this project');
+    else progress.runner.queue = [...(r.queue as string[])];
+    if (progress.runner.script === null && progress.runner.waiting !== null) why.push('story.runner waits but runs no script');
+  }
+  return progress;
+}
+
+/**
+ * A line that describes how the story differs from the start of the game, or '' when it does
+ * not. The replay digest hashes it only when it is not empty, so a game whose story has not
+ * begun digests as it did before stories existed.
+ */
+export function storyDigest(state: GameState): string {
+  const { progress, story } = state;
+  const parts: string[] = [];
+  for (const name of Object.keys(progress.flags).sort()) if (progress.flags[name] !== (story.flags[name]?.initial ?? 0)) parts.push(`f:${name}=${progress.flags[name]}`);
+  for (const item of Object.keys(progress.inventory).sort()) parts.push(`i:${item}=${progress.inventory[item]}`);
+  for (const id of progress.done) parts.push(`t:${id}`);
+  const pose = (e: Entity): string => `${e.x},${e.y},${e.facing}`;
+  for (const def of state.map.entities ?? []) {
+    const live = state.entities.find(e => e.id === def.id);
+    if (live && pose(live) !== pose(createEntity(def))) parts.push(`e:${def.id}=${pose(live)}`);
+  }
+  for (const e of progress.hidden) parts.push(`h:${e.id}=${pose(e)}`);
+  const r = progress.runner;
+  if (r.script !== null || r.queue.length > 0) parts.push(`r:${r.script}:${r.pc}:${r.waiting}:${r.timer}:${r.queue.join(',')}`);
+  return parts.join(';');
+}
+

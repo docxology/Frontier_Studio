@@ -10,6 +10,8 @@ import { type EncounterSetup, rollEncounters } from './encounters.ts';
 import { createWatch, trackCrossings } from './events.ts';
 import { applyDeeds, requestDeed } from './deeds.ts';
 import { interact } from './interact.ts';
+import { enteredTile, isBusy, noteFlag, runScripts, startScripts, storyOf } from './script.ts';
+import { createProgress } from './flags.ts';
 import type { GameState, Intent } from './state.ts';
 
 export const TUNING = {
@@ -28,7 +30,8 @@ export const TUNING = {
 export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING, encounters: EncounterSetup = { tables: [], seed: 0 }): GameState {
   const field = createField(map.width, map.height);
   const player = { x: map.spawn.x, y: map.spawn.y, angle: 0 };
-  return {
+  const story = storyOf(map);
+  const state: GameState = {
     map,
     field,
     player,
@@ -44,7 +47,11 @@ export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING,
     party: [],
     storage: [],
     knowledge: {},
+    story,
+    progress: createProgress(story.flags),
   };
+  startScripts(state);
+  return state;
 }
 
 const blocked = (map: WorldMap, x: number, y: number, r: number): boolean =>
@@ -55,6 +62,8 @@ const blocked = (map: WorldMap, x: number, y: number, r: number): boolean =>
 
 export function step(state: GameState, intent: Intent, dt: number): void {
   const { map, player, field } = state;
+  // While a script runs the player stands still; the view may still be switched.
+  if (isBusy(state)) intent = { ...intent, axisX: 0, axisY: 0, turn: 0, look: 0, sprint: false, interact: false };
   if (intent.toggleView) {
     state.view = state.view === 'topdown' ? 'firstperson' : 'topdown';
     state.events.push({ type: 'view-changed', view: state.view });
@@ -95,13 +104,17 @@ export function step(state: GameState, intent: Intent, dt: number): void {
     if (!state.litBeacons.has(cell)) {
       state.litBeacons.add(cell);
       state.events.push({ type: 'beacon-lit', x: cx, y: cy, region: map.regions[cell]! });
+      noteFlag(state, `beacon:${cx},${cy}`);
     }
     requestDeed(state, beaconDeed(cx + 0.5, cy + 0.5, TUNING.beaconRadius, TUNING.beaconRate));
   }
   applyDeeds(state, dt);
   const eventsBefore = state.events.length;
+  const tileBefore = state.watch.tile;
   trackCrossings(state, Math.ceil(Math.max(TUNING.sightRadius, TUNING.beaconRadius)) + 1);
   rollEncounters(state, eventsBefore);
+  if (state.watch.tile !== tileBefore) enteredTile(state, Math.floor(player.x), Math.floor(player.y));
   if (intent.interact) interact(state);
+  runScripts(state, intent, dt);
   state.time += dt;
 }
