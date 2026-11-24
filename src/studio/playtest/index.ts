@@ -4,6 +4,8 @@
 // and switching back shows the same game.
 
 import { createLoopGuard } from './guard.ts';
+import { createToolsPanel } from './panel.ts'; // S-09
+import { bootCarrying, needsReboot } from './tools.ts'; // S-09
 import { installAudio } from '../../audio/hookup.ts';
 import { createGamepad } from '../../input/gamepad.ts';
 import { createKeyboard } from '../../input/keyboard.ts';
@@ -119,6 +121,8 @@ function createSession(ctx: WorkshopContext): Session {
   // The game, booted from whatever valid project the store holds.
   let game: { project: Project; state: GameState } | null = null;
   let booted: unknown = Symbol('nothing booted yet');
+  let bootedMaps: unknown = null; // S-09: the map files the running game was booted from
+  let held: { project: Project; state: GameState } | null = null; // S-09: the last game, kept through a stretch of invalid edits
   let dialogue: Dialogue | null = null;
   let recorder: Recorder | null = null;
   let attached = false;
@@ -152,6 +156,16 @@ function createSession(ctx: WorkshopContext): Session {
     if (!game) throw new Error('No valid project is open, so there is no game to drive. Fix the problems listed in the header.');
     return game;
   };
+
+  // S-09: the playtest tools (panel.ts); the logic is in tools.ts and overlays.ts.
+  const tools = createToolsPanel({
+    game: () => game, maps: () => store.maps, redraw: () => draw(), recording: () => recorder !== null,
+    startRecording: () => hooks.startRecording(), stopRecording: () => hooks.stopRecording(),
+    replaceState: (state) => { need().state = state; recorder = null; }, canvas,
+    view: (mode) => VIEWS[mode], reducedMotion: () => settings.get().reducedMotion,
+  });
+  inspector.append(tools.element);
+  tools.wrapCanvas(canvas);
 
   canvas.addEventListener('click', () => {
     if (game?.state.view === 'firstperson') pointer.request();
@@ -211,9 +225,11 @@ function createSession(ctx: WorkshopContext): Session {
     v.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion });
     if (state.view === 'firstperson') drawHud(v.frame, state, { reducedMotion: settings.get().reducedMotion });
     if (state.view === 'topdown') drawPrompt(v.frame, state);
+    tools.paint(v.frame, state); // S-09: overlays, never part of a golden frame
     if (dialogue) drawDialogue(v.frame, dialogue);
     if (menu) drawMenu(v.frame, menu);
     ctx2d.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
+    tools.after(state); // S-09
     const tx = Math.floor(state.player.x);
     const ty = Math.floor(state.player.y);
     const e = valueAt(state.field, tx, ty);
@@ -244,9 +260,12 @@ function createSession(ctx: WorkshopContext): Session {
   // Follow the store: a new project value means a new game. Edits that leave the value
   // alone (a save) change nothing. A recording or dialogue in progress is dropped.
   const sync = () => {
-    if (store.value === booted) return;
+    if (!needsReboot(store, booted, bootedMaps)) return; // S-09: a change to the map files alone reboots too
     autosave.flush(game);
     booted = store.value;
+    bootedMaps = store.maps;
+    const previous = game ?? held; // S-09
+    held = previous;
     recorder = null;
     dialogue = null;
     menu = null;
@@ -256,8 +275,9 @@ function createSession(ctx: WorkshopContext): Session {
       notice.textContent = `The project has ${store.problems.length} problem${store.problems.length === 1 ? '' : 's'}, so the playtest has no game to run. Open the list in the header to see them.`;
     } else {
       try {
-        game = bootProject(store.value, { maps: store.maps });
-        game.state = autosave.resume(game);
+        // S-09: an edit of the same project keeps the player where they stand when it can; another project resumes its autosave.
+        game = bootCarrying(store, previous, g => autosave.resume(g));
+        held = null;
         notice.textContent = '';
       } catch (error) {
         notice.textContent = 'The project is valid but could not be booted. The error is in the banner above.';
@@ -284,7 +304,7 @@ function createSession(ctx: WorkshopContext): Session {
   let last = performance.now();
   let owed = 0;
   const frame = (now: number) => {
-    owed = Math.min(0.25, owed + (now - last) / 1000);
+    owed = Math.min(0.25, owed + tools.scaled((now - last) / 1000)); // S-09: time scale
     last = now;
     while (owed >= STEP) {
       const view = game?.state.view ?? 'topdown';
@@ -407,6 +427,7 @@ function createSession(ctx: WorkshopContext): Session {
     },
   };
   (window as unknown as { __frontier: typeof hooks }).__frontier = hooks;
+  Object.assign(hooks, tools.hooks); // S-09: overlay, brush, timeScale, sideBySide, beacon, known, singleStep
   document.addEventListener('visibilitychange', () => { if (document.hidden) autosave.flush(game); });
   window.addEventListener('pagehide', () => autosave.flush(game));
 
