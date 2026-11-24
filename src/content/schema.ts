@@ -56,6 +56,8 @@ const number = (min: number, max: number, message: string): Node => ({ kind: 'nu
 const boolean: Node = { kind: 'boolean', message: 'true or false is required' };
 const rgb: Node = { kind: 'array', min: 3, max: 3, message: 'three numbers from 0 to 1 (red, green, blue) are required', items: number(0, 1, 'a number from 0 to 1 is required') };
 
+const cellList: Node = { kind: 'array', min: 1, max: 8, message: 'one to eight cell names (the walk frames) are required', items: idString };
+
 /** Drawn art for a tileset: an image under the project's art/ folder, its named cells, and which cell draws which kind. Optional; without it the procedural textures are used. */
 const atlas: Node = {
   kind: 'optional',
@@ -69,6 +71,14 @@ const atlas: Node = {
     kinds: {
       kind: 'array', min: 1, unique: 'key', message: 'at least one tile kind is required',
       items: object({ key: idString, cell: idString, face: { kind: 'optional', of: idString }, edges: { kind: 'optional', of: boolean } }),
+    },
+    // Figures: a sprite has the cells of each facing, one per walk frame; `west` may be left out with `mirrorWest` true, which flips the east cells.
+    sprites: {
+      kind: 'optional',
+      of: {
+        kind: 'array', min: 1, unique: 'id', message: 'at least one sprite is required',
+        items: object({ id: idString, south: cellList, north: cellList, east: cellList, west: { kind: 'optional', of: cellList }, mirrorWest: { kind: 'optional', of: boolean } }),
+      },
     },
   }),
 };
@@ -106,11 +116,13 @@ export function projectSchema(version: number): Node {
         id: idString,
         kinds: {
           kind: 'array', min: 1, max: 254, unique: 'key', message: 'between 1 and 254 tile kinds are required; a kind\'s id is its position',
-          items: object({ key: idString, solid: boolean, wall: boolean, color: rgb, accent: rgb, roofed: { kind: 'optional', of: boolean } }),
+          items: object({ key: idString, solid: boolean, wall: boolean, color: rgb, accent: rgb, roofed: { kind: 'optional', of: boolean }, tall: { kind: 'optional', of: boolean } }),
         },
         atlas: atlas,
       }),
     },
+    // How the player is drawn: a sprite of the start tileset's atlas. Optional; absent means the dot.
+    player: { kind: 'optional', of: object({ sprite: idString }) },
     moves: {
       kind: 'array', min: 0, unique: 'id', message: 'a list is required',
       items: object({

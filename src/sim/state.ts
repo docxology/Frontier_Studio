@@ -17,6 +17,8 @@ export interface Player {
   y: number;
   /** Facing in radians: 0 is east, a quarter turn is south (y grows downward). */
   angle: number;
+  /** Distance walked so far, in tiles, summed over every step. It sets the walk frame a view draws and is not part of the replay digest. Absent means 0. */
+  walk?: number;
 }
 
 /** What the player asks for this step, already translated from keys, pad or touch. */

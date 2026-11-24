@@ -90,10 +90,16 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   }
   const speed = TUNING.walkSpeed * (intent.sprint ? TUNING.sprintFactor : 1);
   // Each axis is tried on its own, so the player slides along walls.
+  const fromX = player.x;
+  const fromY = player.y;
   const nx = player.x + dx * speed * dt;
   if (!blocked(map, nx, player.y, TUNING.bodyRadius) && !entityBlocks(state.entities, nx, player.y, TUNING.bodyRadius)) player.x = nx;
   const ny = player.y + dy * speed * dt;
   if (!blocked(map, player.x, ny, TUNING.bodyRadius) && !entityBlocks(state.entities, player.x, ny, TUNING.bodyRadius)) player.y = ny;
+
+  // Distance walked drives the walk cycle. A player who has not moved keeps the field as it was (absent before the first step).
+  const walked = Math.hypot(player.x - fromX, player.y - fromY);
+  if (walked > 0) player.walk = (player.walk ?? 0) + walked;
 
   observeSight(field, map, player.x, player.y, TUNING.sightRadius, TUNING.sightRate * dt, sightCap(state.tuning));
 

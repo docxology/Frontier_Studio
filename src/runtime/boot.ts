@@ -76,7 +76,7 @@ export function bootProject(stored: unknown, files: ProjectFiles = { maps: {} })
     const image = tileset?.atlas ? images[tileset.atlas.file] : undefined;
     if (tileset?.atlas && image) {
       try {
-        bindArt(map, tileset.atlas, image);
+        bindArt(map, tileset.atlas, image, project.player?.sprite);
       } catch (error) {
         throw new ProjectError([{ path: `tilesets[${project.tilesets.indexOf(tileset)}].atlas`, message: error instanceof Error ? error.message : String(error) }]);
       }
