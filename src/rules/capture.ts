@@ -1,0 +1,61 @@
+// Capture: attuning the lantern-lens to a creature in a wild battle. Pure and seeded: the odds
+// are a plain function of what is known, and the outcome is one draw from a generator the caller
+// owns. The formulas and the reasons for them are in docs/RULES.md.
+
+/** What the odds are made of. */
+export interface CaptureInput {
+  /** The target's current vigor, and its maximum. */
+  readonly vigor: number;
+  readonly maxVigor: number;
+  /** The target species' signature hue in degrees; null for an achromatic species. */
+  readonly creatureHue: number | null;
+  /** The hue the lens is set to now (the region's signature hue); null when it has none. */
+  readonly lensHue: number | null;
+  /** How well the species is known, from 0 (unmet) to 1 (mastered): the knowledge book's value. */
+  readonly familiarity: number;
+}
+
+export interface CaptureAttempt {
+  /** The odds the draw was held against, from CAPTURE_FLOOR to CAPTURE_CEILING. */
+  readonly odds: number;
+  /** The draw, from 0 up to but not including 1. */
+  readonly roll: number;
+  readonly success: boolean;
+}
+
+/** No attempt is hopeless and none is certain. */
+export const CAPTURE_FLOOR = 0.05;
+export const CAPTURE_CEILING = 0.95;
+/** How much each ingredient adds to the pull; they sum to 1. */
+export const WEAKNESS_WEIGHT = 0.5;
+export const ACCORD_WEIGHT = 0.3;
+export const FAMILIARITY_WEIGHT = 0.2;
+/** The accord when either hue is missing: halfway between opposite and equal. */
+export const NEUTRAL_ACCORD = 0.5;
+
+const RAD = Math.PI / 180;
+const unit = (x: number): number => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0);
+
+/** How near two hues are on the wheel: 1 when equal, 0 when opposite, 0.5 a quarter turn apart. */
+export function hueAccord(a: number | null, b: number | null): number {
+  if (a === null || b === null) return NEUTRAL_ACCORD;
+  return (1 + Math.cos((a - b) * RAD)) / 2;
+}
+
+/** The share of vigor the target has lost: 0 at full, 1 at none. */
+export const weakness = (vigor: number, maxVigor: number): number => (maxVigor > 0 ? unit(1 - vigor / maxVigor) : 1);
+
+/** The chance, from CAPTURE_FLOOR to CAPTURE_CEILING in hundredths, that one attempt attunes the creature. */
+export function captureOdds(input: CaptureInput): number {
+  const pull = WEAKNESS_WEIGHT * weakness(input.vigor, input.maxVigor)
+    + ACCORD_WEIGHT * hueAccord(input.lensHue, input.creatureHue)
+    + FAMILIARITY_WEIGHT * unit(input.familiarity);
+  return Math.round((CAPTURE_FLOOR + (CAPTURE_CEILING - CAPTURE_FLOOR) * unit(pull)) * 100) / 100;
+}
+
+/** One attempt: draws once from `next` (a seeded generator, as `createRng` makes) and succeeds when the draw is below the odds. */
+export function attemptCapture(input: CaptureInput, next: () => number): CaptureAttempt {
+  const odds = captureOdds(input);
+  const roll = next();
+  return { odds, roll, success: roll < odds };
+}
