@@ -11,6 +11,7 @@ import { createPointerLook } from '../../input/pointer.ts';
 import { createTouchControls } from '../../input/touch.ts';
 import { drawFirstPerson } from '../../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../../render/frame.ts';
+import { drawHud } from '../../render/hud.ts';
 import { drawTopDown } from '../../render/topdown.ts';
 import { drawWorldMap } from '../../render/worldmap.ts';
 import { REVEAL_STAGES, reveal } from '../../reveal/reveal.ts';
@@ -190,6 +191,7 @@ function createSession(ctx: WorkshopContext): Session {
       canvas.height = v.frame.height;
     }
     v.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion });
+    if (state.view === 'firstperson') drawHud(v.frame, state, { reducedMotion: settings.get().reducedMotion });
     if (dialogue) drawDialogue(v.frame, dialogue);
     if (menu) drawMenu(v.frame, menu);
     ctx2d.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
