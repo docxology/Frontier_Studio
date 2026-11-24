@@ -47,7 +47,7 @@ test('disagreeing pins and a stale lockfile are reported', () => {
   const dir = mkdtempSync(join(tmpdir(), 'frontier-toolchain-'));
   try {
     for (const f of ['package.json', 'package-lock.json', '.node-version']) cpSync(join(ROOT, f), join(dir, f));
-    writeFileSync(join(dir, '.node-version'), '24.0.0\n');
+    writeFileSync(join(dir, '.node-version'), '99.0.0\n');
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
     pkg.devDependencies.typescript = '^6.0.0';
     writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg));
