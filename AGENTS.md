@@ -33,7 +33,7 @@ Start `node tools/serve.mjs` and open the page. The console has hooks for drivin
 - `__frontier.toggle()` switches the view.
 - `__frontier.teleport(x, y, angle)` moves the player.
 - `__frontier.info()` returns the view, the player and the exploration under them.
-- `__frontier.state` is the live game state.
+- `__frontier.state` is the live game state. The Playtest workshop installs these hooks; they throw a sentence when the open project has problems and so no game is running.
 
 A hidden tab stops `requestAnimationFrame`, so drive time with `step()` and read `info()` instead of trusting a screenshot of a hidden page.
 

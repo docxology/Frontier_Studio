@@ -1,0 +1,32 @@
+// What a workshop is, and what the shell hands it. To add a workshop: write one file that
+// exports a Workshop, then add it to the list in workshops.ts.
+
+import type { Bindings } from '../input/bindings.ts';
+import type { ProjectStore } from './store.ts';
+
+/** The part of the settings store the studio reads. The app passes in the real store. */
+export interface StudioSettings {
+  get(): { readonly bindings: Bindings; readonly reducedMotion: boolean };
+  notes(): readonly string[];
+  onChange(listener: () => void): void;
+}
+
+export interface WorkshopContext {
+  readonly store: ProjectStore;
+  readonly settings: StudioSettings;
+  /** Show an error in the page's failure banner. */
+  fail(error: unknown): void;
+  /** State that must outlive switching workshops: created on first use, then the same object. */
+  keep<T>(key: string, create: () => T): T;
+}
+
+export interface Workshop {
+  readonly id: string;
+  readonly title: string;
+  readonly blurb: string;
+  readonly status: 'live' | 'planned';
+  /** The backlog key (docs/BACKLOG.md) that builds a planned workshop. */
+  readonly backlog?: string;
+  /** Fill `host`. Returns the function that takes the workshop out again. */
+  mount(host: HTMLElement, context: WorkshopContext): () => void;
+}

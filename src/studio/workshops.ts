@@ -1,22 +1,21 @@
 // The workshops the studio is made of. Each one edits one part of a project.
-// 'planned' entries name the backlog key (docs/BACKLOG.md) that builds them.
+// To add one: write its file (see playtest/index.ts) and add one line here. A planned
+// workshop is just a line: planned(id, title, blurb, backlog key).
 
-export interface Workshop {
-  readonly id: string;
-  readonly title: string;
-  readonly blurb: string;
-  readonly status: 'live' | 'planned';
-  readonly backlog?: string;
-}
+import { planned } from './planned.ts';
+import { playtest } from './playtest/index.ts';
+import type { Workshop } from './workshop.ts';
+
+export type { Workshop } from './workshop.ts';
 
 export const WORKSHOPS: readonly Workshop[] = [
-  { id: 'playtest', title: 'Playtest', blurb: 'Walk the world in either view.', status: 'live' },
-  { id: 'map', title: 'Maps', blurb: 'Paint tiles, regions and collisions.', status: 'planned', backlog: 'S-02' },
-  { id: 'palette', title: 'Regions and reveal', blurb: 'Signature hues and the reveal curves.', status: 'planned', backlog: 'S-03' },
-  { id: 'creatures', title: 'Creatures', blurb: 'Species, hues, stats and move lists.', status: 'planned', backlog: 'S-04' },
-  { id: 'moves', title: 'Moves', blurb: 'Moves and the hue chart.', status: 'planned', backlog: 'S-05' },
-  { id: 'story', title: 'Dialogue and events', blurb: 'People, signs, scripts and flags.', status: 'planned', backlog: 'S-06' },
-  { id: 'encounters', title: 'Encounters', blurb: 'What lives where.', status: 'planned', backlog: 'S-07' },
-  { id: 'art', title: 'Art', blurb: 'Tiles and sprites, with a provenance record.', status: 'planned', backlog: 'S-08' },
-  { id: 'export', title: 'Export', blurb: 'Build a standalone game.', status: 'planned', backlog: 'X-02' },
+  playtest,
+  planned('map', 'Maps', 'Paint tiles, regions and collisions.', 'S-02'),
+  planned('palette', 'Regions and reveal', 'Signature hues and the reveal curves.', 'S-03'),
+  planned('creatures', 'Creatures', 'Species, hues, stats and move lists.', 'S-04'),
+  planned('moves', 'Moves', 'Moves and the hue chart.', 'S-05'),
+  planned('story', 'Dialogue and events', 'People, signs, scripts and flags.', 'S-06'),
+  planned('encounters', 'Encounters', 'What lives where.', 'S-07'),
+  planned('art', 'Art', 'Tiles and sprites, with a provenance record.', 'S-08'),
+  planned('export', 'Export', 'Build a standalone game.', 'X-02'),
 ];
