@@ -19,8 +19,11 @@ export const REVEAL_STAGES = [
 
 export type RevealStage = (typeof REVEAL_STAGES)[number]['name'];
 
-/** Walking and looking alone lift a tile no higher than this: sharp, clear, one colour. */
-export const SIGHT_CAP = REVEAL_STAGES[3].from;
+/**
+ * Walking and looking alone lift a tile no higher than this: sharp, clear, one colour.
+ * It sits just short of the Spectrum stage, so a tile known only by sight is named Mono.
+ */
+export const SIGHT_CAP = REVEAL_STAGES[3].from - 1 / 512;
 
 export interface RevealParams {
   readonly stage: RevealStage;

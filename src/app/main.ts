@@ -117,7 +117,7 @@ async function main(): Promise<void> {
       canvas.width = v.frame.width;
       canvas.height = v.frame.height;
     }
-    v.draw(state, v.frame);
+    v.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion });
     if (dialogue) drawDialogue(v.frame, dialogue);
     ctx.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
     const tx = Math.floor(state.player.x);
