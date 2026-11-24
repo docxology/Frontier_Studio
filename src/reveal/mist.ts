@@ -1,0 +1,54 @@
+// Mist that moves: drifting layered noise that modulates how much of the existing
+// mist is applied. It never adds mist where the reveal says the air is clear, and it
+// never changes colour, only how far the colour is mixed toward the (gray) mist colour,
+// so every invariant in docs/REVEAL.md holds. Both views call the same function.
+
+import { clamp, lerp, smoothstep } from '../core/math.ts';
+import { hash } from '../core/rng.ts';
+import type { RevealParams } from './reveal.ts';
+
+export interface MistOptions {
+  /** When true the noise stays but stops drifting: time is held at 0. */
+  readonly reducedMotion?: boolean;
+}
+
+/** Noise layers: scale in tiles, drift velocity in tiles per second, weight. */
+const LAYERS = [
+  { scale: 0.35, vx: 0.18, vy: 0.07, weight: 0.55, seed: 11 },
+  { scale: 0.9, vx: -0.12, vy: 0.2, weight: 0.3, seed: 29 },
+  { scale: 2.3, vx: 0.3, vy: -0.16, weight: 0.15, seed: 47 },
+] as const;
+
+function valueNoise(x: number, y: number, seed: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const top = lerp(hash(ix, iy, seed), hash(ix + 1, iy, seed), sx);
+  const bottom = lerp(hash(ix, iy + 1, seed), hash(ix + 1, iy + 1, seed), sx);
+  return lerp(top, bottom, sy);
+}
+
+/** Layered drifting noise in [0, 1] at a world position and time. */
+export function mistNoise(wx: number, wy: number, time: number, options: MistOptions = {}): number {
+  const t = options.reducedMotion ? 0 : time;
+  let n = 0;
+  for (const l of LAYERS) n += l.weight * valueNoise((wx + l.vx * t) * l.scale, (wy + l.vy * t) * l.scale, l.seed);
+  return clamp(n, 0, 1);
+}
+
+/**
+ * The extra mist to hand to `applyReveal`, from the tile's reveal and a world position.
+ * It is proportional to `p.mist`, so a clear tile gets exactly 0.
+ * `distance` and `floor` are for ground seen in perspective: `distance` is how far away the
+ * point is in tiles, `floor` is 1 at floor level and 0 up in the air (default 0 for flat views).
+ * The noise swings the veil around its mean (zero on average), thicker with distance and near the floor.
+ */
+export function mistExtra(p: RevealParams, wx: number, wy: number, time: number, options: MistOptions = {}, distance = 0, floor = 0): number {
+  if (p.mist <= 0) return 0;
+  const body = 1 + 0.6 * smoothstep(2, 14, distance) + 0.4 * floor;
+  const swing = (mistNoise(wx, wy, time, options) - 0.5) * 0.7 * body;
+  return p.mist * swing;
+}

@@ -42,6 +42,8 @@ The stage is a name for where `e` sits, for interfaces and for design talk. The 
 3. **Metal.** Contrast rises with `metallic`, and the view's highlight term `spec` adds light. Each view supplies its own `spec`: a moving band from above, a view-dependent glint on the ground.
 4. **Mist.** The result is mixed toward the mist colour by `mist` plus the view's own `extraMist`, such as distance haze in first person.
 
+**Mist.** The extra mist a view hands in may carry drifting noise from `src/reveal/mist.ts`: layered value noise over world position and the clock, the same in both views, scaled by the tile's own `mist` so a clear tile gets exactly nothing and a fully veiled tile, being gray, stays gray. On ground seen in perspective it is stronger with distance and near the floor. With `reducedMotion` set in the view options, the noise keeps its shape but stops drifting.
+
 A view also uses `texels` itself: it snaps its texture coordinates with `quantize()` before sampling, so coarse stages are drawn from a coarse picture.
 
 ## Invariants

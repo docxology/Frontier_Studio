@@ -1,4 +1,5 @@
 import type { Rgb } from '../core/color.ts';
+import type { MistOptions } from '../reveal/mist.ts';
 import type { GameState } from '../sim/state.ts';
 
 /** A pixel buffer shaped like the browser's ImageData, so views can be drawn and checked without a browser. */
@@ -20,4 +21,7 @@ export function put(frame: Frame, x: number, y: number, c: Rgb): void {
 }
 
 /** A view draws one simulation state into a frame. It reads the state and never changes it. */
-export type View = (state: GameState, frame: Frame) => void;
+export type ViewOptions = MistOptions;
+
+/** The options are presentation only; a view without them draws with the defaults. */
+export type View = (state: GameState, frame: Frame, options?: ViewOptions) => void;

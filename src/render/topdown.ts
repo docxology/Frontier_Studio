@@ -1,6 +1,7 @@
 // The top-down view: the world from above, sixteen pixels to a tile.
 
 import type { Rgb } from '../core/color.ts';
+import { mistExtra } from '../reveal/mist.ts';
 import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
 import { kindAt, regionAt } from '../world/map.ts';
@@ -11,7 +12,7 @@ export const TILE_PX = 16;
 const INK: Rgb = [0.08, 0.08, 0.08];
 const PAPER: Rgb = [1, 1, 1];
 
-export const drawTopDown: View = (state, frame) => {
+export const drawTopDown: View = (state, frame, options = {}) => {
   const { map, field, player, time } = state;
   const left = player.x - frame.width / (2 * TILE_PX);
   const top = player.y - frame.height / (2 * TILE_PX);
@@ -25,7 +26,7 @@ export const drawTopDown: View = (state, frame) => {
       const u = quantize(wx - tx, p.texels);
       const v = quantize(wy - ty, p.texels);
       const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
-      put(frame, px, py, applyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, regionAt(map, tx, ty).hue, spec));
+      put(frame, px, py, applyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, regionAt(map, tx, ty).hue, spec, mistExtra(p, wx, wy, time, options)));
     }
   }
   // The player is always drawn sharp, in ink and paper.

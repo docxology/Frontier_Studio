@@ -3,6 +3,7 @@
 
 import type { Rgb } from '../core/color.ts';
 import { lerp, smoothstep } from '../core/math.ts';
+import { mistExtra } from '../reveal/mist.ts';
 import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
 import { kindAt, regionAt } from '../world/map.ts';
@@ -18,7 +19,7 @@ const SKY_LOW: Rgb = [0.72, 0.86, 0.98];
 /** Distance veil. Known ground stays clearer at range than unknown ground. */
 const haze = (distance: number, e: number): number => smoothstep(3, 16, distance) * lerp(0.9, 0.3, e);
 
-export const drawFirstPerson: View = (state, frame) => {
+export const drawFirstPerson: View = (state, frame, options = {}) => {
   const { map, field, player, time } = state;
   const { width: w, height: h } = frame;
   const dirX = Math.cos(player.angle);
@@ -75,7 +76,7 @@ export const drawFirstPerson: View = (state, frame) => {
         const v = quantize((y - wallTop) / (wallBottom - wallTop), wallP.texels);
         const src = tileColor(wallKind, wallU, v, mapX, mapY);
         const spec = wallP.metallic > 0 ? 0.5 + 0.5 * Math.sin((along + v) * 5 - time * 2.2) : 0;
-        put(frame, x, y, applyReveal([src[0] * shade, src[1] * shade, src[2] * shade], wallP, wallHue, spec, haze(wallDist, wallE)));
+        put(frame, x, y, applyReveal([src[0] * shade, src[1] * shade, src[2] * shade], wallP, wallHue, spec, haze(wallDist, wallE) + mistExtra(wallP, player.x + wallDist * rayX, player.y + wallDist * rayY, time, options, wallDist, 0)));
       } else if (y < horizon) {
         const t = y / horizon;
         const sky: Rgb = [lerp(SKY_TOP[0], SKY_LOW[0], t), lerp(SKY_TOP[1], SKY_LOW[1], t), lerp(SKY_TOP[2], SKY_LOW[2], t)];
@@ -92,7 +93,7 @@ export const drawFirstPerson: View = (state, frame) => {
         const u = quantize(fx - tx, p.texels);
         const v = quantize(fy - ty, p.texels);
         const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
-        put(frame, x, y, applyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, regionAt(map, tx, ty).hue, spec, haze(rowDist, e)));
+        put(frame, x, y, applyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, regionAt(map, tx, ty).hue, spec, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 1)));
       }
     }
   }
