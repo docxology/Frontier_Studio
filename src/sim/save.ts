@@ -3,8 +3,9 @@
 // GameState into a versioned plain object and back again.
 
 import type { Project } from '../content/project.ts';
-import type { ExplorationField } from '../world/exploration.ts';
+import { type ExplorationField, createField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
+import { createWatch } from './events.ts';
 import type { GameState, ViewMode } from './state.ts';
 
 export const SAVE_FORMAT = 1;
@@ -122,16 +123,18 @@ export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: World
   else if (bytes.length !== cells) why.push(`field holds ${bytes.length} tiles, but the world has ${cells}`);
   if (why.length > 0) throw new SaveError(why);
 
-  const values = new Float32Array(cells);
-  for (let i = 0; i < cells; i++) values[i] = bytes![i]! / 255;
+  const field = createField(map.width, map.height);
+  for (let i = 0; i < cells; i++) field.values[i] = bytes![i]! / 255;
   const pl = p as { x: number; y: number; angle: number };
+  const player = { x: pl.x, y: pl.y, angle: pl.angle };
   return {
     map,
-    field: { width: map.width, height: map.height, values },
-    player: { x: pl.x, y: pl.y, angle: pl.angle },
+    field,
+    player,
     view: data.view as ViewMode,
     time: data.time as number,
     litBeacons: new Set(beacons as number[]),
     events: [],
+    watch: createWatch(map, player, field),
   };
 }

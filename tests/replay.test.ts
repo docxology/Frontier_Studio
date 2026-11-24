@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import type { Project } from '../src/content/project.ts';
+import { CHECKPOINT_EVERY, ReplayError, digest, newGame, record, replay, restart, stepCount, type Recording } from '../src/sim/replay.ts';
+import { IDLE } from '../src/sim/state.ts';
+import { step } from '../src/sim/step.ts';
+
+const load = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const project = (): Project => load('../projects/starter/project.json');
+const committed = (): Recording => load('../projects/starter/recordings/walk.json');
+
+test('the committed recording replays to its stored digest', () => {
+  const recording = committed();
+  const result = replay(project(), recording);
+  assert.equal(result.digest, recording.digest);
+  assert.ok(stepCount(recording) > 0);
+  assert.ok(result.state.player.x !== newGame(project()).player.x, 'the session moved the player');
+  assert.equal(result.state.view, 'topdown', 'the session switched view twice');
+});
+
+test('two replays give equal digests at every hundredth step', () => {
+  const a = replay(project(), committed());
+  const b = replay(project(), committed());
+  assert.equal(a.checkpoints.length, Math.floor(stepCount(committed()) / CHECKPOINT_EVERY));
+  assert.ok(a.checkpoints.length >= 3);
+  assert.deepEqual(a.checkpoints, b.checkpoints);
+  assert.equal(new Set(a.checkpoints).size, a.checkpoints.length, 'checkpoints differ because the state changes');
+});
+
+test('a replayed checkpoint matches a live session stepped by hand', () => {
+  const recording = committed();
+  const live = newGame(project());
+  let n = 0;
+  const seen: string[] = [];
+  for (const [count, axisX, axisY, turn, toggle] of recording.runs) {
+    for (let k = 0; k < count; k++) {
+      step(live, { axisX, axisY, turn, toggleView: toggle === 1 }, 1 / 60);
+      if (++n % CHECKPOINT_EVERY === 0) seen.push(digest(live));
+    }
+  }
+  assert.deepEqual(seen, replay(project(), recording).checkpoints);
+});
+
+test('recording a live game and replaying it agree, and negative zero is made exact', () => {
+  const p = project();
+  const recorder = record(p, newGame(p));
+  for (let i = 0; i < 50; i++) recorder.step({ ...IDLE, axisX: -0, axisY: 1 });
+  recorder.step({ ...IDLE, toggleView: true });
+  for (let i = 0; i < 50; i++) recorder.step({ ...IDLE, turn: -1, axisY: -1 });
+  const recording = recorder.stop();
+  assert.deepEqual(recording.runs.map(r => r[0]), [50, 1, 50], 'equal intents are one run');
+  assert.equal(replay(p, JSON.parse(JSON.stringify(recording))).digest, recording.digest);
+  assert.throws(() => recorder.step(IDLE), ReplayError);
+});
+
+test('the digest sees the player, the view, the field and the lit beacons', () => {
+  const p = project();
+  const base = newGame(p);
+  const same = newGame(p);
+  assert.equal(digest(base), digest(same));
+  const changes: ((s: ReturnType<typeof newGame>) => void)[] = [
+    s => (s.player.x += 0.01),
+    s => (s.view = 'firstperson'),
+    s => (s.field.values[7] = 0.5),
+    s => s.litBeacons.add(3),
+    s => (s.time += 1),
+  ];
+  for (const change of changes) {
+    const s = newGame(p);
+    change(s);
+    assert.notEqual(digest(s), digest(base));
+  }
+});
+
+test('restart puts a played game back to the start', () => {
+  const p = project();
+  const s = newGame(p);
+  for (let i = 0; i < 90; i++) step(s, { ...IDLE, axisX: 1 }, 1 / 60);
+  step(s, { ...IDLE, toggleView: true }, 1 / 60);
+  restart(s, p);
+  assert.equal(digest(s), digest(newGame(p)));
+  assert.equal(s.events.length, 0);
+  assert.throws(() => record(p, Object.assign(newGame(p), { time: 1 })), ReplayError);
+});
+
+test('a recording that does not fit the project or its own format is refused loudly', () => {
+  const p = project();
+  assert.throws(() => replay(p, { ...committed(), project: 'other' }), /project 'other'/);
+  assert.throws(() => replay(p, { ...committed(), seed: 1 }), /seed 1/);
+  const broken = { ...committed(), format: 9, runs: [[0, 0, 0, 0, 0], [1, 0, 0, 0, 2], 'x'] } as unknown as Recording;
+  assert.throws(() => replay(p, broken), (e: Error) => /format/.test(e.message) && /runs\[0\]/.test(e.message) && /runs\[1\]/.test(e.message) && /runs\[2\]/.test(e.message));
+  const invalid = { ...p, format: 99 };
+  assert.throws(() => newGame(invalid), ReplayError);
+});
+
+test('a changed step is caught by the stored digest', () => {
+  const recording = committed();
+  const tampered: Recording = { ...recording, runs: recording.runs.map((r, i) => (i === 0 ? [r[0] - 1, r[1], r[2], r[3], r[4]] as const : r)) };
+  assert.notEqual(replay(project(), tampered).digest, recording.digest);
+});
