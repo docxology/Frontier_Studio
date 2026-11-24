@@ -15,6 +15,7 @@ import { createTouchControls } from '../../input/touch.ts';
 import { drawFirstPerson } from '../../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../../render/frame.ts';
 import { drawHud } from '../../render/hud.ts';
+import { createMomentsOverlay } from '../../render/moments.ts';
 import { drawPrompt } from '../../render/prompt.ts';
 import { drawTopDown } from '../../render/topdown.ts';
 import { createTransitionController, drawTransition } from '../../render/transition.ts'; // P-05
@@ -120,6 +121,8 @@ function createSession(ctx: WorkshopContext): Session {
   // Everything that reacts to the simulation subscribes here; nothing reaches into the step.
   const bus = createEventBus();
   const transitions = createTransitionController(); // P-05: the move between views, advanced with real time
+  const moments = createMomentsOverlay(); // R-10: the pulse where a place changes stage
+  moments.attach(bus, () => game?.state ?? null);
 
   // The game, booted from whatever valid project the store holds.
   let game: { project: Project; state: GameState } | null = null;
@@ -236,6 +239,7 @@ function createSession(ctx: WorkshopContext): Session {
     transitions.observe(state.events, settings.get().reducedMotion); const moving = transitions.active(); // P-05
     if (moving) drawTransition(state, v.frame, moving, { reducedMotion: settings.get().reducedMotion }); else
     v.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion });
+    moments.draw(state, v.frame, { reducedMotion: settings.get().reducedMotion }); // R-10
     if (state.view === 'firstperson') drawHud(v.frame, state, { reducedMotion: settings.get().reducedMotion });
     if (state.view === 'topdown') drawPrompt(v.frame, state);
     tools.paint(v.frame, state); // S-09: overlays, never part of a golden frame
@@ -323,6 +327,7 @@ function createSession(ctx: WorkshopContext): Session {
   const frame = (now: number) => {
     transitions.advance(Math.min(0.25, (now - last) / 1000)); // P-05
     owed = Math.min(0.25, owed + tools.scaled((now - last) / 1000)); // S-09: time scale
+    moments.advance((now - last) / 1000); // R-10
     last = now;
     while (owed >= STEP) {
       const view = game?.state.view ?? 'topdown';
@@ -445,6 +450,8 @@ function createSession(ctx: WorkshopContext): Session {
     audioCheck: (cue: string) => sound.audioCheck(cue),
     /** The sound the reveal asks for now: `__frontier.audioState()` gives cutoff, voices and shimmer (null before the first key or click). */
     audioState: () => sound.state(),
+    /** The stage-change pulses alive now (R-10): `__frontier.moments()`. */
+    moments: () => moments.active(),
     info() {
       const { state } = need();
       return { view: state.view, player: { ...state.player }, exploration: valueAt(state.field, Math.floor(state.player.x), Math.floor(state.player.y)), lit: state.litBeacons.size };
