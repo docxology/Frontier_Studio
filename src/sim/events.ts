@@ -1,0 +1,136 @@
+// A typed bus for simulation events. The step appends events to the state's
+// queue; once per frame the presentation drains the queue through the bus,
+// which delivers each event, in the order it happened, to whoever subscribed
+// to its type. Sound, effects, quests and the interface subscribe here and
+// never reach into the step.
+
+import { REVEAL_STAGES, stageOf } from '../reveal/reveal.ts';
+import { regionAt } from '../world/map.ts';
+import type { WorldMap } from '../world/map.ts';
+import type { GameState, Player, SimEvent, Watch } from './state.ts';
+
+export type EventType = SimEvent['type'];
+export type EventOf<T extends EventType> = Extract<SimEvent, { type: T }>;
+export type Handler<T extends EventType> = (event: EventOf<T>) => void;
+
+/**
+ * One handler for every event type. Adding a type to `SimEvent` makes every
+ * object of this type that lacks it a compile error, which is how a new event
+ * gets noticed wherever events are handled as a whole.
+ */
+export type EventHandlers = { readonly [T in EventType]: Handler<T> };
+
+export interface EventBus {
+  /** Call `handler` for each event of `type`. Returns a function that stops the subscription. */
+  on<T extends EventType>(type: T, handler: Handler<T>): () => void;
+  /** Subscribe one handler per event type. Returns a function that stops all of them. */
+  onAll(handlers: EventHandlers): () => void;
+  /**
+   * Take every event out of `queue` (leaving it empty) and deliver them in
+   * order. Handlers that subscribe or unsubscribe while delivery is under way
+   * take effect from the next event. A handler that throws stops delivery and
+   * the error reaches the caller; the queue is already empty by then.
+   */
+  drain(queue: SimEvent[]): void;
+}
+
+export function createEventBus(): EventBus {
+  const subscribers = new Map<EventType, Set<(event: never) => void>>();
+
+  const on = <T extends EventType>(type: T, handler: Handler<T>): (() => void) => {
+    let set = subscribers.get(type);
+    if (!set) subscribers.set(type, (set = new Set()));
+    // Wrap, so subscribing the same function twice is two subscriptions.
+    const entry = (event: never) => handler(event);
+    set.add(entry);
+    return () => {
+      set.delete(entry);
+    };
+  };
+
+  return {
+    on,
+    onAll(handlers) {
+      const stops = (Object.keys(handlers) as EventType[]).map(type => on(type, handlers[type] as Handler<typeof type>));
+      return () => stops.forEach(stop => stop());
+    },
+    drain(queue) {
+      const batch = queue.splice(0, queue.length);
+      for (const event of batch) {
+        for (const entry of [...(subscribers.get(event.type) ?? [])]) {
+          // Skip anything unsubscribed by an earlier handler of this same event.
+          if (subscribers.get(event.type)!.has(entry)) entry(event as never);
+        }
+      }
+    },
+  };
+}
+
+/** Remembered state for a fresh game: the player's starting tile and region count as already entered. */
+export function createWatch(map: WorldMap, player: Player): Watch {
+  const x = Math.floor(player.x);
+  const y = Math.floor(player.y);
+  return { tile: y * map.width + x, region: map.regions[y * map.width + x] ?? 0, stages: new Uint8Array(map.width * map.height) };
+}
+
+/**
+ * Compare the world with what `state.watch` remembers and queue an event for
+ * each new tile entered, region entered and reveal stage reached. Called by
+ * the step after exploration has changed. Only tiles within `radius` of the
+ * player are checked for stages, since nothing farther can have changed.
+ */
+export function trackCrossings(state: GameState, radius: number): void {
+  const { map, player, field, watch, events } = state;
+  const px = Math.floor(player.x);
+  const py = Math.floor(player.y);
+
+  const tile = py * map.width + px;
+  if (px >= 0 && py >= 0 && px < map.width && py < map.height && tile !== watch.tile) {
+    watch.tile = tile;
+    events.push({ type: 'tile-entered', x: px, y: py });
+    const region = map.regions[tile]!;
+    if (region !== watch.region) {
+      events.push({ type: 'region-entered', region, from: watch.region });
+      watch.region = region;
+    }
+  }
+
+  const x0 = Math.max(0, px - radius);
+  const x1 = Math.min(map.width - 1, px + radius);
+  const y0 = Math.max(0, py - radius);
+  const y1 = Math.min(map.height - 1, py + radius);
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const cell = y * map.width + x;
+      const stage = stageOf(field.values[cell]!);
+      const index = REVEAL_STAGES.findIndex(s => s.name === stage);
+      if (index > watch.stages[cell]!) {
+        watch.stages[cell] = index;
+        events.push({ type: 'stage-reached', x, y, stage });
+      }
+    }
+  }
+}
+
+/** For switches over `SimEvent`: the `default` branch calls this, so a missed type fails to compile. */
+export function assertNever(event: never): never {
+  throw new Error(`Unhandled simulation event: ${JSON.stringify(event)}`);
+}
+
+/** A short line for each event, as a model of an exhaustive switch and for logs. */
+export function describeEvent(event: SimEvent): string {
+  switch (event.type) {
+    case 'view-changed':
+      return `view changed to ${event.view}`;
+    case 'beacon-lit':
+      return `beacon lit at ${event.x},${event.y} in region ${event.region}`;
+    case 'tile-entered':
+      return `entered tile ${event.x},${event.y}`;
+    case 'region-entered':
+      return `entered region ${event.region} from ${event.from}`;
+    case 'stage-reached':
+      return `tile ${event.x},${event.y} reached ${event.stage}`;
+    default:
+      return assertNever(event);
+  }
+}

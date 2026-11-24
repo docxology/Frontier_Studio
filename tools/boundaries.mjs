@@ -12,7 +12,7 @@ export const LAYERS = {
   world: ['core', 'reveal'],
   rules: ['core'],
   content: ['core', 'rules'],
-  sim: ['core', 'world', 'rules', 'content'],
+  sim: ['core', 'reveal', 'world', 'rules', 'content'],
   render: ['core', 'reveal', 'world', 'sim'],
   input: ['sim'],
   runtime: ['core', 'reveal', 'world', 'rules', 'content', 'sim'],

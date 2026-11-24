@@ -6,6 +6,7 @@ import { createFrame, type Frame, type View } from '../render/frame.ts';
 import { drawTopDown } from '../render/topdown.ts';
 import { REVEAL_STAGES, reveal } from '../reveal/reveal.ts';
 import { bootProject } from '../runtime/boot.ts';
+import { createEventBus } from '../sim/events.ts';
 import { IDLE, type GameState, type ViewMode } from '../sim/state.ts';
 import { step } from '../sim/step.ts';
 import { WORKSHOPS } from '../studio/workshops.ts';
@@ -55,6 +56,9 @@ async function main(): Promise<void> {
     ramp.append(li);
   }
 
+  // Everything that reacts to the simulation subscribes here; nothing reaches into the step.
+  const bus = createEventBus();
+
   const canvas = $<HTMLCanvasElement>('view');
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('This browser gave no 2D canvas context.');
@@ -90,7 +94,7 @@ async function main(): Promise<void> {
     $('seen').textContent = `${Math.round(coverage(state.field, REVEAL_STAGES[1].from) * 100)}%`;
     $('lit').textContent = `${state.litBeacons.size} of ${state.map.regionTable.length}`;
     for (const li of ramp.children) (li as HTMLElement).classList.toggle('current', (li as HTMLElement).dataset.stage === p.stage);
-    state.events.length = 0;
+    bus.drain(state.events);
   };
 
   let last = performance.now();

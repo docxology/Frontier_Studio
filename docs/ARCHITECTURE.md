@@ -33,7 +33,7 @@ Each folder of `src/` is a layer. A layer may import only from the layers listed
 | `world` | Tiles, maps, regions, the exploration field, generators | core, reveal | yes |
 | `rules` | Creature and battle rules as pure functions | core | yes |
 | `content` | The project format and its validation | core, rules | yes |
-| `sim` | Game state, intents, events, the fixed step | core, world, rules, content | yes |
+| `sim` | Game state, intents, events, the fixed step | core, reveal, world, rules, content | yes |
 | `render` | Frames, textures, the two views | core, reveal, world, sim | yes |
 | `input` | Keyboard, pointer, pad and touch to intents | sim | no |
 | `runtime` | Booting a project into a game; what an exported game ships | every headless layer except render | yes |
