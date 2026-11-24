@@ -4,30 +4,35 @@ Keys refer to [docs/BACKLOG.md](docs/BACKLOG.md); [docs/ISSUES.md](docs/ISSUES.m
 
 ## Do next
 
-Nothing blocks any of these. The first group turns the pieces into a game you can play through.
+Nothing blocks any of these.
 
-1. **C-03** The battle screen, then **C-05** capture. Encounters already fire in the grass and the resolver is done; nothing yet starts a battle from one.
-2. **C-07** People who battle and **C-08** growth and items, both on the resolver.
-3. **S-06** Dialogue and events, **S-07** encounters and **S-03** regions and reveal: the three workshops still planned. Their data and rules exist.
-4. **Q-06** Make it fast. First person sits close to its frame budget.
-5. **W-06** Warps and interiors, then **W-09** heights.
+1. **Recovery after a lost battle** (no issue yet; see Known gaps). Without it a lost battle ends the game in all but name.
+2. **C-04** Battles on the ground. Battles run in the simulation and draw as a flat screen in both views.
+3. **R-04** the order colours arrive, **R-05** the metallic stage, **R-03** changes of detail without popping, **R-09** reveal without colour vision, **W-05** a smoother exploration field. All five change the picture: merge them one at a time and re-record the golden frames on main after each.
+4. **W-09** Heights, which unblocks **P-03**.
+5. **T-03** the top-down camera, **P-07** comfort settings, **X-06** desktop packaging.
 
-## Also ready
+## Hold for later
 
-W-05, R-03, R-04, R-05, R-08, R-09, R-10, X-06, T-02, T-03, P-05, P-07, P-08, Q-04, Q-05.
+- **R-08** the WebGL2 renderer: it must match the reference renderer, so it waits until the reveal work above has stopped moving the reference.
+- **Q-01** a complete starter game: unblocked, but it owns `projects/starter/` outright and should run alone, after the systems above land.
+- **P-03** looking up and down: blocked by W-09.
 
-Check each issue's "Shares files with" line before running two together, and expect more overlap than it shows: issues that each need a few lines in a shared file (the Playtest workshop, the game state, the project schema, the registry of workshops) still merge by hand. Integrate one branch at a time and run the gate after each. A test that loads the starter and then swaps part of it (its world, its species) can break when another issue gives the starter something that refers to the swapped part; `generatedStarter()` and stripping `tasks`, `events`, `encounters` and `start` are the usual fixes.
+Check each issue's "Shares files with" line before running two together, and expect more overlap than it shows: issues that each need a few lines in a shared file (the Playtest workshop, the game state, the project schema, the two views, the reveal functions) still merge by hand. Integrate one branch at a time and run the gate after each. A test that loads the starter and then swaps part of it (its world, its species) can break when another issue gives the starter something that refers to the swapped part; `generatedStarter()` and stripping `tasks`, `events`, `encounters` and `start` are the usual fixes.
 
 ## Known gaps
 
-- Saving art from the studio is not wired: the art workshop knows which image and provenance files changed (`artFilesToSave`), and folder Save writes `project.json` and map files, but nothing writes the PNGs or `art/PROVENANCE.json` yet. Opening a folder does not hand its art to the art workshop either; it loads the starter's.
-- An encounter only shows a line of text. A scripted `battle` step only raises an event. Both wait on C-03.
+- A lost battle leaves the whole party at zero vigor and nothing heals it. No battle begins after that, so the game cannot go on.
+- First person can draw tiles and entities that are not in the sight set, because sight is taken from the middle of the tile. Two tests in `tests/` are marked `todo` for this; widening the sight set is the likely fix.
+- Battles have no `item` action, and the lens item (`captureShift`) does not change capture odds.
+- The gamepad and touch controls cannot drive battles, dialogue or the pause menu.
+- Text outside the string tables: challenger lines and item names. The studio's Open folder and Save do not carry `strings/`. An exported game picks its language only from `?lang=`.
+- The creature workshop's reference search does not look inside challenger parties in map files, and validation problems on flags, tasks and events do not open the story workshop.
+- Stale words in the studio: the creature workshop's footer says encounters are not built, and Settings says sound is not in the game.
 - Region `order` and `mist` are stored and validated but change nothing until R-04.
-- Recordings carry interact and confirm, but not menu input or anything done with the playtest tools.
-- The gamepad cannot interact or drive the pause menu; saves have no on-screen list, only console hooks and the autosave.
-- Creatures have no art: the index, the party screen and the creature workshop draw a generated placeholder shape.
-- Pointer lock, the gamepad, touch controls, sound, and the Open, Open folder and Save pickers have tests against fakes only. Nobody has used them in a browser or on a phone, and no sound has been heard.
-- First person at its shipped size sits close to the frame budget in `docs/PERFORMANCE.md`. Q-06 is the fix.
+- Recordings carry movement, interact, confirm and battle choices, but not menu input or anything done with the playtest tools.
+- Creatures have no art: the index, the party screen, the battle screen and the creature workshop draw a generated placeholder shape.
+- Not yet exercised in a browser: choosing Attune and fighting a challenger through to the end, editing in the dialogue, encounter and region workshops, playing an exported game past its first screen, pointer lock, the gamepad, touch controls, sound, and the Open, Open folder and Save pickers. All have Node tests; no sound has been heard.
 - The minimum Node version (24) is the documented floor, tested only on Node 26.
 
 ## Waiting on a decision
