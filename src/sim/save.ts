@@ -8,6 +8,7 @@ import { deedProblem, type Deed } from '../world/deeds.ts';
 import { createEntities } from '../world/entities.ts';
 import { type ExplorationField, createField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
+import { encounterSetup } from './encounters.ts';
 import { createWatch } from './events.ts';
 import type { GameState, ViewMode } from './state.ts';
 
@@ -26,6 +27,8 @@ export interface SaveData {
   readonly deeds?: readonly Deed[];
   /** Where each entity stands and faces. Absent in saves made before entities; the map's own list is used then. */
   readonly entities?: readonly { readonly id: string; readonly x: number; readonly y: number; readonly facing: number }[];
+  /** The encounter generator's state. Absent in saves made before encounters, and for projects without tables. */
+  readonly encounterRng?: number;
   /** One byte per tile, row-major, base64: round(exploration * 255). */
   readonly field: string;
 }
@@ -95,6 +98,7 @@ export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveDa
     litBeacons: [...state.litBeacons].sort((a, b) => a - b),
     ...(state.deeds.length > 0 ? { deeds: state.deeds.map(d => ({ ...d })) } : {}),
     entities: state.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing })),
+    ...(state.encounters.tables.length > 0 ? { encounterRng: state.encounters.rng } : {}),
     field: toBase64(packField(state.field)),
   };
 }
@@ -107,7 +111,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
  * save never carries the map, only what the player changed. Throws a SaveError
  * naming every reason the save does not fit.
  */
-export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING): GameState {
+export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounters'>, map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING): GameState {
   if (!isObject(data)) throw new SaveError(['the save is not an object']);
   const why: string[] = [];
   if (data.format !== SAVE_FORMAT) why.push(`the save has format ${String(data.format)}, but this game reads format ${SAVE_FORMAT}`);
@@ -153,6 +157,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: World
       });
     }
   }
+  if (data.encounterRng !== undefined && !(isNum(data.encounterRng) && Number.isInteger(data.encounterRng) && data.encounterRng >= 0 && data.encounterRng < 2 ** 32)) why.push('encounterRng must be a whole number from 0 to 4294967295');
   const bytes = typeof data.field === 'string' ? fromBase64(data.field) : null;
   if (bytes === null) why.push('field is not valid base64');
   else if (bytes.length !== cells) why.push(`field holds ${bytes.length} tiles, but the world has ${cells}`);
@@ -160,6 +165,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: World
 
   const field = createField(map.width, map.height);
   for (let i = 0; i < cells; i++) field.values[i] = bytes![i]! / 255;
+  const setup = encounterSetup(project);
   const pl = p as { x: number; y: number; angle: number };
   const player = { x: pl.x, y: pl.y, angle: pl.angle };
   return {
@@ -174,5 +180,6 @@ export function loadGame(data: unknown, project: Pick<Project, 'id'>, map: World
     events: [],
     watch: createWatch(map, player, field, tuning),
     tuning,
+    encounters: { ...setup, rng: typeof data.encounterRng === 'number' ? data.encounterRng : setup.seed },
   };
 }

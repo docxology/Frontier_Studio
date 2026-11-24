@@ -6,6 +6,7 @@ import { beaconDeed } from '../world/deeds.ts';
 import { entityBlocks, createEntities } from '../world/entities.ts';
 import { createField, observeSight } from '../world/exploration.ts';
 import { kindAt, solidAt, type WorldMap } from '../world/map.ts';
+import { type EncounterSetup, rollEncounters } from './encounters.ts';
 import { createWatch, trackCrossings } from './events.ts';
 import { applyDeeds, requestDeed } from './deeds.ts';
 import { interact } from './interact.ts';
@@ -24,7 +25,7 @@ export const TUNING = {
   beaconRate: 0.6,
 } as const;
 
-export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING): GameState {
+export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING, encounters: EncounterSetup = { tables: [], seed: 0 }): GameState {
   const field = createField(map.width, map.height);
   const player = { x: map.spawn.x, y: map.spawn.y, angle: 0 };
   return {
@@ -39,6 +40,7 @@ export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING)
     events: [],
     watch: createWatch(map, player, undefined, tuning),
     tuning,
+    encounters: { tables: encounters.tables, seed: encounters.seed, rng: encounters.seed },
   };
 }
 
@@ -94,7 +96,9 @@ export function step(state: GameState, intent: Intent, dt: number): void {
     requestDeed(state, beaconDeed(cx + 0.5, cy + 0.5, TUNING.beaconRadius, TUNING.beaconRate));
   }
   applyDeeds(state, dt);
+  const eventsBefore = state.events.length;
   trackCrossings(state, Math.ceil(Math.max(TUNING.sightRadius, TUNING.beaconRadius)) + 1);
+  rollEncounters(state, eventsBefore);
   if (intent.interact) interact(state);
   state.time += dt;
 }

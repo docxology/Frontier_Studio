@@ -95,6 +95,15 @@ export interface SpeciesDef {
   readonly yield?: number;
 }
 
+/** What a zone of the map's encounter layer produces; the same shape as `EncounterTable` in src/world/encounters.ts. */
+export interface EncounterTableDef {
+  /** The zone id painted on the map, 1 to 255. */
+  readonly zone: number;
+  /** Chance, 0 to 1, of a meeting on each tile entered. */
+  readonly chance: number;
+  readonly entries: readonly { readonly species: string; readonly weight: number; readonly level: { readonly min: number; readonly max: number } }[];
+}
+
 /** A ramp of the reveal curves: 0 at or below `from`, 1 at or above `to`. */
 export interface RevealRampDef {
   readonly from: number;
@@ -122,6 +131,8 @@ export interface Project {
   readonly tilesets: readonly TilesetDef[];
   readonly moves: readonly MoveDef[];
   readonly species: readonly SpeciesDef[];
+  /** Optional encounter tables, one per zone; absent means none. */
+  readonly encounters?: readonly EncounterTableDef[];
 }
 
 export interface Problem {
@@ -222,12 +233,33 @@ export function validateProject(value: unknown, generators: readonly string[] = 
         bad(`tilesets[${i}].kinds`, 'a tileset needs a kind that is both solid and a wall, for the edge of the world');
       }
     });
+    checkEncounters(value.encounters, bad);
     if (maps !== undefined && isObject(value.world) && Array.isArray(value.world.maps)) checkMapFiles(value, maps, bad);
   }
   return problems;
 }
 
 type Bad = (path: string, message: string) => void;
+
+/** What the schema cannot say: a zone has one table, and a level range runs upward. */
+function checkEncounters(tables: unknown, bad: Bad): void {
+  if (!Array.isArray(tables)) return;
+  const zones = new Set<unknown>();
+  tables.forEach((table, i) => {
+    if (!isObject(table)) return;
+    if (Number.isInteger(table.zone)) {
+      if (zones.has(table.zone)) bad(`encounters[${i}].zone`, `zone ${String(table.zone)} has two tables`);
+      zones.add(table.zone);
+    }
+    if (!Array.isArray(table.entries)) return;
+    table.entries.forEach((entry, j) => {
+      const level = isObject(entry) ? entry.level : undefined;
+      if (isObject(level) && Number.isInteger(level.min) && Number.isInteger(level.max) && (level.min as number) > (level.max as number)) {
+        bad(`encounters[${i}].entries[${j}].level`, `the lowest level ${String(level.min)} is above the highest, ${String(level.max)}`);
+      }
+    });
+  });
+}
 
 /** The map files an authored world lists: each valid against its tileset, and the start a tile the player can stand on. */
 function checkMapFiles(project: Record<string, unknown>, maps: Readonly<Record<string, unknown>>, bad: Bad): void {

@@ -129,6 +129,17 @@ function createSession(ctx: WorkshopContext): Session {
     if (e.kind === 'sign' && !dialogue && game) dialogue = openDialogue(e.text, VIEWS[game.state.view].frame.width);
   });
 
+  // Something stirring in the grass: a line of dialogue, at most once every 8 seconds of play.
+  let lastStir = -Infinity;
+  bus.on('encounter', e => {
+    if (!game || dialogue) return;
+    const t = game.state.time;
+    if (t >= lastStir && t - lastStir < 8) return;
+    lastStir = t;
+    const name = e.known ? (game.project.species.find(s => s.id === e.species)?.name ?? e.species) : 'an unknown shape';
+    dialogue = openDialogue(`Something stirs in the grass: ${name}`, VIEWS[game.state.view].frame.width);
+  });
+
   const ctx2d = canvas.getContext('2d');
   if (!ctx2d) throw new Error('This browser gave no 2D canvas context.');
   const keyboard = createKeyboard(window, () => settings.get().bindings);

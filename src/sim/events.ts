@@ -134,6 +134,8 @@ export function describeEvent(event: SimEvent): string {
       return `entered region ${event.region} from ${event.from}`;
     case 'stage-reached':
       return `tile ${event.x},${event.y} reached ${event.stage}`;
+    case 'encounter':
+      return `met ${event.known ? event.species : 'an unknown creature'} at level ${event.level} on ${event.x},${event.y} (zone ${event.zone})`;
     case 'entity-interacted':
       return `interacted with ${event.kind} '${event.id}' at ${event.x},${event.y}`;
     default:

@@ -65,7 +65,7 @@ test('entities survive decoding and encoding a map file', () => {
 
 test('re-baking keeps the hand-added entities and the generated layers equal', () => {
   const file = starterMap();
-  const baked = bake({ ...STARTER_GENERATOR, regions: [...STARTER_GENERATOR.regions], name: 'meadow', entities: file.entities });
+  const baked = bake({ ...STARTER_GENERATOR, regions: [...STARTER_GENERATOR.regions], name: 'meadow', entities: file.entities, encounters: decodeMap(file, { kinds: 8 }).encounters });
   assert.deepEqual(baked.file, file);
   const bare = bake({ ...STARTER_GENERATOR, regions: [...STARTER_GENERATOR.regions], name: 'meadow' });
   assert.equal('entities' in bare.file, false);

@@ -2,6 +2,7 @@
 // recording is only the project id, the seed, and one intent per fixed step.
 
 import { type Project, isGenerated, validateProject } from '../content/project.ts';
+import { encounterSetup } from './encounters.ts';
 import { generatorNames } from '../world/generators/index.ts';
 import { type MapFiles, loadWorld } from './load.ts';
 import type { GameState, Intent } from './state.ts';
@@ -49,7 +50,7 @@ export class ReplayError extends Error {
 export function newGame(project: Project, maps: MapFiles = {}): GameState {
   const problems = validateProject(project, generatorNames(), maps);
   if (problems.length > 0) throw new ReplayError('The project is not valid:\n' + problems.map(p => `  ${p.path || '(root)'}: ${p.message}`).join('\n'));
-  return createGame(loadWorld(project, maps));
+  return createGame(loadWorld(project, maps), undefined, encounterSetup(project));
 }
 
 /**
@@ -68,6 +69,7 @@ export function restart(state: GameState, _project?: Project): void {
   state.entities.splice(0, state.entities.length, ...fresh.entities);
   state.events.length = 0;
   Object.assign(state.watch, fresh.watch);
+  state.encounters.rng = state.encounters.seed;
 }
 
 /** FNV-1a over bytes in two lanes, as 16 hex digits. Not cryptographic; it compares states. */
@@ -88,7 +90,9 @@ export function digest(state: GameState): string {
   const beacons = Int32Array.from([...state.litBeacons].sort((x, y) => x - y));
   // Pending deeds are hashed only when there are some: a state without them digests as it always did.
   const pending = state.deeds.length > 0 ? [new TextEncoder().encode(JSON.stringify(state.deeds))] : [];
-  const parts = [head, state.field.values, beacons].map(p => new Uint8Array(p.buffer, p.byteOffset, p.byteLength)).concat(pending);
+  // The encounter generator is part of the state only for a project that has encounter tables.
+  const rng = state.encounters.tables.length > 0 ? [Uint32Array.of(state.encounters.rng)] : [];
+  const parts = [head, state.field.values, beacons, ...rng].map(p => new Uint8Array(p.buffer, p.byteOffset, p.byteLength)).concat(pending);
   const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts) {
