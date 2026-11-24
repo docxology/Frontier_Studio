@@ -6,7 +6,7 @@ import { mountShell, showFailure } from '../studio/shell.ts';
 import { WORKSHOPS } from '../studio/workshops.ts';
 import { mapNames, setPageAtlases } from '../runtime/boot.ts';
 import { generatorNames } from '../world/generators/index.ts';
-import { loadAtlases } from './atlasLoader.ts';
+import { loadAtlases } from '../web/atlasLoader.ts';
 import { createDiagnostics, installGlobalHandlers, mountDiagnosticsPanel } from './diagnostics.ts';
 import { createSettingsStore } from './settings.ts';
 import { mountSettingsPanel } from './settingsPanel.ts';

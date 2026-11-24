@@ -17,10 +17,11 @@ export const LAYERS = {
   ui: ['core', 'reveal', 'sim', 'render'],
   input: ['sim'],
   audio: ['core', 'reveal', 'world', 'sim'],
+  web: ['core', 'world', 'content', 'runtime'],
   runtime: ['core', 'reveal', 'world', 'rules', 'content', 'sim'],
-  player: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'audio', 'runtime'],
-  studio: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'audio', 'runtime'],
-  app: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'audio', 'runtime', 'studio'],
+  player: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'audio', 'runtime', 'web'],
+  studio: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'audio', 'runtime', 'web'],
+  app: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'audio', 'runtime', 'web', 'studio'],
 };
 
 /** Layers that must run without a browser, so they can be tested and reused headless. */
