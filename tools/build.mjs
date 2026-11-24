@@ -1,0 +1,32 @@
+// Static build: the studio as plain files any web server can host.
+// Types are stripped file by file; nothing is bundled.
+//
+//   node tools/build.mjs [outDir]    default dist/
+
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+import { ROOT, isMain, walk } from './lib.mjs';
+
+const toJs = text => text.replace(/((?:from|import)\s*\(?\s*['"])(\.{1,2}\/[^'"]+)\.ts(['"])/g, '$1$2.js$3');
+
+export function build(outDir) {
+  rmSync(outDir, { recursive: true, force: true });
+  let modules = 0;
+  for (const rel of walk(join(ROOT, 'src'))) {
+    if (!rel.endsWith('.ts')) continue;
+    const target = join(outDir, 'src', rel.replace(/\.ts$/, '.js'));
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, toJs(stripTypeScriptTypes(readFileSync(join(ROOT, 'src', rel), 'utf8'), { mode: 'strip' })));
+    modules++;
+  }
+  writeFileSync(join(outDir, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8').replace('./src/app/main.ts', './src/app/main.js'));
+  cpSync(join(ROOT, 'projects'), join(outDir, 'projects'), { recursive: true });
+  return { modules };
+}
+
+if (isMain(import.meta.url)) {
+  const outDir = resolve(process.argv[2] || join(ROOT, 'dist'));
+  const { modules } = build(outDir);
+  console.log(`built ${modules} modules into ${outDir}`);
+}

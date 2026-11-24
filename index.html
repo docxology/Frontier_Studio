@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontier Studio</title>
+<style>
+  :root {
+    --ink: #17181c; --panel: #202228; --line: #34373f; --text: #e6e4de; --dim: #9a9aa2;
+    --unseen: #8d8f94; --sketch: #c9cacc; --mono: #6fb7e6; --metal: #f3d58a;
+    font: 14px/1.45 ui-sans-serif, system-ui, "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--ink); color: var(--text); display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 15px; margin: 0; letter-spacing: 0.08em; text-transform: uppercase; }
+  header .project { color: var(--dim); }
+  header button { margin-left: auto; font: inherit; color: var(--ink); background: var(--text); border: 0; border-radius: 4px; padding: 7px 12px; cursor: pointer; }
+  header button:hover { background: #fff; }
+  main { display: grid; grid-template-columns: 230px minmax(0, 1fr) 250px; min-height: 0; }
+  aside { padding: 14px 16px; background: var(--panel); overflow: auto; }
+  aside h2 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 0 0 10px; }
+  #workshops, #ramp { list-style: none; margin: 0; padding: 0; }
+  #workshops li { padding: 8px 0; border-top: 1px solid var(--line); }
+  #workshops li strong { display: block; font-weight: 600; }
+  #workshops li span { color: var(--dim); font-size: 12px; }
+  #workshops li.planned strong { color: var(--dim); font-weight: 500; }
+  #workshops li.live strong::after { content: " \25CF"; color: var(--mono); }
+  .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; min-width: 0; }
+  canvas { width: min(100%, 960px); height: auto; image-rendering: pixelated; background: #000; border: 1px solid var(--line); }
+  .stage p { margin: 0; color: var(--dim); font-size: 12px; text-align: center; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 18px; }
+  dt { color: var(--dim); }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  #ramp { display: grid; gap: 4px; margin-bottom: 18px; }
+  #ramp li { padding: 5px 8px; border-left: 4px solid var(--line); color: var(--dim); text-transform: capitalize; }
+  #ramp li[data-stage="unseen"] { border-color: var(--unseen); }
+  #ramp li[data-stage="sketch"] { border-color: var(--sketch); }
+  #ramp li[data-stage="mono"] { border-color: var(--mono); }
+  #ramp li[data-stage="spectrum"] { border-image: linear-gradient(#e66, #eb5, #6c6, #5ad, #a7e) 1; }
+  #ramp li[data-stage="metallic"] { border-color: var(--metal); }
+  #ramp li.current { color: var(--text); background: #2b2e36; }
+  #failure { grid-column: 1 / -1; margin: 0; padding: 12px 16px; background: #5a1f1f; color: #fff; white-space: pre-wrap; font: 13px ui-monospace, monospace; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Frontier Studio</h1>
+  <span class="project" id="project-name"></span>
+  <button id="toggle-view" type="button">Switch view (V)</button>
+</header>
+<main>
+  <pre id="failure" hidden></pre>
+  <aside aria-label="Workshops">
+    <h2>Workshops</h2>
+    <ul id="workshops"></ul>
+  </aside>
+  <section class="stage" aria-label="Playtest">
+    <canvas id="view" width="240" height="160"></canvas>
+    <p><span id="view-name"></span>. <span id="keys"></span>. Stand on a beacon to open a region's full colour.</p>
+  </section>
+  <aside aria-label="Reveal inspector">
+    <h2>Reveal here</h2>
+    <ul id="ramp"></ul>
+    <dl>
+      <dt>Region</dt><dd id="region"></dd>
+      <dt>Exploration</dt><dd id="exploration"></dd>
+      <dt>Resolution</dt><dd id="texels"></dd>
+      <dt>Mist</dt><dd id="mist"></dd>
+      <dt>Saturation</dt><dd id="saturation"></dd>
+      <dt>Hues open</dt><dd id="hue-span"></dd>
+      <dt>Metallic</dt><dd id="metallic"></dd>
+    </dl>
+    <h2>World</h2>
+    <dl>
+      <dt>Tiles seen</dt><dd id="seen"></dd>
+      <dt>Beacons lit</dt><dd id="lit"></dd>
+    </dl>
+  </aside>
+</main>
+<script type="module" src="./src/app/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+// The gate. Prints one line per check: 'ok', 'FAIL' or 'skip'.
+// Exits non-zero on any FAIL. A skip is never a pass: tools/ci.mjs refuses one.
+//
+//   node tools/check.mjs
+
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { checkBoundaries } from './boundaries.mjs';
+import { build } from './build.mjs';
+import { checkBacklog, parseBacklog } from './issues.mjs';
+import { ROOT, walk } from './lib.mjs';
+
+let failed = false;
+const report = (status, name, detail = '') => {
+  if (status === 'FAIL') failed = true;
+  console.log(`${status} ${name}`);
+  if (detail) console.log(detail.replace(/^/gm, '    '));
+};
+const run = (name, fn) => {
+  try {
+    const problems = fn();
+    report(problems.length ? 'FAIL' : 'ok', name, problems.join('\n'));
+  } catch (error) {
+    report('FAIL', name, String(error.stack || error));
+  }
+};
+
+run('layers: imports follow tools/boundaries.mjs and headless layers stay headless', () => checkBoundaries());
+
+run('assets: every file under assets/ has a provenance record', () => {
+  const listed = JSON.parse(readFileSync(join(ROOT, 'assets', 'PROVENANCE.json'), 'utf8')).files;
+  const problems = [];
+  for (const rel of walk(join(ROOT, 'assets'))) {
+    if (rel === 'PROVENANCE.json') continue;
+    const entry = listed[rel];
+    if (!entry) problems.push(`assets/${rel} is not listed in assets/PROVENANCE.json`);
+    else for (const field of ['origin', 'author', 'terms']) if (typeof entry[field] !== 'string' || !entry[field]) problems.push(`assets/${rel}: the record needs '${field}'`);
+  }
+  for (const rel of Object.keys(listed)) if (!existsSync(join(ROOT, 'assets', rel))) problems.push(`assets/PROVENANCE.json lists ${rel}, which does not exist`);
+  return problems;
+});
+
+run('backlog: docs/BACKLOG.md parses and its references resolve', () => checkBacklog(parseBacklog()));
+
+{
+  const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'tests/*.test.ts'], { cwd: ROOT, encoding: 'utf8' });
+  const count = name => Number((t.stdout.match(new RegExp(`^# ${name} (\\d+)`, 'm')) || [])[1] ?? NaN);
+  const pass = count('pass');
+  const fail = count('fail');
+  const good = t.status === 0 && pass > 0 && fail === 0;
+  report(good ? 'ok' : 'FAIL', `tests: ${pass} passed, ${fail} failed`, good ? '' : t.stdout + t.stderr);
+}
+
+{
+  const out = mkdtempSync(join(tmpdir(), 'frontier-build-'));
+  run('build: the static build writes the page, its modules and the starter project', () => {
+    const { modules } = build(out);
+    const need = ['index.html', 'src/app/main.js', 'projects/starter/project.json'].filter(f => !existsSync(join(out, f)));
+    const stale = walk(join(out, 'src')).filter(f => /from\s*['"][^'"]+\.ts['"]/.test(readFileSync(join(out, 'src', f), 'utf8')));
+    return [...need.map(f => `missing ${f}`), ...stale.map(f => `${f} still imports a .ts file`), ...(modules > 0 ? [] : ['no modules were built'])];
+  });
+  rmSync(out, { recursive: true, force: true });
+}
+
+{
+  const tsc = join(ROOT, 'node_modules', '.bin', 'tsc');
+  if (!existsSync(tsc)) report('skip', 'types: the compiler is not installed (run npm ci)');
+  else {
+    const t = spawnSync(tsc, ['--noEmit', '-p', ROOT], { cwd: ROOT, encoding: 'utf8' });
+    report(t.status === 0 ? 'ok' : 'FAIL', 'types: tsc --noEmit', t.status === 0 ? '' : t.stdout + t.stderr);
+  }
+}
+
+process.exit(failed ? 1 : 0);

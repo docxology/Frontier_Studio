@@ -1,0 +1,63 @@
+# The reveal contract
+
+The reveal turns how well a place is known into how it looks. It lives in `src/reveal/reveal.ts`. This page is its prose form; `tests/reveal.test.ts` and `tests/views.test.ts` hold it in code. Change all three together.
+
+## Input
+
+One number per tile, the exploration value `e`, from 0 (never seen) to 1 (mastered). It is stored in the exploration field (`src/world/exploration.ts`) and only ever rises.
+
+Two things raise it:
+
+- **Sight.** Each step, tiles near the player gain exploration, most at the player's own tile and less toward the edge of sight. Sight stops at the sight cap, which is where the Spectrum stage begins.
+- **Deeds.** A deed raises tiles past the cap, up to 1. The only deed so far is standing on a beacon. Captures, finished tasks and region mastery will be deeds too (W-04).
+
+## Output
+
+`reveal(e)` returns five parameters and a stage name.
+
+| Parameter | Range | Meaning | Changes while `e` is in |
+|---|---|---|---|
+| `texels` | 2, 4, 8, 16 | Blocks along one tile edge; 16 is full detail | 0 to 0.4 |
+| `mist` | 1 to 0 | How veiled the tile is | 0 to 0.45 |
+| `saturation` | 0 to 1 | Gray to full strength | 0.3 to 0.55 |
+| `hueSpan` | 0 to 360 | Degrees of the wheel open around the signature hue | 0.6 to 0.85 |
+| `metallic` | 0 to 1 | Strength of the sheen | 0.85 to 1 |
+
+The stage is a name for where `e` sits, for interfaces and for design talk. The parameters, not the stage, drive the picture.
+
+| Stage | Starts at |
+|---|---|
+| unseen | 0 |
+| sketch | 0.15 |
+| mono | 0.4 |
+| spectrum | 0.6 |
+| metallic | 0.85 |
+
+## Applying it
+
+`applyReveal(source, params, signatureHue, spec, extraMist)` takes the full colour a thing would have when mastered and returns the colour to draw.
+
+1. **Hue.** The source hue is pulled toward the region's signature hue until it is within half of `hueSpan`. With a span of 0 everything is the signature hue; with 360 nothing moves.
+2. **Saturation.** Multiplied by `saturation`. While few hues are open, grays are given a little of the signature hue so the single colour reads on stone and paths too.
+3. **Metal.** Contrast rises with `metallic`, and the view's highlight term `spec` adds light. Each view supplies its own `spec`: a moving band from above, a view-dependent glint on the ground.
+4. **Mist.** The result is mixed toward the mist colour by `mist` plus the view's own `extraMist`, such as distance haze in first person.
+
+A view also uses `texels` itself: it snaps its texture coordinates with `quantize()` before sampling, so coarse stages are drawn from a coarse picture.
+
+## Invariants
+
+These hold for every view and are tested.
+
+- Every parameter moves in one direction only as `e` grows.
+- The order is fixed: detail and clear air first, then one colour, then all colours, then metal. No hue opens before saturation is full; no metal appears before the wheel is open.
+- A tile at or below the Sketch stage is exactly gray, whatever its source colour.
+- In the Mono stage, every coloured pixel carries the region's signature hue.
+- Sight alone ends at one full colour: at the sight cap, saturation is 1 and `hueSpan` is 0.
+- At `e` of 1 with no highlight, a colour passes through unchanged apart from the metallic contrast.
+- An unexplored world drawn in either view contains no coloured pixel.
+
+## Extending it
+
+- New things to draw (sprites, text, particles) call the same two functions with the exploration of the tile they stand on.
+- Per-project tuning of the curves belongs in the project format, read into `reveal()` (R-01). The invariants above still hold for any tuning the validator accepts.
+- Sound follows the same value through its own mapping (R-07), documented here when it exists.

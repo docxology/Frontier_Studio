@@ -1,0 +1,83 @@
+// One simulation, advanced in fixed steps. It knows which view is active only
+// to interpret the controls; nothing about the world depends on the view.
+
+import { bloom, createField, observe } from '../world/exploration.ts';
+import { kindAt, type WorldMap } from '../world/map.ts';
+import { TILE } from '../world/tiles.ts';
+import type { GameState, Intent } from './state.ts';
+
+export const TUNING = {
+  walkSpeed: 4.2,
+  turnSpeed: 2.6,
+  bodyRadius: 0.3,
+  sightRadius: 4.5,
+  /** Exploration gained per second at the observer's own tile. */
+  sightRate: 0.55,
+  beaconRadius: 8,
+  beaconRate: 0.6,
+} as const;
+
+export function createGame(map: WorldMap): GameState {
+  return {
+    map,
+    field: createField(map.width, map.height),
+    player: { x: map.spawn.x, y: map.spawn.y, angle: 0 },
+    view: 'topdown',
+    time: 0,
+    litBeacons: new Set(),
+    events: [],
+  };
+}
+
+const blocked = (map: WorldMap, x: number, y: number, r: number): boolean =>
+  kindAt(map, Math.floor(x - r), Math.floor(y - r)).solid ||
+  kindAt(map, Math.floor(x + r), Math.floor(y - r)).solid ||
+  kindAt(map, Math.floor(x - r), Math.floor(y + r)).solid ||
+  kindAt(map, Math.floor(x + r), Math.floor(y + r)).solid;
+
+export function step(state: GameState, intent: Intent, dt: number): void {
+  const { map, player, field } = state;
+  if (intent.toggleView) {
+    state.view = state.view === 'topdown' ? 'firstperson' : 'topdown';
+    state.events.push({ type: 'view-changed', view: state.view });
+  }
+
+  let dx = 0;
+  let dy = 0;
+  if (state.view === 'topdown') {
+    dx = intent.axisX;
+    dy = intent.axisY;
+    if (dx !== 0 || dy !== 0) player.angle = Math.atan2(dy, dx);
+  } else {
+    player.angle += intent.turn * TUNING.turnSpeed * dt;
+    const forward = -intent.axisY;
+    const cos = Math.cos(player.angle);
+    const sin = Math.sin(player.angle);
+    dx = cos * forward - sin * intent.axisX;
+    dy = sin * forward + cos * intent.axisX;
+  }
+  const len = Math.hypot(dx, dy);
+  if (len > 1) {
+    dx /= len;
+    dy /= len;
+  }
+  // Each axis is tried on its own, so the player slides along walls.
+  const nx = player.x + dx * TUNING.walkSpeed * dt;
+  if (!blocked(map, nx, player.y, TUNING.bodyRadius)) player.x = nx;
+  const ny = player.y + dy * TUNING.walkSpeed * dt;
+  if (!blocked(map, player.x, ny, TUNING.bodyRadius)) player.y = ny;
+
+  observe(field, player.x, player.y, TUNING.sightRadius, TUNING.sightRate * dt);
+
+  const cx = Math.floor(player.x);
+  const cy = Math.floor(player.y);
+  if (kindAt(map, cx, cy).id === TILE.beacon) {
+    const cell = cy * map.width + cx;
+    if (!state.litBeacons.has(cell)) {
+      state.litBeacons.add(cell);
+      state.events.push({ type: 'beacon-lit', x: cx, y: cy, region: map.regions[cell]! });
+    }
+    bloom(field, cx + 0.5, cy + 0.5, TUNING.beaconRadius, TUNING.beaconRate * dt);
+  }
+  state.time += dt;
+}
