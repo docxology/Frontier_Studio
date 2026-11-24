@@ -20,6 +20,8 @@ import { anyCanAct, creatureProblems, noteHeld, recordSighting } from '../rules/
 import { advanceRng } from '../world/encounters.ts';
 import { regionAt } from '../world/map.ts';
 import { applyCapture } from './capture.ts';
+import { chooseOpponentAction as chooseSkilledAction } from '../rules/opponent.ts';
+import { challengeOf, challengerLost, challengerWon } from './challengers.ts';
 import type { GameState, Intent } from './state.ts';
 
 /** What a battle reads from a project, with the names a screen shows. Built from the project; never saved. */
@@ -55,14 +57,16 @@ function drawFromEncounters(state: GameState, count: number): number[] {
  * changes nothing, when the game has no battle data, a battle is already on, nothing in the party can
  * act, or the opponent is not one this project has.
  */
-export function beginBattle(state: GameState, opponent: Opponent, kind: BattleKind = 'wild'): boolean {
+export function beginBattle(state: GameState, opponent: Opponent, kind: BattleKind = 'wild', party: readonly Opponent[] = [opponent]): boolean {
   const kit = state.battleData;
   if (!kit || state.battle !== null || !anyCanAct(state.party)) return false;
   const species = kit.species[opponent.species];
   if (!species || !Number.isInteger(opponent.level) || opponent.level < 1 || opponent.level > MAX_LEVEL) return false;
-  const [creatureSeed, battleSeed] = drawFromEncounters(state, 2) as [number, number];
-  const foe = createCreature(species, opponent.level, creatureSeed, kit.moves);
-  state.battle = startBattle({ kind, player: state.party, foe: [foe], seed: battleSeed }, kit);
+  // A challenger brings a whole party; every member must be one this project has, or no battle begins.
+  if (party.length === 0 || party.some(m => !kit.species[m.species] || !Number.isInteger(m.level) || m.level < 1 || m.level > MAX_LEVEL)) return false;
+  const seeds = drawFromEncounters(state, party.length + 1);
+  const foe = party.map((m, i) => createCreature(kit.species[m.species]!, m.level, seeds[i]!, kit.moves));
+  state.battle = startBattle({ kind, player: state.party, foe, seed: seeds[party.length]! }, kit);
   state.events.push({ type: 'battle-started', kind, species: opponent.species, level: opponent.level });
   return true;
 }
@@ -101,7 +105,9 @@ function play(state: GameState, own: Action | null): readonly BattleEvent[] {
   let now: Battle = from;
   let mine = now.phase === 'replace' && !now.pending.includes(0) ? null : own;
   do {
-    const foe = now.phase === 'replace' && !now.pending.includes(1) ? null : chooseOpponentAction(now, kit);
+    // A challenger plays at its own skill (src/rules/opponent.ts); a wild creature picks among what it may do.
+    const challenge = challengeOf(state);
+    const foe = now.phase === 'replace' && !now.pending.includes(1) ? null : challenge ? (legalActions(now, 1).length === 0 ? null : chooseSkilledAction(now, 1, kit, challenge.skill)) : chooseOpponentAction(now, kit);
     const result = choose(now, [mine, foe], { ...kit, ...captureContext(state) });
     events.push(...result.events);
     now = result.state;
@@ -133,6 +139,12 @@ export function endBattle(state: GameState): void {
   for (const c of battle.sides[1].party) book = recordSighting(book, c.species);
   state.knowledge = noteHeld(book, [...state.party, ...state.storage]);
   state.battle = null;
+  // A challenger who lost remembers it and says so; one who won stands ready to challenge again.
+  const challenge = challengeOf(state);
+  if (challenge) {
+    if (battle.outcome === 'won') challengerLost(state, challenge.id);
+    else challengerWon(state, challenge.id);
+  }
   releaseScript(state);
   state.events.push({ type: 'battle-ended', outcome: battle.outcome });
 }
@@ -169,7 +181,8 @@ export function startBattleFromEvents(state: GameState, from: number): void {
     const event = state.events[i]!;
     const opponent = event.type === 'encounter' ? { species: event.species, level: event.level } : event.type === 'battle-requested' ? event.opponent : null;
     if (!opponent) continue;
-    if (beginBattle(state, opponent)) return;
+    const asked = event.type === 'battle-requested' && event.party ? event.party : undefined;
+    if (asked ? beginBattle(state, opponent, 'trainer', asked) : beginBattle(state, opponent)) return;
     if (event.type === 'battle-requested' && state.battle === null) releaseScript(state);
   }
 }

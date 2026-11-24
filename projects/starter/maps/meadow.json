@@ -317,6 +317,30 @@
           ]
         }
       ]
+    },
+    {
+      "id": "tarn-angler",
+      "kind": "person",
+      "x": 30,
+      "y": 6,
+      "facing": "south",
+      "challenger": {
+        "sight": 5,
+        "party": [
+          {
+            "species": "brookit",
+            "level": 4
+          },
+          {
+            "species": "mistling",
+            "level": 3
+          }
+        ],
+        "skill": "steady",
+        "before": "You walk the shore as if no one had ever bested you. Let the tarn judge that.",
+        "after": "Fair fishing. The tarn keeps its colours for those who earn them.",
+        "flag": "tarn-angler-beaten"
+      }
     }
   ],
   "warps": [

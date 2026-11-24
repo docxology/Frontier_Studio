@@ -104,7 +104,8 @@
   "flags": [
     { "id": "met-keeper", "kind": "flag" },
     { "id": "talks", "kind": "counter" },
-    { "id": "fernreach-awake", "kind": "flag" }
+    { "id": "fernreach-awake", "kind": "flag" },
+    { "id": "tarn-angler-beaten", "kind": "flag" }
   ],
   "tasks": [
     {

@@ -10,6 +10,7 @@ import type { Condition, EventDef, FlagDef, ScriptCase, Step, TaskDef } from '..
 import { type EntityDef, FACING_ANGLE, type Entity, createEntity } from '../world/entities.ts';
 import { captureDeed, taskDeed } from '../world/deeds.ts';
 import { regionAt, type WorldMap } from '../world/map.ts';
+import { compileChallengers } from './challenge-scripts.ts';
 import { requestDeed } from './deeds.ts';
 import { type FlagInfo, type Progress, type Waiting, changeItem, getFlag, holds, idleRunner, setFlag } from './flags.ts';
 import { switchMap } from './maps.ts';
@@ -96,6 +97,8 @@ export function compileStory(source: StorySource, world: WorldMap, map: string |
       sign[e.id] = id;
     }
   }
+
+  compileChallengers(entities, scripts, cases);
 
   for (const ev of source.events ?? []) {
     if ((ev.map ?? startMap) !== map) continue;

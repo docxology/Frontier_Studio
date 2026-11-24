@@ -126,10 +126,10 @@ test('move, face, hide and show change an entity; warp moves the player', () => 
   assert.deepEqual([crate.x, crate.y, crate.facing], [15.5, 9.5, Math.PI]);
   assert.deepEqual({ ...state.player }, { x: 12.5, y: 10.5, angle: -Math.PI / 2 });
   const { state: s2 } = build({ entities: [{ id: 'crate', kind: 'item', x: 14, y: 8 }, { id: 'urn', kind: 'item', x: 16, y: 8 }], events: [start('vanish', [{ do: 'hide', entity: 'crate' }])] });
-  assert.deepEqual(s2.entities.map(e => e.id), ['road-sign', 'keeper', 'urn']);
+  assert.deepEqual(s2.entities.map(e => e.id), ['road-sign', 'keeper', 'tarn-angler', 'urn']);
   assert.deepEqual(s2.progress.hidden.map(e => e.id), ['crate'], 'a hidden entity is off the map, so no view draws it and nothing blocks on it');
   const { state: s3 } = build({ entities: [{ id: 'crate', kind: 'item', x: 14, y: 8 }, { id: 'urn', kind: 'item', x: 16, y: 8 }], events: [start('vanish', [{ do: 'hide', entity: 'crate' }, { do: 'show', entity: 'crate' }, { do: 'hide', entity: 'urn' }, { do: 'show', entity: 'urn' }])] });
-  assert.deepEqual(s3.entities.map(e => e.id), ['road-sign', 'keeper', 'crate', 'urn'], 'shown again in file order');
+  assert.deepEqual(s3.entities.map(e => e.id), ['road-sign', 'keeper', 'tarn-angler', 'crate', 'urn'], 'shown again in file order');
   const face = build({ events: [start('turn', [{ do: 'face', entity: 'keeper', facing: 'player' }])] }).state;
   const keeper = face.entities.find(e => e.id === 'keeper')!;
   assert.ok(Math.abs(keeper.facing - Math.atan2(face.player.y - keeper.y, face.player.x - keeper.x)) < 1e-12);
@@ -276,7 +276,7 @@ test('the keeper says one thing the first time and another the second, in either
     assert.equal(pages.length, 2, view);
     assert.match(pages[0]![0]!, /signal basin/, view);
     assert.match(pages[1]![0]!, /Back already/, `${view}: the second visit differs`);
-    assert.deepEqual(live.progress.flags, { 'met-keeper': 1, talks: 2, 'fernreach-awake': 0 }, view);
+    assert.deepEqual(live.progress.flags, { 'met-keeper': 1, talks: 2, 'fernreach-awake': 0, 'tarn-angler-beaten': 0 }, view);
     assert.deepEqual(live.progress.inventory, { 'reed-lamp': 1, 'mist-tonic': 2 }, 'the lamp and the tonics were given once');
   }
 });
@@ -354,7 +354,7 @@ test('a game saved mid-script loads back mid-script, asks for its box again, and
   const wire = JSON.parse(JSON.stringify(saveGame(state, project)));
   const back = loadGame(wire, project, state.map);
   assert.deepEqual(back.progress, state.progress);
-  assert.deepEqual(back.entities.map(e => e.id), ['road-sign']);
+  assert.deepEqual(back.entities.map(e => e.id), ['road-sign', 'tarn-angler']);
   assert.deepEqual(back.progress.hidden.map(e => e.id), ['keeper'], 'a hidden entity is saved and stays hidden');
   const asked = drain(back).filter(e => e.type === 'dialogue-requested');
   assert.deepEqual(asked, [{ type: 'dialogue-requested', speaker: null, pages: ['Second.'] }]);
@@ -370,7 +370,7 @@ test('a save made before stories loads with the story at its start; a save that 
   const wire = JSON.parse(JSON.stringify(saveGame(state, project)));
   const { story: _gone, ...old } = wire;
   const back = loadGame(old, project, state.map);
-  assert.deepEqual(back.progress.flags, { 'met-keeper': 0, talks: 0, 'fernreach-awake': 0, a: 0, b: 0, n: 2 });
+  assert.deepEqual(back.progress.flags, { 'met-keeper': 0, talks: 0, 'fernreach-awake': 0, 'tarn-angler-beaten': 0, a: 0, b: 0, n: 2 });
   const broken = (story: unknown) => () => loadGame({ ...wire, story }, project, state.map);
   assert.throws(broken({ ...wire.story, flags: { ghost: 1 } }), (e: unknown) => e instanceof SaveError && /'ghost'/.test(e.message));
   assert.throws(broken({ ...wire.story, flags: { a: 5 } }), /story\.flags\.a must be 0 or 1/);
@@ -437,7 +437,7 @@ test('shape problems have paths too: kinds, built-ins, tiles, duplicates', () =>
   assert.deepEqual(one(p => (p.events[0].steps = [{ do: 'wait', seconds: 3, extra: 1 }])), ['events[0].steps[0].extra: not a field of a \'wait\' step']);
   assert.deepEqual(one(p => (p.tasks[0].when = { all: [] })), ['tasks[0].when.all: a non-empty list of conditions is required']);
   assert.deepEqual(one(p => (p.tasks[0].when = { flag: 'talks', op: '>=', value: true })), ['tasks[0].when.value: a counter is compared with a whole number']);
-  assert.deepEqual(one(p => p.flags.push({ id: 'talks', kind: 'counter' })), ["flags[3].id: 'talks' is used twice"]);
+  assert.deepEqual(one(p => p.flags.push({ id: 'talks', kind: 'counter' })), ["flags[4].id: 'talks' is used twice"]);
   assert.deepEqual(one(p => (p.flags[0].initial = 3)), ['flags[0].initial: true or false is required for a flag']);
   assert.deepEqual(one(p => (p.events = 5)), ['events: a list of events is required when the field is present']);
   assert.deepEqual(one(p => (p.events[0].trigger = { kind: 'enter', x: 1 })), ['events[0].trigger.y: a tile row from 0 to 254 is required']);

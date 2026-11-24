@@ -13,6 +13,7 @@ import { applyDeeds, requestDeed } from './deeds.ts';
 import { interact } from './interact.ts';
 import { createWorld, walkIntoWarp } from './maps.ts';
 import { endWalk, walkTopdown } from './walk.ts';
+import { challengerStep } from './challengers.ts';
 import { enteredTile, isBusy, noteFlag, runScripts, startScripts, storyOf } from './script.ts';
 import { createProgress } from './flags.ts';
 import type { GameState, Intent } from './state.ts';
@@ -137,6 +138,7 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   }
   if (intent.interact) interact(state);
   runScripts(state, intent, dt);
+  challengerStep(state, tileBefore, eventsBefore);
   state.time += dt;
   // An encounter or a script's battle raised in this step begins its battle in the same step.
   startBattleFromEvents(state, startedAt);

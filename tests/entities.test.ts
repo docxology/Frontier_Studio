@@ -39,7 +39,7 @@ test('the starter map has a sign, and a map file without entities is still valid
   delete old.entities;
   assert.deepEqual(validateMap(old, { kinds: 10 }), []);
   assert.equal(decodeMap(old, { kinds: 10 }).entities, undefined);
-  assert.deepEqual(createGame(bootFromDisk().state.map).entities.length, 2, 'the sign and the keeper');
+  assert.deepEqual(createGame(bootFromDisk().state.map).entities.length, 3, 'the sign, the keeper and the angler');
 });
 
 test('entities in a map file are validated with paths into the file', () => {
@@ -213,7 +213,7 @@ test('entities are part of the save, and old saves without them still load', () 
   sign.x += 1;
   const wire = JSON.parse(JSON.stringify(saveGame(state, project)));
   assert.deepEqual(wire.entities[0], { id: 'road-sign', x: sign.x, y: sign.y, facing: sign.facing });
-  assert.equal(wire.entities.length, 2, 'the keeper is saved too');
+  assert.equal(wire.entities.length, 3, 'the keeper and the angler are saved too');
   assert.equal(loadGame(wire, project, state.map).entities[0]!.x, sign.x);
   const { entities: _gone, ...old } = wire;
   assert.equal(loadGame(old, project, state.map).entities[0]!.x, 11.5, 'an old save gets the map\'s own entities');

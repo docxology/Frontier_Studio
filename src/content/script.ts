@@ -8,6 +8,8 @@
 // exist) need the whole project and its map files, so only `validateProject` makes them.
 // The content layer cannot import the world or the sim, so both parts work on plain values.
 
+import { checkChallengerRefs } from './challenger.ts';
+
 export type FlagKind = 'flag' | 'counter';
 export type Compare = '==' | '!=' | '<' | '<=' | '>' | '>=';
 export type StepFacing = 'north' | 'east' | 'south' | 'west';
@@ -459,6 +461,7 @@ export function checkStory(project: Record<string, unknown>, maps: Readonly<Reco
     const check = createChecker({ shape: () => undefined, ref: bad }, { ...base, here: name });
     list(file.entities).forEach((e, i) => {
       if (isObject(e) && e.script !== undefined) check.cases(e.script, `maps/${name}.json#entities[${i}].script`);
+      if (isObject(e) && e.challenger !== undefined) checkChallengerRefs(e.challenger, `maps/${name}.json#entities[${i}].challenger`, base.species, flags, bad);
     });
   }
 }
