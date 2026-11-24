@@ -6,8 +6,13 @@ import { mountShell, showFailure } from '../studio/shell.ts';
 import { WORKSHOPS } from '../studio/workshops.ts';
 import { mapNames } from '../runtime/boot.ts';
 import { generatorNames } from '../world/generators/index.ts';
+import { createDiagnostics, installGlobalHandlers, mountDiagnosticsPanel } from './diagnostics.ts';
 import { createSettingsStore } from './settings.ts';
 import { mountSettingsPanel } from './settingsPanel.ts';
+
+const diagnostics = createDiagnostics();
+installGlobalHandlers(window, diagnostics, (entry) => showFailure(entry.message));
+(window as unknown as { __frontierErrors: () => unknown[] }).__frontierErrors = () => [...diagnostics.list()];
 
 async function main(): Promise<void> {
   const response = await fetch('./projects/starter/project.json');
@@ -29,6 +34,7 @@ async function main(): Promise<void> {
   settings.onChange(applySettings);
   applySettings();
 
+  mountDiagnosticsPanel(document.getElementById('diagnostics') ?? (() => { throw new Error("index.html has no element with the id 'diagnostics'"); })(), diagnostics);
   mountShell({ store, workshops: WORKSHOPS, settings, mountSettings: (host) => mountSettingsPanel(host, settings, window) });
 }
 

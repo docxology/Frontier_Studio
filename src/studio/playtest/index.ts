@@ -3,6 +3,7 @@
 // detaches its page but leaves the game running (it ignores the keyboard while hidden),
 // and switching back shows the same game.
 
+import { createLoopGuard } from './guard.ts';
 import { createGamepad } from '../../input/gamepad.ts';
 import { createKeyboard } from '../../input/keyboard.ts';
 import { mergeIntents } from '../../input/merge.ts';
@@ -208,9 +209,20 @@ function createSession(ctx: WorkshopContext): Session {
   };
   store.subscribe(sync);
 
+  // An error in a step or a view stops the loop once, reports it, and offers Resume.
+  const resume = el('button', { text: 'Resume' });
+  resume.type = 'button';
+  const guard = createLoopGuard((error) => {
+    notice.textContent = 'The game stopped because of an error (see the Errors list). ';
+    notice.append(resume);
+    notice.hidden = false;
+    reportError(error);
+  });
+  resume.addEventListener('click', () => { guard.resume(); notice.textContent = ''; notice.hidden = true; });
+
   let last = performance.now();
   let owed = 0;
-  const tick = (now: number) => {
+  const frame = (now: number) => {
     owed = Math.min(0.25, owed + (now - last) / 1000);
     last = now;
     while (owed >= STEP) {
@@ -225,6 +237,9 @@ function createSession(ctx: WorkshopContext): Session {
       owed -= STEP;
     }
     draw();
+  };
+  const tick = (now: number) => {
+    guard.run(() => frame(now));
     requestAnimationFrame(tick);
   };
 
@@ -275,6 +290,8 @@ function createSession(ctx: WorkshopContext): Session {
       stepBox(false, 0);
       draw();
     },
+    /** Everything that went wrong in the page since it loaded (installed by the app). */
+    errors: () => (window as unknown as { __frontierErrors?: () => unknown[] }).__frontierErrors?.() ?? [],
     info() {
       const { state } = need();
       return { view: state.view, player: { ...state.player }, exploration: valueAt(state.field, Math.floor(state.player.x), Math.floor(state.player.y)), lit: state.litBeacons.size };
