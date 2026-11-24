@@ -7,6 +7,7 @@
 //   node tools/frontier.mjs info <projectDir>
 //   node tools/frontier.mjs new ...       (delegates to tools/new-project.mjs)
 //   node tools/frontier.mjs export ...    (delegates to tools/export.mjs)
+//   node tools/frontier.mjs package ...   (delegates to tools/package/package.mjs)
 //
 // Every subcommand takes --json: one JSON object on stdout and nothing else. Any problem
 // exits non-zero, with the problems listed (as { path, message }) in the output.
@@ -230,7 +231,7 @@ function delegate(file, argv, json) {
 }
 
 const COMMANDS = { validate, render, play, info };
-const DELEGATED = { new: 'new-project.mjs', export: 'export.mjs' };
+const DELEGATED = { new: 'new-project.mjs', export: 'export.mjs', package: 'package/package.mjs' };
 
 /** Runs one command line. Returns the exit code; prints through `write`. */
 export async function main(argv, write = line => process.stdout.write(line + '\n')) {
