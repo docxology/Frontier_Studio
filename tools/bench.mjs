@@ -5,7 +5,9 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, isMain } from './lib.mjs';
+import { ROOT, isMain, requireNode } from './lib.mjs';
+
+requireNode();
 import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { createFrame } from '../src/render/frame.ts';
 import { drawTopDown } from '../src/render/topdown.ts';

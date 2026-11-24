@@ -4,17 +4,18 @@ Keys refer to [docs/BACKLOG.md](docs/BACKLOG.md); [docs/ISSUES.md](docs/ISSUES.m
 
 ## Do next, in this order
 
-1. **F-01** Deterministic replay. It turns "the same inputs give the same game" into a recorded, checkable artefact that every later system relies on.
-2. **R-01** Freeze the reveal contract with a golden table, before more code is built on it.
-3. **W-01** Map format. It unblocks the map editor, authored content and most of the world milestone.
-4. **X-01** Project format and migrations, so the studio has something stable to save.
-5. **S-01** Studio shell, the frame every editor mounts into.
+Each of these reshapes files many issues build on, so land them one at a time.
 
-## Can start at once, alongside the above
+1. **R-01** Freeze the reveal contract with a golden table and make it tunable per project.
+2. **W-01** Map format. It unblocks the map editor, authored content and most of the world milestone.
+3. **X-01** Project format and migrations, so the studio has something stable to save.
+4. **S-01** Studio shell, the frame every editor mounts into.
 
-F-02, F-03, F-04, F-05, F-07, W-03, W-10, R-02, R-06, T-05, P-01, Q-03.
+## Can start alongside them
 
-No two issues in this list or the one above own the same file, so each can go to its own agent. Every issue names the issues it shares files with; check that line before starting anything else in parallel.
+W-05, R-03, R-05, R-09, R-10, T-03, T-06, T-07, P-04, P-05, P-07, C-01, Q-02, Q-04, Q-07, W-04 (after D-07), F-06.
+
+Check each issue's "Shares files with" line before running two together.
 
 ## Waiting on a decision
 
