@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { generatedStarter } from './support/project.ts';
 import { validateProject } from '../src/content/project.ts';
 import { jsonSchema } from '../src/content/schema.ts';
 import { createFrame } from '../src/render/frame.ts';
@@ -12,7 +12,8 @@ import { IDLE } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 
-const starter = (): Record<string, any> => JSON.parse(readFileSync(new URL('../projects/starter/project.json', import.meta.url), 'utf8'));
+// A generated world needs no map files, so these tests can change the project freely.
+const starter = (): Record<string, any> => generatedStarter();
 const tuned = (reveal: unknown): Record<string, any> => ({ ...starter(), reveal });
 const slow = { ...DEFAULT_TUNING, texels: { from: 0, to: 0.25 }, mist: { from: 0, to: 0.3 } };
 

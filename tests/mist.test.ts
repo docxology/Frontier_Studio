@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { type Frame, type View, createFrame } from '../src/render/frame.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
 import { mistExtra, mistNoise } from '../src/reveal/mist.ts';
 import { reveal } from '../src/reveal/reveal.ts';
-import { bootProject } from '../src/runtime/boot.ts';
+import { bootFromDisk } from './support/project.ts';
 import type { GameState } from '../src/sim/state.ts';
 
-const newGame = (): GameState => bootProject(JSON.parse(readFileSync(new URL('../projects/starter/project.json', import.meta.url), 'utf8'))).state;
+const newGame = (): GameState => bootFromDisk().state;
 const VIEWS: [string, View, number, number][] = [
   ['top-down', drawTopDown, 120, 80],
   ['first-person', drawFirstPerson, 80, 50],

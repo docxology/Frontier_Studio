@@ -8,11 +8,11 @@ import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../src/render/frame.ts';
 import { drawText, lineWidth, wrapText } from '../src/render/text.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
-import { bootProject } from '../src/runtime/boot.ts';
+import { bootFromDisk } from './support/project.ts';
 import { drawDialogue, dialogueRect, NO_INPUT, openDialogue, PAGE_LINES, pageDone, stepDialogue, TYPE_RATE } from '../src/ui/dialogue.ts';
 
 const WHITE = [1, 1, 1] as const;
-const newGame = () => bootProject(JSON.parse(readFileSync(new URL('../projects/starter/project.json', import.meta.url), 'utf8'))).state;
+const newGame = () => bootFromDisk().state;
 
 /** Bounding box of every pixel that differs from `base` (or is non-black when no base is given). */
 function inked(frame: Frame, base?: Frame): { x0: number; y0: number; x1: number; y1: number; count: number } | null {

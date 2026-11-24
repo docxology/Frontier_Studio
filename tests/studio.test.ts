@@ -3,12 +3,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { generatedStarter, readProject } from './support/project.ts';
+import { PROJECT_FORMAT } from '../src/content/project.ts';
 import { identityFor, regionHues } from '../src/studio/identity.ts';
 import { createProjectStore, parseProject, projectName, serialiseProject } from '../src/studio/store.ts';
 import { WORKSHOPS } from '../src/studio/workshops.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 
-const starterText = readFileSync(new URL('../projects/starter/project.json', import.meta.url), 'utf8');
+// A generated world needs no map files, so the store can be exercised on its own.
+const starterText = JSON.stringify(generatedStarter(), null, 2) + '\n';
 const starter = () => parseProject(starterText);
 const open = (value: unknown = starter()) => createProjectStore(value, generatorNames());
 const rename = (name: string) => (p: unknown) => ({ ...(p as object), name });
@@ -127,4 +130,24 @@ test('workshops: unique ids, planned ones name a backlog entry that exists, one 
     }
   }
   assert.deepEqual(WORKSHOPS.filter(w => w.status === 'live').map(w => w.id), ['playtest']);
+});
+
+test('the starter opens valid with its map files, and with problems without them', () => {
+  const disk = readProject();
+  assert.deepEqual(createProjectStore(disk.stored, generatorNames(), disk.maps).problems, []);
+  assert.ok(createProjectStore(disk.stored, generatorNames()).problems.length > 0, 'an authored world needs its maps');
+});
+
+test('a project stored in the previous format is migrated as it opens', () => {
+  const old: unknown = JSON.parse(readFileSync(new URL('./support/starter-v1.json', import.meta.url), 'utf8'));
+  const store = createProjectStore(old, generatorNames());
+  assert.deepEqual(store.problems, []);
+  assert.equal((store.value as { format: number }).format, PROJECT_FORMAT);
+  assert.equal(store.dirty, false);
+});
+
+test('an authored project takes its hues from its map files', () => {
+  const disk = readProject();
+  assert.deepEqual(identityFor(disk.stored).hues, []);
+  assert.deepEqual(identityFor(disk.stored, disk.maps).hues, [128, 208, 24]);
 });

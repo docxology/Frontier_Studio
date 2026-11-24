@@ -126,7 +126,7 @@ export function mountShell(options: ShellOptions): Shell {
     validation.textContent = n === 0 ? 'Valid' : `${n} problem${n === 1 ? '' : 's'}`;
     validation.classList.toggle('bad', n > 0);
     validation.setAttribute('aria-label', n === 0 ? 'The project is valid' : `The project has ${n} problem${n === 1 ? '' : 's'}; show the list`);
-    const identity = identityFor(store.value);
+    const identity = identityFor(store.value, store.maps);
     const root = document.documentElement.style;
     root.setProperty('--accent', identity.accent);
     root.setProperty('--rule', identity.rule);

@@ -2,6 +2,7 @@
 // Headless on purpose (no browser globals) so tests can drive it in Node. A project is
 // held as plain data and treated as immutable: change it by handing `update` a new value.
 
+import { MigrationError, migrate } from '../content/migrate.ts';
 import { type Problem, type Project, validateProject } from '../content/project.ts';
 
 /** Text form of a project file. Two-space JSON with a final newline, so diffs stay small. */
@@ -36,8 +37,10 @@ export interface ProjectStore {
   readonly name: string;
   /** The open project when it is valid, otherwise null. */
   project(): Project | null;
-  /** Open another project. The store is clean afterwards. */
-  replace(value: unknown): void;
+  /** The map files the project names, by name, as loaded. An authored project is only valid with them. */
+  readonly maps: Readonly<Record<string, unknown>>;
+  /** Open another project, with its map files if it has any. Older formats are migrated. The store is clean afterwards. */
+  replace(value: unknown, maps?: Readonly<Record<string, unknown>>): void;
   /** Change the project: `fn` gets the current value and returns the next one (never edit in place). */
   update(fn: (current: unknown) => unknown): void;
   /** Record that the current value is on disk. */
@@ -47,10 +50,20 @@ export interface ProjectStore {
   subscribe(listener: () => void): () => void;
 }
 
-export function createProjectStore(initial: unknown, generators?: readonly string[]): ProjectStore {
-  let value = initial;
-  let problems = validateProject(value, generators);
-  let saved = serialiseProject(value);
+export function createProjectStore(initial: unknown, generators?: readonly string[], initialMaps: Readonly<Record<string, unknown>> = {}): ProjectStore {
+  let maps = initialMaps;
+  let value: unknown;
+  let problems: Problem[] = [];
+  // A project stored in an older format is brought up to date as it is opened.
+  const open = (stored: unknown) => {
+    try {
+      set(migrate(stored));
+    } catch (error) {
+      if (!(error instanceof MigrationError)) throw error;
+      value = stored;
+      problems = [{ path: 'format', message: error.message }];
+    }
+  };
   const listeners = new Set<() => void>();
 
   const notify = () => {
@@ -66,9 +79,11 @@ export function createProjectStore(initial: unknown, generators?: readonly strin
     if (errors.length > 1) throw new AggregateError(errors, `${errors.length} project listeners failed`);
   };
   const set = (next: unknown) => {
-    problems = validateProject(next, generators);
+    problems = validateProject(next, generators, maps);
     value = next;
   };
+  open(initial);
+  let saved = serialiseProject(value);
 
   return {
     get value() { return value; },
@@ -77,9 +92,11 @@ export function createProjectStore(initial: unknown, generators?: readonly strin
     get dirty() { return serialiseProject(value) !== saved; },
     get name() { return projectName(value); },
     project: () => (problems.length === 0 ? (value as Project) : null),
-    replace(next) {
-      set(next);
-      saved = serialiseProject(next);
+    get maps() { return maps; },
+    replace(next, nextMaps = {}) {
+      maps = nextMaps;
+      open(next);
+      saved = serialiseProject(value);
       notify();
     },
     update(fn) {

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { validateProject } from '../src/content/project.ts';
 import { bootProject } from '../src/runtime/boot.ts';
 import { generateWorld, generatorNames } from '../src/world/generators/index.ts';
 import type { WorldMap } from '../src/world/map.ts';
 import { generateSampleWorld } from '../src/world/generate.ts';
+import { generatedStarter } from './support/project.ts';
 import { TILE, TILES } from '../src/world/tiles.ts';
 
 const options = { width: 64, height: 40, regions: [{ name: 'A', hue: 10 }, { name: 'B', hue: 120 }, { name: 'C', hue: 240 }] };
@@ -40,7 +40,7 @@ test('the registry lists sample and cave and refuses unknown names', () => {
 });
 
 test('the validator accepts registered names and rejects others, listing the valid ones', () => {
-  const project = JSON.parse(readFileSync(new URL('../projects/starter/project.json', import.meta.url), 'utf8'));
+  const project = generatedStarter();
   const names = generatorNames();
   for (const generator of names) assert.deepEqual(validateProject({ ...project, world: { ...project.world, generator } }, names), []);
   const problems = validateProject({ ...project, world: { ...project.world, generator: 'maze' } }, names);

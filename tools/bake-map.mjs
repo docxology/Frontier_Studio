@@ -1,0 +1,70 @@
+// Runs a world generator and writes the result as a map file, so a generated world can
+// become an authored one.
+//
+//   node tools/bake-map.mjs --project starter --name meadow --generator sample --seed 20261124 \
+//        --width 60 --height 36 --region Fernreach:128 --region Tarnwater:208 --region Emberlow:24
+//   node tools/bake-map.mjs --from path/to/project.json --name meadow --out path/to/meadow.json
+//
+// The options of the generator come from --from (a project whose world is generated; older
+// formats are migrated first) or from the flags, and flags win. The map goes to
+// projects/<project>/maps/<name>.json unless --out says otherwise. --tileset names the tileset
+// the map uses (default 'frontier', the built-in kinds). The start tile of the generated world
+// is printed, for the project's `world.start`.
+
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { formatMap, encodeMap } from '../src/content/map.ts';
+import { migrate } from '../src/content/migrate.ts';
+import { generateWorld } from '../src/world/generators/index.ts';
+import { mapFromWorld } from '../src/world/authored.ts';
+import { DEFAULT_TILESET_ID } from '../src/world/tiles.ts';
+import { ROOT, isMain, requireNode } from './lib.mjs';
+
+/** Which ground a generated object stands on in the baked map. */
+export const UNDER = { tree: 'grass', rock: 'grass', beacon: 'path' };
+
+/** The baked map file (as an object) and the world's start tile. */
+export function bake({ generator, seed, width, height, regions, name, tileset = DEFAULT_TILESET_ID }) {
+  const world = generateWorld(generator, seed, { width, height, regions });
+  const source = mapFromWorld(world, UNDER);
+  const file = encodeMap({ ...source, name, tileset, generated: { generator, seed }, regionIds: source.regionIds });
+  return { file, start: { x: Math.floor(world.spawn.x), y: Math.floor(world.spawn.y) } };
+}
+
+function options(argv) {
+  const o = { regions: [] };
+  for (let i = 0; i < argv.length; i += 2) {
+    const flag = argv[i];
+    const value = argv[i + 1];
+    if (!flag.startsWith('--') || value === undefined) throw new Error(`expected --flag value, got '${flag}'`);
+    const key = flag.slice(2);
+    if (key === 'region') {
+      const [rname, hue] = value.split(':');
+      o.regions.push({ name: rname, hue: Number(hue) });
+    } else o[key] = value;
+  }
+  return o;
+}
+
+if (isMain(import.meta.url)) {
+  requireNode();
+  const o = options(process.argv.slice(2));
+  const base = o.from ? migrate(JSON.parse(readFileSync(resolve(o.from), 'utf8'))).world : {};
+  if (o.from && !base.generator) throw new Error(`${o.from}: its world is not generated, so there is nothing to bake`);
+  const params = {
+    generator: o.generator ?? base.generator,
+    seed: o.seed === undefined ? base.seed : Number(o.seed),
+    width: o.width === undefined ? base.width : Number(o.width),
+    height: o.height === undefined ? base.height : Number(o.height),
+    regions: o.regions.length ? o.regions : base.regions,
+    name: o.name,
+    tileset: o.tileset,
+  };
+  for (const [k, v] of Object.entries(params)) if (k !== 'tileset' && (v === undefined || (typeof v === 'number' && Number.isNaN(v)))) throw new Error(`missing or bad --${k}`);
+  const out = o.out ? resolve(o.out) : join(ROOT, 'projects', o.project ?? 'starter', 'maps', `${params.name}.json`);
+  const { file, start } = bake(params);
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, formatMap(file));
+  console.log(`wrote ${out}`);
+  console.log(`start tile for world.start: { "map": "${params.name}", "x": ${start.x}, "y": ${start.y} }`);
+}

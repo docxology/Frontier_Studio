@@ -3,15 +3,13 @@
 //
 //   node tools/bench.mjs            (or: npm run bench)
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { ROOT, isMain, requireNode } from './lib.mjs';
+import { isMain, requireNode } from './lib.mjs';
 
 requireNode();
 import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { createFrame } from '../src/render/frame.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
-import { bootProject } from '../src/runtime/boot.ts';
+import { bootFromDisk } from '../tests/support/project.ts';
 
 /** Milliseconds a frame at a shipped size may take; a frame twice as wide and tall has four times the pixels, so four times the budget. The bench fails when a frame exceeds its budget by half. Keep docs/PERFORMANCE.md in step. */
 export const BUDGET_MS = 8;
@@ -27,7 +25,7 @@ const SIZES = [
 
 /** The fixed scene: the starter project at its spawn point with every tile fully explored (all reveal work active). */
 function scene() {
-  const { state } = bootProject(JSON.parse(readFileSync(join(ROOT, 'projects', 'starter', 'project.json'), 'utf8')));
+  const { state } = bootFromDisk('starter');
   state.field.values.fill(1);
   return state;
 }
