@@ -81,6 +81,9 @@ export const entityBlocks = (entities: readonly Entity[], x: number, y: number, 
   blockedByEntity(entities, Math.floor(x - r), Math.floor(y + r)) ||
   blockedByEntity(entities, Math.floor(x + r), Math.floor(y + r));
 
+/** Whether the player can interact with an entity. The one place later fields (scripts, visibility) plug in. */
+export const isInteractable = (e: Entity): boolean => e.interact !== null;
+
 /** How far from the player's middle to an entity's middle an interaction reaches, in tiles. A player standing against a tile is 0.8 from its middle. */
 export const INTERACT_REACH = 1.5;
 /** How far to the side of the facing line an entity's middle may be and still be faced: about half a tile. */
@@ -97,7 +100,7 @@ export function interactionTarget(entities: readonly Entity[], player: { readonl
   let best: Entity | null = null;
   let bestDistance = Infinity;
   for (const e of entities) {
-    if (!e.interact) continue;
+    if (!isInteractable(e)) continue;
     const dx = e.x - player.x;
     const dy = e.y - player.y;
     const ahead = dx * fx + dy * fy;

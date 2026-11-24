@@ -52,6 +52,7 @@ Headless layers run in Node with no browser. That is what lets the tests draw bo
 - **Intent** is what the player wants this step: two axes, a turn, and a view switch. Keys, pads and touch all reduce to it. The simulation reads the active view only to interpret the axes (compass directions from above, forward and strafe on the ground).
 - **Step** is `step(state, intent, dt)` with a fixed `dt`. The same state and the same intents always give the same result. Randomness comes from seeded generators carried in the state.
 - **Events** are facts the presentation may react to (a view change, a beacon lit). The simulation appends them; the presentation drains them. Sound, effects and the interface hang off events and never reach into the step.
+- **Target** is `target(state)` in `src/sim/interact.ts`, the one definition of what the player is pointing at: the nearest interactable entity or interactable tile (a beacon, lit or not) along the facing, within 1.5 tiles of its middle and half a tile off the facing line, hidden by any wall or blocking entity in between. The facing is the player's angle in either view and is not snapped, so both views agree. `interact`, the reticle, the prompt (`src/render/prompt.ts`) and the entity markers all call it; none has its own lookup.
 
 ## The views
 
