@@ -2,33 +2,61 @@
 
 import type { Rgb } from '../core/color.ts';
 import { mistExtra } from '../reveal/mist.ts';
-import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
+import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
 import { kindAt } from '../world/map.ts';
-import { hueAt } from '../world/regions.ts';
+import { hueAt, steadyHue } from '../world/regions.ts';
 import { drawFiguresTopDown } from './figures.ts';
 import { type View, put } from './frame.ts';
-import { tileColor } from './textures.ts';
+import { tileColorInto } from './textures.ts';
 
 export const TILE_PX = 16;
 const INK: Rgb = [0.08, 0.08, 0.08];
 const PAPER: Rgb = [1, 1, 1];
 
+/** Scratch colour for the pixel being drawn; written, then copied into the frame. */
+const PIXEL = new Float64Array(3);
+
+/**
+ * The reference renderer for the top-down view. Per pixel it does exactly this: find the tile,
+ * reveal it, quantize into its texels, take the tile colour, pass it through `applyReveal`
+ * (with the region hue, the sheen term and the drifting mist) and store it. Work that depends
+ * only on the tile (its kind, exploration and reveal) is done once per tile along a row; the
+ * rest is the same arithmetic as `applyReveal(tileColor(...), ...)`, written into scratch.
+ * tests/reveal-fast.test.ts holds the allocating form and compares it with this one.
+ */
 export const drawTopDown: View = (state, frame, options = {}) => {
   const { map, field, player, time, tuning } = state;
+  const revealAt = revealCache(tuning);
+  const data = frame.data;
   const left = player.x - frame.width / (2 * TILE_PX);
   const top = player.y - frame.height / (2 * TILE_PX);
   for (let py = 0; py < frame.height; py++) {
     const wy = top + (py + 0.5) / TILE_PX;
     const ty = Math.floor(wy);
-    for (let px = 0; px < frame.width; px++) {
+    let tileX = Number.NaN;
+    let kind = kindAt(map, 0, 0);
+    let p = revealAt(0);
+    let steady = Number.NaN;
+    let o = py * frame.width * 4;
+    for (let px = 0; px < frame.width; px++, o += 4) {
       const wx = left + (px + 0.5) / TILE_PX;
       const tx = Math.floor(wx);
-      const p = reveal(valueAt(field, tx, ty), tuning);
+      if (tx !== tileX) {
+        tileX = tx;
+        kind = kindAt(map, tx, ty);
+        p = revealAt(valueAt(field, tx, ty));
+        steady = steadyHue(map, tx, ty);
+      }
       const u = quantize(wx - tx, p.texels);
       const v = quantize(wy - ty, p.texels);
       const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
-      put(frame, px, py, applyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, hueAt(map, wx, wy), spec, mistExtra(p, wx, wy, time, options)));
+      tileColorInto(PIXEL, kind, u, v, tx, ty);
+      applyRevealInto(PIXEL, PIXEL[0]!, PIXEL[1]!, PIXEL[2]!, p, steady === steady ? steady : hueAt(map, wx, wy), spec, mistExtra(p, wx, wy, time, options));
+      data[o] = PIXEL[0]! * 255;
+      data[o + 1] = PIXEL[1]! * 255;
+      data[o + 2] = PIXEL[2]! * 255;
+      data[o + 3] = 255;
     }
   }
   // Entities and, when art is bound, the player as figures; otherwise the markers and the dot below.

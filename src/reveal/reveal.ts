@@ -6,7 +6,7 @@
 // version; tests/reveal.test.ts holds the invariants.
 
 import { clamp, smoothstep } from '../core/math.ts';
-import { type Rgb, hslToRgb, hueDelta, mix, rgbToHsl } from '../core/color.ts';
+import { type Rgb, hslToRgbInto, hueDelta, rgbToHslInto } from '../core/color.ts';
 
 /** A smoothstep ramp: the parameter is 0 at or below `from` and 1 at or above `to`. */
 export interface Ramp {
@@ -187,7 +187,24 @@ export const quantize = (u: number, texels: number): number => (Math.floor(u * t
  * `extraMist` in [0, 1] is the view's own veil, such as distance in first person.
  */
 export function applyReveal(source: Rgb, p: RevealParams, signatureHue: number, spec = 0, extraMist = 0): Rgb {
-  const [h, s, l] = rgbToHsl(source);
+  const out: [number, number, number] = [0, 0, 0];
+  applyRevealInto(out, source[0], source[1], source[2], p, signatureHue, spec, extraMist);
+  return out;
+}
+
+const HSL = new Float64Array(3);
+
+/**
+ * `applyReveal` without allocation: the source is three numbers, the result goes into `out`
+ * (which may be a Float64Array, so the views write it straight into the frame). `applyReveal`
+ * is a wrapper around this function; the arithmetic is one copy and must stay in this order
+ * so every frame stays byte for byte what the golden frames hold.
+ */
+export function applyRevealInto(out: { [i: number]: number }, sr: number, sg: number, sb: number, p: RevealParams, signatureHue: number, spec: number, extraMist: number): void {
+  rgbToHslInto(HSL, sr, sg, sb);
+  const h = HSL[0]!;
+  const s = HSL[1]!;
+  const l = HSL[2]!;
   const half = p.hueSpan / 2;
   const hue = signatureHue + clamp(hueDelta(h, signatureHue), -half, half);
   // While only one hue is open, grays are tinted with it so the single colour reads everywhere.
@@ -195,6 +212,32 @@ export function applyReveal(source: Rgb, p: RevealParams, signatureHue: number, 
   const sat = Math.max(s, tintFloor) * p.saturation;
   const contrast = 0.5 + (l - 0.5) * (1 + 0.35 * p.metallic);
   const light = clamp(contrast + 0.22 * p.metallic * spec * spec, 0, 1);
-  const lit = hslToRgb([hue, clamp(sat, 0, 1), light]);
-  return mix(lit, MIST_COLOR, clamp(0.82 * p.mist + extraMist, 0, 1));
+  hslToRgbInto(out, hue, clamp(sat, 0, 1), light);
+  const t = clamp(0.82 * p.mist + extraMist, 0, 1);
+  out[0] = out[0]! + (MIST_COLOR[0] - out[0]!) * t;
+  out[1] = out[1]! + (MIST_COLOR[1] - out[1]!) * t;
+  out[2] = out[2]! + (MIST_COLOR[2] - out[2]!) * t;
+}
+
+/**
+ * A memo of `reveal(e, tuning)` for one tuning, for a view that asks for the same few exploration
+ * values thousands of times a frame. It returns what `reveal` returns, the same object for the same
+ * value; callers must not change it.
+ */
+export function revealCache(tuning: RevealTuning = DEFAULT_TUNING): (exploration: number) => RevealParams {
+  const memo = new Map<number, RevealParams>();
+  let lastE = Number.NaN;
+  let last: RevealParams | undefined;
+  return exploration => {
+    if (exploration === lastE) return last!;
+    let p = memo.get(exploration);
+    if (p === undefined) {
+      if (memo.size >= 4096) memo.clear();
+      p = reveal(exploration, tuning);
+      memo.set(exploration, p);
+    }
+    lastE = exploration;
+    last = p;
+    return p;
+  };
 }

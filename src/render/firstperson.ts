@@ -1,33 +1,69 @@
 // The first-person view: the same tiles, stood up around the player.
 // A grid raycaster on the CPU. It is the reference any faster renderer must match.
 
-import { mistExtra } from '../reveal/mist.ts';
-import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
+import { lerp } from '../core/math.ts';
+import { mistBody, mistExtra, mistExtraWith } from '../reveal/mist.ts';
+import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
 import { kindAt } from '../world/map.ts';
-import { hueAt } from '../world/regions.ts';
-import { ceilingPixel, haze, hasRoofs, skyAt, skyColor } from './atmosphere.ts';
+import { hueAt, steadyHue } from '../world/regions.ts';
+import { ceilingPixel, haze, hazeRampAt, hasRoofs, skyAt, skyColor } from './atmosphere.ts';
 import { drawBoards } from './billboard.ts';
-import { type View, put } from './frame.ts';
-import { tileColor } from './textures.ts';
+import type { View } from './frame.ts';
+import { tileColorInto } from './textures.ts';
 
 /** Half the horizontal field of view, as the length of the camera plane (0.66 is about 66 degrees). */
 export const PLANE = 0.66;
 const MAX_STEPS = 64;
 
+/** Scratch colours: the pixel being drawn, and the source colour before the reveal. */
+const PIXEL = new Float64Array(3);
+const SRC = new Float64Array(3);
+
+/**
+ * The reference renderer for the first-person view. Per pixel the result is exactly
+ * `applyReveal(source, reveal(e), hue, spec, veil)` for the wall, ground or sky pixel the ray
+ * meets (see the allocating forms in textures.ts, reveal.ts and atmosphere.ts). Speed comes
+ * from doing, once, what does not change: the row tables (ground distance, haze ramp, mist body,
+ * the whole sky row when no roofs hide it), the reveal of the tile a ray column last visited, and
+ * every colour function writing into scratch instead of allocating. No arithmetic is reordered.
+ */
 export const drawFirstPerson: View = (state, frame, options = {}) => {
   const { map, field, player, time, tuning } = state;
   const { width: w, height: h } = frame;
+  const data = frame.data;
+  const revealAt = revealCache(tuning);
   const dirX = Math.cos(player.angle);
   const dirY = Math.sin(player.angle);
   const planeX = -dirY * PLANE;
   const planeY = dirX * PLANE;
   const horizon = h / 2;
   const wallDepth = options.wallDepth ?? new Float32Array(w);
-  const here = reveal(valueAt(field, Math.floor(player.x), Math.floor(player.y)), tuning);
+  const here = revealAt(valueAt(field, Math.floor(player.x), Math.floor(player.y)));
   const hereHue = hueAt(map, player.x, player.y);
   const sky = skyAt(map, Math.floor(player.x), Math.floor(player.y));
   const roofs = hasRoofs(map);
+
+  // Per screen row, the same for every column: the sky colour (as frame floats) above the horizon, and below it the ground distance, its haze ramp and its mist body.
+  const skyRow = new Float64Array(h * 3);
+  const rowDists = new Float64Array(h);
+  const hazeRamp = new Float64Array(h);
+  const bodies = new Float64Array(h);
+  for (let y = 0; y < h; y++) {
+    if (y < horizon) {
+      const t = y / horizon;
+      const c = skyColor(sky, t);
+      applyRevealInto(PIXEL, c[0], c[1], c[2], here, hereHue, 0, 0.35 * t);
+      skyRow[y * 3] = PIXEL[0]!;
+      skyRow[y * 3 + 1] = PIXEL[1]!;
+      skyRow[y * 3 + 2] = PIXEL[2]!;
+    } else {
+      const rowDist = horizon / (y + 0.5 - horizon);
+      rowDists[y] = rowDist;
+      hazeRamp[y] = hazeRampAt(rowDist);
+      bodies[y] = mistBody(rowDist, 1);
+    }
+  }
 
   for (let x = 0; x < w; x++) {
     const cam = (2 * (x + 0.5)) / w - 1;
@@ -63,37 +99,75 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
     const wallTop = horizon - wallHalf;
     const wallBottom = horizon + wallHalf;
 
+    // The wall's own numbers are only needed when some pixel of this column is a wall pixel.
     const wallKind = kindAt(map, mapX, mapY);
     const wallE = valueAt(field, mapX, mapY);
-    const wallP = reveal(wallE, tuning);
+    const wallP = revealAt(wallE);
     const wallHue = hueAt(map, player.x + wallDist * rayX, player.y + wallDist * rayY);
     const along = side === 0 ? player.y + wallDist * rayY : player.x + wallDist * rayX;
     const wallU = quantize(along - Math.floor(along), wallP.texels);
     const shade = side === 0 ? 1 : 0.8;
+    const wallHaze = hit ? haze(wallDist, wallE) : 0;
+    const wallHx = player.x + wallDist * rayX;
+    const wallHy = player.y + wallDist * rayY;
 
-    for (let y = 0; y < h; y++) {
+    // The ground tile last visited down this column: the rays of neighbouring rows mostly stay in one tile.
+    let gx = Number.NaN;
+    let gy = Number.NaN;
+    let gKind = wallKind;
+    let gE = 0;
+    let gP = wallP;
+    let gHazeLerp = 0;
+    let gSteady = Number.NaN;
+
+    let o = x * 4;
+    for (let y = 0; y < h; y++, o += w * 4) {
       if (hit && y >= wallTop && y < wallBottom) {
         const v = quantize((y - wallTop) / (wallBottom - wallTop), wallP.texels);
-        const src = tileColor(wallKind, wallU, v, mapX, mapY, true);
+        tileColorInto(SRC, wallKind, wallU, v, mapX, mapY, true);
         const spec = wallP.metallic > 0 ? 0.5 + 0.5 * Math.sin((along + v) * 5 - time * 2.2) : 0;
-        put(frame, x, y, applyReveal([src[0] * shade, src[1] * shade, src[2] * shade], wallP, wallHue, spec, haze(wallDist, wallE) + mistExtra(wallP, player.x + wallDist * rayX, player.y + wallDist * rayY, time, options, wallDist, 0)));
+        applyRevealInto(PIXEL, SRC[0]! * shade, SRC[1]! * shade, SRC[2]! * shade, wallP, wallHue, spec, wallHaze + mistExtra(wallP, wallHx, wallHy, time, options, wallDist, 0));
+        data[o] = PIXEL[0]! * 255;
+        data[o + 1] = PIXEL[1]! * 255;
+        data[o + 2] = PIXEL[2]! * 255;
+        data[o + 3] = 255;
       } else if (y < horizon) {
-        const t = y / horizon;
         const roof = roofs ? ceilingPixel(state, rayX, rayY, horizon / (horizon - y - 0.5), options) : null;
-        put(frame, x, y, roof ?? applyReveal(skyColor(sky, t), here, hereHue, 0, 0.35 * t));
+        if (roof) {
+          data[o] = roof[0] * 255;
+          data[o + 1] = roof[1] * 255;
+          data[o + 2] = roof[2] * 255;
+        } else {
+          data[o] = skyRow[y * 3]! * 255;
+          data[o + 1] = skyRow[y * 3 + 1]! * 255;
+          data[o + 2] = skyRow[y * 3 + 2]! * 255;
+        }
+        data[o + 3] = 255;
       } else {
         // Ground: where this pixel's ray meets the floor plane.
-        const rowDist = horizon / (y + 0.5 - horizon);
+        const rowDist = rowDists[y]!;
         const fx = player.x + rowDist * rayX;
         const fy = player.y + rowDist * rayY;
         const tx = Math.floor(fx);
         const ty = Math.floor(fy);
-        const e = valueAt(field, tx, ty);
-        const p = reveal(e, tuning);
-        const u = quantize(fx - tx, p.texels);
-        const v = quantize(fy - ty, p.texels);
-        const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
-        put(frame, x, y, applyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, hueAt(map, fx, fy), spec, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 1)));
+        if (tx !== gx || ty !== gy) {
+          gx = tx;
+          gy = ty;
+          gKind = kindAt(map, tx, ty);
+          gE = valueAt(field, tx, ty);
+          gP = revealAt(gE);
+          gHazeLerp = lerp(0.9, 0.3, gE);
+          gSteady = steadyHue(map, tx, ty);
+        }
+        const u = quantize(fx - tx, gP.texels);
+        const v = quantize(fy - ty, gP.texels);
+        const spec = gP.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
+        tileColorInto(SRC, gKind, u, v, tx, ty);
+        applyRevealInto(PIXEL, SRC[0]!, SRC[1]!, SRC[2]!, gP, gSteady === gSteady ? gSteady : hueAt(map, fx, fy), spec, hazeRamp[y]! * gHazeLerp + mistExtraWith(gP, fx, fy, time, options, bodies[y]!));
+        data[o] = PIXEL[0]! * 255;
+        data[o + 1] = PIXEL[1]! * 255;
+        data[o + 2] = PIXEL[2]! * 255;
+        data[o + 3] = 255;
       }
     }
   }

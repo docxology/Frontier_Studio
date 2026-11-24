@@ -5,14 +5,17 @@
 import type { Rgb } from '../core/color.ts';
 import { lerp, smoothstep } from '../core/math.ts';
 import { mistExtra, type MistOptions } from '../reveal/mist.ts';
-import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
+import { applyRevealInto, quantize, reveal } from '../reveal/reveal.ts';
 import type { GameState } from '../sim/state.ts';
 import { valueAt } from '../world/exploration.ts';
 import { kindAt, regionAt, type Sky, type WorldMap } from '../world/map.ts';
-import { tileColor } from './textures.ts';
+import { tileColorInto } from './textures.ts';
 
 /** Distance veil. Known ground stays clearer at range than unknown ground. */
-export const haze = (distance: number, e: number): number => smoothstep(3, 16, distance) * lerp(0.9, 0.3, e);
+export const haze = (distance: number, e: number): number => hazeRampAt(distance) * lerp(0.9, 0.3, e);
+
+/** The distance half of `haze`, which a view can compute once per row of ground. */
+export const hazeRampAt = (distance: number): number => smoothstep(3, 16, distance);
 
 /** The sky of a region that names none. */
 export const DEFAULT_SKY: Sky = { top: [0.3, 0.55, 0.92], horizon: [0.72, 0.86, 0.98] };
@@ -44,6 +47,10 @@ export function ceilingPixel(state: GameState, rayX: number, rayY: number, rowDi
   if (kind.roofed !== true) return null;
   const e = valueAt(field, tx, ty);
   const p = reveal(e, tuning);
-  const src = tileColor(kind, quantize(fx - tx, p.texels), quantize(fy - ty, p.texels), tx, ty);
-  return applyReveal([src[0] * CEILING_SHADE, src[1] * CEILING_SHADE, src[2] * CEILING_SHADE], p, regionAt(map, tx, ty).hue, 0, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 0));
+  tileColorInto(SRC, kind, quantize(fx - tx, p.texels), quantize(fy - ty, p.texels), tx, ty);
+  const out: [number, number, number] = [0, 0, 0];
+  applyRevealInto(out, SRC[0]! * CEILING_SHADE, SRC[1]! * CEILING_SHADE, SRC[2]! * CEILING_SHADE, p, regionAt(map, tx, ty).hue, 0, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 0));
+  return out;
 }
+
+const SRC = new Float64Array(3);

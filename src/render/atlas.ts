@@ -25,6 +25,13 @@ export function variantName(base: string, mask: number): string {
 
 /** Colour of the drawn tile at (u, v) in [0, 1) across its face. `face` asks for the standing face of a wall, when the kind has one. */
 export function sampleArt(art: KindArt, kind: TileKind, u: number, v: number, tx: number, ty: number, face: boolean): Rgb {
+  const out: [number, number, number] = [0, 0, 0];
+  sampleArtInto(out, art, kind, u, v, tx, ty, face);
+  return out;
+}
+
+/** `sampleArt` without allocation: the colour goes into `out`. `sampleArt` wraps this. */
+export function sampleArtInto(out: { [i: number]: number }, art: KindArt, kind: TileKind, u: number, v: number, tx: number, ty: number, face: boolean): void {
   const m = art.memo;
   if (m.tx !== tx || m.ty !== ty || m.face !== face) {
     let name = art.cell;
@@ -41,14 +48,20 @@ export function sampleArt(art: KindArt, kind: TileKind, u: number, v: number, tx
     m.x = at.x;
     m.y = at.y;
   }
-  const origin = m;
   const last = art.size - 1;
-  const x = origin.x + Math.min(last, Math.floor(u * art.size));
-  const y = origin.y + Math.min(last, Math.floor(v * art.size));
+  const x = m.x + Math.min(last, Math.floor(u * art.size));
+  const y = m.y + Math.min(last, Math.floor(v * art.size));
   const i = (y * art.image.width + x) * 4;
   const d = art.image.data;
   const a = d[i + 3]! / 255;
-  if (a === 1) return [d[i]! / 255, d[i + 1]! / 255, d[i + 2]! / 255];
+  if (a === 1) {
+    out[0] = d[i]! / 255;
+    out[1] = d[i + 1]! / 255;
+    out[2] = d[i + 2]! / 255;
+    return;
+  }
   // A see-through texel shows the kind's own colour behind it.
-  return [d[i]! / 255 * a + kind.color[0] * (1 - a), d[i + 1]! / 255 * a + kind.color[1] * (1 - a), d[i + 2]! / 255 * a + kind.color[2] * (1 - a)];
+  out[0] = d[i]! / 255 * a + kind.color[0] * (1 - a);
+  out[1] = d[i + 1]! / 255 * a + kind.color[1] * (1 - a);
+  out[2] = d[i + 2]! / 255 * a + kind.color[2] * (1 - a);
 }
