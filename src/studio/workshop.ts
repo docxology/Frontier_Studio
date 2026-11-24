@@ -18,6 +18,8 @@ export interface WorkshopContext {
   fail(error: unknown): void;
   /** State that must outlive switching workshops: created on first use, then the same object. */
   keep<T>(key: string, create: () => T): T;
+  /** The path of the item to bring into view (a validation path such as `species[2].stats.pace`), when the workshop was opened from the validation panel. */
+  readonly focus?: string;
 }
 
 export interface Workshop {

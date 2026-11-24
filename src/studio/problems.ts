@@ -1,0 +1,186 @@
+// The validation panel. Pure logic first (classify, warnings, rows, group), usable in Node;
+// then `renderProblems`, the only part that touches the page. A problem is a path into the
+// project (or into one of its map files); the creator wants to click it and land on the thing.
+
+import { decodeMap, validateMap } from '../content/map.ts';
+import { type Problem, type Project, isGenerated } from '../content/project.ts';
+
+/** Where a problem lives: the workshop that owns it (null when none does) and a name a person can read. */
+export interface Placement {
+  /** A workshop id (workshops.ts), or null for the project's own fields (format, id, name). */
+  readonly workshop: string | null;
+  readonly label: string;
+}
+
+export type Severity = 'error' | 'warning';
+
+/** One line of the panel. `path` is what a workshop is handed as its focus. */
+export interface Row extends Placement {
+  readonly severity: Severity;
+  readonly path: string;
+  readonly message: string;
+}
+
+export interface Group {
+  /** A workshop id, or null for problems no workshop owns. */
+  readonly workshop: string | null;
+  readonly rows: readonly Row[];
+}
+
+const num = (token: string | undefined): number => Number(token) + 1;
+const tokens = (path: string): string[] => path.split(/[.[\]]+/).filter(t => t !== '');
+
+/** The workshop that owns a problem path, and a label such as "Species 3: pace". */
+export function classify(problem: Problem): Placement {
+  const hash = problem.path.indexOf('#');
+  if (hash >= 0) return classifyMapFile(problem.path.slice(0, hash), tokens(problem.path.slice(hash + 1)));
+  const t = tokens(problem.path);
+  const rest = t.slice(2);
+  switch (t[0]) {
+    case 'species': {
+      const head = `Species ${num(t[1])}`;
+      if (t.length < 3) return { workshop: 'creatures', label: head };
+      const field = rest[0] === 'stats' && rest[1] !== undefined ? rest[1] : rest[0] === 'moves' && rest[1] !== undefined ? `move ${num(rest[1])}` : rest.join('.');
+      return { workshop: 'creatures', label: `${head}: ${field}` };
+    }
+    case 'moves':
+      return { workshop: 'moves', label: t.length < 3 ? `Move ${num(t[1])}` : `Move ${num(t[1])}: ${rest.join('.')}` };
+    case 'tilesets': {
+      const head = `Tileset ${num(t[1])}`;
+      if (rest[0] === 'kinds' && rest[1] !== undefined) {
+        const kind = `${head}, kind ${num(rest[1])}`;
+        return { workshop: 'art', label: rest.length > 2 ? `${kind}: ${rest[2]}` : kind };
+      }
+      return { workshop: 'art', label: rest.length > 0 ? `${head}: ${rest.join('.')}` : head };
+    }
+    case 'world':
+      if (t[1] === 'start') return { workshop: 'map', label: t[2] ? `Start position: ${t[2]}` : 'Start position' };
+      if (t[1] === 'maps') return { workshop: 'map', label: t[2] ? `World: map ${num(t[2])}` : 'World: map list' };
+      if (t[1] === 'regions') return { workshop: 'palette', label: t[2] ? `World region ${num(t[2])}${t[3] ? `: ${t[3]}` : ''}` : 'World regions' };
+      return { workshop: 'map', label: t.length > 1 ? `World: ${t.slice(1).join('.')}` : 'World' };
+    case 'reveal':
+      return { workshop: 'palette', label: t.length > 1 ? `Reveal: ${t.slice(1).join('.')}` : 'Reveal' };
+    default:
+      return { workshop: null, label: t.length > 0 ? `Project: ${t.join('.')}` : 'Project' };
+  }
+}
+
+function classifyMapFile(file: string, t: string[]): Placement {
+  const name = /^maps\/(.*)\.json$/.exec(file)?.[1] ?? file;
+  const head = `Map ${name}`;
+  if (t[0] === 'layers') return { workshop: 'map', label: t[2] === undefined ? `${head}: ${t[1] ?? 'layers'}` : `${head}: ${t[1]} row ${num(t[2])}` };
+  if (t[0] === 'regions') return { workshop: 'palette', label: t[1] === undefined ? `${head}: regions` : `${head}, region ${num(t[1])}${t[2] ? `: ${t[2]}` : ''}` };
+  return { workshop: 'map', label: t.length > 0 ? `${head}: ${t.join('.')}` : head };
+}
+
+/** The format has no encounter tables yet, so "species nobody can meet" cannot be checked. Said once, in the panel. */
+export const ENCOUNTERS_NOTE = 'Encounter tables are not in the project format yet, so species that can never be met are not checked.';
+
+/**
+ * Things that are legal but probably not meant. Only what the current format can show:
+ * moves no species knows, species with no move of their own hue, maps no one can reach
+ * (there are no warps yet, so only the start map is reachable), tilesets no map uses, and
+ * regions no tile belongs to. Paths follow the same rules as problems.
+ */
+export function warnings(project: Project, maps: Readonly<Record<string, unknown>> = {}): Problem[] {
+  const out: Problem[] = [];
+  const warn = (path: string, message: string): void => void out.push({ path, message });
+
+  const known = new Set(project.species.flatMap(s => s.moves));
+  project.moves.forEach((m, i) => {
+    if (!known.has(m.id)) warn(`moves[${i}]`, `No species knows '${m.name}'.`);
+  });
+  const hueOf = new Map(project.moves.map(m => [m.id, m.hue]));
+  project.species.forEach((s, i) => {
+    if (s.hue !== null && !s.moves.some(id => hueOf.get(id) === s.hue)) warn(`species[${i}].moves`, `${s.name} has no move of its own hue (${s.hue}).`);
+  });
+
+  if (isGenerated(project.world)) return out;
+  const { maps: listed, start } = project.world;
+  listed.forEach((name, i) => {
+    if (name !== start.map) warn(`world.maps[${i}]`, `The map '${name}' cannot be reached: nothing leads to it from the start map '${start.map}' (there are no warps yet).`);
+  });
+  const usedTilesets = new Set<string>();
+  for (const name of listed) {
+    const file = Object.hasOwn(maps, name) ? maps[name] : undefined;
+    if (file === undefined || validateMap(file).length > 0) continue;
+    const map = decodeMap(file);
+    usedTilesets.add(map.tileset);
+    const seen = new Set(map.regionIds);
+    map.regions.forEach((r, i) => {
+      if (!seen.has(i)) warn(`maps/${name}.json#regions[${i}]`, `No tile of '${name}' belongs to the region '${r.name}'.`);
+    });
+  }
+  project.tilesets.forEach((t, i) => {
+    if (!usedTilesets.has(t.id)) warn(`tilesets[${i}]`, `No map uses the tileset '${t.id}'.`);
+  });
+  return out;
+}
+
+/** Problems and warnings as panel rows, placed. Errors come first. */
+export function rows(problems: readonly Problem[], warns: readonly Problem[] = []): Row[] {
+  const placed = (list: readonly Problem[], severity: Severity): Row[] => list.map(p => ({ ...classify(p), severity, path: p.path, message: p.message }));
+  return [...placed(problems, 'error'), ...placed(warns, 'warning')];
+}
+
+/** Rows grouped by workshop, in the order each workshop first appears; the rows keep their order. */
+export function group(list: readonly Row[]): Group[] {
+  const groups = new Map<string | null, Row[]>();
+  for (const row of list) {
+    const at = groups.get(row.workshop);
+    if (at) at.push(row);
+    else groups.set(row.workshop, [row]);
+  }
+  return [...groups].map(([workshop, items]) => ({ workshop, rows: items }));
+}
+
+// ---- The panel ----------------------------------------------------------------
+
+export interface PanelOptions {
+  readonly problems: readonly Problem[];
+  /** Warnings to show beside the errors; empty when the project is invalid. */
+  readonly warnings: readonly Problem[];
+  /** Workshop id to title, for the group headings. */
+  readonly titles: ReadonlyMap<string, string>;
+  /** Switch to a workshop and hand it the path of the item to focus. */
+  open(workshop: string, focus: string): void;
+}
+
+/** Fill `host` with the panel: groups by workshop, each row a button that opens its item. */
+export function renderProblems(host: HTMLElement, options: PanelOptions): void {
+  host.replaceChildren();
+  const all = rows(options.problems, options.warnings);
+  const el = (tag: string, text?: string): HTMLElement => {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  const errors = options.problems.length;
+  const heading = errors === 0 ? 'No problems' : `${errors} problem${errors === 1 ? '' : 's'}`;
+  const nw = options.warnings.length;
+  host.append(el('h2', nw === 0 ? heading : `${heading}, ${nw} warning${nw === 1 ? '' : 's'}`));
+  for (const g of group(all)) {
+    const title = el('h3', g.workshop === null ? 'Project' : (options.titles.get(g.workshop) ?? g.workshop));
+    title.style.cssText = 'margin: 8px 0 4px; font-size: 13px;';
+    const list = el('ul');
+    for (const row of g.rows) {
+      const li = el('li');
+      const path = el('code', row.path || '(root)');
+      const text = [`${row.severity === 'error' ? 'Problem' : 'Warning'}: ${row.label}. `, path, ` ${row.message}`];
+      if (row.workshop === null) li.append(...text);
+      else {
+        const workshop = row.workshop;
+        const b = el('button') as HTMLButtonElement;
+        b.type = 'button';
+        b.style.cssText = 'all: inherit; cursor: pointer; text-align: left; text-decoration: underline;';
+        b.dataset.severity = row.severity;
+        b.append(...text);
+        b.addEventListener('click', () => options.open(workshop, row.path));
+        li.append(b);
+      }
+      list.append(li);
+    }
+    host.append(title, list);
+  }
+  host.append(el('p', ENCOUNTERS_NOTE));
+}
