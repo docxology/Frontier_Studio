@@ -104,6 +104,38 @@
     #workshops button.active { border-bottom-color: var(--accent); }
     .playtest { grid-template-columns: 1fr; }
   }
+  /* ART WORKSHOP (S-08): everything under .art belongs to src/studio/art/index.ts */
+  .art { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .art h2 { margin: 0; font-size: 18px; }
+  .art h3 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+  .art-bar, .art-tools, .art-colour, .art-add { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+  .art-field { display: inline-flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dim); }
+  .art-field input[type="text"], .art-field input[type="number"], .art-field select { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
+  .art-field input[type="number"] { width: 5em; }
+  .art-body { display: grid; grid-template-columns: 200px minmax(340px, auto) minmax(260px, 1fr); gap: 20px; align-items: start; }
+  .art-cells ul { list-style: none; margin: 0 0 10px; padding: 0; max-height: 360px; overflow: auto; border: 1px solid var(--line); }
+  .art-cells li { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .art-cells li:first-child { border-top: 0; }
+  .art-cells li button { text-align: left; border: 0; border-left: 3px solid transparent; border-radius: 0; }
+  .art-cells li button[aria-pressed="true"] { border-left-color: var(--accent); background: #2b2e36; }
+  .art-cells li span { font-size: 11px; padding: 0 10px 4px; }
+  .art-add { flex-direction: column; align-items: start; }
+  .art-grid { width: 320px; height: 320px; image-rendering: pixelated; touch-action: none; cursor: crosshair; border: 1px solid var(--line); display: block; margin-bottom: 8px; }
+  .art-tools { margin-bottom: 6px; }
+  .art-tools button[aria-pressed="true"] { border-color: var(--accent); background: #2b2e36; }
+  .art-palette { display: flex; flex-wrap: wrap; gap: 3px; max-width: 320px; }
+  .art-palette button { width: 20px; height: 20px; padding: 0; border: 1px solid var(--line); }
+  .art-kinds > div { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: end; padding: 4px 0; border-top: 1px solid var(--line); }
+  .art-kinds > div strong { flex: 0 0 6em; }
+  .art-kinds > div.focus { outline: 2px solid var(--accent); }
+  .art-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+  .art-strip figure { margin: 0; font-size: 11px; color: var(--dim); text-align: center; }
+  .art-strip canvas { width: 96px; height: 96px; image-rendering: pixelated; display: block; border: 1px solid var(--line); }
+  .art-error { color: #f0b4a8; margin: 4px 0; }
+  .art .ok { color: var(--dim); margin: 4px 0; }
+  .art-new summary, .art-save h3 { cursor: pointer; }
+  @media (max-width: 900px) { .art-body { grid-template-columns: 1fr; } }
+  /* END ART WORKSHOP */
 </style>
 </head>
 <body>
