@@ -15,8 +15,9 @@ and lists all problems found, not just the first. Without `--json` the same prob
 | `info <projectDir>` | Name, format, maps with sizes, regions with hues, and the number of species and moves. |
 | `new ...` | Delegates to `tools/new-project.mjs`. |
 | `export ...` | Delegates to `tools/export.mjs`. |
+| `package <exportDir> <outDir>` | Delegates to `tools/package/package.mjs`: turns an exported game into a desktop folder (see [EXPORT.md](EXPORT.md)). |
 
-`new` and `export` pass their remaining arguments to those tools and return their exit code. In a
+`new`, `export` and `package` pass their remaining arguments to those tools and return their exit code. In a
 checkout that does not have the tool file, they print "not available in this checkout" and exit 1.
 
 A render at `--explore 0.3 --time 12.5 --x 10.5 --y 18.5 --angle 0` is byte for byte the golden
