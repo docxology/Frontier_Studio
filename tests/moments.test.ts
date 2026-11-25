@@ -1,6 +1,7 @@
 // The moment a place changes stage: pulses are earned by crossings (coalesced, rate-limited), drawn
 // as a ring that touches only its own pixels, never colour unexplored ground, and never touch the game.
 
+import { cameraOrigin } from '../src/render/camera.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createMomentsOverlay, drawMoments } from '../src/render/moments.ts';
@@ -163,8 +164,7 @@ test('top-down: a pulse changes only pixels within its ring, and the ring moves 
   const diff = changed(base, frame);
   assert.ok(diff.size > 50);
   const r = ringRadius(p, m.now);
-  const left = state.player.x - frame.width / (2 * TILE_PX);
-  const top = state.player.y - frame.height / (2 * TILE_PX);
+  const { left, top } = cameraOrigin(state, frame.width, frame.height, TILE_PX);
   const radii: number[] = [];
   for (const i of diff) {
     const d = Math.hypot(left + ((i % frame.width) + 0.5) / TILE_PX - origin.x, top + (Math.floor(i / frame.width) + 0.5) / TILE_PX - origin.y);
@@ -244,8 +244,7 @@ test('reduced motion: the same pixels change at two times, only brighter and onl
     assert.ok(da.size > 0);
     // Top-down changes only inside the disc around the origin, at either time (first person also lifts the whole frame a little).
     if (view === 'topdown') {
-      const left = state.player.x - base.width / (2 * TILE_PX);
-      const top = state.player.y - base.height / (2 * TILE_PX);
+      const { left, top } = cameraOrigin(state, base.width, base.height, TILE_PX);
       for (const i of [...da, ...db]) assert.ok(Math.hypot(left + ((i % base.width) + 0.5) / TILE_PX - origin.x, top + (Math.floor(i / base.width) + 0.5) / TILE_PX - origin.y) <= STRONG_RADIUS + 0.1);
     }
     // Two moments of equal amount (a third and two thirds through the pulse) give the very same frame: nothing moved.

@@ -5,6 +5,7 @@
 //
 // `src/render/visible.ts` describes what each view should show, independently of the drawing code.
 
+import { cameraOrigin } from '../src/render/camera.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -234,11 +235,10 @@ test('over a thousand random states the views show one world', () => {
       field.values.set(saved);
       // Pixels a figure, a marker, the player or a board may have covered are not evidence about the ground.
       const tdCovered = (px: number, py: number): boolean => {
-        const cx = TD_W / 2;
-        const cy = TD_H / 2;
+        const { left, top } = cameraOrigin(state, TD_W, TD_H, TILE_PX);
+        const cx = (state.player.x - left) * TILE_PX;
+        const cy = (state.player.y - top) * TILE_PX;
         if (Math.abs(px - cx) <= 12 && Math.abs(py - cy) <= 12) return true;
-        const left = state.player.x - TD_W / (2 * TILE_PX);
-        const top = state.player.y - TD_H / (2 * TILE_PX);
         return state.entities.some(e => Math.abs((e.x - left) * TILE_PX - px) <= 12 && Math.abs((e.y - top) * TILE_PX - py) <= 12);
       };
       const fpCovered = (px: number, py: number): boolean => [...fp.boardBoxes.values()].some(b => px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1);
@@ -271,11 +271,11 @@ test('over a thousand random states the views show one world', () => {
       for (const e of state.entities) {
         const tx = Math.floor(e.x);
         const ty = Math.floor(e.y);
-        const within = Math.abs(e.x - state.player.x) < 1.5 + 0.5 && Math.abs(e.y - state.player.y) < 1 + 0.5;
+        const camW = cameraOrigin(state, 48, 32, 16);
+        const within = e.x > camW.left - 0.5 && e.x < camW.left + 3.5 && e.y > camW.top - 0.5 && e.y < camW.top + 2.5;
         const listed = inSmall.has(e.id);
         // A 3 x 2 tile frame holds a tile when the tile's area meets it: the middle of the tile is inside, or its edge is.
-        const left = state.player.x - 1.5;
-        const top = state.player.y - 1;
+        const { left, top } = cameraOrigin(state, 48, 32, 16);
         const meets = tx + 1 > left && tx < left + 3 && ty + 1 > top && ty < top + 2;
         if (listed !== meets) fail(name, n, `top-down frame lists ${e.id} on ${tx},${ty}: ${listed}, but the tile ${meets ? 'meets' : 'misses'} the frame`);
         if (within && !listed) fail(name, n, `entity ${e.id} well inside the frame is not listed`);
@@ -292,8 +292,9 @@ test('over a thousand random states the views show one world', () => {
           drawTopDown(bare, tdWithout);
           const listed = td.entities.some(x => x.id === e.id);
           // A marker is drawn about the entity's middle; an entity on a sliver of tile at the edge of the frame has its middle outside.
-          const cx = (e.x - (state.player.x - TD_W / (2 * TILE_PX))) * TILE_PX;
-          const cy = (e.y - (state.player.y - TD_H / (2 * TILE_PX))) * TILE_PX;
+          const cam = cameraOrigin(state, TD_W, TD_H, TILE_PX);
+          const cx = (e.x - cam.left) * TILE_PX;
+          const cy = (e.y - cam.top) * TILE_PX;
           const middleIn = cx >= 10 && cy >= 10 && cx < TD_W - 10 && cy < TD_H - 10;
           const drawn = !sameFrame(tdWith, tdWithout);
           if (drawn && !listed) fail(name, n, `top-down: entity ${e.id} changed the frame but is not listed`);

@@ -15,6 +15,7 @@ import { createPointerLook } from '../../input/pointer.ts';
 import { createTouchControls } from '../../input/touch.ts';
 import { drawFirstPerson } from '../../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../../render/frame.ts';
+import { fitCanvas } from './fit.ts';
 import { drawHud } from '../../render/hud.ts';
 import { createMomentsOverlay } from '../../render/moments.ts';
 import { drawPrompt } from '../../render/prompt.ts';
@@ -269,6 +270,7 @@ function createSession(ctx: WorkshopContext): Session {
     if (menu) drawMenu(v.frame, menu);
     ctx2d.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
     tools.after(state); // S-09
+    fitCanvas(canvas, stage); // T-03
     const tx = Math.floor(state.player.x);
     const ty = Math.floor(state.player.y);
     const e = valueAt(state.field, tx, ty);

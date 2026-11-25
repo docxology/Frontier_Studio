@@ -20,6 +20,7 @@ import { valueAt } from '../world/exploration.ts';
 import { kindAt } from '../world/map.ts';
 import { hueAt } from '../world/regions.ts';
 import { PLANE } from './firstperson.ts';
+import { cameraOrigin } from './camera.ts';
 import type { Frame, ViewOptions } from './frame.ts';
 import { TILE_PX } from './topdown.ts';
 
@@ -61,8 +62,7 @@ function weight(p: Pulse, now: number, d: number, reduced: boolean): number {
 const reach = (p: Pulse, reduced: boolean): number => (reduced ? p.radius : p.radius + BAND);
 
 function drawTopDownMoments(state: GameState, frame: Frame, pulses: readonly Pulse[], now: number, reduced: boolean): void {
-  const left = state.player.x - frame.width / (2 * TILE_PX);
-  const top = state.player.y - frame.height / (2 * TILE_PX);
+  const { left, top } = cameraOrigin(state, frame.width, frame.height, TILE_PX);
   for (const p of pulses) {
     const r = reach(p, reduced);
     const x0 = Math.max(0, Math.floor((p.x - r - left) * TILE_PX));

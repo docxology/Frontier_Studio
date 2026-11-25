@@ -1,6 +1,7 @@
 // The player: the page an exported game runs. It fetches ./project.json and the map files
 // it names, boots the project, and runs the fixed-step loop. No studio, no inspector.
 
+import { fitFrame } from '../render/camera.ts';
 import { createGamepad } from '../input/gamepad.ts';
 import { createKeyboard } from '../input/keyboard.ts';
 import { mergeIntents } from '../input/merge.ts';
@@ -101,9 +102,9 @@ async function main(): Promise<void> {
     speaker.draw(v.frame);
     ctx.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
     // Whole-number scaling keeps every pixel square.
-    const scale = Math.max(1, Math.floor(Math.min(window.innerWidth / v.frame.width, window.innerHeight / v.frame.height)));
-    canvas.style.width = `${v.frame.width * scale}px`;
-    canvas.style.height = `${v.frame.height * scale}px`;
+    const fit = fitFrame(v.frame.width, v.frame.height, window.innerWidth, window.innerHeight);
+    canvas.style.width = `${fit.width}px`;
+    canvas.style.height = `${fit.height}px`;
     bus.drain(state.events);
   };
 
