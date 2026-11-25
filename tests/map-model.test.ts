@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readProject } from './support/project.ts';
+import { coreStarter, readProject } from './support/project.ts';
 import { type MapFile, NO_OBJECT, decodeMap } from '../src/content/map.ts';
 import { createRng } from '../src/core/rng.ts';
 import { drawFirstPerson } from '../src/render/firstperson.ts';
@@ -21,7 +21,7 @@ import { createProjectStore, serialiseProject } from '../src/studio/store.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 
 const open = () => {
-  const { stored, maps } = readProject();
+  const { stored, maps } = coreStarter();
   const store = createProjectStore(structuredClone(stored), generatorNames(), structuredClone(maps));
   return { store, stack: createCommandStack(store) };
 };
@@ -343,10 +343,10 @@ test('paint, save as texts, reopen, boot, draw both views and walk', () => {
   paintCells(o.stack, o.store.maps.yard as MapFile, 'objects', brushCells(o.store.maps.yard as MapFile, [{ x: 0, y: 0 }, { x: 23, y: 0 }], 1), 4);
   setStart(o.store, o.stack, 'yard', 3, 10);
   assert.ok(o.store.valid, JSON.stringify(o.store.problems));
-  const plan = planSave(snapshotOf(readProject().stored, readProject().maps), o.store.value, o.store.maps);
+  const plan = planSave(snapshotOf(coreStarter().stored, coreStarter().maps), o.store.value, o.store.maps);
   assert.deepEqual(plan.writes.map(f => f.path), ['maps/yard.json', 'project.json'], 'map files first, project.json last');
   assert.equal(plan.writes.some(f => f.path === 'maps/meadow.json'), false, 'the unchanged map is not rewritten');
-  const texts = [...plan.writes, ...Object.entries(readProject().maps).filter(([n]) => n === 'meadow' || n === 'hut').map(([n, f]) => ({ path: `maps/${n}.json`, text: serialiseProject(f) }))];
+  const texts = [...plan.writes, ...Object.entries(coreStarter().maps).filter(([n]) => n === 'meadow' || n === 'hut').map(([n, f]) => ({ path: `maps/${n}.json`, text: serialiseProject(f) }))];
   const back = assembleProject(texts);
   assert.deepEqual(back.missing, []);
   const reopened = createProjectStore(back.stored, generatorNames(), back.maps);

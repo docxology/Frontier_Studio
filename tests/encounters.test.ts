@@ -200,10 +200,10 @@ function readProjectRecording(): unknown {
   return JSON.parse(readFileSync(projectDir() + '/recordings/walk.json', 'utf8'));
 }
 
-test('the starter has three tables, painted by region, and Mistling lives in every one', () => {
+test('the meadow has three tables, painted by region, and Mistling lives in every one; the other maps add four more', () => {
   const { project, state } = bootFromDisk();
-  assert.deepEqual(project.encounters?.map(t => t.zone), [1, 2, 3]);
-  for (const t of project.encounters!) assert.ok(t.entries.some(e => e.species === 'mistling'), `zone ${t.zone} has Mistling`);
+  assert.deepEqual(project.encounters?.map(t => t.zone), [1, 2, 3, 4, 5, 6, 7]);
+  for (const t of project.encounters!.filter(t => t.zone <= 3)) assert.ok(t.entries.some(e => e.species === 'mistling'), `zone ${t.zone} has Mistling`);
   const top = (zone: number) => [...project.encounters!.find(t => t.zone === zone)!.entries].sort((a, b) => b.weight - a.weight)[0]!.species;
   assert.deepEqual([1, 2, 3].map(top), ['fernwick', 'brookit', 'cindrel']);
   // Every painted tile lies in the region its zone names.

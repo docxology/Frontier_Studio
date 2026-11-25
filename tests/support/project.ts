@@ -52,8 +52,56 @@ export const STARTER_GENERATOR = {
   ],
 } as const;
 
-/** The starter project with its authored world swapped for the generated one it was baked from. */
+/**
+ * The starter project with its authored world swapped for the generated one it was baked from. Its story keeps only
+ * what a world of that one map can hold: tasks of the generated regions and events that speak of the start map.
+ */
 export function generatedStarter(): Record<string, any> {
   const { stored } = readProject();
-  return { ...stored, world: structuredClone(STARTER_GENERATOR) };
+  const regions = new Set<string>(STARTER_GENERATOR.regions.map(r => r.name));
+  return {
+    ...stored,
+    world: structuredClone(STARTER_GENERATOR),
+    tasks: stored.tasks.filter((t: { region: string | null }) => t.region === null || regions.has(t.region)),
+    events: stored.events.filter((e: { map?: string }) => e.map === undefined),
+  };
+}
+
+/** What the hand-made starter held before the complete game was built on it: the hut and the meadow, five creatures, one task. */
+export const CORE = {
+  maps: ['meadow', 'hut'],
+  moves: ['nudge', 'frond-lash', 'cold-spill', 'coal-breath'],
+  species: ['mistling', 'fernwick', 'brookit', 'cindrel', 'canopant'],
+  items: ['mist-tonic', 'burr-stone', 'clear-pane', 'reed-lamp'],
+  zones: [1, 2, 3],
+  flags: ['met-keeper', 'talks', 'fernreach-awake', 'tarn-angler-beaten'],
+  tasks: ['light-fernreach'],
+  events: ['basin-lit'],
+} as const;
+
+/**
+ * The starter reduced to its hand-made core: only the hut and the meadow (with the hut's warp), the first five creatures and
+ * their moves, and the first story. For tests that edit, count or swap parts of the project and want a small known one;
+ * the complete game is `readProject()`.
+ */
+export function coreStarter(): DiskProject {
+  const whole = readProject();
+  const keep = <T,>(list: readonly T[] | undefined, ids: readonly unknown[], idOf: (x: T) => unknown): T[] => (list ?? []).filter(x => ids.includes(idOf(x)));
+  const stored: Record<string, any> = structuredClone(whole.stored);
+  stored.world.maps = [...CORE.maps];
+  stored.moves = keep(stored.moves, CORE.moves, (m: { id: string }) => m.id);
+  stored.species = keep(stored.species, CORE.species, (s: { id: string }) => s.id);
+  stored.items = keep(stored.items, CORE.items, (i: { id: string }) => i.id);
+  stored.encounters = keep(stored.encounters, CORE.zones, (e: { zone: number }) => e.zone);
+  stored.flags = keep(stored.flags, CORE.flags, (f: { id: string }) => f.id);
+  stored.tasks = keep(stored.tasks, CORE.tasks, (t: { id: string }) => t.id);
+  stored.events = keep(stored.events, CORE.events, (e: { id: string }) => e.id);
+  const maps: Record<string, any> = {};
+  for (const name of CORE.maps) maps[name] = structuredClone(whole.maps[name]);
+  maps.meadow.warps = maps.meadow.warps.filter((w: { to: { map: string } }) => w.to.map === 'hut');
+  const tables: Record<string, Record<string, string>> = {};
+  for (const [language, table] of Object.entries(whole.stringTables as Record<string, Record<string, string>>)) {
+    tables[language] = Object.fromEntries(Object.entries(table).filter(([k]) => !/^maps\.(reedway|lanternford|cinderstair|glasswell)\./.test(k)));
+  }
+  return { stored, maps, atlases: whole.atlases, stringTables: tables };
 }

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type FakeElement, installFakeDom } from './support/fakedom.ts';
-import { readProject } from './support/project.ts';
+import { coreStarter, readProject } from './support/project.ts';
 import type { MapFile } from '../src/content/map.ts';
 import { commandsFor } from '../src/studio/commands.ts';
 import { mapWorkshop } from '../src/studio/map/index.ts';
@@ -16,7 +16,7 @@ import { generatorNames } from '../src/world/generators/index.ts';
 
 function setup(focus?: string) {
   const dom = installFakeDom();
-  const { stored, maps } = readProject();
+  const { stored, maps } = coreStarter();
   const store = createProjectStore(structuredClone(stored), generatorNames(), structuredClone(maps));
   const kept = new Map<string, unknown>();
   const failures: unknown[] = [];

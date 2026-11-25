@@ -9,16 +9,16 @@ import { generateSampleWorld } from '../src/world/generate.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 import { kindAt, solidAt } from '../src/world/map.ts';
 import { TILES } from '../src/world/tiles.ts';
-import { STARTER_GENERATOR, generatedStarter, readProject } from './support/project.ts';
+import { STARTER_GENERATOR, coreStarter, generatedStarter } from './support/project.ts';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { bake, handPlaced } from '../tools/bake-map.mjs';
 import { readFileSync } from 'node:fs';
 
-const starterMap = (): Record<string, any> => structuredClone(readProject().maps.meadow as Record<string, any>);
+const starterMap = (): Record<string, any> => structuredClone(coreStarter().maps.meadow as Record<string, any>);
 const v1 = (): Record<string, any> => JSON.parse(readFileSync(new URL('./support/starter-v1.json', import.meta.url), 'utf8'));
-// The starter lists a second map, the hut; every check of the meadow supplies it as it is.
-const HUT = { hut: readProject().maps.hut };
-const problemsFor = (map: unknown) => validateProject(readProject().stored, generatorNames(), { ...HUT, meadow: map });
+// The starter's core lists a second map, the hut; every check of the meadow supplies it as it is.
+const HUT = { hut: coreStarter().maps.hut };
+const problemsFor = (map: unknown) => validateProject(coreStarter().stored, generatorNames(), { ...HUT, meadow: map });
 
 test('rows round-trip through run-length coding, and single cells carry no count', () => {
   const row = [0, 0, 0, 4, 4, 1, 255, 255, 255, 255, 3];
@@ -93,7 +93,7 @@ test('a bad map file reports every problem with a path into the file', () => {
 });
 
 test('the project checks its map files: missing, misnamed, unknown tileset, start tile', () => {
-  const { stored } = readProject();
+  const { stored } = coreStarter();
   const check = (maps: Record<string, unknown>, project: unknown = stored) => validateProject(project, generatorNames(), maps);
   assert.deepEqual(check({ ...HUT, meadow: starterMap() }), []);
   assert.deepEqual(check({}).map(p => p.path), ['world.maps[0]', 'world.maps[1]']);
@@ -116,7 +116,7 @@ test('the project checks its map files: missing, misnamed, unknown tileset, star
 });
 
 test('a world is generated or authored, never both and never neither', () => {
-  const { stored } = readProject();
+  const { stored } = coreStarter();
   const both = { ...stored, world: { ...stored.world, generator: 'sample', seed: 1 } };
   assert.deepEqual(validateProject(both, generatorNames()).map(p => p.path), ['world.generator', 'world.seed']);
   const neither = { ...stored, world: {} };
@@ -128,7 +128,7 @@ test('a world is generated or authored, never both and never neither', () => {
 });
 
 test('tilesets are validated, and need a solid wall for the edge of the world', () => {
-  const { stored } = readProject();
+  const { stored } = coreStarter();
   const kind = { key: 'moss', solid: false, wall: false, color: [0.1, 0.2, 0.3], accent: [0.4, 0.5, 0.6] };
   const bad = { ...stored, tilesets: [{ id: 'x', kinds: [{ ...kind, color: [2, 0, 0], solid: 'yes' }, { ...kind }] }] };
   assert.deepEqual(validateProject(bad, generatorNames()).map(p => p.path), ['tilesets[0].kinds[0].solid', 'tilesets[0].kinds[0].color[0]', 'tilesets[0].kinds[1].key', 'tilesets[0].kinds']);
@@ -137,7 +137,7 @@ test('tilesets are validated, and need a solid wall for the edge of the world', 
 });
 
 test('the starter tileset lists the built-in tile kinds, then the building kinds', () => {
-  const { atlas: _art, ...tileset } = readProject().stored.tilesets[0]; // the drawn art is tests/atlas.test.ts's concern
+  const { atlas: _art, ...tileset } = coreStarter().stored.tilesets[0]; // the drawn art is tests/atlas.test.ts's concern
   // `tall` only matters to a view that draws figures (tests/figures.test.ts), not to the kinds themselves.
   const kinds = tileset.kinds.map(({ tall: _tall, ...kind }: Record<string, unknown>) => kind);
   const builtIn = defaultKindDefs();
@@ -147,7 +147,7 @@ test('the starter tileset lists the built-in tile kinds, then the building kinds
 });
 
 test('the baked starter map equals the generated world tile for tile', () => {
-  const { maps } = readProject();
+  const { maps } = coreStarter();
   const file = maps.meadow as Record<string, any>;
   assert.deepEqual(file.generated, { generator: 'sample', seed: STARTER_GENERATOR.seed });
   assert.deepEqual(file.regions, STARTER_GENERATOR.regions);
@@ -188,7 +188,7 @@ test('the baked starter map equals the generated world tile for tile', () => {
 });
 
 function bootFromFiles() {
-  const { stored, maps } = readProject();
+  const { stored, maps } = coreStarter();
   return bootProject(stored, { maps });
 }
 
@@ -197,15 +197,15 @@ test('baking a generated world and loading it gives back the generated world', (
   const source = mapFromWorld(world, { tree: 'grass', rock: 'grass', beacon: 'path' });
   assert.ok(source.objects.some(v => v !== NO_OBJECT), 'trees became objects');
   const file = encodeMap({ ...source, name: 'five', tileset: 'frontier' });
-  const { stored } = readProject();
+  const { stored } = coreStarter();
   // The starter's task is about the Fernreach region, which this map does not have.
-  const project = { ...stored, tasks: undefined, world: { maps: ['five'], start: { map: 'five', x: Math.floor(world.spawn.x), y: Math.floor(world.spawn.y) } } };
+  const project = { ...stored, tasks: undefined, events: undefined, world: { maps: ['five'], start: { map: 'five', x: Math.floor(world.spawn.x), y: Math.floor(world.spawn.y) } } };
   const booted = bootProject(project, { maps: { five: file } });
   assert.deepEqual(booted.state.map.tiles, world.tiles);
 });
 
 test('the collision layer overrides the tile kind, and objects stand above ground', () => {
-  const { stored, maps } = readProject();
+  const { stored, maps } = coreStarter();
   const file = starterMap();
   const open = (x: number, y: number) => ({ x, y });
   const decoded = decodeMap(file, { kinds: 10 });

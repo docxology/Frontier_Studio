@@ -170,7 +170,8 @@ test('items are validated: kinds, the fields each kind needs, and script referen
   assert.deepEqual(checkItems(undefined), []);
   const step = (p: any, steps: unknown[]) => { p.events.push({ id: 'x', trigger: { kind: 'start' }, steps }); };
   const bad = edit(p => step(p, [{ do: 'give', item: 'ghost' }, { do: 'take', item: 'mist-tonic' }, { do: 'say', pages: ['hi'], when: { flag: 'item:phantom', op: '>', value: 0 } }]));
-  assert.deepEqual(bad.map(x => x.path).sort(), ['events[1].steps[0].item', 'events[1].steps[2].when.flag']);
+  const added = stored.events.length;
+  assert.deepEqual(bad.map(x => x.path).sort(), [`events[${added}].steps[0].item`, `events[${added}].steps[2].when.flag`]);
   assert.ok(bad.every(x => /no item has the id/.test(x.message)));
 });
 
@@ -271,5 +272,5 @@ test('an empty bag says so, and the keeper hands over the starter items', () => 
   const stack = openMenu(createPauseMenu(pauseEnv(g.project as Project, () => g.state)));
   choose(stack, 'Bag');
   assert.deepEqual(topScreen(stack)!.items.map(i => [i.label, i.enabled]), [['(empty)', false]]);
-  assert.deepEqual(stored.items.map((i: ItemData) => i.kind).sort(), ['key', 'lens-filter', 'tonic', 'whetstone']);
+  assert.deepEqual(stored.items.map((i: ItemData) => i.kind).sort(), ['key', 'lens-filter', 'tonic', 'tonic', 'whetstone', 'whetstone']);
 });

@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bootFromDisk, readProject } from './support/project.ts';
+import { bootFromDisk, coreStarter, readProject } from './support/project.ts';
 import { STORY_DEFS, createChecker } from '../src/content/script.ts';
 import { startScript, runEntityScript } from '../src/sim/script.ts';
 import { commandsFor } from '../src/studio/commands.ts';
@@ -23,7 +23,7 @@ import { generatorNames } from '../src/world/generators/index.ts';
 
 const open = (): ProjectStore => {
   // The starter's story as these tests know it: the keeper's exchange, without the challenger by the tarn and their flag.
-  const { stored, maps } = readProject();
+  const { stored, maps } = coreStarter();
   const project = structuredClone(stored);
   const files = structuredClone(maps) as Record<string, any>;
   project.flags = project.flags.filter((f: { id: string }) => f.id !== 'tarn-angler-beaten');
@@ -32,7 +32,7 @@ const open = (): ProjectStore => {
 };
 
 test('a challenger sets and reads their own flag, so it is not warned about', () => {
-  const { stored, maps } = readProject();
+  const { stored, maps } = coreStarter();
   const store = createProjectStore(structuredClone(stored), generatorNames(), structuredClone(maps));
   const ref = crossReferences(store.value, store.maps).find(r => r.name === 'tarn-angler-beaten')!;
   assert.equal(ref.setBy.length, 1);

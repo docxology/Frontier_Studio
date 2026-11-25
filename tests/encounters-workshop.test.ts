@@ -153,17 +153,19 @@ test('tiles per meeting is one over the chance', () => {
   assert.equal(tilesPerMeeting(0), null);
 });
 
-test('coverage matches a brute-force count of the starter map', () => {
+test('coverage matches a brute-force count of the starter maps', () => {
   const { maps, stored } = readProject();
-  const decoded = decodeMap(maps.meadow);
-  const brute = new Map<number, number>();
-  for (const z of decoded.encounters) if (z !== 0) brute.set(z, (brute.get(z) ?? 0) + 1);
+  const brute = new Map<number, Map<string, number>>();
+  for (const name of Object.keys(maps)) {
+    for (const z of decodeMap(maps[name]).encounters) if (z !== 0) brute.set(z, new Map(brute.get(z) ?? []).set(name, (brute.get(z)?.get(name) ?? 0) + 1));
+  }
   assert.ok(brute.size >= 3, 'the starter should paint at least its three zones');
   const coverage = zoneCoverage(maps);
   assert.deepEqual(coverage.map((c) => c.zone), [...brute.keys()].sort((a, b) => a - b));
   for (const c of coverage) {
-    assert.equal(c.total, brute.get(c.zone));
-    assert.deepEqual(c.maps, [{ map: 'meadow', tiles: brute.get(c.zone)! }]);
+    const per = brute.get(c.zone)!;
+    assert.equal(c.total, [...per.values()].reduce((n, v) => n + v, 0));
+    assert.deepEqual(new Map(c.maps.map((m) => [m.map, m.tiles])), per);
   }
   // The starter is consistent: nothing to warn about.
   assert.deepEqual(zoneWarnings(stored, maps), []);
@@ -208,7 +210,7 @@ test('warnings name a painted zone with no table and a table painted nowhere', (
 
 test('the suggested zone is the lowest painted one without a table, else the lowest unused id', () => {
   const store = open();
-  assert.equal(suggestZone(store.value, store.maps), 4);
+  assert.equal(suggestZone(store.value, store.maps), 8, 'zones 1 to 7 all have tables');
   const full = { ...(store.value as object), encounters: Array.from({ length: 255 }, (_, i) => ({ zone: i + 1, chance: 0, entries: [] })) };
   assert.throws(() => suggestZone(full, {}), /already have a table/);
 });

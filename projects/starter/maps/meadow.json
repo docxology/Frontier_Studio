@@ -353,6 +353,26 @@
         "y": 9,
         "facing": "north"
       }
+    },
+    {
+      "x": 1,
+      "y": 18,
+      "to": {
+        "map": "reedway",
+        "x": 53,
+        "y": 14,
+        "facing": "west"
+      }
+    },
+    {
+      "x": 58,
+      "y": 18,
+      "to": {
+        "map": "cinderstair",
+        "x": 2,
+        "y": 12,
+        "facing": "east"
+      }
     }
   ]
 }

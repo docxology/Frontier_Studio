@@ -13,7 +13,7 @@ import { IDLE, type GameState, type Intent, type SimEvent } from '../src/sim/sta
 import { step } from '../src/sim/step.ts';
 import { createSpeaker, openSpeech } from '../src/ui/speech.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
-import { readProject } from './support/project.ts';
+import { CORE, coreStarter, generatedStarter, readProject } from './support/project.ts';
 
 const DT = 1 / 60;
 const run = (state: GameState, steps: number, intent: Intent = IDLE): void => {
@@ -216,7 +216,7 @@ test('a task completes once, raises an event, runs its steps, and the task:<id> 
   step(state, IDLE, DT);
   const events = drain(state);
   assert.deepEqual(events.filter(e => e.type === 'task-completed'), [{ type: 'task-completed', id: 'light-fernreach', name: 'Light the Fernreach basin', region: 'Fernreach' }]);
-  assert.deepEqual(events.filter(e => e.type === 'deed-requested'), [{ type: 'deed-requested', kind: 'bloom', place: { x: 10, y: 3 }, radius: 8, amount: 0.5 }]);
+  assert.deepEqual(events.filter(e => e.type === 'deed-requested'), [{ type: 'deed-requested', kind: 'bloom', place: { x: 10, y: 3 }, radius: 8, amount: 0.5 }], 'the task fills a circle; the event that follows its flag fills the region');
   assert.equal(getFlag(state, 'fernreach-awake'), 1, 'its done steps ran');
   assert.deepEqual(state.progress.done, ['light-fernreach']);
   assert.equal(getFlag(state, 'task:light-fernreach'), 1);
@@ -224,6 +224,10 @@ test('a task completes once, raises an event, runs its steps, and the task:<id> 
   // The starter's event for the awake flag speaks; confirm it, then nothing more happens however long the player stays.
   assert.equal(events.filter(e => e.type === 'dialogue-requested').length, 1);
   step(state, { ...IDLE, confirm: true }, DT);
+  run(state, 120);
+  // The second event of the awake flag fills the whole region, once, after the first has been closed.
+  const fill = { type: 'deed-requested', kind: 'task', place: { x: 10, y: 3 }, radius: 1, amount: 1 };
+  assert.deepEqual(drain(state).filter(e => e.type === 'task-completed' || e.type === 'deed-requested'), [fill]);
   run(state, 120);
   assert.deepEqual(drain(state).filter(e => e.type === 'task-completed' || e.type === 'deed-requested'), []);
 });
@@ -276,7 +280,9 @@ test('the keeper says one thing the first time and another the second, in either
     assert.equal(pages.length, 2, view);
     assert.match(pages[0]![0]!, /signal basin/, view);
     assert.match(pages[1]![0]!, /Back already/, `${view}: the second visit differs`);
-    assert.deepEqual(live.progress.flags, { 'met-keeper': 1, talks: 2, 'fernreach-awake': 0, 'tarn-angler-beaten': 0 }, view);
+    const hand = Object.fromEntries(Object.entries(live.progress.flags).filter(([name]) => (CORE.flags as readonly string[]).includes(name)));
+    assert.deepEqual(hand, { 'met-keeper': 1, talks: 2, 'fernreach-awake': 0, 'tarn-angler-beaten': 0 }, view);
+    assert.ok(Object.entries(live.progress.flags).every(([name, v]) => v === ((hand as Record<string, number>)[name] ?? 0)), 'nothing else has been set');
     assert.deepEqual(live.progress.inventory, { 'reed-lamp': 1, 'mist-tonic': 2 }, 'the lamp and the tonics were given once');
   }
 });
@@ -370,7 +376,8 @@ test('a save made before stories loads with the story at its start; a save that 
   const wire = JSON.parse(JSON.stringify(saveGame(state, project)));
   const { story: _gone, ...old } = wire;
   const back = loadGame(old, project, state.map);
-  assert.deepEqual(back.progress.flags, { 'met-keeper': 0, talks: 0, 'fernreach-awake': 0, 'tarn-angler-beaten': 0, a: 0, b: 0, n: 2 });
+  assert.deepEqual(back.progress.flags, Object.fromEntries(Object.keys(state.story.flags).map(name => [name, name === 'n' ? 2 : 0])), 'every declared flag at its start');
+  assert.ok(['met-keeper', 'talks', 'fernreach-awake', 'tarn-angler-beaten', 'a', 'b', 'n'].every(name => name in back.progress.flags));
   const broken = (story: unknown) => () => loadGame({ ...wire, story }, project, state.map);
   assert.throws(broken({ ...wire.story, flags: { ghost: 1 } }), (e: unknown) => e instanceof SaveError && /'ghost'/.test(e.message));
   assert.throws(broken({ ...wire.story, flags: { a: 5 } }), /story\.flags\.a must be 0 or 1/);
@@ -383,7 +390,8 @@ test('a save made before stories loads with the story at its start; a save that 
 // ---- Validation -------------------------------------------------------------------------------
 
 function problems(patch: (project: Record<string, any>, maps: Record<string, any>) => void): { path: string; message: string }[] {
-  const { stored, maps } = readProject();
+  // The hand-made core of the starter: the hut and the meadow, so a patch that changes the list of maps leaves nothing dangling.
+  const { stored, maps } = coreStarter();
   const project = structuredClone(stored) as Record<string, any>;
   const files = structuredClone(maps) as Record<string, any>;
   patch(project, files);
@@ -392,8 +400,8 @@ function problems(patch: (project: Record<string, any>, maps: Record<string, any
 
 test('the starter validates, and so does a generated world with the same story', () => {
   assert.deepEqual(problems(() => undefined), []);
-  const { generatedStarter } = (() => ({ generatedStarter: (): Record<string, any> => ({ ...readProject().stored, world: { generator: 'sample', seed: 1, width: 40, height: 24, regions: [{ name: 'Fernreach', hue: 128 }] } }) }))();
-  assert.deepEqual(validateProject(generatedStarter(), generatorNames()), []);
+  const generated = (): Record<string, any> => ({ ...generatedStarter(), tasks: generatedStarter().tasks.filter((t: { region: string }) => t.region === 'Fernreach'), world: { generator: 'sample', seed: 1, width: 40, height: 24, regions: [{ name: 'Fernreach', hue: 128 }] } });
+  assert.deepEqual(validateProject(generated(), generatorNames()), []);
 });
 
 test('a script that names a missing flag, entity, task, map or species is rejected, with a path', () => {
