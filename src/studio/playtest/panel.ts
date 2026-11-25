@@ -55,7 +55,7 @@ export interface ToolsPanel {
     /** Set a declared flag or counter in the running game. */
     flag(id: string, value: number): void;
     /** Begin a wild battle against one creature. */
-    battle(species: string, level: number): void;
+    startBattle(species: string, level: number): void;
   };
 }
 
@@ -403,7 +403,7 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
       orThrow(setFlagValue(g.project, g.state, id, value));
       port.redraw();
     },
-    battle(species, level) {
+    startBattle(species, level) {
       refuse('battle');
       orThrow(startTestBattle(need().state, species, level));
       port.redraw();
