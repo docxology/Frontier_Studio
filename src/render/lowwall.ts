@@ -1,0 +1,56 @@
+// First person, heights maps only: a wall the eye sees over (a low fence) is drawn as a strip in
+// front of whatever the ray meets beyond it. drawFirstPerson calls this after the column is done,
+// so the column's own pixels (far wall, ground, sky) stay as they were and the strip covers part of them.
+
+import { mistExtra } from '../reveal/mist.ts';
+import { applyRevealInto, quantize, type RevealParams } from '../reveal/reveal.ts';
+import type { GameState } from '../sim/state.ts';
+import { valueAt } from '../world/exploration.ts';
+import type { RayHeights } from '../world/heights.ts';
+import { kindAt } from '../world/map.ts';
+import { hueAt } from '../world/regions.ts';
+import { haze } from './atmosphere.ts';
+import type { Frame, ViewOptions } from './frame.ts';
+import { tileColorInto } from './textures.ts';
+
+const PIXEL = new Float64Array(3);
+const SRC = new Float64Array(3);
+
+/** The screen rows a face covers: from its top to its foot, given its span relative to the eye and its distance. */
+export function stripRows(top: number, bottom: number, dist: number, frameHeight: number): { readonly from: number; readonly to: number } {
+  const horizon = frameHeight / 2;
+  return { from: horizon - (top * frameHeight) / dist, to: horizon - (bottom * frameHeight) / dist };
+}
+
+/** Draw column `x`'s low obstacle: the nearest tile its ray passed that is walled but lower than the eye. */
+export function drawLowStrip(state: GameState, frame: Frame, x: number, rayX: number, rayY: number, ray: RayHeights, revealAt: (e: number) => RevealParams, options: ViewOptions): void {
+  const { map, field, player, time } = state;
+  const { width: w, height: h } = frame;
+  const dist = Math.max(0.05, ray.lowDist);
+  const { top, bottom } = ray.span(ray.lowX, ray.lowY);
+  const rows = stripRows(top, bottom, dist, h);
+  const y0 = Math.max(0, Math.ceil(rows.from));
+  const y1 = Math.min(h, Math.ceil(rows.to));
+  if (y1 <= y0) return;
+  const kind = kindAt(map, ray.lowX, ray.lowY);
+  const e = valueAt(field, ray.lowX, ray.lowY);
+  const p = revealAt(e);
+  const hx = player.x + dist * rayX;
+  const hy = player.y + dist * rayY;
+  const hue = hueAt(map, hx, hy);
+  const along = ray.lowSide === 0 ? hy : hx;
+  const u = quantize(along - Math.floor(along), p.texels);
+  const shade = ray.lowSide === 0 ? 1 : 0.8;
+  const fog = haze(dist, e);
+  for (let y = y0; y < y1; y++) {
+    const v = quantize((y - rows.from) / (rows.to - rows.from), p.texels);
+    tileColorInto(SRC, kind, u, v, ray.lowX, ray.lowY, true);
+    const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((along + v) * 5 - time * 2.2) : 0;
+    applyRevealInto(PIXEL, SRC[0]! * shade, SRC[1]! * shade, SRC[2]! * shade, p, hue, spec, fog + mistExtra(p, hx, hy, time, options, dist, 0));
+    const o = (y * w + x) * 4;
+    frame.data[o] = PIXEL[0]! * 255;
+    frame.data[o + 1] = PIXEL[1]! * 255;
+    frame.data[o + 2] = PIXEL[2]! * 255;
+    frame.data[o + 3] = 255;
+  }
+}

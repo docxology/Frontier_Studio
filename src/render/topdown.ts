@@ -9,8 +9,10 @@ import { valueAt } from '../world/exploration.ts';
 import { kindAt, regionAt } from '../world/map.ts';
 import { hueAt, steadyHue } from '../world/regions.ts';
 import { cameraOrigin } from './camera.ts';
+import { hasHeights } from '../world/heights.ts';
 import { drawFiguresTopDown } from './figures.ts';
 import { type View, put } from './frame.ts';
+import { drawRelief } from './relief.ts';
 import { tileColorInto } from './textures.ts';
 
 export const TILE_PX = 16;
@@ -63,6 +65,7 @@ export const drawTopDown: View = (state, frame, options = {}) => {
       data[o + 3] = 255;
     }
   }
+  if (hasHeights(map)) drawRelief(state, frame, TILE_PX);
   // Entities and, when art is bound, the player as figures; otherwise the markers and the dot below.
   if (drawFiguresTopDown(state, frame, TILE_PX)) return;
   // The player is always drawn sharp, in ink and paper.

@@ -9,7 +9,8 @@
 import { type RevealStage, stageOf } from '../reveal/reveal.ts';
 import type { GameState } from '../sim/state.ts';
 import { valueAt } from '../world/exploration.ts';
-import { inBounds, kindAt } from '../world/map.ts';
+import { eyeZ, stopsSight } from '../world/heights.ts';
+import { inBounds } from '../world/map.ts';
 import { PLANE } from './firstperson.ts';
 import { BOARD_SIZE } from './billboard.ts';
 import { cameraOrigin } from './camera.ts';
@@ -125,6 +126,7 @@ export function visibleFirstPerson(state: GameState, frameWidth: number, frameHe
   const planeX = -dirY * PLANE;
   const planeY = dirX * PLANE;
   const horizon = h / 2;
+  const eye = eyeZ(map, Math.floor(player.x), Math.floor(player.y));
   const columns: (SeenTile | null)[] = [];
   const wallDepth = new Float32Array(w);
   const wallBottom = new Float64Array(w);
@@ -157,7 +159,7 @@ export function visibleFirstPerson(state: GameState, frameWidth: number, frameHe
         mapY += stepY;
         side = 1;
       }
-      hit = kindAt(map, mapX, mapY).wall;
+      hit = stopsSight(map, mapX, mapY, eye);
     }
     const dist = hit ? Math.max(0.05, side === 0 ? sideX - deltaX : sideY - deltaY) : Infinity;
     wallDepth[x] = dist;

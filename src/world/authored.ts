@@ -38,6 +38,10 @@ export interface MapSource {
   readonly entities?: readonly EntityDef[];
   /** Absent means no warps. */
   readonly warps?: readonly Warp[];
+  /** Wall height per cell in quarter tiles. Absent means none (src/world/heights.ts). */
+  readonly wallHeights?: Uint8Array;
+  /** Ground level per cell. Absent means flat. */
+  readonly groundLevels?: Uint8Array;
 }
 
 const rgb = (v: readonly number[]): Rgb => [v[0]!, v[1]!, v[2]!];
@@ -67,6 +71,8 @@ export function worldFromMap(src: MapSource, kinds: readonly TileKind[], start: 
     encounters: Uint8Array.from(src.encounters),
     ...(src.entities && src.entities.length > 0 ? { entities: src.entities } : {}),
     ...(src.warps && src.warps.length > 0 ? { warps: src.warps } : {}),
+    ...(src.wallHeights ? { heights: Uint8Array.from(src.wallHeights) } : {}),
+    ...(src.groundLevels ? { levels: Uint8Array.from(src.groundLevels) } : {}),
   };
 }
 

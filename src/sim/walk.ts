@@ -15,6 +15,7 @@
 //    nearest open tile centre and ignores input until there.
 
 import { entityBlocks } from '../world/entities.ts';
+import { canStepTo } from '../world/heights.ts';
 import { solidAt } from '../world/map.ts';
 import type { GameState, Intent, Player, WalkCtl } from './state.ts';
 
@@ -123,7 +124,7 @@ export function walkTopdown(state: GameState, intent: Intent, dt: number, speed:
         }
         const tx = Math.floor(p.x) + dir.x;
         const ty = Math.floor(p.y) + dir.y;
-        if (!tileOpen(state, tx, ty, radius)) break;
+        if (!tileOpen(state, tx, ty, radius) || !canStepTo(state.map, p.x, p.y, tx, ty)) break;
         p.stepTo = { x: tx + 0.5, y: ty + 0.5 };
       } else {
         ctl.wait = 0;

@@ -1,0 +1,338 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { HEIGHT_LIMITS, MapError, decodeMap, encodeMap, validateMap, type MapFile } from '../src/content/map.ts';
+import { drawFirstPerson } from '../src/render/firstperson.ts';
+import { createFrame, type Frame } from '../src/render/frame.ts';
+import { ledgeShadowPx, wallShadowPx } from '../src/render/relief.ts';
+import { drawTopDown } from '../src/render/topdown.ts';
+import { IDLE, type GameState } from '../src/sim/state.ts';
+import { createGame, step } from '../src/sim/step.ts';
+import { worldFromMap, type MapSource } from '../src/world/authored.ts';
+import { createField, observeSight, valueAt } from '../src/world/exploration.ts';
+import { HEIGHTS, canStepTo, createRayHeights, eyeZ, hasHeights, levelAt, stopsSight, topZ, wallHeightAt } from '../src/world/heights.ts';
+import { kindAt, solidAt, type WorldMap } from '../src/world/map.ts';
+import { visibleTiles } from '../src/world/sight.ts';
+import { TILE, TILES } from '../src/world/tiles.ts';
+
+const DT = 1 / 60;
+const W = 16;
+const H = 16;
+
+/** A 16 by 16 world of grass. `edit` paints cells; `walls` and `levels` are the optional layers. */
+function build(edit: (set: (x: number, y: number, kind: number) => void, block: (x: number, y: number) => void, wall: (x: number, y: number, quarters: number) => void, level: (x: number, y: number, n: number) => void) => void, withLayers = true): WorldMap {
+  const n = W * H;
+  const ground = new Uint8Array(n).fill(TILE.grass!);
+  const collision = new Uint8Array(n);
+  const wallHeights = new Uint8Array(n);
+  const groundLevels = new Uint8Array(n);
+  const at = (x: number, y: number): number => y * W + x;
+  edit((x, y, kind) => (ground[at(x, y)] = kind), (x, y) => (collision[at(x, y)] = 1), (x, y, q) => (wallHeights[at(x, y)] = q), (x, y, l) => (groundLevels[at(x, y)] = l));
+  const source: MapSource = {
+    width: W,
+    height: H,
+    ground,
+    objects: new Uint8Array(n).fill(255),
+    collision,
+    regionIds: new Uint8Array(n),
+    encounters: new Uint8Array(n),
+    regions: [{ name: 'r', hue: 100 }],
+    ...(withLayers ? { wallHeights, groundLevels } : {}),
+  };
+  return worldFromMap(source, TILES, { x: 1, y: 8 });
+}
+
+const gameOn = (map: WorldMap): GameState => createGame(map);
+const place = (state: GameState, x: number, y: number, angle = 0): void => {
+  state.player.x = x + 0.5;
+  state.player.y = y + 0.5;
+  state.player.angle = angle;
+};
+const hold = (state: GameState, intent: Partial<typeof IDLE>, steps: number): void => {
+  for (let i = 0; i < steps; i++) step(state, { ...IDLE, ...intent }, DT);
+};
+const tileOf = (state: GameState): { x: number; y: number } => ({ x: Math.floor(state.player.x), y: Math.floor(state.player.y) });
+const seen = (map: WorldMap, set: Int32Array, x: number, y: number): boolean => set.includes(y * map.width + x);
+
+test('a map without heights answers as before: wall kinds stop the view, nothing is a ledge', () => {
+  const map = build(set => set(4, 8, TILE.tree!), false);
+  assert.equal(map.heights, undefined);
+  assert.equal(map.levels, undefined);
+  assert.equal(hasHeights(map), false);
+  for (const [x, y] of [[4, 8], [3, 8], [-1, 3], [W, 2]] as const) assert.equal(stopsSight(map, x, y, 0.5), kindAt(map, x, y).wall, `(${x}, ${y})`);
+  assert.equal(canStepTo(map, 3.5, 8.5, 4.5, 8.5), true);
+  assert.equal(wallHeightAt(map, 4, 8), 1);
+  assert.equal(wallHeightAt(map, 3, 8), 0);
+});
+
+test('a low fence blocks walking but not sight in the sight pass', () => {
+  const map = build((set, block, wall) => {
+    block(5, 8); // a fence: grass, blocked, half a tile tall
+    wall(5, 8, 2);
+    set(9, 4, TILE.tree!); // an ordinary wall at the same distance, for contrast
+    block(5, 4);
+    wall(5, 4, 4);
+  });
+  assert.equal(solidAt(map, 5, 8), true, 'the fence blocks walking');
+  assert.equal(wallHeightAt(map, 5, 8), 0.5);
+  const eye = eyeZ(map, 1, 8);
+  assert.equal(stopsSight(map, 5, 8, eye), false, 'a half-tile fence is seen over');
+  assert.equal(stopsSight(map, 5, 4, eye), true, 'a one-tile wall is not');
+  const view = visibleTiles(map, 1, 8, 10);
+  assert.ok(seen(map, view, 5, 8), 'the fence itself is seen');
+  assert.ok(seen(map, view, 8, 8), 'what lies behind the fence is seen');
+  const wallView = visibleTiles(map, 1, 4, 10);
+  assert.ok(seen(map, wallView, 5, 4), 'the wall is seen');
+  assert.ok(!seen(map, wallView, 8, 4), 'what lies behind the wall is not');
+
+  const field = createField(W, H);
+  for (let i = 0; i < 200; i++) observeSight(field, map, 1.5, 8.5, 8, 0.1);
+  assert.ok(valueAt(field, 8, 8) > 0, 'the field behind the fence is explored');
+  const blockedField = createField(W, H);
+  for (let i = 0; i < 200; i++) observeSight(blockedField, map, 1.5, 4.5, 8, 0.1);
+  assert.equal(valueAt(blockedField, 8, 4), 0, 'the field behind the wall stays unseen');
+});
+
+test('a tall wall blocks the view, and standing a step higher lets the eye over a one-tile wall', () => {
+  const map = build((_set, block, wall, level) => {
+    block(5, 8);
+    wall(5, 8, 8); // two tiles tall
+    block(5, 5);
+    wall(5, 5, 4); // one tile tall
+    level(1, 5, 1); // the observer's tile in row 5 stands a step up
+    level(1, 8, 1);
+  });
+  assert.equal(topZ(map, 5, 8), 2);
+  assert.ok(!seen(map, visibleTiles(map, 1, 8, 10), 8, 8), 'two tiles tall blocks even from a step up');
+  assert.ok(seen(map, visibleTiles(map, 1, 5, 10), 8, 5), 'a one-tile wall is seen over from a step up (eye at one tile, top at one tile and a step)');
+  const flat = build((_set, block, wall) => {
+    block(5, 5);
+    wall(5, 5, 4);
+  });
+  assert.ok(!seen(flat, visibleTiles(flat, 1, 5, 10), 8, 5), 'and from the flat it blocks');
+});
+
+test('a rise of two steps is a cliff that stops the view, one step is not', () => {
+  const map = build((_set, _block, _wall, level) => {
+    level(5, 8, 1);
+    level(5, 4, 2);
+  });
+  assert.ok(seen(map, visibleTiles(map, 1, 8, 10), 8, 8), 'one step up does not hide what is behind');
+  assert.ok(!seen(map, visibleTiles(map, 1, 4, 10), 8, 4), 'two steps up does');
+});
+
+test('ledges: a step down is allowed up to the limit, a climb never, and top-down walking follows', () => {
+  const map = build((_set, _block, _wall, level) => {
+    for (let y = 0; y < H; y++) for (let x = 0; x < 8; x++) level(x, y, 1); // the west half is one step up
+    for (let x = 0; x < 3; x++) level(x, 12, 4); // a high shelf at the west edge of row 12, next to the lower ground at x = 3.. which is level 1
+  });
+  assert.equal(levelAt(map, 3, 3), 1);
+  assert.equal(canStepTo(map, 7.5, 3.5, 8.5, 3.5), true, 'down one level');
+  assert.equal(canStepTo(map, 8.5, 3.5, 7.5, 3.5), false, 'a climb is refused');
+  assert.equal(canStepTo(map, 7.5, 3.5, 6.5, 3.5), true, 'the same level');
+  assert.equal(canStepTo(map, 2.5, 12.5, 3.5, 12.5), false, 'three levels is a cliff: 4 down to 1');
+  assert.equal(HEIGHTS.maxDrop, 2);
+
+  const state = gameOn(map);
+  place(state, 7, 3);
+  hold(state, { axisX: 1 }, 30);
+  assert.ok(tileOf(state).x >= 8, 'walking east off the ledge drops to the lower ground');
+  place(state, 8, 3, Math.PI);
+  state.player.walkCtl = undefined;
+  hold(state, { axisX: -1 }, 60);
+  assert.equal(tileOf(state).x, 8, 'walking back west toward the ledge does not climb it');
+  assert.ok(Math.abs(state.player.x - 8.5) < 1e-6, 'the player stays on the tile centre');
+});
+
+test('first-person walking drops off a ledge and does not climb it, and a fence is a wall for walking', () => {
+  const map = build((_set, block, wall, level) => {
+    for (let y = 0; y < H; y++) for (let x = 0; x < 8; x++) level(x, y, 1);
+    block(12, 8);
+    wall(12, 8, 2);
+  });
+  const state = gameOn(map);
+  state.view = 'firstperson';
+  place(state, 6, 3);
+  hold(state, { axisY: -1 }, 120);
+  assert.ok(state.player.x > 8, 'walked east, down off the ledge');
+  state.player.angle = Math.PI;
+  hold(state, { axisY: -1 }, 200);
+  assert.ok(state.player.x >= 8 - 1e-9, 'did not climb back onto the ledge');
+  place(state, 10, 8);
+  state.player.angle = 0;
+  hold(state, { axisY: -1 }, 200);
+  assert.ok(state.player.x < 12, 'the fence stops the walker');
+});
+
+test('a fence stops tile walking from above', () => {
+  const map = build((_set, block, wall) => {
+    block(5, 8);
+    wall(5, 8, 2);
+  });
+  const state = gameOn(map);
+  place(state, 3, 8);
+  hold(state, { axisX: 1 }, 120);
+  assert.equal(tileOf(state).x, 4, 'stops in front of the fence');
+});
+
+test('first person: a fence is a strip the eye sees over, a tall wall rises past the top of the frame', () => {
+  const baseline = build((set) => set(9, 8, TILE.tree!));
+  const fenced = build((set, block, wall) => {
+    set(9, 8, TILE.tree!);
+    block(5, 8);
+    wall(5, 8, 2);
+  });
+  const render = (map: WorldMap): Frame => {
+    const state = gameOn(map);
+    state.field.values.fill(1);
+    place(state, 2, 8);
+    const frame = createFrame(100, 80);
+    drawFirstPerson(state, frame);
+    return frame;
+  };
+  const px = (f: Frame, x: number, y: number): string => [...f.data.slice((y * f.width + x) * 4, (y * f.width + x) * 4 + 3)].join(',');
+  const a = render(baseline);
+  const b = render(fenced);
+  const mid = 50;
+  // The fence stands 3 tiles away and half a tile tall: its strip runs from the horizon (row 40) to its foot below.
+  assert.equal(px(b, mid, 38), px(a, mid, 38), 'above the fence the view beyond is unchanged');
+  assert.notEqual(px(b, mid, 45), px(a, mid, 45), 'a row inside the strip is the fence');
+  assert.equal(px(b, mid, 79), px(a, mid, 79), 'near ground below the fence is unchanged');
+  // Rows from the horizon to the fence foot: all differ from the baseline, none from the horizon up.
+  let changed = 0;
+  for (let y = 0; y < 80; y++) if (px(a, mid, y) !== px(b, mid, y)) changed++;
+  assert.ok(changed >= 3 && changed < 30, `the strip is a few rows (${changed})`);
+  for (let y = 0; y < 39; y++) assert.equal(px(a, mid, y), px(b, mid, y), `row ${y} above the strip`);
+
+  const tall = build((set, block, wall) => {
+    set(5, 8, TILE.tree!);
+    block(5, 8);
+    wall(5, 8, 8);
+  });
+  const plainTree = build(set => set(5, 8, TILE.tree!));
+  const t = render(tall);
+  const p = render(plainTree);
+  assert.equal(px(p, mid, 2), px(render(build(() => undefined)), mid, 2), 'a one-tile tree leaves the top row to the sky');
+  assert.notEqual(px(t, mid, 2), px(p, mid, 2), 'a two-tile tree fills it');
+});
+
+test('layers that say nothing draw exactly the picture of a map without them', () => {
+  const none = build(set => set(6, 8, TILE.tree!), false);
+  const zeros = build(set => set(6, 8, TILE.tree!), true);
+  assert.ok(hasHeights(zeros));
+  const draw = (map: WorldMap, view: 'topdown' | 'firstperson'): Uint8ClampedArray => {
+    const state = gameOn(map);
+    state.field.values.fill(0.6);
+    place(state, 2, 8);
+    const frame = createFrame(120, 90);
+    (view === 'topdown' ? drawTopDown : drawFirstPerson)(state, frame);
+    return frame.data;
+  };
+  for (const view of ['topdown', 'firstperson'] as const) assert.deepEqual(draw(zeros, view), draw(none, view), view);
+});
+
+test('top-down: a ledge gets a lip and a shadow near the step, only on tiles that have been seen', () => {
+  const stepped = build((_set, _block, _wall, level) => {
+    for (let y = 0; y < H; y++) for (let x = 0; x < 8; x++) level(x, y, 1);
+  });
+  const flat = build(() => undefined);
+  const draw = (map: WorldMap, explored: boolean): Uint8ClampedArray => {
+    const state = gameOn(map);
+    if (explored) state.field.values.fill(0.7);
+    place(state, 7, 8);
+    const frame = createFrame(160, 96);
+    drawTopDown(state, frame);
+    return frame.data;
+  };
+  const a = draw(flat, true);
+  const b = draw(stepped, true);
+  // The player stands on tile 7, frame centre x = 80: the step is the tile edge at world x = 8, screen x = 80 + (8 - 7.5) * 16 = 88.
+  let lipChanged = 0;
+  let farChanged = 0;
+  for (let y = 0; y < 96; y++) {
+    for (let x = 0; x < 160; x++) {
+      const i = (y * 160 + x) * 4;
+      if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2]) continue;
+      if (x >= 80 && x < 88 + 8) lipChanged++;
+      else farChanged++;
+    }
+  }
+  assert.ok(lipChanged > 0, 'pixels along the step change');
+  assert.equal(farChanged, 0, 'nothing else changes (the player figure is drawn the same either way)');
+  assert.deepEqual(draw(stepped, false), draw(flat, false), 'an unexplored world gets no relief');
+  assert.equal(ledgeShadowPx(1, 16), 4);
+  assert.equal(ledgeShadowPx(9, 16), 8);
+  assert.equal(wallShadowPx(1, 16), 0);
+  assert.equal(wallShadowPx(2, 16), 8);
+});
+
+test('the ray helper reports the nearest low obstacle and stops at a tall one', () => {
+  const map = build((_set, block, wall) => {
+    block(4, 8);
+    wall(4, 8, 2);
+    block(6, 8);
+    wall(6, 8, 2);
+    block(8, 8);
+    wall(8, 8, 6);
+  });
+  const ray = createRayHeights(map, 2.5, 8.5);
+  ray.reset();
+  assert.equal(ray.enter(3, 8, 0.5, 0), false);
+  assert.equal(ray.enter(4, 8, 1.5, 0), false);
+  assert.equal(ray.enter(6, 8, 3.5, 0), false);
+  assert.equal(ray.lowDist, 1.5, 'the nearest low obstacle is the first');
+  assert.equal(ray.lowX, 4);
+  assert.equal(ray.enter(8, 8, 5.5, 0), true, 'a wall one and a half tiles tall stops it');
+  assert.deepEqual(ray.span(8, 8), { top: 1, bottom: -0.5 });
+  ray.reset();
+  assert.equal(ray.lowDist, Infinity);
+});
+
+test('a map file may carry heights: validated, decoded, encoded, and absent in old files', () => {
+  const rows = (v: number): string[] => Array.from({ length: H }, () => `${v}x${W}`);
+  const file = (heights?: unknown): MapFile =>
+    ({
+      format: 1,
+      name: 'tiny',
+      width: W,
+      height: H,
+      tileset: 'frontier',
+      regions: [{ name: 'r', hue: 100 }],
+      layers: { ground: rows(0), objects: rows(255), collision: rows(0), regions: rows(0), encounters: rows(0) },
+      ...(heights !== undefined ? { heights } : {}),
+    }) as MapFile;
+  assert.deepEqual(validateMap(file()), []);
+  assert.equal(decodeMap(file()).wallHeights, undefined);
+  assert.equal(decodeMap(file()).groundLevels, undefined);
+  assert.equal(encodeMap(decodeMap(file())).heights, undefined, 'a map without heights encodes without them');
+
+  const walls = rows(0);
+  walls[3] = '0x4 2 0x11';
+  const ground = rows(0);
+  ground[5] = '0x2 1x6 0x8';
+  const both = file({ walls, ground });
+  assert.deepEqual(validateMap(both), []);
+  const decoded = decodeMap(both);
+  assert.equal(decoded.wallHeights![3 * W + 4], 2);
+  assert.equal(decoded.groundLevels![5 * W + 2], 1);
+  assert.deepEqual(encodeMap(decodeMap(JSON.parse(JSON.stringify(encodeMap(decoded))))), encodeMap(decoded), 'round trip');
+  const world = worldFromMap(decoded, TILES, { x: 1, y: 1 });
+  assert.equal(wallHeightAt(world, 4, 3), 0.5);
+  assert.equal(levelAt(world, 2, 5), 1);
+  const only = decodeMap(file({ ground }));
+  assert.equal(only.wallHeights, undefined);
+  assert.ok(only.groundLevels);
+
+  const problems = (h: unknown) => validateMap(file(h)).map(p => p.path);
+  assert.deepEqual(problems('x'), ['heights']);
+  assert.deepEqual(problems({ roof: [] }), ['heights.roof']);
+  assert.deepEqual(problems({ walls: rows(0).slice(1) }), ['heights.walls']);
+  assert.deepEqual(problems({ walls: rows(HEIGHTS.maxWall + 1) }).length, H);
+  assert.deepEqual(problems({ ground: rows(HEIGHTS.maxLevel + 1) }).length, H);
+  assert.deepEqual(problems({ ground: Array.from({ length: H }, () => '0x3') }).length, H, 'a short row is a problem');
+  assert.throws(() => decodeMap(file({ walls: 5 })), MapError);
+});
+
+test('the limits a map file enforces are the ones the world layer holds', () => {
+  assert.equal(HEIGHT_LIMITS.maxWall, HEIGHTS.maxWall);
+  assert.equal(HEIGHT_LIMITS.maxLevel, HEIGHTS.maxLevel);
+});
