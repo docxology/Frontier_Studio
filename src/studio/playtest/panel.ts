@@ -12,6 +12,8 @@ import {
   brushTiles, checkRecordingText, checkTimeScale, clientToFrame, fillExploration, framePixelToTile, lineTiles, orThrow,
   paintExploration, refusedWhileRecording, scaledSeconds, setAllBeacons, setBeacon, teleportTo, TIME_SCALES, type TimeScale, type ToolName, type ToolResult,
 } from './tools.ts';
+import { flagRows, setFlagValue, startTestBattle } from './tools.ts';
+import { MAX_LEVEL } from '../../rules/creature.ts';
 
 /** What the panel needs from the playtest page. */
 export interface PlaytestPort {
@@ -50,6 +52,10 @@ export interface ToolsPanel {
     sideBySide(on?: boolean): boolean;
     beacon(x: number, y: number, lit?: boolean): void;
     known(known?: boolean): void;
+    /** Set a declared flag or counter in the running game. */
+    flag(id: string, value: number): void;
+    /** Begin a wild battle against one creature. */
+    battle(species: string, level: number): void;
   };
 }
 
@@ -212,15 +218,67 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
   fileLabel.append(fileInput);
   recording.append(recordButton, stopButton, downloadButton, fileLabel);
 
-  // Tools whose parts do not exist yet say which backlog item provides them.
-  const later = section('Not built yet');
-  for (const [text, key] of [['Set flags', 'C-09'], ['Start a battle', 'C-02 and C-03']] as const) {
-    const b = button(text, () => undefined);
-    b.disabled = true;
-    b.title = `Provided by ${key} in docs/BACKLOG.md.`;
-    const note = el('span', ` needs ${key}`, 'tools-note');
-    later.append(b, note);
-  }
+  // Story: every declared flag and counter, showing its value in the running game.
+  const story = section('Story');
+  const flagList = el('div', undefined, 'tools-flags');
+  story.append(flagList);
+  const flagInputs = new Map<string, HTMLInputElement>();
+  let flagsFor: Project | null = null;
+  const buildFlags = (project: Project, state: GameState): void => {
+    flagsFor = project;
+    flagList.replaceChildren();
+    flagInputs.clear();
+    for (let i = guarded.length - 1; i >= 0; i--) if (!guarded[i]!.control.isConnected && guarded[i]!.tool === 'flags') guarded.splice(i, 1);
+    const rows = flagRows(project, state);
+    if (rows.length === 0) flagList.append(el('p', 'This project declares no flags or counters.', 'tools-note'));
+    for (const row of rows) {
+      const label = el('label');
+      const input = el('input');
+      if (row.kind === 'flag') input.type = 'checkbox';
+      else {
+        input.type = 'number';
+        input.min = '0';
+        input.step = '1';
+        input.style.width = '5em';
+      }
+      input.addEventListener('change', () => run('flags', () => {
+        const g = need();
+        const value = row.kind === 'flag' ? (input.checked ? 1 : 0) : Number(input.value);
+        orThrow(setFlagValue(g.project, g.state, row.id, value));
+        say(`${row.id} is now ${value}.`);
+      }));
+      flagInputs.set(row.id, guard(input, 'flags'));
+      label.append(input, ` ${row.id}${row.kind === 'counter' ? ' (counter)' : ''}`);
+      flagList.append(label);
+    }
+  };
+
+  // Battle: a wild battle against any species of the project, at any level.
+  const battleBox = section('Battle');
+  const speciesSelect = guard(el('select'), 'battle');
+  speciesSelect.setAttribute('aria-label', 'Species');
+  const levelInput = guard(el('input'), 'battle');
+  levelInput.type = 'number';
+  levelInput.min = '1';
+  levelInput.max = String(MAX_LEVEL);
+  levelInput.value = '5';
+  levelInput.style.width = '4em';
+  const levelLabel = el('label', 'Level ');
+  levelLabel.append(levelInput);
+  const startBattle = guard(button('Start a battle', () => run('battle', () => {
+    orThrow(startTestBattle(need().state, speciesSelect.value, Number(levelInput.value)));
+    say(`A battle against ${speciesSelect.selectedOptions[0]?.textContent ?? speciesSelect.value} begins.`);
+  })), 'battle');
+  battleBox.append(speciesSelect, ' ', levelLabel, ' ', startBattle);
+  let speciesFor: Project | null = null;
+  const buildSpecies = (project: Project): void => {
+    speciesFor = project;
+    speciesSelect.replaceChildren(...project.species.map(sp => {
+      const o = el('option', sp.name);
+      o.value = sp.id;
+      return o;
+    }));
+  };
   element.append(status);
 
   // Every tool but the overlays and views goes through here so a recording refuses it with a sentence.
@@ -339,6 +397,17 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
       fillExploration(need().state, known ? 1 : 0);
       port.redraw();
     },
+    flag(id, value) {
+      refuse('flags');
+      const g = need();
+      orThrow(setFlagValue(g.project, g.state, id, value));
+      port.redraw();
+    },
+    battle(species, level) {
+      refuse('battle');
+      orThrow(startTestBattle(need().state, species, level));
+      port.redraw();
+    },
   };
 
   return {
@@ -371,6 +440,17 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
       stopButton.disabled = !locked;
       downloadButton.disabled = lastRecording === null;
       fileInput.disabled = locked;
+      const g = port.game();
+      if (g) {
+        if (g.project !== flagsFor) buildFlags(g.project, state);
+        if (g.project !== speciesFor) buildSpecies(g.project);
+        for (const row of flagRows(g.project, state)) {
+          const input = flagInputs.get(row.id);
+          if (!input || input === document.activeElement) continue;
+          if (input.type === 'checkbox') input.checked = row.value === 1;
+          else if (input.value !== String(row.value)) input.value = String(row.value);
+        }
+      }
       if (!side) return;
       const other: ViewMode = state.view === 'topdown' ? 'firstperson' : 'topdown';
       const v = port.view(other);

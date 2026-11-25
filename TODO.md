@@ -4,35 +4,28 @@ Keys refer to [docs/BACKLOG.md](docs/BACKLOG.md); [docs/ISSUES.md](docs/ISSUES.m
 
 ## Do next
 
-Nothing blocks any of these.
+Four issues are open. Run them one at a time or in pairs that share no files.
 
-1. **Recovery after a lost battle** (no issue yet; see Known gaps). Without it a lost battle ends the game in all but name.
-2. **C-04** Battles on the ground. Battles run in the simulation and draw as a flat screen in both views.
-3. **R-04** the order colours arrive, **R-05** the metallic stage, **R-03** changes of detail without popping, **R-09** reveal without colour vision, **W-05** a smoother exploration field. All five change the picture: merge them one at a time and re-record the golden frames on main after each.
-4. **W-09** Heights, which unblocks **P-03**.
-5. **T-03** the top-down camera, **P-07** comfort settings, **X-06** desktop packaging.
+1. **Q-01** A complete starter game. Every system it needs is in. It owns `projects/starter/` outright, so run it alone; file every problem found in the studio while making it.
+2. **P-03** Looking up and down, doors and tall walls. Heights (W-09) are in: walls draw at their height and low fences are seen over; the floor is still flat in first person and the camera cannot pitch.
+3. **R-08** A WebGL2 renderer that matches the reference. The reference picture has stopped moving (detail blending, colour order, metallic, stage marks and field smoothing are all in), so this can start. It needs a real browser to verify.
+4. **D-01** The licence, which is the owner's decision.
 
-## Hold for later
-
-- **R-08** the WebGL2 renderer: it must match the reference renderer, so it waits until the reveal work above has stopped moving the reference.
-- **Q-01** a complete starter game: unblocked, but it owns `projects/starter/` outright and should run alone, after the systems above land.
-- **P-03** looking up and down: blocked by W-09.
-
-Check each issue's "Shares files with" line before running two together, and expect more overlap than it shows: issues that each need a few lines in a shared file (the Playtest workshop, the game state, the project schema, the two views, the reveal functions) still merge by hand. Integrate one branch at a time and run the gate after each. A test that loads the starter and then swaps part of it (its world, its species) can break when another issue gives the starter something that refers to the swapped part; `generatedStarter()` and stripping `tasks`, `events`, `encounters` and `start` are the usual fixes.
+A test that loads the starter and then swaps part of it (its world, its species) can break when the starter gains something that refers to the swapped part; `generatedStarter()` and stripping `tasks`, `events`, `encounters` and `start` are the usual fixes. Changes to the picture need the golden frames re-recorded on main (`node tools/golden.mjs --record`) and looked at.
 
 ## Known gaps
 
-- A lost battle leaves the whole party at zero vigor and nothing heals it. No battle begins after that, so the game cannot go on.
-- First person can draw tiles and entities that are not in the sight set, because sight is taken from the middle of the tile. Two tests in `tests/` are marked `todo` for this; widening the sight set is the likely fix.
-- Battles have no `item` action, and the lens item (`captureShift`) does not change capture odds.
-- The gamepad and touch controls cannot drive battles, dialogue or the pause menu.
-- Text outside the string tables: challenger lines and item names. The studio's Open folder and Save do not carry `strings/`. An exported game picks its language only from `?lang=`.
-- The creature workshop's reference search does not look inside challenger parties in map files, and validation problems on flags, tasks and events do not open the story workshop.
-- Stale words in the studio: the creature workshop's footer says encounters are not built, and Settings says sound is not in the game.
-- Region `order` and `mist` are stored and validated but change nothing until R-04.
-- Recordings carry movement, interact, confirm and battle choices, but not menu input or anything done with the playtest tools.
+- Field smoothing and detail blending cost more at a frontier of half-explored tiles than the bench shows: `node tools/bench.mjs` draws a fully explored scene, where every view is within budget. A bench scene with a ragged field, and a look at the worst case, are owed.
+- No golden frame shows a smoothed edge, a region with an `order` or `mist`, a map with heights, or the stage marks; the 30 scenes use a uniform field on the starter. Tests cover each, but nothing pins their look.
+- Heights: the map workshop, `tools/bake-map.mjs` and the playtest overlays do not know about them, challenger sight ignores them, and the starter maps have none.
+- Colour order and tinted mist apply to tiles only; sprites, figures and the studio previews still use the plain window.
+- Sprites and figures still change detail in steps; only tiles blend.
+- The pause menu's Settings screen is a placeholder, and an exported game has no settings at all, so comfort settings and stage marks are reachable only from the studio's Settings.
+- The staged first-person battle has not been looked at by eye; at the smallest frame the player's creature stands partly under the message box.
+- The battle menu shows four rows, so Bag is reached by scrolling.
+- Recordings carry movement, interact, confirm and battle choices, but not menu input or anything done with the playtest tools. A recording made with a turn-speed setting other than 1 stores the scaled turns.
 - Creatures have no art: the index, the party screen, the battle screen and the creature workshop draw a generated placeholder shape.
-- Not yet exercised in a browser: choosing Attune and fighting a challenger through to the end, editing in the dialogue, encounter and region workshops, playing an exported game past its first screen, pointer lock, the gamepad, touch controls, sound, and the Open, Open folder and Save pickers. All have Node tests; no sound has been heard.
+- Not yet exercised in a browser: the fifth wave's work (staged battles, items in battle, rest and recovery, gamepad and touch in menus, the camera at map edges, comfort settings, stage marks, metallic glint, the Story and Battle playtest tools, the desktop folder and its launchers), and from before it pointer lock, sound, and the Open, Open folder and Save pickers. All have Node tests; no sound has been heard.
 - The minimum Node version (24) is the documented floor, tested only on Node 26.
 
 ## Waiting on a decision

@@ -26,7 +26,7 @@ If the open project has problems the stage says so and shows no game; the list i
 
 These are `DEFAULT_BINDINGS` in `src/input/bindings.ts`. The Settings drawer in the header can remap them. V and Escape cannot be remapped. In first person, clicking the picture asks the browser to capture the pointer for looking around, and Escape releases it. The page also reads a gamepad and has touch controls. The gamepad cannot interact or drive the pause menu, and neither the gamepad nor the touch controls have been used on a real device.
 
-Enter, Space or E closes a dialogue box, or moves it on a page. A sign or person you interact with raises one. When the player enters a tile of an encounter zone and the table's roll succeeds, the Playtest also opens a box, "Something stirs in the grass", naming the creature, or "an unknown shape" when the tile is not yet explored to the Mono stage. It does this at most once in a short span of play, and it is only a line of text: nothing starts a battle yet.
+Enter, Space or E closes a dialogue box, or moves it on a page. A sign or person you interact with raises one. When the player enters a tile of an encounter zone and the table's roll succeeds, a wild battle begins when the party has a creature that can fight: Fight, Switch, Run, Attune (capture) and Bag, with the keyboard, a gamepad or the touch buttons. In first person the battle is staged on the ground in front of you; from above it is a flat screen. A lost battle heals the party and returns you to where you last rested. A project with no party gets a line of text, "Something stirs in the grass", instead.
 
 Tab or P opens the pause menu, which stops the world while a blocking screen is open. Its entries are Party, Bag, Index, World map, Save and Settings. Party and Index are real screens; the others open a placeholder that names the work still to do. Tab, P, Escape or Backspace go back. The pause menu does not open while a recording is in progress.
 
@@ -64,7 +64,8 @@ The Tools panel is for testing, and what it does is not part of the game. Every 
 - **Views.** **Both views side by side** draws the other view beside the main one. Keys go to the left one.
 - **Time.** **Pause**, **1x**, **2x**, **4x** (from `TIME_SCALES` in `tools.ts`), and **Step**, which runs one fixed step while paused.
 - **Recording.** **Record** restarts the game from its start and records every step. **Stop** ends it. **Download recording** saves it as `<project id>-recording.json`. **Load and replay** takes a recording file, runs it in the open project and says whether it ended in the digest the file stores. A recording holds the player's movement and interactions. It does not hold menu input or anything you did with the tools, which is why tools are refused while one runs. A recording runs at 1x.
-- **Not built yet.** **Set flags** and **Start a battle** are shown disabled with the backlog item that provides them.
+- **Story.** Every flag and counter the project declares, with its value in the running game; change one and the events and tasks waiting on it react as if a script had set it.
+- **Battle.** Pick a species and a level and **Start a battle** begins a wild battle at once. Both are off while recording.
 
 `node tools/frontier.mjs play <project> <recording.json>` replays a downloaded recording without the studio ([CLI.md](../CLI.md)).
 

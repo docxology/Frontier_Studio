@@ -10,6 +10,10 @@ import { bootProject } from '../../runtime/boot.ts';
 import { cameraOrigin } from '../../render/camera.ts';
 import { TILE_PX } from '../../render/topdown.ts';
 import { REVEAL_STAGES, stageOf } from '../../reveal/reveal.ts';
+import { MAX_LEVEL } from '../../rules/creature.ts';
+import { beginBattle } from '../../sim/battles.ts';
+import { setFlag } from '../../sim/flags.ts';
+import { noteFlag } from '../../sim/script.ts';
 import { type Recording, ReplayError, checkRecording, replay, stepCount } from '../../sim/replay.ts';
 import { TUNING } from '../../sim/step.ts';
 import type { GameState } from '../../sim/state.ts';
@@ -182,6 +186,38 @@ export function setAllBeacons(state: GameState, lit: boolean): number {
   return n;
 }
 
+// ---- Story and battles ----
+
+/** The project's declared flags and counters with their values in the running game, in declaration order. */
+export function flagRows(project: Project, state: GameState): Array<{ readonly id: string; readonly kind: 'flag' | 'counter'; readonly value: number }> {
+  return (project.flags ?? []).map(f => ({ id: f.id, kind: f.kind, value: state.progress.flags[f.id] ?? 0 }));
+}
+
+/**
+ * Set a declared flag (0 or 1) or counter (a whole number from 0). Tasks, events and scripts that read
+ * it see the new value at once, and events waiting for it are queued, exactly as a script's `set` step does.
+ */
+export function setFlagValue(project: Project, state: GameState, id: string, value: number): ToolResult {
+  const decl = (project.flags ?? []).find(f => f.id === id);
+  if (!decl) return { ok: false, reason: `No flag or counter named '${id}' is declared in this project.` };
+  if (!Number.isInteger(value) || value < 0 || (decl.kind === 'flag' && value > 1)) {
+    return { ok: false, reason: decl.kind === 'flag' ? `'${id}' is a flag, so it is 0 or 1.` : `'${id}' is a counter, so it is a whole number from 0.` };
+  }
+  if (setFlag(state, id, value)) noteFlag(state, id);
+  return { ok: true };
+}
+
+/** Begin a wild battle against one creature of `species` at `level`, as an encounter would. */
+export function startTestBattle(state: GameState, species: string, level: number): ToolResult {
+  if (state.battle !== null) return { ok: false, reason: 'A battle is already on.' };
+  const kit = state.battleData;
+  if (!kit) return { ok: false, reason: 'This project has no creatures or moves, so there is nothing to battle.' };
+  if (!kit.species[species]) return { ok: false, reason: `This project has no species '${species}'.` };
+  if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL) return { ok: false, reason: `A level is a whole number from 1 to ${MAX_LEVEL}.` };
+  if (!state.party.some(c => c.vigor > 0)) return { ok: false, reason: 'No creature in the party can fight. Rest, or start a new game.' };
+  return beginBattle(state, { species, level }) ? { ok: true } : { ok: false, reason: 'The battle could not begin.' };
+}
+
 // ---- Time ----
 
 /** How fast the game runs: 0 is paused. */
@@ -203,13 +239,14 @@ export const scaledSeconds = (realSeconds: number, scale: TimeScale, singleSteps
 
 // ---- Recording ----
 
-export const TOOL_NAMES = ['teleport', 'brush', 'beacons', 'exploration', 'time'] as const;
+export const TOOL_NAMES = ['teleport', 'brush', 'beacons', 'exploration', 'time', 'flags', 'battle'] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
 
 /**
  * Every tool changes the game in a way a recording of intents cannot repeat, so each is refused while one is
  * being made, and the time scale is refused for anything but 1x. (The brief names teleport, the brush and the
- * time scale; the beacon and exploration fills break a replay the same way and are held to the same rule.)
+ * time scale; the beacon and exploration fills, setting a flag and starting a battle break a replay the same way
+ * and are held to the same rule.)
  * Returns the sentence to show, or null when the tool may be used.
  */
 export function refusedWhileRecording(tool: ToolName, recording: boolean, scale: TimeScale = 1): string | null {
