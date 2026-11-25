@@ -22,6 +22,7 @@ import type { GameState, Intent, SimEvent } from '../src/sim/state.ts';
 import { IDLE } from '../src/sim/state.ts';
 import { TUNING, step } from '../src/sim/step.ts';
 import { type Entity, type EntityDef, createEntities } from '../src/world/entities.ts';
+import { valueAt } from '../src/world/exploration.ts';
 import { inBounds, kindAt, solidAt } from '../src/world/map.ts';
 import { eyeVisibleTiles, visibleTiles } from '../src/world/sight.ts';
 import { bootFromDisk, generatedStarter } from './support/project.ts';
@@ -222,11 +223,17 @@ test('over a thousand random states the views show one world', () => {
         seen.pixelTiles++;
         if (t.exploration <= SATURATION_STARTS) {
           seen.grayTiles++;
-          for (const p of free) if (chroma(frame, p.px, p.py) !== 0) fail(name, n, `${view}: tile ${t.x},${t.y} (${t.stage}, ${t.exploration}) has colour at pixel ${p.px},${p.py}`);
+          // The field is smoothed between tile centres, so colour fades into a gray tile from a better-known neighbour: only a tile whose neighbours are gray too must be gray all over.
+          let quiet = true;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (valueAt(field, t.x + dx, t.y + dy) > SATURATION_STARTS) quiet = false;
+          if (quiet) for (const p of free) if (chroma(frame, p.px, p.py) !== 0) fail(name, n, `${view}: tile ${t.x},${t.y} (${t.stage}, ${t.exploration}) has colour at pixel ${p.px},${p.py}`);
         } else if (t.exploration >= SPECTRUM_STARTS) {
           seen.colourTiles++;
           // A tile whose own colours are gray stays gray at every stage; the full-knowledge frame says which tiles those are.
-          const chromatic = free.some(p => chroma(ref, p.px, p.py) >= 12);
+          // Likewise a coloured tile fades towards a grayer neighbour, so it is judged only when its neighbours are coloured too.
+          let bright = true;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (valueAt(field, t.x + dx, t.y + dy) < SPECTRUM_STARTS) bright = false;
+          const chromatic = bright && free.some(p => chroma(ref, p.px, p.py) >= 12);
           if (chromatic && free.every(p => chroma(frame, p.px, p.py) === 0)) fail(name, n, `${view}: tile ${t.x},${t.y} (${t.stage}, ${t.exploration}) is gray at pixels ${free.map(p => `${p.px},${p.py}`).join(' ')}`);
         }
       };

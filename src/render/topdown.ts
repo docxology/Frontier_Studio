@@ -6,6 +6,7 @@ import { blendDetail, createDetail, detailInto } from '../reveal/detail.ts';
 import { metalTop } from '../reveal/metal.ts';
 import { mistExtra } from '../reveal/mist.ts';
 import { withPalette } from '../reveal/order.ts';
+import { flatAround, sampleField, smoothReveal } from './sample.ts';
 import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
 import { kindAt, regionAt } from '../world/map.ts';
@@ -37,6 +38,7 @@ export const drawTopDown: View = (state, frame, options = {}) => {
   const revealAt = accessReveal(revealCache(tuning), options.access); // R-09: the lookup itself unless mist is thinned
   const cues = options.access?.cues === true;
   const detail = createDetail();
+  const smooth = smoothReveal(tuning, revealAt); // W-05: sampled between tile centres, through the same lookup
   const data = frame.data;
   const { left, top } = cameraOrigin(state, frame.width, frame.height, TILE_PX);
   for (let py = 0; py < frame.height; py++) {
@@ -46,6 +48,9 @@ export const drawTopDown: View = (state, frame, options = {}) => {
     let kind = kindAt(map, 0, 0);
     let p = revealAt(0);
     let steady = Number.NaN;
+    let flat = true;
+    let tp = p;
+    let region = regionAt(map, 0, 0);
     let o = py * frame.width * 4;
     for (let px = 0; px < frame.width; px++, o += 4) {
       const wx = left + (px + 0.5) / TILE_PX;
@@ -53,10 +58,13 @@ export const drawTopDown: View = (state, frame, options = {}) => {
       if (tx !== tileX) {
         tileX = tx;
         kind = kindAt(map, tx, ty);
-        p = withPalette(revealAt(valueAt(field, tx, ty)), regionAt(map, tx, ty));
+        region = regionAt(map, tx, ty);
+        p = tp = withPalette(revealAt(valueAt(field, tx, ty)), region);
         detailInto(detail, valueAt(field, tx, ty), tuning);
+        flat = flatAround(field, tx, ty);
         steady = steadyHue(map, tx, ty);
       }
+      if (!flat) p = withPalette(smooth(sampleField(field, wx, wy), tp), region);
       const u = quantize(wx - tx, p.texels);
       const v = quantize(wy - ty, p.texels);
       const spec = p.metallic > 0 ? metalTop(kind, tx, ty, time, options) : 0;

@@ -8,6 +8,7 @@ import { metalGround } from '../reveal/metal.ts';
 import { mistBody, mistExtra, mistExtraWith } from '../reveal/mist.ts';
 import { withPalette } from '../reveal/order.ts';
 import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
+import { flatAround, sampleField, smoothReveal } from './sample.ts';
 import { valueAt } from '../world/exploration.ts';
 import { createRayHeights, hasHeights } from '../world/heights.ts';
 import { kindAt, regionAt } from '../world/map.ts';
@@ -42,6 +43,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
   const cues = options.access?.cues === true;
   const wallDetail = createDetail();
   const groundDetail = createDetail();
+  const smooth = smoothReveal(tuning, revealAt); // W-05: sampled between tile centres, through the same lookup
   const dirX = Math.cos(player.angle);
   const dirY = Math.sin(player.angle);
   const plane = options.plane ?? PLANE;
@@ -116,7 +118,8 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
     // The wall's own numbers are only needed when some pixel of this column is a wall pixel.
     const wallKind = kindAt(map, mapX, mapY);
     const wallE = valueAt(field, mapX, mapY);
-    const wallP = withPalette(revealAt(wallE), regionAt(map, mapX, mapY));
+    const wallRegion = regionAt(map, mapX, mapY);
+    const wallP = hit && !flatAround(field, mapX, mapY) ? withPalette(smooth(sampleField(field, Math.min(map.width - 1e-6, player.x + wallDist * rayX), Math.min(map.height - 1e-6, player.y + wallDist * rayY)), revealAt(wallE)), wallRegion) : withPalette(revealAt(wallE), wallRegion);
     detailInto(wallDetail, wallE, tuning);
     const wallHue = hueAt(map, player.x + wallDist * rayX, player.y + wallDist * rayY);
     const along = side === 0 ? player.y + wallDist * rayY : player.x + wallDist * rayX;
@@ -134,6 +137,9 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
     let gP = wallP;
     let gHazeLerp = 0;
     let gSteady = Number.NaN;
+    let gFlat = true;
+    let gTile = gP;
+    let gRegion = regionAt(map, 0, 0);
 
     let o = x * 4;
     for (let y = 0; y < h; y++, o += w * 4) {
@@ -172,10 +178,17 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
           gy = ty;
           gKind = kindAt(map, tx, ty);
           gE = valueAt(field, tx, ty);
-          gP = withPalette(revealAt(gE), regionAt(map, tx, ty));
+          gRegion = regionAt(map, tx, ty);
+          gP = gTile = withPalette(revealAt(gE), gRegion);
           detailInto(groundDetail, gE, tuning);
+          gFlat = flatAround(field, tx, ty);
           gHazeLerp = lerp(0.9, 0.3, gE);
           gSteady = steadyHue(map, tx, ty);
+        }
+        if (!gFlat) {
+          const se = sampleField(field, fx, fy);
+          gP = withPalette(smooth(se, gTile), gRegion);
+          gHazeLerp = lerp(0.9, 0.3, se);
         }
         const u = quantize(fx - tx, gP.texels);
         const v = quantize(fy - ty, gP.texels);
