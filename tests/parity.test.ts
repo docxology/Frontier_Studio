@@ -1,7 +1,9 @@
-// The two views show one world. This is the project's first principle, tested here from four sides over
-// a thousand seeded random states: what first person shows lies in the sight set; what both views list has
-// one reveal stage, and the real pixels of both agree with it; first person shows nothing the top-down
-// frame (made large enough) leaves out; and movement, targeting and the digest do not depend on the view.
+// The three views show one world. This is the project's first principle, tested here from four sides over
+// a thousand seeded random states: what first person shows lies in the sight set; what the views list has
+// one reveal stage, and the real pixels of all of them agree with it; first person and the chase view show
+// nothing the top-down frame (made large enough) leaves out; and movement, targeting and the digest do not
+// depend on the view. The chase view looks from behind the player, so the tiles it draws may lie outside the
+// player's sight set (they draw as their exploration says), but an entity is drawn there only inside it.
 //
 // `src/render/visible.ts` describes what each view should show, independently of the drawing code.
 
@@ -10,10 +12,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createRng } from '../src/core/rng.ts';
+import { CHASE, chaseCamera, drawChase } from '../src/render/chase.ts';
 import { PLANE, drawFirstPerson } from '../src/render/firstperson.ts';
 import { type Frame, createFrame } from '../src/render/frame.ts';
 import { TILE_PX, drawTopDown } from '../src/render/topdown.ts';
-import { NEAR_BOARD, RAY_STEPS, type SeenTile, visibleFirstPerson, visibleTopDown } from '../src/render/visible.ts';
+import { NEAR_BOARD, RAY_STEPS, type SeenTile, visibleChase, visibleFirstPerson, visibleTopDown } from '../src/render/visible.ts';
 import { bootProject } from '../src/runtime/boot.ts';
 import { DEFAULT_TUNING } from '../src/reveal/reveal.ts';
 import { target } from '../src/sim/interact.ts';
@@ -125,7 +128,7 @@ const key = (t: { x: number; y: number }, width: number): number => t.y * width 
 const withoutEntities = (state: GameState, keep: readonly Entity[]): GameState => ({ ...state, entities: [...keep] });
 
 /** Counts of what the random states were made of, so a pass cannot hide an empty run. */
-const seen = { states: 0, floors: 0, walls: 0, fpEntities: 0, tdEntities: 0, pixelTiles: 0, grayTiles: 0, colourTiles: 0 };
+const seen = { states: 0, floors: 0, walls: 0, fpEntities: 0, tdEntities: 0, pixelTiles: 0, grayTiles: 0, colourTiles: 0, chEntities: 0, chKept: 0, chPulled: 0, chBeyondSight: 0, chPixelTiles: 0, chFigures: 0 };
 
 test('the mirrored constants are what the views use', () => {
   const planeOf = (file: string): number => Number(/const PLANE = ([0-9.]+);/.exec(readFileSync(new URL(`../src/render/${file}`, import.meta.url), 'utf8'))![1]);
@@ -134,7 +137,10 @@ test('the mirrored constants are what the views use', () => {
   assert.equal(planeOf('entities.ts'), PLANE);
   const text = readFileSync(new URL('../src/render/firstperson.ts', import.meta.url), 'utf8');
   assert.equal(Number(/const MAX_STEPS = (\d+);/.exec(text)![1]), RAY_STEPS);
-  assert.match(readFileSync(new URL('../src/render/billboard.ts', import.meta.url), 'utf8'), new RegExp(`depth > ${NEAR_BOARD}\\b`));
+  // The chase view draws with the same raycaster, so it shares these; what it adds is stated once, in CHASE.
+  assert.match(readFileSync(new URL('../src/render/chase.ts', import.meta.url), 'utf8'), /drawFromEye\(/);
+  assert.ok(CHASE.height < 1 && CHASE.height > 0.5, 'above the player\'s eye, below the top of a one-tile wall');
+  assert.match(readFileSync(new URL('../src/render/billboard.ts', import.meta.url), 'utf8'), new RegExp(`const NEAREST = ${NEAR_BOARD};`));
   assert.equal(TILE_PX, 16);
 });
 
@@ -160,6 +166,8 @@ test('over a thousand random states the views show one world', () => {
   const fpFrame = createFrame(FP_W, FP_H);
   const tdRef = createFrame(TD_W, TD_H);
   const fpRef = createFrame(FP_W, FP_H);
+  const chFrame = createFrame(FP_W, FP_H);
+  const chRef = createFrame(FP_W, FP_H);
   const failures: string[] = [];
   const fail = (world: string, n: number, what: string): void => {
     failures.push(`${world} state ${n}: ${what}`);
@@ -173,6 +181,7 @@ test('over a thousand random states the views show one world', () => {
       seen.states++;
       const td = visibleTopDown(state, TD_W, TD_H);
       const fp = visibleFirstPerson(state, FP_W, FP_H);
+      const ch = visibleChase(state, FP_W, FP_H);
       const tdTiles = new Map(td.tiles.map(t => [key(t, map.width), t]));
       seen.floors += fp.floors.length;
       seen.walls += fp.walls.length;
@@ -186,13 +195,34 @@ test('over a thousand random states the views show one world', () => {
       for (const t of fp.floors) if (!ends.has(key(t, map.width)) && !sight.has(key(t, map.width))) fail(name, n, `floor tile ${t.x},${t.y} is outside the sight set (player ${state.player.x},${state.player.y} angle ${state.player.angle})`);
       for (const e of fp.entities) if (!sight.has(key(e, map.width))) fail(name, n, `entity ${e.id} on ${e.x},${e.y} is outside the sight set (player ${state.player.x},${state.player.y} angle ${state.player.angle})`);
 
+      // (1c) The chase view takes sight from the player's tile, not from the camera: every entity it shows is in the same sight set.
+      // Tiles it draws may be outside it (the camera looks at ground the player has not seen); they are drawn as their exploration says, judged below.
+      for (const e of ch.entities) if (!sight.has(key(e, map.width))) fail(name, n, `chase: entity ${e.id} on ${e.x},${e.y} is outside the sight set (player ${state.player.x},${state.player.y} angle ${state.player.angle})`);
+      seen.chEntities += ch.entities.length;
+      const chFirst = visibleFirstPerson(state, FP_W, FP_H, 4, ch.camera);
+      seen.chKept += chFirst.entities.length - ch.entities.length;
+      seen.chBeyondSight += [...ch.walls, ...ch.floors].filter(t => !sight.has(key(t, map.width)) && !ends.has(key(t, map.width))).length;
+      if (ch.camera.back < CHASE.back) seen.chPulled++;
+      if (ch.figure !== null) seen.chFigures++;
+
       // (2) The stage of anything in both lists is the same, and the real pixels agree with it in both views.
       const fpTiles = new Map([...fp.walls, ...fp.floors].map(t => [key(t, map.width), t]));
       for (const [k, t] of fpTiles) {
         const other = tdTiles.get(k);
         if (other !== undefined && (other.stage !== t.stage || other.exploration !== t.exploration)) fail(name, n, `tile ${t.x},${t.y} is ${t.stage} in first person and ${other.stage} from above`);
       }
+      const chTiles = new Map([...ch.walls, ...ch.floors].map(t => [key(t, map.width), t]));
+      for (const [k, t] of chTiles) {
+        const other = tdTiles.get(k);
+        if (other !== undefined && (other.stage !== t.stage || other.exploration !== t.exploration)) fail(name, n, `tile ${t.x},${t.y} is ${t.stage} in the chase view and ${other.stage} from above`);
+        const ground = fpTiles.get(k);
+        if (ground !== undefined && (ground.stage !== t.stage || ground.exploration !== t.exploration)) fail(name, n, `tile ${t.x},${t.y} is ${t.stage} in the chase view and ${ground.stage} in first person`);
+      }
       const tdEntities = new Map(td.entities.map(e => [e.id, e]));
+      for (const e of ch.entities) {
+        const other = tdEntities.get(e.id);
+        if (other !== undefined && other.stage !== e.stage) fail(name, n, `entity ${e.id} is ${e.stage} in the chase view and ${other.stage} from above`);
+      }
       for (const e of fp.entities) {
         const other = tdEntities.get(e.id);
         if (other !== undefined && other.stage !== e.stage) fail(name, n, `entity ${e.id} is ${e.stage} in first person and ${other.stage} from above`);
@@ -200,13 +230,16 @@ test('over a thousand random states the views show one world', () => {
 
       tdFrame.data.fill(0);
       fpFrame.data.fill(0);
+      chFrame.data.fill(0);
       drawTopDown(state, tdFrame);
       drawFirstPerson(state, fpFrame);
+      drawChase(state, chFrame);
       // The same state with every tile fully known: where the source is chromatic, this frame is too.
       const saved = field.values.slice();
       field.values.fill(1);
       drawTopDown(state, tdRef);
       drawFirstPerson(state, fpRef);
+      drawChase(state, chRef);
       field.values.set(saved);
       // Pixels a figure, a marker, the player or a board may have covered are not evidence about the ground.
       const tdCovered = (px: number, py: number): boolean => {
@@ -239,6 +272,11 @@ test('over a thousand random states the views show one world', () => {
       };
       for (const t of td.tiles) judge('top-down', tdFrame, tdRef, t, td.pixels.get(key(t, map.width)), tdCovered);
       for (const t of [...fp.walls, ...fp.floors]) judge('first-person', fpFrame, fpRef, t, fp.pixels.get(key(t, map.width)), fpCovered);
+      // The chase frame: the same judgement for every tile it shows, wherever the camera is. The figure and the boards may have covered a pixel.
+      const chCovered = (px: number, py: number): boolean => fpCovered(px, py) || [...ch.boardBoxes.values()].some(b => px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1) || (ch.figure !== null && px >= ch.figure.x0 && px <= ch.figure.x1 && py >= ch.figure.y0 && py <= ch.figure.y1);
+      const before = seen.pixelTiles;
+      for (const t of [...ch.walls, ...ch.floors]) judge('chase', chFrame, chRef, t, ch.pixels.get(key(t, map.width)), chCovered);
+      seen.chPixelTiles += seen.pixelTiles - before;
 
       // (3) Every entity first person shows is in a top-down frame that holds the first-person view distance, and an entity that is not is beyond it.
       let reach = 1;
@@ -261,6 +299,13 @@ test('over a thousand random states the views show one world', () => {
         if (listed !== meets) fail(name, n, `top-down frame lists ${e.id} on ${tx},${ty}: ${listed}, but the tile ${meets ? 'meets' : 'misses'} the frame`);
         if (within && !listed) fail(name, n, `entity ${e.id} well inside the frame is not listed`);
       }
+
+      // (3c) Every entity the chase view shows is in a top-down frame that holds the chase view's reach.
+      let chReach = 1;
+      for (const e of ch.entities) chReach = Math.max(chReach, Math.abs(e.x + 0.5 - state.player.x) + 1, Math.abs(e.y + 0.5 - state.player.y) + 1);
+      const chBig = visibleTopDown(state, 2 * Math.ceil(chReach) * 4, 2 * Math.ceil(chReach) * 4, 4);
+      const inChBig = new Set(chBig.entities.map(e => e.id));
+      for (const e of ch.entities) if (!inChBig.has(e.id)) fail(name, n, `entity ${e.id} on ${e.x},${e.y} is shown in the chase view and missing from a top-down frame ${Math.ceil(chReach)} tiles each way`);
 
       // The frames themselves: an entity is in a frame exactly when it is on the list.
       if (n % 6 === 0) {
@@ -291,6 +336,25 @@ test('over a thousand random states the views show one world', () => {
           const box = fp.boardBoxes.get(e.id);
           const whole = box !== undefined && box.x0 > 0 && box.x1 < FP_W - 1 && (fp.boardColumns.get(e.id)?.length ?? 0) >= 12;
           if (shown && !changed && whole) fail(name, n, `first person: entity ${e.id} is listed over ${fp.boardColumns.get(e.id)!.length} columns but nothing was drawn`);
+          // The chase view: the same rule, with the sight set deciding and the player's figure (a board of its own) allowed to cover a whole board.
+          // The camera answers to the entities that block, so it is the camera of the state with this entity alone that is judged.
+          const chA = visibleChase(alone, FP_W, FP_H);
+          const chWith = createFrame(FP_W, FP_H);
+          const chWithout = createFrame(FP_W, FP_H);
+          drawChase(alone, chWith);
+          drawChase(bare, chWithout);
+          const chShown = chA.entities.some(x => x.id === e.id);
+          const chChanged = !sameFrame(chWith, chWithout);
+          // An entity that blocks may change the frame without being on screen: it holds the boom short, as a wall beside the boom does.
+          const movedCamera = chaseCamera(alone, {}, FP_H).back !== chaseCamera(bare, {}, FP_H).back;
+          if (chChanged && !chShown && !(e.blocks && movedCamera)) fail(name, n, `chase: entity ${e.id} changed the frame but is not listed`);
+          const chBox = chA.boardBoxes.get(e.id);
+          const f = chA.figure;
+          const covered = chBox !== undefined && f !== null && chBox.x0 >= f.x0 && chBox.x1 <= f.x1 && chBox.y0 >= f.y0 && chBox.y1 <= f.y1;
+          const chWhole = chBox !== undefined && chBox.x0 > 0 && chBox.x1 < FP_W - 1 && (chA.boardColumns.get(e.id)?.length ?? 0) >= 12 && !covered;
+          if (chShown && !chChanged && chWhole) fail(name, n, `chase: entity ${e.id} is listed over ${chA.boardColumns.get(e.id)!.length} columns but nothing was drawn`);
+          // An entity the first-person description from the chase eye lists but the sight set does not hold is never drawn.
+          if (visibleFirstPerson(alone, FP_W, FP_H, 4, chA.camera).entities.some(x => x.id === e.id) && !chShown && chChanged) fail(name, n, `chase: entity ${e.id} is outside the sight set and was drawn`);
         }
       }
     }
@@ -298,6 +362,10 @@ test('over a thousand random states the views show one world', () => {
   assert.ok(seen.states >= 1000, `${seen.states} states`);
   assert.ok(seen.floors > 5000 && seen.walls > 1000 && seen.fpEntities > 200 && seen.tdEntities > 400, JSON.stringify(seen));
   assert.ok(seen.grayTiles > 1000 && seen.colourTiles > 1000, JSON.stringify(seen));
+  // The chase checks were not empty: entities listed, tiles judged by their pixels, pulled-in and full-length booms, figures drawn, and the camera looking at ground the player's sight set does not hold.
+  assert.ok(seen.chEntities > 200 && seen.chPixelTiles > 5000 && seen.chPulled > 100 && seen.chFigures > 500 && seen.chBeyondSight > 100, JSON.stringify(seen));
+  // The sight rule needs cases where it is the only thing keeping an entity out; the targeted test below makes them on purpose, and the random states meet some too.
+  assert.ok(seen.chKept > 0, `no random state had an entity the chase eye sees but the player's tile does not: ${JSON.stringify(seen)}`);
   assert.deepEqual(failures.slice(0, 12), [], `${failures.length} failures`);
 });
 
@@ -383,7 +451,7 @@ test('interaction does not depend on the view: the target is the same whichever 
   assert.ok(found > 50, `only ${found} targets found`);
 });
 
-test('switching the view and switching back leaves the digest unchanged, apart from the two view-changed events', () => {
+test('switching through all three views and back leaves the digest unchanged, apart from the three view-changed events', () => {
   const rng = createRng(9);
   for (const { name, state } of worlds()) {
     for (let n = 0; n < 40; n++) {
@@ -395,15 +463,16 @@ test('switching the view and switching back leaves the digest unchanged, apart f
       state.events.length = 0;
       const plain = cloneState(state);
       const flipped = cloneState(state);
-      step(plain, IDLE, 1 / 60);
-      step(plain, IDLE, 1 / 60);
+      for (let i = 0; i < 3; i++) step(plain, IDLE, 1 / 60);
+      // Three presses of the switch go all the way round: top-down, chase, first person, top-down.
+      step(flipped, { ...IDLE, toggleView: true }, 1 / 60);
       step(flipped, { ...IDLE, toggleView: true }, 1 / 60);
       step(flipped, { ...IDLE, toggleView: true }, 1 / 60);
       assert.equal(flipped.view, 'topdown');
       assert.equal(digest(flipped), digest(plain), `${name} state ${n}`);
       assert.equal(JSON.stringify(flipped.player), JSON.stringify(plain.player), 'the player is where an idle game leaves them');
       const kinds = flipped.events.map(e => e.type);
-      assert.equal(kinds.filter(k => k === 'view-changed').length, 2);
+      assert.equal(kinds.filter(k => k === 'view-changed').length, 3);
       assert.deepEqual(
         flipped.events.filter(e => e.type !== 'view-changed'),
         plain.events,
@@ -440,4 +509,45 @@ test('an entity first person shows stands on a tile in the sight set of the play
   assert.deepEqual(fp.entities.map(e => e.id), ['e3'], 'the board is drawn');
   const sight = new Set(eyeVisibleTiles(state.map, 2, 11, Math.max(state.map.width, state.map.height)));
   assert.equal(sight.has(2 * state.map.width + 1), true, 'its tile is in the sight set of the tile the player stands on');
+});
+
+test('an entity the chase eye could see but the player\'s tile cannot is never drawn, placed on every such tile from many positions', () => {
+  // Built on purpose: from each random state, a person is put on every open tile within nine of the player that is outside the
+  // sight set, one at a time, and the chase frame must not change. Cases where the chase eye itself lists the person are counted
+  // and required, so the rule is tested where it is what decides, not only where occlusion already does.
+  const rng = createRng(20261125);
+  const counts = { positions: 0, placements: 0, seenFromEye: 0, changed: 0 };
+  for (const world of worlds().slice(0, 4)) {
+    for (let n = 0; n < 100; n++) {
+      const state = cloneState(world.state);
+      randomise(state, rng);
+      state.entities.splice(0, state.entities.length);
+      const { map } = state;
+      const px = Math.floor(state.player.x);
+      const py = Math.floor(state.player.y);
+      const sight = new Set(eyeVisibleTiles(map, px, py, CHASE.sightDepth));
+      const bare = createFrame(FP_W, FP_H);
+      drawChase(state, bare);
+      const camera = chaseCamera(state, {}, FP_H);
+      counts.positions++;
+      for (let ty = py - 9; ty <= py + 9; ty++) {
+        for (let tx = px - 9; tx <= px + 9; tx++) {
+          if (!open(state, tx, ty) || sight.has(ty * map.width + tx) || (tx === px && ty === py)) continue;
+          const person = createEntities([{ id: 'out', kind: 'person', x: tx, y: ty, facing: 'south', blocks: false }]);
+          const withOne: GameState = { ...state, entities: person };
+          counts.placements++;
+          const fromEye = visibleFirstPerson(withOne, FP_W, FP_H, 4, camera).entities.some(e => e.id === 'out');
+          if (fromEye) counts.seenFromEye++;
+          // Every placement the eye lists is drawn and compared; of the rest, every eighth.
+          if (!fromEye && counts.placements % 8 !== 0) continue;
+          const frame = createFrame(FP_W, FP_H);
+          drawChase(withOne, frame);
+          if (!sameFrame(frame, bare)) counts.changed++;
+        }
+      }
+    }
+  }
+  assert.ok(counts.placements > 500, JSON.stringify(counts));
+  assert.ok(counts.seenFromEye >= 20, `no placement was visible from the chase eye, so the rule was never what decided: ${JSON.stringify(counts)}`);
+  assert.equal(counts.changed, 0, JSON.stringify(counts));
 });

@@ -1,5 +1,5 @@
 // The heads-up display of the first-person view: the held tool, a reticle, a compass strip,
-// a corner map and the region's name with its attunement. It is drawn onto a frame after the
+// a corner map and the region's name with its attunement. The chase view's (`drawChaseHud`, at the end) is the same without the tool and the reticle. It is drawn onto a frame after the
 // view has drawn. It reads the state and never changes it.
 //
 // The display follows the reveal. Every colour here is a full-colour source passed through
@@ -343,4 +343,25 @@ export function drawHud(frame: Frame, state: GameState, options: HudOptions = {}
   drawPrompt(frame, state, { key: options.interactKey, at: { x: reticle.x, y: reticle.y + 8 * u }, unit: u });
   const tool = drawTool(frame, state, p, hue, base.tool, u, phase, options.reducedMotion === true, target !== null);
   return { ...base, tool, reticle: { ...reticle, target } };
+}
+
+/** Where the chase view's display put things: the first-person layout without the held tool and the reticle, which the chase view does not have. */
+export type ChaseHudLayout = Omit<HudLayout, 'tool' | 'reticle'> & { readonly target: Target | null };
+
+/**
+ * Draw the display onto a chase frame, after the view has drawn: the corner map, the compass strip, the region's name
+ * with its attunement and, when the player faces something to interact with, the prompt (as from above). There is no
+ * held tool and no reticle: the player's figure is in the picture, and the thing faced is outlined on its board.
+ * The colours go through the reveal exactly as the first-person display's do. Reads the state, never changes it.
+ */
+export function drawChaseHud(frame: Frame, state: GameState, options: HudOptions = {}): ChaseHudLayout {
+  const { tool: _tool, ...base } = hudLayout(frame.width, frame.height);
+  const u = base.unit;
+  const { p, hue } = hudParams(state);
+  const sparse = p.stage === 'unseen';
+  drawMinimap(frame, state, p, hue, base.minimap, u);
+  drawCompass(frame, state, p, hue, base.compass, u, sparse);
+  drawRegion(frame, state, p, hue, base.region, u, options.regionName);
+  drawPrompt(frame, state, { key: options.interactKey, unit: u });
+  return { ...base, target: targetAhead(state) };
 }

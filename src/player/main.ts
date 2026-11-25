@@ -7,25 +7,27 @@ import { routeUi } from '../input/interface.ts';
 import { createKeyboard } from '../input/keyboard.ts';
 import { mergeIntents } from '../input/merge.ts';
 import { createPointerLook } from '../input/pointer.ts';
+import { drawChase } from '../render/chase.ts';
 import { drawFirstPerson } from '../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../render/frame.ts';
 import { createMomentsOverlay } from '../render/moments.ts';
 import { drawTopDown } from '../render/topdown.ts';
 import { createTransitionController, drawTransition } from '../render/transition.ts';
 import { languageNames } from '../content/strings.ts';
-import { PLAYER_LANGUAGE_KEY, SETTINGS_KEY, chooseLanguage, languageFromSettings } from './language.ts';
+import { PLAYER_LANGUAGE_KEY, SETTINGS_KEY, chooseLanguage, languageFromSettings, viewFromSettings } from './language.ts';
 import { bootProject, mapNames } from '../runtime/boot.ts';
 import { loadAtlases } from '../web/atlasLoader.ts';
 import { createEventBus } from '../sim/events.ts';
 import { createBattleSession } from '../ui/battle-session.ts';
 import { createSpeaker } from '../ui/speech.ts';
 import { localizeSpeech, setLanguage, setProjectStrings, t } from '../ui/strings.ts';
-import { IDLE, type ViewMode } from '../sim/state.ts';
+import { IDLE, viewNamed, walksOnGround, type ViewMode } from '../sim/state.ts';
 import { step } from '../sim/step.ts';
 
 const STEP = 1 / 60;
 const VIEWS: Record<ViewMode, { draw: View; frame: Frame }> = {
   topdown: { draw: drawTopDown, frame: createFrame(240, 160) },
+  chase: { draw: drawChase, frame: createFrame(320, 200) },
   firstperson: { draw: drawFirstPerson, frame: createFrame(320, 200) },
 };
 
@@ -42,16 +44,19 @@ async function fetchJson(url: string, what: string): Promise<unknown> {
   return response.json();
 }
 
+/** A value kept in this browser's storage, or null when there is none or storage cannot be read (said once in the console). */
+function readStored(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch (error) {
+    console.warn('Stored settings could not be read:', error);
+    return null;
+  }
+}
+
 /** The language to start in: `?lang=` (remembered when the project has it), else a stored choice, else the browser's languages, else the default. */
 function startLanguage(stored: unknown): string {
-  const read = (key: string): string | null => {
-    try {
-      return window.localStorage.getItem(key);
-    } catch (error) {
-      console.warn('Stored settings could not be read:', error);
-      return null;
-    }
-  };
+  const read = readStored;
   const query = new URLSearchParams(window.location.search).get('lang');
   const project = stored as Parameters<typeof chooseLanguage>[1];
   const chosen = chooseLanguage({ query, stored: read(PLAYER_LANGUAGE_KEY) ?? languageFromSettings(read(SETTINGS_KEY)), preferred: navigator.languages ?? [] }, project);
@@ -75,6 +80,9 @@ async function main(): Promise<void> {
   // The language is the project's default unless the page address asks for another it has: index.html?lang=es
   setProjectStrings(strings);
   setLanguage(startLanguage(stored));
+
+  // The view to start in: `?view=topdown|chase|firstperson`, else the studio's stored `defaultView`, else from above.
+  state.view = viewNamed(new URLSearchParams(window.location.search).get('view')) ?? viewFromSettings(readStored(SETTINGS_KEY)) ?? state.view;
 
   const canvas = document.getElementById('view');
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error("The page has no canvas with the id 'view'.");
@@ -104,7 +112,7 @@ async function main(): Promise<void> {
   window.addEventListener('keydown', e => { if (!e.repeat && battle.key(e.code, true)) e.preventDefault(); });
   window.addEventListener('keyup', e => { battle.key(e.code, false); });
   canvas.addEventListener('click', () => {
-    if (state.view === 'firstperson') pointer.request();
+    if (walksOnGround(state.view)) pointer.request();
   });
   window.addEventListener('keydown', e => {
     if (e.code === 'Escape') pointer.release();
@@ -123,7 +131,7 @@ async function main(): Promise<void> {
     if (moving) drawTransition(state, v.frame, moving, { reducedMotion });
     else v.draw(state, v.frame, { reducedMotion });
     moments.draw(state, v.frame, { reducedMotion }); // R-10
-    battle.draw(v.frame);
+    battle.draw(v.frame, { reducedMotion });
     speaker.draw(v.frame);
     ctx.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
     // Whole-number scaling keeps every pixel square.

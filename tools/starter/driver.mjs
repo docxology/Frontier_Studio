@@ -81,7 +81,7 @@ export class Driver {
     this.stats = { battles: 0, won: 0, lost: 0, lostToPeople: 0, fled: 0, dialogues: 0, interactions: 0, recoveries: 0 };
     this.lastEvents = [];
     this.itemIndex = Object.fromEntries((project.items ?? []).map((item, i) => [item.id, i]));
-    if (view === 'firstperson') this.tick({ toggleView: true });
+    if (view !== 'topdown') this.tick({ setView: view });
   }
 
   // ---- Stepping ----------------------------------------------------------------------------

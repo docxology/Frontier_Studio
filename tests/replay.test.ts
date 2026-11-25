@@ -20,7 +20,7 @@ test('the committed recording replays to its stored digest', () => {
   assert.equal(result.digest, recording.digest);
   assert.ok(stepCount(recording) > 0);
   assert.ok(result.state.player.x !== newGame(project()).player.x, 'the session moved the player');
-  assert.equal(result.state.view, 'topdown', 'the session switched view twice');
+  assert.equal(result.state.view, 'topdown', 'the session switched view twice (format 1: top-down, first person, top-down)');
 });
 
 test('two replays give equal digests at every hundredth step', () => {
@@ -39,7 +39,8 @@ test('a replayed checkpoint matches a live session stepped by hand', () => {
   const seen: string[] = [];
   for (const [count, axisX, axisY, turn, toggle] of recording.runs) {
     for (let k = 0; k < count; k++) {
-      step(live, { axisX, axisY, turn, toggleView: toggle === 1 }, 1 / 60);
+      // The committed recording is format 1: its toggle is the old flip between top-down and first person, applied by hand here.
+      step(live, { axisX, axisY, turn, toggleView: false, ...(toggle === 1 ? { setView: live.view === 'topdown' ? 'firstperson' : 'topdown' } : {}) }, 1 / 60);
       if (++n % CHECKPOINT_EVERY === 0) seen.push(digest(live));
     }
   }

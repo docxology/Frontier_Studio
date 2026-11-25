@@ -1,20 +1,24 @@
-// The switch between the two views, drawn as one move (P-05). Pure and headless.
+// The switch between views, drawn as one move (P-05). Pure and headless. Any pair of the three views
+// (top-down, chase, first person) has a move, in either direction.
 //
-// The simulation flips `state.view` in a single step and raises `view-changed`; nothing here touches it.
+// The simulation changes `state.view` in a single step and raises `view-changed`; nothing here touches it.
 // The presentation notices the event, starts a Transition, advances it with presentation time (not
 // simulation time, so a paused or stepped game still finishes it when driven with explicit dt) and,
 // while it runs, draws `drawTransition` instead of the plain view.
 //
-// The look, going down (reversed coming up): the overhead picture first turns until the player's facing
-// points up the screen, then tilts toward the horizon (far rows squeeze up into it, near rows stretch down
-// and the picture zooms in about the player), and over the last part cross-fades into the first-person
-// frame, so the facing on arrival is the facing from above. Every pixel is taken from a frame the two
-// views drew (the sky above the horizon is the first-person frame's own), so the reveal's guarantees,
-// unexplored ground gray among them, hold at every moment. Reduced motion is a plain cross-fade.
+// The look, going down (reversed coming up). From the overhead picture to either ground view: the overhead picture
+// first turns until the player's facing points up the screen, then tilts toward the horizon (far rows squeeze up
+// into it, near rows stretch down and the picture zooms in about the player), and over the last part cross-fades into
+// the ground view's frame, so the facing on arrival is the facing from above. From the chase picture to first person:
+// the chase picture zooms in about its horizon, as a camera moving up to the player's shoulders would, while the
+// first-person frame fades in over it. Every pixel is taken from a frame the views drew (the sky above the horizon is
+// the ground view's own), so the reveal's guarantees, unexplored ground gray among them, hold at every moment.
+// Reduced motion is a plain cross-fade for every pair.
 
 import { clamp } from '../core/math.ts';
 import type { GameState, SimEvent, ViewMode } from '../sim/state.ts';
 import { createFrame, type Frame, type ViewOptions } from './frame.ts';
+import { chaseCamera, drawChase } from './chase.ts';
 import { drawFirstPerson } from './firstperson.ts';
 import { drawTopDown } from './topdown.ts';
 
@@ -29,8 +33,12 @@ export const REDUCED_SECONDS = 0.2;
  */
 export const VIEW_SIZE: Readonly<Record<ViewMode, { readonly width: number; readonly height: number }>> = {
   topdown: { width: 240, height: 160 },
+  chase: { width: 320, height: 200 },
   firstperson: { width: 320, height: 200 },
 };
+
+/** How near each view is to the player: the blend runs from the farther picture (0) to the nearer (1). */
+const NEARNESS: Readonly<Record<ViewMode, number>> = { topdown: 0, chase: 1, firstperson: 2 };
 
 /** A move in progress: `t` runs from 0 (still the `from` view) to 1 (the `to` view). */
 export interface Transition {
@@ -41,7 +49,8 @@ export interface Transition {
   readonly reduced: boolean;
 }
 
-const other = (mode: ViewMode): ViewMode => (mode === 'topdown' ? 'firstperson' : 'topdown');
+/** The view a switch to `to` came from when the event does not say: the pair there were before there were three. */
+const assumedFrom = (to: ViewMode): ViewMode => (to === 'topdown' ? 'firstperson' : 'topdown');
 const smooth = (x: number): number => {
   const c = clamp(x, 0, 1);
   return c * c * (3 - 2 * c);
@@ -49,13 +58,16 @@ const smooth = (x: number): number => {
 const EPSILON = 1e-9;
 
 /**
- * Start or redirect a move toward `to`. A move already heading there is left alone. A move heading the other
- * way is reversed from where it stands, so the picture does not jump: the blend position is the same before
- * and after, and the move back takes the time it needs to cover what is left.
+ * Start or redirect a move toward `to`, from `from` when the event says where the view was. A move already heading
+ * there is left alone. A move heading back to where it started is reversed from where it stands, so the picture does
+ * not jump: the blend position is the same before and after, and the move back takes the time it needs to cover what
+ * is left. A move toward a third view starts a new move from the view the old one was heading for: the old move is
+ * finished at once, so the picture jumps to that view before the new move begins.
  */
-export function retarget(current: Transition | null, to: ViewMode, reduced: boolean): Transition | null {
-  if (!current) return { from: other(to), to, t: 0, reduced };
+export function retarget(current: Transition | null, to: ViewMode, reduced: boolean, from?: ViewMode): Transition | null {
+  if (!current) return { from: from ?? assumedFrom(to), to, t: 0, reduced };
   if (current.to === to) return current;
+  if (current.from !== to) return { from: current.to, to, t: 0, reduced };
   const t = 1 - current.t;
   return t >= 1 - EPSILON ? null : { from: current.to, to, t, reduced: current.reduced };
 }
@@ -85,7 +97,7 @@ export function createTransitionController(): TransitionController {
       for (const event of events) {
         if (event.type !== 'view-changed' || seen.has(event)) continue;
         seen.add(event);
-        current = retarget(current, event.view, reducedMotion);
+        current = retarget(current, event.view, reducedMotion, event.from);
       }
     },
     advance(dt) {
@@ -94,10 +106,10 @@ export function createTransitionController(): TransitionController {
   };
 }
 
-/** The blend position: 0 is the top-down picture, 1 is the first-person picture. Eased, and symmetric so a reversal is seamless. */
+/** The blend position: 0 is the farther view's picture, 1 the nearer's (top-down, chase, first person, far to near). Eased, and symmetric so a reversal is seamless. */
 export function blendOf(tr: Transition): number {
   const p = tr.reduced ? clamp(tr.t, 0, 1) : smooth(tr.t);
-  return tr.to === 'firstperson' ? p : 1 - p;
+  return NEARNESS[tr.to] > NEARNESS[tr.from] ? p : 1 - p;
 }
 
 /** The three overlapping stages of the move at blend `s`: turn the picture, tilt it, fade into the other view. */
@@ -141,24 +153,33 @@ const wallDepth = new Float32Array(VIEW_SIZE.firstperson.width);
 
 const drawScratch = (state: GameState, mode: ViewMode, options: ViewOptions): Frame => {
   const frame = scratchOf(mode);
-  const own: ViewOptions = { reducedMotion: options.reducedMotion, wallDepth: mode === 'firstperson' ? wallDepth : undefined };
+  const own: ViewOptions = { reducedMotion: options.reducedMotion, wallDepth: mode === 'firstperson' ? wallDepth : undefined, fixedHorizon: options.fixedHorizon };
   if (mode === 'topdown') drawTopDown(state, frame, own);
+  else if (mode === 'chase') drawChase(state, frame, own);
   else drawFirstPerson(state, frame, own);
   return frame;
 };
 
+/** The two views a move runs between, the farther first. */
+const endsOf = (tr: Transition): readonly [far: ViewMode, near: ViewMode] => (NEARNESS[tr.from] < NEARNESS[tr.to] ? [tr.from, tr.to] : [tr.to, tr.from]);
+
 /** Draw the move at `tr` into `frame`, which is the size of the destination view's frame. */
 export function drawTransition(state: GameState, frame: Frame, tr: Transition, options: ViewOptions = {}): void {
   const s = blendOf(tr);
+  const [far, near] = endsOf(tr);
   if (s <= 0 || s >= 1) {
-    resample(drawScratch(state, s <= 0 ? 'topdown' : 'firstperson', options), frame);
+    resample(drawScratch(state, s <= 0 ? far : near, options), frame);
     return;
   }
-  const td = drawScratch(state, 'topdown', options);
-  const fp = drawScratch(state, 'firstperson', options);
-  if (tr.reduced) crossFade(frame, td, fp, s);
-  else tilt(frame, td, fp, s, facingRotation(state.player.angle));
+  const a = drawScratch(state, far, options);
+  const b = drawScratch(state, near, options);
+  if (tr.reduced) crossFade(frame, a, b, s);
+  else if (far === 'topdown') tilt(frame, a, b, s, facingRotation(state.player.angle), near === 'chase' ? chaseHorizon(state, options, b.height) : 0.5);
+  else dolly(frame, a, b, s, chaseHorizon(state, options, a.height));
 }
+
+/** Where the chase picture's horizon lies, as a fraction of its height. */
+const chaseHorizon = (state: GameState, options: ViewOptions, height: number): number => 0.5 + chaseCamera(state, { reducedMotion: options.reducedMotion, fixedHorizon: options.fixedHorizon }, height).shift / height;
 
 function crossFade(out: Frame, td: Frame, fp: Frame, s: number): void {
   const tc = columnsFor(td.width, out.width);
@@ -177,7 +198,7 @@ function crossFade(out: Frame, td: Frame, fp: Frame, s: number): void {
 }
 
 /** The move itself: a per-row table (where each output row reads in the picture, how far it is zoomed) and a rotation, no trigonometry per pixel. */
-function tilt(out: Frame, td: Frame, fp: Frame, s: number, facing: number): void {
+function tilt(out: Frame, td: Frame, fp: Frame, s: number, facing: number, endHorizon: number): void {
   const { turn, tilt: k, fade } = stages(s);
   const { width: W, height: H } = out;
   const SW = td.width;
@@ -186,7 +207,7 @@ function tilt(out: Frame, td: Frame, fp: Frame, s: number, facing: number): void
   const cos = Math.cos(phi);
   const sin = Math.sin(phi);
   const zoom = 1 + 0.35 * turn;
-  const horizon = 0.5 * k;
+  const horizon = endHorizon * k;
   const gamma = 1 + 1.5 * k;
   const fpCols = columnsFor(fp.width, W);
   const xs = new Float32Array(W);
@@ -217,6 +238,32 @@ function tilt(out: Frame, td: Frame, fp: Frame, s: number, facing: number): void
       const iy = clamp(Math.floor(SH / 2 + sy), 0, SH - 1);
       const i = (iy * SW + ix) * 4;
       for (let c = 0; c < 3; c++) out.data[o + c] = td.data[i + c]! + (fp.data[j + c]! - td.data[i + c]!) * fade;
+    }
+  }
+}
+
+/**
+ * Chase to first person (and back): the chase picture zooms in about its horizon, as a camera closing on the player's
+ * shoulders would, and the first-person frame fades in over it. At the ends it is exactly one frame or the other.
+ */
+function dolly(out: Frame, chase: Frame, fp: Frame, s: number, horizon: number): void {
+  const { width: W, height: H } = out;
+  const zoom = 1 + 0.6 * smooth(s);
+  const fade = smooth((s - 0.35) / 0.65);
+  const vx = W / 2;
+  const vy = horizon * H;
+  const cc = new Int32Array(W);
+  const fc = columnsFor(fp.width, W);
+  for (let x = 0; x < W; x++) cc[x] = clamp(Math.floor(((vx + (x + 0.5 - vx) / zoom) * chase.width) / W), 0, chase.width - 1);
+  for (let y = 0; y < H; y++) {
+    const crow = clamp(Math.floor(((vy + (y + 0.5 - vy) / zoom) * chase.height) / H), 0, chase.height - 1) * chase.width;
+    const frow = Math.floor(((y + 0.5) * fp.height) / H) * fp.width;
+    for (let x = 0; x < W; x++) {
+      const i = (crow + cc[x]!) * 4;
+      const j = (frow + fc[x]!) * 4;
+      const o = (y * W + x) * 4;
+      for (let c = 0; c < 3; c++) out.data[o + c] = chase.data[i + c]! + (fp.data[j + c]! - chase.data[i + c]!) * fade;
+      out.data[o + 3] = 255;
     }
   }
 }

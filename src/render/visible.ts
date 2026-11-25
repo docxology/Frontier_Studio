@@ -9,11 +9,14 @@
 import { type RevealStage, stageOf } from '../reveal/reveal.ts';
 import type { GameState } from '../sim/state.ts';
 import { valueAt } from '../world/exploration.ts';
-import { eyeZ, stopsSight } from '../world/heights.ts';
+import { HEIGHTS, eyeZ, groundZ, stopsSight } from '../world/heights.ts';
 import { inBounds } from '../world/map.ts';
+import { eyeVisibleTiles } from '../world/sight.ts';
 import { PLANE } from './firstperson.ts';
 import { BOARD_SIZE } from './billboard.ts';
 import { cameraOrigin } from './camera.ts';
+import { CHASE, type ChaseCamera, type ChaseOptions, chaseCamera } from './chase.ts';
+import type { Eye } from './eye.ts';
 import { TILE_PX } from './topdown.ts';
 
 /** The most grid cells a first-person ray crosses before it gives up; keep equal to MAX_STEPS in firstperson.ts. */
@@ -117,16 +120,20 @@ export function visibleTopDown(state: GameState, frameWidth: number, frameHeight
  * horizon and the ground rows): one ray per column with the camera plane `PLANE`, the wall each
  * ends on, the floor its ground pixels land on, and the entities whose boards show.
  */
-export function visibleFirstPerson(state: GameState, frameWidth: number, frameHeight = frameWidth, perTile = 4): FirstPersonSeen {
-  const { map, player } = state;
+export function visibleFirstPerson(state: GameState, frameWidth: number, frameHeight = frameWidth, perTile = 4, camera?: { readonly eye: Eye; readonly shift: number }): FirstPersonSeen {
+  const { map } = state;
+  // The point of view: the player's own eyes, or the chase camera's eye with its tilt. Everything below is relative to it.
+  const player = camera?.eye ?? state.player;
+  const own = camera === undefined || camera.eye.height === HEIGHTS.eye;
+  const eyeHeight = camera?.eye.height ?? HEIGHTS.eye;
   const w = frameWidth;
   const h = frameHeight;
   const dirX = Math.cos(player.angle);
   const dirY = Math.sin(player.angle);
   const planeX = -dirY * PLANE;
   const planeY = dirX * PLANE;
-  const horizon = h / 2;
-  const eye = eyeZ(map, Math.floor(player.x), Math.floor(player.y));
+  const horizon = h / 2 + (camera?.shift ?? 0);
+  const eye = camera === undefined ? eyeZ(map, Math.floor(player.x), Math.floor(player.y)) : groundZ(map, Math.floor(player.x), Math.floor(player.y)) + eyeHeight;
   const columns: (SeenTile | null)[] = [];
   const wallDepth = new Float32Array(w);
   const wallBottom = new Float64Array(w);
@@ -164,8 +171,8 @@ export function visibleFirstPerson(state: GameState, frameWidth: number, frameHe
     const dist = hit ? Math.max(0.05, side === 0 ? sideX - deltaX : sideY - deltaY) : Infinity;
     wallDepth[x] = dist;
     const half = hit ? h / (2 * dist) : 0;
-    wallTop[x] = horizon - half;
-    wallBottom[x] = horizon + half;
+    wallTop[x] = own || !hit ? horizon - half : horizon - ((1 - eyeHeight) * h) / dist;
+    wallBottom[x] = own || !hit ? horizon + half : horizon + (eyeHeight * h) / dist;
     if (hit && inBounds(map, mapX, mapY)) {
       const tile = seenTile(state, mapX, mapY);
       columns.push(tile);
@@ -178,7 +185,7 @@ export function visibleFirstPerson(state: GameState, frameWidth: number, frameHe
     // Ground: every row from the horizon down that lies below the wall's foot.
     for (let y = Math.floor(horizon); y < h; y++) {
       if (y < horizon || y < wallBottom[x]!) continue;
-      const rowDist = horizon / (y + 0.5 - horizon);
+      const rowDist = (eyeHeight * h) / (y + 0.5 - horizon);
       const tx = Math.floor(player.x + rowDist * rayX);
       const ty = Math.floor(player.y + rowDist * rayY);
       if (!inBounds(map, tx, ty)) continue;
@@ -201,7 +208,7 @@ export function visibleFirstPerson(state: GameState, frameWidth: number, frameHe
     const side = invDet * (dirY * rx - dirX * ry);
     const centre = (w / 2) * (1 + side / depth);
     const halfWide = ((BOARD_SIZE / 2) * (w / 2)) / (PLANE * depth);
-    const bottom = horizon + h / (2 * depth);
+    const bottom = horizon + (eyeHeight * h) / depth;
     const top = bottom - (BOARD_SIZE * h) / depth;
     const box = { x0: Math.max(0, Math.ceil(centre - halfWide)), x1: Math.min(w - 1, Math.floor(centre + halfWide)), y0: Math.max(0, Math.ceil(top)), y1: Math.min(h - 1, Math.floor(bottom)) };
     if (box.x0 > box.x1 || box.y0 > box.y1) continue;
@@ -215,4 +222,40 @@ export function visibleFirstPerson(state: GameState, frameWidth: number, frameHe
     entities.push(seenEntity(state, e.id, tx, ty));
   }
   return { columns, wallDepth, walls: [...walls.values()], floors: [...floors.values()], entities, pixels, boardColumns, boardBoxes };
+}
+
+/** What the chase view shows: the first-person description from the chase eye, with the entities cut to the player's sight set, and the player's own board. */
+export interface ChaseSeen extends FirstPersonSeen {
+  readonly camera: ChaseCamera;
+  /** The pixel rectangle of the player's board, or null when the camera is too close to draw it. */
+  readonly figure: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number } | null;
+}
+
+/**
+ * The chase frame `frameWidth` x `frameHeight`: the camera, the wall each ray from it ends on, the floor its ground
+ * pixels land on, and the entities whose board shows AND whose tile the player's tile can see. Sight is taken from the
+ * player's tile, never from the camera, so the walls and floors listed here may be ones the player cannot see (they draw
+ * as their exploration says), but an entity is listed only inside the player's sight set.
+ */
+export function visibleChase(state: GameState, frameWidth: number, frameHeight = frameWidth, options: ChaseOptions = {}, perTile = 4): ChaseSeen {
+  const camera = chaseCamera(state, options, frameHeight);
+  const seen = visibleFirstPerson(state, frameWidth, frameHeight, perTile, camera);
+  const { map, player } = state;
+  const sight = new Set(eyeVisibleTiles(map, Math.floor(player.x), Math.floor(player.y), CHASE.sightDepth));
+  const entities = seen.entities.filter(e => sight.has(e.y * map.width + e.x));
+  const boardColumns = new Map([...seen.boardColumns].filter(([id]) => entities.some(e => e.id === id)));
+  // The player's board: one tile wide and tall at the camera's distance from them, centred on the middle column.
+  const depth = camera.back;
+  let figure: ChaseSeen['figure'] = null;
+  if (camera.figure && depth > NEAR_BOARD) {
+    const h = frameHeight;
+    const w = frameWidth;
+    const horizon = h / 2 + camera.shift;
+    const bottom = horizon + (camera.eye.height * h) / depth;
+    const top = bottom - (BOARD_SIZE * h) / depth;
+    const halfWide = ((BOARD_SIZE / 2) * (w / 2)) / (PLANE * depth);
+    const box = { x0: Math.max(0, Math.ceil(w / 2 - halfWide)), x1: Math.min(w - 1, Math.floor(w / 2 + halfWide)), y0: Math.max(0, Math.ceil(top)), y1: Math.min(h - 1, Math.floor(bottom)) };
+    if (box.x0 <= box.x1 && box.y0 <= box.y1) figure = box;
+  }
+  return { ...seen, entities, boardColumns, camera, figure };
 }

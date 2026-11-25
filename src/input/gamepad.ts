@@ -1,7 +1,7 @@
 // A standard-mapping gamepad as an intent. The list of pads comes in as a
 // function, so tests can pass fakes and the app passes navigator.getGamepads.
 
-import { IDLE, type Intent, type ViewMode } from '../sim/state.ts';
+import { IDLE, walksOnGround, type Intent, type ViewMode } from '../sim/state.ts';
 import { applyDeadZone, applyStickDeadZone } from './merge.ts';
 import { NO_DIRECTIONS, NO_UI, createUiPulses, padLevels, type UiHeld } from './interface.ts';
 
@@ -60,7 +60,7 @@ export function createGamepad(getPads: () => ArrayLike<PadLike | null>, deadZone
       const sprint = PAD.sprint.some(btn);
       const axisX = Math.max(-1, Math.min(1, sx + dpadX));
       const axisY = Math.max(-1, Math.min(1, sy + dpadY));
-      const turn = view === 'firstperson' ? applyDeadZone(pad.axes[2] ?? 0, self.deadZone) : 0;
+      const turn = walksOnGround(view) ? applyDeadZone(pad.axes[2] ?? 0, self.deadZone) : 0;
       return { ...IDLE, axisX, axisY, turn, toggleView, sprint };
     },
   };

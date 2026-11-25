@@ -14,10 +14,12 @@ import { createRayHeights, hasHeights } from '../world/heights.ts';
 import { kindAt, regionAt } from '../world/map.ts';
 import { hueAt, steadyHue } from '../world/regions.ts';
 import { ceilingPixel, haze, hazeRampAt, hasRoofs, skyAt, skyColor } from './atmosphere.ts';
-import { drawBoards } from './billboard.ts';
+import { type BoardFigure, drawBoards } from './billboard.ts';
 import { drawLowStrip } from './lowwall.ts';
-import type { View } from './frame.ts';
+import { type Eye, eyeAt, isOwnHeight } from './eye.ts';
+import type { Frame, View, ViewOptions } from './frame.ts';
 import { tileColorInto } from './textures.ts';
+import type { GameState } from '../sim/state.ts';
 
 /** Half the horizontal field of view, as the length of the camera plane (0.66 is about 66 degrees). */
 export const PLANE = 0.66;
@@ -35,8 +37,19 @@ const SRC = new Float64Array(3);
  * the whole sky row when no roofs hide it), the reveal of the tile a ray column last visited, and
  * every colour function writing into scratch instead of allocating. No arithmetic is reordered.
  */
-export const drawFirstPerson: View = (state, frame, options = {}) => {
+export const drawFirstPerson: View = (state, frame, options = {}) => drawFromEye(state, frame, options, eyeAt(state.player.x, state.player.y, state.player.angle));
+
+/**
+ * The column raycaster, drawn from any eye (`eye`): the player's own eyes for first person, a point behind and above
+ * them for the chase view. At the player's own eye every operand is what it was before the eye was a parameter, so
+ * first person is byte for byte the picture it always drew. What is read from the player and not the eye, because it
+ * is a fact about where the player stands and not about the camera: the sky and the reveal of the sky, and the sight
+ * cap that decides what is explored. `figures` are extra boards drawn with the entities (the chase view's player).
+ */
+export function drawFromEye(state: GameState, frame: Frame, options: ViewOptions, eye: Eye, figures?: readonly BoardFigure[]): void {
   const { map, field, player, time, tuning } = state;
+  const own = isOwnHeight(eye);
+  const eyeHeight = eye.height;
   const { width: w, height: h } = frame;
   const data = frame.data;
   const revealAt = accessReveal(revealCache(tuning), options.access); // R-09: the lookup itself unless mist is thinned
@@ -44,19 +57,20 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
   const wallDetail = createDetail();
   const groundDetail = createDetail();
   const smooth = smoothReveal(tuning, revealAt); // W-05: sampled between tile centres, through the same lookup
-  const dirX = Math.cos(player.angle);
-  const dirY = Math.sin(player.angle);
+  const dirX = Math.cos(eye.angle);
+  const dirY = Math.sin(eye.angle);
   const plane = options.plane ?? PLANE;
   const planeX = -dirY * plane;
   const planeY = dirX * plane;
-  const camHeight = h / 2;
-  const horizon = camHeight + (options.horizonShift ?? 0);
+  const camHeight = eyeHeight * h; // the ground's scale: a row a below the horizon lies camHeight / a tiles away (h / 2 at the player's own eye)
+  const ceilScale = own ? camHeight : (1 - eyeHeight) * h; // the same for the ceiling, which is as high as a wall
+  const horizon = h / 2 + (options.horizonShift ?? 0);
   const wallDepth = options.wallDepth ?? new Float32Array(w);
   const here = withPalette(revealAt(valueAt(field, Math.floor(player.x), Math.floor(player.y))), regionAt(map, Math.floor(player.x), Math.floor(player.y)));
   const hereHue = hueAt(map, player.x, player.y);
   const sky = skyAt(map, Math.floor(player.x), Math.floor(player.y));
   const roofs = hasRoofs(map);
-  const heights = hasHeights(map) ? createRayHeights(map, player.x, player.y) : null;
+  const heights = hasHeights(map) ? createRayHeights(map, eye.x, eye.y, own ? undefined : eyeHeight) : null;
 
   // Per screen row, the same for every column: the sky colour (as frame floats) above the horizon, and below it the ground distance, its haze ramp and its mist body.
   const skyRow = new Float64Array(h * 3);
@@ -85,14 +99,14 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
     const rayY = dirY + planeY * cam;
 
     // Walk the grid until the ray meets a wall.
-    let mapX = Math.floor(player.x);
-    let mapY = Math.floor(player.y);
+    let mapX = Math.floor(eye.x);
+    let mapY = Math.floor(eye.y);
     const deltaX = Math.abs(1 / rayX);
     const deltaY = Math.abs(1 / rayY);
     const stepX = rayX < 0 ? -1 : 1;
     const stepY = rayY < 0 ? -1 : 1;
-    let sideX = (rayX < 0 ? player.x - mapX : mapX + 1 - player.x) * deltaX;
-    let sideY = (rayY < 0 ? player.y - mapY : mapY + 1 - player.y) * deltaY;
+    let sideX = (rayX < 0 ? eye.x - mapX : mapX + 1 - eye.x) * deltaX;
+    let sideY = (rayY < 0 ? eye.y - mapY : mapY + 1 - eye.y) * deltaY;
     let side = 0;
     let hit = false;
     if (heights) heights.reset();
@@ -112,22 +126,22 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
     wallDepth[x] = wallDist;
     const wallHalf = hit ? h / (2 * wallDist) : 0;
     const span = heights && hit ? heights.span(mapX, mapY) : null;
-    const wallTop = span ? horizon - (span.top * h) / wallDist : horizon - wallHalf;
-    const wallBottom = span ? horizon - (span.bottom * h) / wallDist : horizon + wallHalf;
+    const wallTop = span ? horizon - (span.top * h) / wallDist : own || !hit ? horizon - wallHalf : horizon - ((1 - eyeHeight) * h) / wallDist;
+    const wallBottom = span ? horizon - (span.bottom * h) / wallDist : own || !hit ? horizon + wallHalf : horizon + (eyeHeight * h) / wallDist;
 
     // The wall's own numbers are only needed when some pixel of this column is a wall pixel.
     const wallKind = kindAt(map, mapX, mapY);
     const wallE = valueAt(field, mapX, mapY);
     const wallRegion = regionAt(map, mapX, mapY);
-    const wallP = hit && !flatAround(field, mapX, mapY) ? withPalette(smooth(sampleField(field, Math.min(map.width - 1e-6, player.x + wallDist * rayX), Math.min(map.height - 1e-6, player.y + wallDist * rayY)), revealAt(wallE)), wallRegion) : withPalette(revealAt(wallE), wallRegion);
+    const wallP = hit && !flatAround(field, mapX, mapY) ? withPalette(smooth(sampleField(field, Math.min(map.width - 1e-6, eye.x + wallDist * rayX), Math.min(map.height - 1e-6, eye.y + wallDist * rayY)), revealAt(wallE)), wallRegion) : withPalette(revealAt(wallE), wallRegion);
     detailInto(wallDetail, wallE, tuning);
-    const wallHue = hueAt(map, player.x + wallDist * rayX, player.y + wallDist * rayY);
-    const along = side === 0 ? player.y + wallDist * rayY : player.x + wallDist * rayX;
+    const wallHue = hueAt(map, eye.x + wallDist * rayX, eye.y + wallDist * rayY);
+    const along = side === 0 ? eye.y + wallDist * rayY : eye.x + wallDist * rayX;
     const wallU = quantize(along - Math.floor(along), wallP.texels);
     const shade = side === 0 ? 1 : 0.8;
     const wallHaze = hit ? haze(wallDist, wallE) : 0;
-    const wallHx = player.x + wallDist * rayX;
-    const wallHy = player.y + wallDist * rayY;
+    const wallHx = eye.x + wallDist * rayX;
+    const wallHy = eye.y + wallDist * rayY;
 
     // The ground tile last visited down this column: the rays of neighbouring rows mostly stay in one tile.
     let gx = Number.NaN;
@@ -155,7 +169,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         data[o + 2] = PIXEL[2]! * 255;
         data[o + 3] = 255;
       } else if (y < horizon) {
-        const roof = roofs ? ceilingPixel(state, rayX, rayY, camHeight / (horizon - y - 0.5), options) : null;
+        const roof = roofs ? ceilingPixel(state, rayX, rayY, ceilScale / (horizon - y - 0.5), options, eye) : null;
         if (roof) {
           data[o] = roof[0] * 255;
           data[o + 1] = roof[1] * 255;
@@ -169,8 +183,8 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
       } else {
         // Ground: where this pixel's ray meets the floor plane.
         const rowDist = rowDists[y]!;
-        const fx = player.x + rowDist * rayX;
-        const fy = player.y + rowDist * rayY;
+        const fx = eye.x + rowDist * rayX;
+        const fy = eye.y + rowDist * rayY;
         const tx = Math.floor(fx);
         const ty = Math.floor(fy);
         if (tx !== gx || ty !== gy) {
@@ -192,7 +206,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         }
         const u = quantize(fx - tx, gP.texels);
         const v = quantize(fy - ty, gP.texels);
-        const spec = gP.metallic > 0 ? metalGround(gKind, fx - player.x, fy - player.y) : 0;
+        const spec = gP.metallic > 0 ? metalGround(gKind, fx - eye.x, fy - eye.y) : 0;
         tileColorInto(SRC, gKind, u, v, tx, ty);
         if (groundDetail.w > 0) blendDetail(SRC, groundDetail, fx - tx, fy - ty, (c, bu, bv) => tileColorInto(c, gKind, bu, bv, tx, ty));
         applyRevealInto(PIXEL, SRC[0]!, SRC[1]!, SRC[2]!, gP, gSteady === gSteady ? gSteady : hueAt(map, fx, fy), spec, hazeRamp[y]! * gHazeLerp + mistExtraWith(gP, fx, fy, time, options, bodies[y]!));
@@ -203,7 +217,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         data[o + 3] = 255;
       }
     }
-    if (heights && heights.lowDist < Infinity) drawLowStrip(state, frame, x, rayX, rayY, heights, revealAt, options);
+    if (heights && heights.lowDist < Infinity) drawLowStrip(state, frame, x, rayX, rayY, heights, revealAt, options, eye, own ? undefined : horizon);
   }
-  drawBoards(state, frame, wallDepth, options);
-};
+  drawBoards(state, frame, wallDepth, { ...options, eye, figures });
+}

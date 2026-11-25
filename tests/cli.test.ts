@@ -74,6 +74,8 @@ describe('frontier render', () => {
     const cases = [
       ['topdown', 'e030', 'west', '0.3', '10.5', '0'],
       ['firstperson', 'e100', 'middle', '1', '30.5', String(Math.PI / 2)],
+      ['chase', 'e100', 'middle', '1', '30.5', String(Math.PI / 2)],
+      ['chase', 'e050', 'east', '0.5', '49.5', String(Math.PI)],
     ] as const;
     for (const [view, tag, place, level, x, angle] of cases) {
       const out = join(scratch, `${view}.png`);

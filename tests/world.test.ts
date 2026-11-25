@@ -74,10 +74,10 @@ test('switching the view changes nothing in the world', () => {
   const b = newGame();
   step(a, { ...IDLE, toggleView: true }, 1 / 60);
   step(b, IDLE, 1 / 60);
-  assert.equal(a.view, 'firstperson');
+  assert.equal(a.view, 'chase');
   assert.deepEqual(a.player, b.player);
   assert.deepEqual(a.field.values, b.field.values);
-  assert.deepEqual(a.events, [{ type: 'view-changed', view: 'firstperson' }]);
+  assert.deepEqual(a.events, [{ type: 'view-changed', view: 'chase', from: 'topdown' }]);
 });
 
 test('the player cannot walk into anything solid', () => {

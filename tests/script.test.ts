@@ -81,7 +81,7 @@ test('say raises dialogue-requested and waits for a confirm; the player does not
   assert.deepEqual({ ...state.player }, where, 'the player stands still while the script waits');
   assert.equal(getFlag(state, 'a'), 0, 'the script has not moved on');
   step(state, { ...IDLE, toggleView: true }, DT);
-  assert.equal(state.view, 'firstperson', 'the view can still be switched');
+  assert.equal(state.view, 'chase', 'the view can still be switched');
   step(state, { ...IDLE, confirm: true }, DT);
   assert.equal(getFlag(state, 'a'), 1);
   assert.equal(state.progress.runner.script, null);

@@ -28,8 +28,8 @@ export interface BattleSession {
   feed(event: TurnEvent): void;
   /** The intent for the next step: unchanged when no battle is on, otherwise the view switch of `intent` and the battle's own choices. */
   shape(intent: Intent, dt: number): Intent;
-  /** Draw the battle over `frame`, covering the view. Does nothing when no battle is on. */
-  draw(frame: Frame): void;
+  /** Draw the battle over `frame`, covering the view. Does nothing when no battle is on. `options` carry the motion preferences the chase staging follows (`reducedMotion`, `fixedHorizon`), as the views' own options do. */
+  draw(frame: Frame, options?: { readonly reducedMotion?: boolean; readonly fixedHorizon?: boolean }): void;
 }
 
 export function createBattleSession(state: () => GameState | null): BattleSession {
@@ -87,14 +87,14 @@ export function createBattleSession(state: () => GameState | null): BattleSessio
       }
       const out = stepBattleScreen(open, s, held(), dt);
       other = NO_MENU_INPUT;
-      return { ...IDLE, toggleView: intent.toggleView, ...(out.battle === undefined ? {} : { battle: out.battle }), ...(out.confirm === undefined ? {} : { confirm: true }) };
+      return { ...IDLE, toggleView: intent.toggleView, ...(intent.setView === undefined ? {} : { setView: intent.setView }), ...(out.battle === undefined ? {} : { battle: out.battle }), ...(out.confirm === undefined ? {} : { confirm: true }) };
     },
-    draw(frame) {
+    draw(frame, options) {
       const s = state();
       const open = ensure(s);
       if (!open || !s) return;
       const scene = battleScene(open, s, frame.width, frame.height);
-      if (s.view === 'firstperson') drawStagedBattle(frame, scene, s);
+      if (s.view !== 'topdown') drawStagedBattle(frame, scene, s, options);
       else drawBattle(frame, scene);
     },
   };

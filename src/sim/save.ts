@@ -16,7 +16,7 @@ import { createWorld, mapsOf } from './maps.ts';
 import { restOf, restProblems } from './rest.ts';
 import { type SavedStory, loadStory, reannounce, saveStory, storyOf } from './script.ts';
 import { applyStart } from './start.ts';
-import type { GameState, Player, ViewMode } from './state.ts';
+import { viewNamed, type GameState, type Player, type ViewMode } from './state.ts';
 import { type SavedWorld, adoptOtherMaps, currentMapOf, loadOtherMaps, mergedStory, saveWorld } from './worldsave.ts';
 
 export const SAVE_FORMAT = 1;
@@ -155,7 +155,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
   const p = data.player;
   if (!isObject(p) || !isNum(p.x) || !isNum(p.y) || !isNum(p.angle)) why.push('player must have numeric x, y and angle');
   else if (p.x < 0 || p.y < 0 || p.x >= map.width || p.y >= map.height) why.push('the player is outside the world');
-  if (data.view !== 'topdown' && data.view !== 'firstperson') why.push(`view '${String(data.view)}' is not a known view`);
+  if (viewNamed(data.view) === null) why.push(`view '${String(data.view)}' is not a known view`);
   if (!isNum(data.time) || data.time < 0) why.push('time must be a number of seconds, zero or more');
   const beacons = data.litBeacons;
   if (!Array.isArray(beacons) || beacons.some(b => !Number.isInteger(b) || (b as number) < 0 || (b as number) >= cells)) {

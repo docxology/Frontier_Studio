@@ -208,7 +208,7 @@ test('every command line the handbook quotes names a tool that exists and option
           const { positional, flags } = parseFrontierArgs(rest.slice(1));
           assert.ok(positional.length >= 1, `${name}: '${command}' needs a project folder`);
           if (sub === 'render') {
-            assert.ok(['topdown', 'firstperson'].includes(flags.view), `${name}: '${command}' needs --view topdown or firstperson`);
+            assert.ok(['topdown', 'firstperson', 'chase'].includes(flags.view), `${name}: '${command}' needs --view topdown, firstperson or chase`);
             assert.ok(flags.out, `${name}: '${command}' needs --out`);
             if (flags.explore !== undefined) assert.ok(flags.explore === 'sight' || (Number(flags.explore) >= 0 && Number(flags.explore) <= 1) || /^<.*>$/.test(flags.explore), `${name}: '${command}' --explore`);
           }

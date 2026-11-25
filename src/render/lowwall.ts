@@ -17,18 +17,18 @@ const PIXEL = new Float64Array(3);
 const SRC = new Float64Array(3);
 
 /** The screen rows a face covers: from its top to its foot, given its span relative to the eye and its distance. */
-export function stripRows(top: number, bottom: number, dist: number, frameHeight: number): { readonly from: number; readonly to: number } {
-  const horizon = frameHeight / 2;
+export function stripRows(top: number, bottom: number, dist: number, frameHeight: number, horizon = frameHeight / 2): { readonly from: number; readonly to: number } {
   return { from: horizon - (top * frameHeight) / dist, to: horizon - (bottom * frameHeight) / dist };
 }
 
 /** Draw column `x`'s low obstacle: the nearest tile its ray passed that is walled but lower than the eye. */
-export function drawLowStrip(state: GameState, frame: Frame, x: number, rayX: number, rayY: number, ray: RayHeights, revealAt: (e: number) => RevealParams, options: ViewOptions): void {
-  const { map, field, player, time } = state;
+export function drawLowStrip(state: GameState, frame: Frame, x: number, rayX: number, rayY: number, ray: RayHeights, revealAt: (e: number) => RevealParams, options: ViewOptions, from: { readonly x: number; readonly y: number } = state.player, horizon?: number): void {
+  const { map, field, time } = state;
+  const player = from;
   const { width: w, height: h } = frame;
   const dist = Math.max(0.05, ray.lowDist);
   const { top, bottom } = ray.span(ray.lowX, ray.lowY);
-  const rows = stripRows(top, bottom, dist, h);
+  const rows = stripRows(top, bottom, dist, h, horizon);
   const y0 = Math.max(0, Math.ceil(rows.from));
   const y1 = Math.min(h, Math.ceil(rows.to));
   if (y1 <= y0) return;

@@ -1,8 +1,18 @@
 // Key bindings as data, and the pure lookup from held keys to axes.
 
-import type { ViewMode } from '../sim/state.ts';
+import { walksOnGround, type ViewMode } from '../sim/state.ts';
 
-/** What a held key can ask for. Each view uses the actions listed for it in ACTIONS. */
+/**
+ * The two ways of steering. Top-down is steered by tile steps (`topdown`); chase and first person share one
+ * scheme, turn and walk (`firstperson`), so there is one set of keys for both and settings saved before the
+ * chase view hold all of them.
+ */
+export type ControlScheme = 'topdown' | 'firstperson';
+
+/** The scheme that steers a view. */
+export const schemeOf = (view: ViewMode): ControlScheme => (walksOnGround(view) ? 'firstperson' : 'topdown');
+
+/** What a held key can ask for. Each scheme uses the actions listed for it in ACTIONS. */
 export type ActionId = 'left' | 'right' | 'up' | 'down' | 'strafeLeft' | 'strafeRight' | 'forward' | 'back' | 'turnLeft' | 'turnRight' | 'interact';
 
 export interface ActionInfo {
@@ -10,8 +20,8 @@ export interface ActionInfo {
   readonly label: string;
 }
 
-/** The actions each view offers, in the order a panel should list them. */
-export const ACTIONS: Readonly<Record<ViewMode, readonly ActionInfo[]>> = {
+/** The actions each control scheme offers, in the order a panel should list them. */
+export const ACTIONS: Readonly<Record<ControlScheme, readonly ActionInfo[]>> = {
   topdown: [
     { id: 'up', label: 'Walk north' },
     { id: 'down', label: 'Walk south' },
@@ -30,13 +40,14 @@ export const ACTIONS: Readonly<Record<ViewMode, readonly ActionInfo[]>> = {
   ],
 };
 
-export const VIEW_IDS: readonly ViewMode[] = ['topdown', 'firstperson'];
+/** The control schemes, in the order a panel lists them. */
+export const VIEW_IDS: readonly ControlScheme[] = ['topdown', 'firstperson'];
 
-/** Key codes (KeyboardEvent.code) for each action of each view. */
-export type Bindings = Readonly<Record<ViewMode, Readonly<Record<string, readonly string[]>>>>;
+/** Key codes (KeyboardEvent.code) for each action of each control scheme. */
+export type Bindings = Readonly<Record<ControlScheme, Readonly<Record<string, readonly string[]>>>>;
 
-/** Keys that cannot be bound: V switches the view, Escape leaves the remapping panel. */
-export const RESERVED_KEYS: readonly string[] = ['KeyV', 'Escape'];
+/** Keys that cannot be bound: V steps through the views, 1 to 3 choose one, Escape leaves the remapping panel. */
+export const RESERVED_KEYS: readonly string[] = ['KeyV', 'Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3', 'Escape'];
 
 export const DEFAULT_BINDINGS: Bindings = {
   topdown: {
@@ -65,16 +76,17 @@ export interface Axes {
 
 /** The axes a set of held key codes asks for in a view. Pure: the same inputs give the same axes. */
 export function axesFor(held: ReadonlySet<string>, view: ViewMode, bindings: Bindings = DEFAULT_BINDINGS): Axes {
-  const table = bindings[view];
+  const scheme = schemeOf(view);
+  const table = bindings[scheme];
   const on = (action: string) => (table[action] ?? []).some((k) => held.has(k));
   const axis = (neg: string, pos: string) => (on(pos) ? 1 : 0) - (on(neg) ? 1 : 0);
-  return view === 'topdown'
+  return scheme === 'topdown'
     ? { axisX: axis('left', 'right'), axisY: axis('up', 'down'), turn: 0 }
     : { axisX: axis('strafeLeft', 'strafeRight'), axisY: axis('forward', 'back'), turn: axis('turnLeft', 'turnRight') };
 }
 
 /** True when one of the keys bound to interact is among `keys`. */
-export const interactIn = (keys: ReadonlySet<string>, view: ViewMode, bindings: Bindings = DEFAULT_BINDINGS): boolean => (bindings[view].interact ?? []).some((k) => keys.has(k));
+export const interactIn = (keys: ReadonlySet<string>, view: ViewMode, bindings: Bindings = DEFAULT_BINDINGS): boolean => (bindings[schemeOf(view)].interact ?? []).some((k) => keys.has(k));
 
 /** Readable name for a key code, for the panel. */
 export function keyLabel(code: string): string {
@@ -94,7 +106,7 @@ export interface RebindResult {
  * of the same view is taken from it, unless that would leave the other action with no key, in
  * which case the change is refused and the bindings come back unchanged.
  */
-export function rebind(bindings: Bindings, view: ViewMode, action: ActionId, code: string): RebindResult {
+export function rebind(bindings: Bindings, view: ControlScheme, action: ActionId, code: string): RebindResult {
   const info = ACTIONS[view].find((a) => a.id === action);
   if (!info) return { bindings, note: `'${action}' is not an action of the ${view} view.` };
   if (RESERVED_KEYS.includes(code)) return { bindings, note: `${keyLabel(code)} is reserved and cannot be bound.` };

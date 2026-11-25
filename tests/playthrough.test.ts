@@ -104,7 +104,7 @@ function intents(recording: Recording): Intent[] {
   return out;
 }
 
-test('the recording from above, played with the view switched to first person wherever the player stands still, reaches the same state', () => {
+test('the recording from above, played with the view switched to chase or first person wherever the player stands still, reaches the same state', () => {
   // Walking means different things in the two views (a tile step from above, free movement on the ground), so the
   // walking steps stay as recorded. Wherever the player is at rest on a tile and the recording asks for no movement
   // (dialogue, a battle, a stop), the game is switched to first person for that stretch and back: the simulation
@@ -121,11 +121,12 @@ test('the recording from above, played with the view switched to first person wh
     // Go to the ground view on the first step of a still stretch of at least four steps; come back on its last step.
     const keep = still(intent) && quiet && still(list[n + 1]);
     if (!inGround && quiet && list.slice(n, n + 4).every(still)) {
-      intent = { ...intent, toggleView: !intent.toggleView };
+      // Alternate between the two close views, so both are exercised.
+      intent = { ...intent, setView: toggles % 4 === 0 ? 'firstperson' : 'chase' };
       inGround = true;
       toggles++;
     } else if (inGround && !keep) {
-      intent = { ...intent, toggleView: !intent.toggleView };
+      intent = { ...intent, setView: 'topdown' };
       inGround = false;
       toggles++;
     }
@@ -140,7 +141,7 @@ test('the recording from above, played with the view switched to first person wh
 test('left in first person at the very end, the digest differs only by the view', () => {
   const state = newGame(project, maps);
   const list = intents(RECORDINGS.topdown);
-  list.forEach((intent, n) => step(state, n === list.length - 1 ? { ...intent, toggleView: true } : intent, REPLAY_DT));
+  list.forEach((intent, n) => step(state, n === list.length - 1 ? { ...intent, setView: 'firstperson' } : intent, REPLAY_DT));
   assert.equal(state.view, 'firstperson');
   assert.notEqual(digest(state), RECORDINGS.topdown.digest, 'the view is part of the digest');
   state.view = 'topdown';

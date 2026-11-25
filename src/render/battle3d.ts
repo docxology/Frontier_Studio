@@ -1,11 +1,16 @@
 // A battle on the ground (decision D-04): the same battle the flat screen shows, staged in the world
-// where the player stands. Both creatures are boards on the ground in front of the camera, the
+// where the player stands. Both creatures are boards on the ground in front of the player, the
 // first-person renderer draws the world behind them, and the plates, message box and menu are drawn
 // over it with the flat screen's own functions. It reads the simulation and changes none of it: the
 // camera is a copy of the player, and the boards live only in a copy of the state handed to the renderer.
+//
+// From the chase view the same staging is seen from the chase camera (src/render/chase.ts): the creatures
+// stand where they would, the camera is behind and above the player, and the player's own figure is left
+// out so the two creatures are the whole cast. The battle state and its events are the same in all three.
 
 import { battleLayout, drawBattleHud, type BattleLayout, type BattleScene } from './battle.ts';
-import { drawFirstPerson } from './firstperson.ts';
+import { type ChaseCamera, chaseCamera } from './chase.ts';
+import { drawFirstPerson, drawFromEye } from './firstperson.ts';
 import type { BoardOptions } from './billboard.ts';
 import type { Frame } from './frame.ts';
 import type { Sprite } from './sprite.ts';
@@ -34,12 +39,17 @@ const WALL_MARGIN = 0.45;
  * be and still clear the menu band at the bottom of the frame, the foe beyond it, both shortened
  * where a wall stands in the way (the camera never moves). Plain numbers, so a test can check them.
  */
-export function stageOf(state: GameState, width: number, height: number): Stage {
+export function stageOf(state: GameState, width: number, height: number, camera?: ChaseCamera): Stage {
   const { player, map } = state;
   const layout = battleLayout(width, height);
   // A board's feet land at horizon + height / (2 * depth); keep them above the message box.
-  const room = layout.message.y - 2 - height / 2;
-  const wanted = room > 0 ? Math.max(2.2, height / (2 * room)) : 4.5;
+  // Seen from the chase camera, depth runs from the camera, `camera.back` tiles behind the player, and the eye is higher.
+  const horizon = camera === undefined ? height / 2 : height / 2 + camera.shift;
+  const room = layout.message.y - 2 - horizon;
+  const fromCamera = camera === undefined || room <= 0 ? undefined : (camera.eye.height * height) / room - camera.back;
+  // Nearest the player's creature may stand to be seen at about first person's distance: 2.2 tiles from the eye, so less from the player when the camera is behind them.
+  const floor = camera === undefined ? 2.2 : Math.max(0, 2.2 - camera.back);
+  const wanted = room > 0 ? Math.max(floor, fromCamera ?? height / (2 * room)) : 4.5;
   let ownDepth = Math.min(4.5, wanted);
   const dx = Math.cos(player.angle);
   const dy = Math.sin(player.angle);
@@ -77,9 +87,10 @@ export function stagedLayout(width: number, height: number): BattleLayout {
   return { ...l, own: { sprite: l.own.sprite, plate: { ...l.own.plate, y: l.foe.plate.y } } };
 }
 
-/** Draw the battle on the ground: the world behind, the creatures as boards, the plates, message and menu over it. Covers the frame. */
-export function drawStagedBattle(frame: Frame, scene: BattleScene, state: GameState): void {
-  const stage = stageOf(state, frame.width, frame.height);
+/** Draw the battle on the ground: the world behind, the creatures as boards, the plates, message and menu over it. Covers the frame. From the first-person view the camera is the player's eyes; from the chase view it is the chase camera. */
+export function drawStagedBattle(frame: Frame, scene: BattleScene, state: GameState, options: { readonly reducedMotion?: boolean; readonly fixedHorizon?: boolean } = {}): void {
+  const camera = state.view === 'chase' ? chaseCamera(state, options, frame.height) : undefined;
+  const stage = stageOf(state, frame.width, frame.height, camera);
   const sprites = new Map<string, Sprite>();
   const entities: Entity[] = [];
   if (scene.foe && scene.foe.vigor > 0) {
@@ -98,7 +109,8 @@ export function drawStagedBattle(frame: Frame, scene: BattleScene, state: GameSt
     return [sprite.data[at]! / 255, sprite.data[at + 1]! / 255, sprite.data[at + 2]! / 255];
   };
   // Only the two boards stand in this world; the renderer gets a copy of the state, the game's own is never touched.
-  const options: BoardOptions = { texel };
-  drawFirstPerson({ ...state, entities }, frame, options);
+  const boards: BoardOptions = { texel };
+  if (camera === undefined) drawFirstPerson({ ...state, entities }, frame, boards);
+  else drawFromEye({ ...state, entities }, frame, { ...boards, horizonShift: camera.shift, reducedMotion: options.reducedMotion }, camera.eye);
   drawBattleHud(frame, scene, stagedLayout(frame.width, frame.height));
 }

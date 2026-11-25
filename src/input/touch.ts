@@ -3,12 +3,12 @@
 // type 'touch' and draws plain DOM elements over the canvas, never into the game frame.
 //
 // From above: the left half is a floating directional pad centred where the thumb landed.
-// On the ground: the left half is the move stick (forward/back, strafe), the right half is
-// look (drag to turn), and pushing the stick to its edge sprints. A button switches views.
+// On the ground (chase and first person alike): the left half is the move stick (forward/back, strafe), the right half is
+// look (drag to turn), and pushing the stick to its edge sprints. A button steps through the views: top-down, chase, first person, top-down.
 // Three more buttons, OK, Back and Menu, make the interface actions (src/input/interface.ts) that drive
 // battles, dialogue and the pause menu; the same stick gives the four directions there.
 
-import { IDLE, type Intent, type ViewMode } from '../sim/state.ts';
+import { IDLE, walksOnGround, type Intent, type ViewMode } from '../sim/state.ts';
 import { MAX_LOOK, applyStickDeadZone } from './merge.ts';
 import { NO_DIRECTIONS, NO_UI, UI_ACTIONS, createUiPulses, stickDirections, type UiAction, type UiHeld } from './interface.ts';
 
@@ -65,10 +65,10 @@ export function touchIntent(touches: readonly TouchPoint[], view: ViewMode, opti
     // Clamp to the unit disc first, so a long drag never exceeds full deflection.
     const k = m > 1 ? 1 / m : 1;
     [axisX, axisY] = applyStickDeadZone(rawX * k, rawY * k, options.deadZone);
-    sprint = view === 'firstperson' && Math.min(m, 1) >= options.sprintAt;
+    sprint = walksOnGround(view) && Math.min(m, 1) >= options.sprintAt;
   }
   let look = 0;
-  if (view === 'firstperson') {
+  if (walksOnGround(view)) {
     for (const t of touches) if (t.zone === 'look') look += (t.x - t.prevX) * options.lookSensitivity;
     look = Math.max(-MAX_LOOK, Math.min(MAX_LOOK, look));
   }

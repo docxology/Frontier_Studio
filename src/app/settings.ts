@@ -1,9 +1,9 @@
 // The one settings store: input, comfort, sound and accessibility options kept in browser storage.
 // Pure on purpose: storage and the media-query reader are passed in, so Node tests can drive it.
 
-import { DEFAULT_BINDINGS, type ActionId, type Bindings, parseBindings, rebind } from '../input/bindings.ts';
+import { DEFAULT_BINDINGS, type ActionId, type Bindings, type ControlScheme, parseBindings, rebind } from '../input/bindings.ts';
 import { LANGUAGE_CODE } from '../content/strings.ts';
-import type { ViewMode } from '../sim/state.ts';
+import { viewNamed, type ViewMode } from '../sim/state.ts';
 import { clampFov, clampTurnSpeed, DEFAULT_FOV, FOV_MAX, FOV_MIN, TURN_MAX, TURN_MIN } from '../render/comfort.ts';
 
 export interface Settings {
@@ -17,7 +17,9 @@ export interface Settings {
   readonly muted: boolean;
   /** The language the player chose for the game's text, or null for the project's default (src/content/strings.ts `resolveLanguage`). */
   readonly language: string | null;
-  /** First-person comfort (src/render/comfort.ts): field of view in degrees, a turn-speed multiplier, head bob (off by default) and a fixed horizon (on when the system asks for reduced motion). */
+  /** The view a new game starts in: any of the three (top-down, chase, first person). A resumed game keeps the view it was saved in. */
+  readonly defaultView: ViewMode;
+  /** Comfort for the views that stand on the ground (src/render/comfort.ts; head bob is first person only): field of view in degrees, a turn-speed multiplier, head bob (off by default) and a fixed horizon (on when the system asks for reduced motion). */
   readonly fov: number;
   readonly turnSpeed: number;
   readonly headBob: boolean;
@@ -40,7 +42,7 @@ export interface SettingsStore {
   /** Change plain settings and save. */
   update(patch: Partial<Omit<Settings, 'bindings'>>): void;
   /** Bind a key to an action and save. */
-  rebind(view: ViewMode, action: ActionId, code: string): void;
+  rebind(view: ControlScheme, action: ActionId, code: string): void;
   resetBindings(): void;
   onChange(listener: () => void): void;
 }
@@ -75,6 +77,7 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
     volume: 1,
     muted: false,
     language: null,
+    defaultView: 'topdown',
     fov: DEFAULT_FOV,
     turnSpeed: 1,
     headBob: false,
@@ -171,6 +174,12 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     if (r.language === null || (typeof r.language === 'string' && LANGUAGE_CODE.test(r.language))) language = r.language;
     else notes.push("Saved 'language' was not a language code such as en or es; using the project's default.");
   }
+  let defaultView = base.defaultView;
+  if (r.defaultView !== undefined) {
+    const named = viewNamed(r.defaultView);
+    if (named !== null) defaultView = named;
+    else notes.push("Saved 'defaultView' was not topdown, chase or firstperson; using the default.");
+  }
   const ranged = (name: 'fov' | 'turnSpeed', lo: number, hi: number, fallback: number): number => {
     if (r[name] === undefined) return fallback;
     const v = r[name];
@@ -188,6 +197,7 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     volume,
     muted: flag('muted', base.muted),
     language,
+    defaultView,
     fov: ranged('fov', FOV_MIN, FOV_MAX, base.fov),
     turnSpeed: ranged('turnSpeed', TURN_MIN, TURN_MAX, base.turnSpeed),
     headBob: flag('headBob', base.headBob),

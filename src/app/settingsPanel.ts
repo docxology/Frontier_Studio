@@ -1,20 +1,20 @@
 // The settings panel: click an action, press a key to rebind it; toggles for comfort and sound.
 
 import { ACTIONS, keyLabel, VIEW_IDS } from '../input/bindings.ts';
-import type { ActionId } from '../input/bindings.ts';
+import type { ActionId, ControlScheme } from '../input/bindings.ts';
 import type { Languages } from '../content/strings.ts';
 import { allLanguages, resolveLanguage } from '../content/strings.ts';
-import type { ViewMode } from '../sim/state.ts';
-import { languageLabel } from '../ui/strings.ts';
+import { VIEW_ORDER, viewNamed } from '../sim/state.ts';
+import { languageLabel, viewLabel } from '../ui/strings.ts';
 import { FOV_MAX, FOV_MIN, TURN_MAX, TURN_MIN } from '../render/comfort.ts';
 import type { SettingsStore } from './settings.ts';
 
-const VIEW_TITLES: Record<ViewMode, string> = { topdown: 'Top-down keys', firstperson: 'First person keys' };
+const VIEW_TITLES: Record<ControlScheme, string> = { topdown: 'Top-down keys', firstperson: 'Chase and first person keys' };
 
 /** Fill `root` with the panel and keep it in step with the store. */
 /** `project` gives the open project's languages (a project with none offers no choice); asked again at every redraw, so a project opened later is seen. */
 export function mountSettingsPanel(root: HTMLElement, store: SettingsStore, target: Window, project: () => { readonly languages?: Languages } = () => ({})): void {
-  let listening: { view: ViewMode; action: ActionId } | null = null;
+  let listening: { view: ControlScheme; action: ActionId } | null = null;
 
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = ''): HTMLElementTagNameMap[K] => {
     const e = document.createElement(tag);
@@ -99,12 +99,29 @@ export function mountSettingsPanel(root: HTMLElement, store: SettingsStore, targ
       row.append(input, shown);
       return row;
     };
+    // Triple View: the view a new game starts in. Names come from the interface table, so the choice reads in the game's language.
+    const startView = el('select');
+    for (const view of VIEW_ORDER) {
+      const option = el('option', viewLabel(view));
+      option.value = view;
+      startView.append(option);
+    }
+    startView.value = s.defaultView;
+    startView.addEventListener('change', () => {
+      const chosen = viewNamed(startView.value);
+      if (chosen !== null) store.update({ defaultView: chosen });
+    });
+    const startRow = el('label', 'Starting view ');
+    startRow.append(startView);
     root.append(
-      el('h3', 'First-person comfort'),
+      el('h3', 'View'),
+      startRow,
+      el('p', 'V steps through the views (top-down, chase, first person); 1, 2 and 3 choose one.'),
+      el('h3', 'Chase and first-person comfort'),
       slider('Field of view', FOV_MIN, FOV_MAX, 1, s.fov, (v) => store.update({ fov: v }), ' degrees'),
       slider('Turn speed', TURN_MIN, TURN_MAX, 0.05, s.turnSpeed, (v) => store.update({ turnSpeed: v }), 'x'),
-      check('Head bob while walking', () => s.headBob, (v) => store.update({ headBob: v })),
-      check('Fixed horizon (no bob)', () => s.fixedHorizon, (v) => store.update({ fixedHorizon: v })),
+      check('Head bob while walking (first person only)', () => s.headBob, (v) => store.update({ headBob: v })),
+      check('Fixed horizon (no bob, and a chase camera that keeps its tilt)', () => s.fixedHorizon, (v) => store.update({ fixedHorizon: v })),
       el('h3', 'Comfort and sound'),
     );
     root.append(
