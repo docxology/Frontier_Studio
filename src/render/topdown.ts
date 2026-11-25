@@ -2,9 +2,10 @@
 
 import type { Rgb } from '../core/color.ts';
 import { mistExtra } from '../reveal/mist.ts';
+import { withPalette } from '../reveal/order.ts';
 import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
-import { kindAt } from '../world/map.ts';
+import { kindAt, regionAt } from '../world/map.ts';
 import { hueAt, steadyHue } from '../world/regions.ts';
 import { cameraOrigin } from './camera.ts';
 import { drawFiguresTopDown } from './figures.ts';
@@ -45,7 +46,7 @@ export const drawTopDown: View = (state, frame, options = {}) => {
       if (tx !== tileX) {
         tileX = tx;
         kind = kindAt(map, tx, ty);
-        p = revealAt(valueAt(field, tx, ty));
+        p = withPalette(revealAt(valueAt(field, tx, ty)), regionAt(map, tx, ty));
         steady = steadyHue(map, tx, ty);
       }
       const u = quantize(wx - tx, p.texels);

@@ -5,6 +5,7 @@
 import type { Rgb } from '../core/color.ts';
 import { lerp, smoothstep } from '../core/math.ts';
 import { mistExtra, type MistOptions } from '../reveal/mist.ts';
+import { withPalette } from '../reveal/order.ts';
 import { applyRevealInto, quantize, reveal } from '../reveal/reveal.ts';
 import type { GameState } from '../sim/state.ts';
 import { valueAt } from '../world/exploration.ts';
@@ -46,7 +47,7 @@ export function ceilingPixel(state: GameState, rayX: number, rayY: number, rowDi
   const kind = kindAt(map, tx, ty);
   if (kind.roofed !== true) return null;
   const e = valueAt(field, tx, ty);
-  const p = reveal(e, tuning);
+  const p = withPalette(reveal(e, tuning), regionAt(map, tx, ty));
   tileColorInto(SRC, kind, quantize(fx - tx, p.texels), quantize(fy - ty, p.texels), tx, ty);
   const out: [number, number, number] = [0, 0, 0];
   applyRevealInto(out, SRC[0]! * CEILING_SHADE, SRC[1]! * CEILING_SHADE, SRC[2]! * CEILING_SHADE, p, regionAt(map, tx, ty).hue, 0, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 0));
