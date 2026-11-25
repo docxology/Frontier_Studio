@@ -23,12 +23,16 @@ export function put(frame: Frame, x: number, y: number, c: Rgb): void {
 
 /** A view draws one simulation state into a frame. It reads the state and never changes it. */
 export type ViewOptions = MistOptions & {
-  /** A view that stands things up (first person) writes each screen column's wall distance here, for the entity pass. */
+  /** A view that stands things up (first person, chase) writes each screen column's wall distance here, for the entity pass. */
   readonly wallDepth?: Float32Array;
-  /** First person only: the camera plane length (src/render/comfort.ts, field of view). Absent means the default. */
+  /** First person and chase: the camera plane length (src/render/comfort.ts, field of view). Absent means the default. */
   readonly plane?: number;
-  /** First person only: rows the horizon moves down (head bob). Absent means 0. */
+  /** First person only: rows the horizon moves down (head bob). Absent means 0. The chase view sets its own tilt and ignores this. */
   readonly horizonShift?: number;
+  /** Chase view only: hold the camera's height and tilt fixed instead of fading them as the boom shortens (the fixed-horizon comfort setting). Absent means false. */
+  readonly fixedHorizon?: boolean;
+  /** Chase view only, set by the view itself: thin the boards nearer than this many tiles of depth (`BoardOptions.fadeNear`). */
+  readonly fadeNear?: number;
   /** Colour-independent stage cues and thinner mist (src/reveal/access.ts); absent means the plain picture. */
   readonly access?: AccessOptions;
 };

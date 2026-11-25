@@ -245,17 +245,19 @@ test('the uniform-exploration state is a copy: every tile at e, the original unt
   assert.throws(() => stateAtExploration(state, NaN), /0 to 1/);
 });
 
-test('both views draw exactly gray frames at 0 and coloured ones at 1', () => {
+test('all three views draw exactly gray frames at 0 and coloured ones at 1', () => {
   const { state } = bootFromDisk();
   const dark = drawBoth(state, 0);
   assert.equal(frameChroma(dark.topdown), 0, 'top-down at 0');
+  assert.equal(frameChroma(dark.chase), 0, 'chase at 0');
   assert.equal(frameChroma(dark.firstperson), 0, 'first person at 0');
   const lit = drawBoth(state, 1);
   assert.ok(frameChroma(lit.topdown) > 40, 'top-down at 1');
+  assert.ok(frameChroma(lit.chase) > 40, 'chase at 1');
   assert.ok(frameChroma(lit.firstperson) > 40, 'first person at 1');
   // The ramp is a ramp: a middle value differs from both ends in both views.
   const mid = drawBoth(state, 0.5);
-  for (const view of ['topdown', 'firstperson'] as const) {
+  for (const view of ['topdown', 'chase', 'firstperson'] as const) {
     assert.notDeepEqual(mid[view].data, dark[view].data);
     assert.notDeepEqual(mid[view].data, lit[view].data);
   }
@@ -270,6 +272,7 @@ test('a tuning from the project reaches the scrubber frames', () => {
   const a = drawBoth(bootProject(store.value, { maps: store.maps }).state, 0.3);
   const b = drawBoth(bootFromDisk().state, 0.3);
   assert.notDeepEqual(a.topdown.data, b.topdown.data);
+  assert.notDeepEqual(a.chase.data, b.chase.data, 'and the chase frame');
 });
 import * as awaitedBoot from '../src/runtime/boot.ts';
 

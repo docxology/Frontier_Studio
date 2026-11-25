@@ -26,6 +26,7 @@ import { chooseOpponentAction as chooseSkilledAction } from '../rules/opponent.t
 import { challengeOf, challengerLost, challengerWon } from './challengers.ts';
 import { recoverFromDefeat } from './rest.ts';
 import type { GameState, Intent } from './state.ts';
+import { switchView } from './view.ts';
 
 /** What a battle reads from a project, with the names a screen shows. Built from the project; never saved. */
 export interface BattleKit extends BattleData {
@@ -169,10 +170,7 @@ function releaseScript(state: GameState): void {
 export function stepBattle(state: GameState, intent: Intent): void {
   const battle = state.battle;
   if (!battle) return;
-  if (intent.toggleView) {
-    state.view = state.view === 'topdown' ? 'firstperson' : 'topdown';
-    state.events.push({ type: 'view-changed', view: state.view });
-  }
+  switchView(state, intent);
   if (battle.phase === 'ended') {
     if (intent.confirm) endBattle(state);
   } else if (intent.battle) play(state, intent.battle);

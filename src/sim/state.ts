@@ -13,8 +13,24 @@ import type { Entity } from '../world/entities.ts';
 import type { ExplorationField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
 
-/** The two ways of looking at the one world. Switching changes nothing in the simulation. */
-export type ViewMode = 'topdown' | 'firstperson';
+/**
+ * The three ways of looking at the one world (Triple View, docs/TRIPLE_VIEW.md): from above, from a camera behind and
+ * above the player (`chase`), and from the player's own eyes. Switching changes nothing in the simulation but how the
+ * player is steered: from above by tile steps, in the other two by turning and walking.
+ */
+export type ViewMode = 'topdown' | 'chase' | 'firstperson';
+
+/** The views from far to near: one press of the switch moves one step along this list and wraps from the end to the start. */
+export const VIEW_ORDER: readonly ViewMode[] = ['topdown', 'chase', 'firstperson'];
+
+/** The view after `view` in the cycle: top-down, chase, first person, top-down. */
+export const nextView = (view: ViewMode): ViewMode => VIEW_ORDER[(VIEW_ORDER.indexOf(view) + 1) % VIEW_ORDER.length]!;
+
+/** True when the view is steered like first person (turn and walk forward, strafe): chase and first person. Top-down is steered by tile steps. */
+export const walksOnGround = (view: ViewMode): boolean => view !== 'topdown';
+
+/** The view a name stands for (`topdown`, `chase`, `firstperson`), or null for any other text. */
+export const viewNamed = (name: unknown): ViewMode | null => VIEW_ORDER.find(v => v === name) ?? null;
 
 export interface Player {
   x: number;
@@ -44,14 +60,16 @@ export type { BattleEvent };
 
 /** What the player asks for this step, already translated from keys, pad or touch. */
 export interface Intent {
-  /** -1 to 1. Top-down: west to east. First person: strafe left to right. */
+  /** -1 to 1. Top-down: west to east. Chase and first person: strafe left to right. */
   readonly axisX: number;
-  /** -1 to 1. Top-down: north to south. First person: forward (negative) to back. */
+  /** -1 to 1. Top-down: north to south. Chase and first person: forward (negative) to back. */
   readonly axisY: number;
-  /** -1 to 1, first person only: turn left to right. */
+  /** -1 to 1, chase and first person only: turn left to right. */
   readonly turn: number;
   readonly toggleView: boolean;
-  /** Radians added to the facing this step (mouse look), first person only. Absent means 0. */
+  /** Go straight to this view (number keys 1, 2, 3). Absent means no choice; the switch then follows `toggleView`. Recorded only when used. */
+  readonly setView?: ViewMode;
+  /** Radians added to the facing this step (mouse look), chase and first person only. Absent means 0. */
   readonly look?: number;
   /** Move faster this step. Absent means false. */
   readonly sprint?: boolean;
@@ -66,7 +84,8 @@ export interface Intent {
 export const IDLE: Intent = { axisX: 0, axisY: 0, turn: 0, toggleView: false, look: 0, sprint: false, interact: false, confirm: false };
 
 export type SimEvent =
-  | { readonly type: 'view-changed'; readonly view: ViewMode }
+  /** The view is now `view`. `from` is the view it was, when the step knew it; absent in events made before there were three views. */
+  | { readonly type: 'view-changed'; readonly view: ViewMode; readonly from?: ViewMode }
   | { readonly type: 'beacon-lit'; readonly x: number; readonly y: number; readonly region: number }
   /** The player's tile changed. Fired once per tile entered, never for the starting tile. */
   | { readonly type: 'tile-entered'; readonly x: number; readonly y: number }

@@ -190,35 +190,37 @@ test('with view switches in the stream, back in top-down the player comes to res
       step(state, intent, DT);
       if (state.view === 'topdown') assert.ok(state.player.stepTo || onCentre(state.player), `seed ${seed}: top-down, neither at rest on a centre nor walking to one`);
     }
-    if (state.view === 'firstperson') hold(state, { toggleView: true }, 1);
+    while (state.view !== 'topdown') hold(state, { toggleView: true }, 1);
     hold(state, {}, 60);
     assert.equal(state.view, 'topdown');
     assert.ok(onCentre(state.player), `seed ${seed}: rests on a centre`);
   }
 });
 
-test('switching to first person mid-step hands over at once, from wherever the player is', () => {
-  const state = newGame();
-  hold(state, EAST, 5);
-  const mid = { x: state.player.x, y: state.player.y };
-  assert.ok(state.player.stepTo && !onCentre(state.player));
-  // The switch step itself already moves freely: forward is east for a player facing east.
-  step(state, { ...IDLE, toggleView: true, axisY: -1 }, DT);
-  assert.equal(state.view, 'firstperson');
-  assert.ok(!state.player.stepTo, 'the walk target is dropped');
-  assert.ok(Math.abs(state.player.x - (mid.x + TUNING.walkSpeed * DT)) < 1e-9, 'free movement on the very step of the switch');
-  assert.equal(state.player.y, mid.y);
-  hold(state, { axisY: -1 }, 3);
-  assert.ok(!onCentre(state.player), 'no pull toward a centre on the ground');
-  // Releasing leaves the player exactly where they stopped, off any centre.
-  const rest = { x: state.player.x, y: state.player.y };
-  hold(state, {}, 30);
-  assert.deepEqual({ x: state.player.x, y: state.player.y }, rest);
+test('switching to a ground view (chase or first person) mid-step hands over at once, from wherever the player is', () => {
+  for (const view of ['chase', 'firstperson'] as const) {
+    const state = newGame();
+    hold(state, EAST, 5);
+    const mid = { x: state.player.x, y: state.player.y };
+    assert.ok(state.player.stepTo && !onCentre(state.player));
+    // The switch step itself already moves freely: forward is east for a player facing east.
+    step(state, { ...IDLE, setView: view, axisY: -1 }, DT);
+    assert.equal(state.view, view);
+    assert.ok(!state.player.stepTo, `${view}: the walk target is dropped`);
+    assert.ok(Math.abs(state.player.x - (mid.x + TUNING.walkSpeed * DT)) < 1e-9, `${view}: free movement on the very step of the switch`);
+    assert.equal(state.player.y, mid.y);
+    hold(state, { axisY: -1 }, 3);
+    assert.ok(!onCentre(state.player), `${view}: no pull toward a centre on the ground`);
+    // Releasing leaves the player exactly where they stopped, off any centre.
+    const rest = { x: state.player.x, y: state.player.y };
+    hold(state, {}, 30);
+    assert.deepEqual({ x: state.player.x, y: state.player.y }, rest);
+  }
 });
 
 test('switching back to top-down first walks to the nearest open centre, then takes input', () => {
   const state = newGame();
-  hold(state, { toggleView: true }, 1);
+  hold(state, { setView: 'chase' }, 1);
   state.player.x = 12.3;
   state.player.y = 18.4;
   const events = state.events.length;
@@ -226,7 +228,7 @@ test('switching back to top-down first walks to the nearest open centre, then ta
   const target = nearestOpenCentre(state, 12.3, 18.4, TUNING.bodyRadius)!;
   assert.deepEqual(target, { x: 12.5, y: 18.5 });
   // Switch back while pressing north: the press is not obeyed until the player is on the centre.
-  step(state, { ...IDLE, toggleView: true, axisY: -1 }, DT);
+  step(state, { ...IDLE, setView: 'topdown', axisY: -1 }, DT);
   assert.equal(state.view, 'topdown');
   assert.deepEqual(state.player.stepTo, target);
   let steps = 0;
@@ -250,7 +252,7 @@ test('the nearest open centre skips blocked tiles', () => {
 test('first person moves freely and exactly as before', () => {
   // The end of a fixed first-person stream, recorded with the code as it was before tile walking.
   const state = newGame();
-  step(state, { ...IDLE, toggleView: true }, DT);
+  step(state, { ...IDLE, setView: 'firstperson' }, DT);
   const rng = createRng(2024);
   for (let i = 0; i < 300; i++) {
     const intent = { ...IDLE, axisX: Math.round(rng() * 2 - 1), axisY: Math.round(rng() * 2 - 1), turn: Math.round(rng() * 2 - 1), sprint: rng() < 0.3 };

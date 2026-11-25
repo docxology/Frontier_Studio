@@ -10,11 +10,18 @@ import { resetOthers, rewind } from './maps.ts';
 import { resetRest } from './rest.ts';
 import { storyDigest } from './script.ts';
 import { applyStart } from './start.ts';
-import type { GameState, Intent } from './state.ts';
+import { VIEW_ORDER, type GameState, type Intent, type ViewMode } from './state.ts';
 import { createGame, step } from './step.ts';
 import { worldDigest } from './worldsave.ts';
 
-export const RECORDING_FORMAT = 1;
+export const RECORDING_FORMAT = 2;
+
+/**
+ * The oldest format that still replays. Format 1 was made when there were two views, and its `toggleView` flips between
+ * top-down and first person; replaying it keeps that meaning (`legacyView`), so a recording that toggles still reaches
+ * the digest it stored. Format 2, the format a new recording gets, has `toggleView` cycle the three views.
+ */
+export const OLDEST_FORMAT = 1;
 
 /** Every recorded step advances the game by this many seconds. */
 export const REPLAY_DT = 1 / 60;
@@ -30,11 +37,21 @@ export const CHECKPOINT_EVERY = 100;
  * `interact` and `confirm`, each 0 or 1 (so it has nine entries, with `look` and `sprint`
  * written as 0 when unused). A run that makes a battle choice carries a tenth entry, `battle`, the
  * number `encodeBattleAction` gives the choice (src/sim/battles.ts); a run with none stays at nine or fewer.
- * Runs of five, seven and nine entries, made before, still replay.
+ * A run that chooses a view directly (number keys 1 to 3) carries an eleventh entry, `view`: 1 top-down, 2 chase,
+ * 3 first person (the tenth is then the battle choice, 0 when there is none); a run that does not stays at ten or fewer.
+ * `toggleView` is the cycle of the three views: top-down, chase, first person, top-down. A recording made when there
+ * were two views means something else wherever it toggles (docs/TRIPLE_VIEW.md); its inputs load as they were.
+ * Runs of five, seven, nine and ten entries, made before, still replay.
  * Expanded, there is exactly one intent per step.
  */
-/** One stretch of equal intents; entries six and seven are present only with mouse look or sprint, eight and nine only with interact or confirm, ten only with a battle choice. */
-export type Run = readonly [count: number, axisX: number, axisY: number, turn: number, toggleView: number, look?: number, sprint?: number, interact?: number, confirm?: number, battle?: number];
+/** One stretch of equal intents; entries six and seven are present only with mouse look or sprint, eight and nine only with interact or confirm, ten only with a battle choice, eleven only with a direct choice of view. */
+export type Run = readonly [count: number, axisX: number, axisY: number, turn: number, toggleView: number, look?: number, sprint?: number, interact?: number, confirm?: number, battle?: number, view?: number];
+
+/** The number a run's eleventh entry holds for each view, and 0 for none. */
+export const VIEW_CODE: Readonly<Record<ViewMode, number>> = { topdown: 1, chase: 2, firstperson: 3 };
+
+/** The view a run's eleventh entry names, or undefined for 0 or a number that is no view. */
+const viewOfCode = (code: number | undefined): ViewMode | undefined => VIEW_ORDER.find(v => VIEW_CODE[v] === code);
 
 export interface Recording {
   readonly format: number;
@@ -105,9 +122,15 @@ function fnv(bytes: Uint8Array): string {
   return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
 }
 
+/** The number the digest holds for the view showing: top-down 0 and first person 1 as they always were, chase 2 (a new value, so no old digest moves). */
+export const viewBit = (view: ViewMode): number => (view === 'topdown' ? 0 : view === 'firstperson' ? 1 : 2);
+
+/** Where a format-1 toggle goes from `view`: the old flip between top-down and first person (a recording made then was never in chase). */
+const legacyView = (view: ViewMode): ViewMode => (view === 'topdown' ? 'firstperson' : 'topdown');
+
 /** A digest of what play changes: player, view, clock, exploration field and lit beacons. */
 export function digest(state: GameState): string {
-  const head = new Float64Array([state.player.x, state.player.y, state.player.angle, state.time, state.view === 'topdown' ? 0 : 1]);
+  const head = new Float64Array([state.player.x, state.player.y, state.player.angle, state.time, viewBit(state.view)]);
   const beacons = Int32Array.from([...state.litBeacons].sort((x, y) => x - y));
   // Pending deeds are hashed only when there are some: a state without them digests as it always did.
   const pending = state.deeds.length > 0 ? [new TextEncoder().encode(JSON.stringify(state.deeds))] : [];
@@ -136,6 +159,7 @@ const clean = (i: Intent): Intent => ({
   axisX: i.axisX + 0, axisY: i.axisY + 0, turn: i.turn + 0, toggleView: i.toggleView === true,
   look: (i.look ?? 0) + 0, sprint: i.sprint === true, interact: i.interact === true, confirm: i.confirm === true,
   ...(i.battle === undefined ? {} : { battle: i.battle }),
+  ...(i.setView === undefined ? {} : { setView: i.setView }),
 });
 
 export interface Recorder {
@@ -148,7 +172,7 @@ export interface Recorder {
 /** Start recording a game that has not yet taken a step. */
 export function record(project: Project, state: GameState): Recorder {
   if (state.time !== 0) throw new ReplayError('A recording starts at the beginning of a game; restart the game first.');
-  const runs: [number, number, number, number, number, number?, number?, number?, number?, number?][] = [];
+  const runs: [number, number, number, number, number, number?, number?, number?, number?, number?, number?][] = [];
   let stopped = false;
   return {
     step(intent) {
@@ -161,8 +185,10 @@ export function record(project: Project, state: GameState): Recorder {
       const act = i.interact ? 1 : 0;
       const ok = i.confirm ? 1 : 0;
       const fight = i.battle === undefined ? 0 : encodeBattleAction(i.battle);
-      const same = last && last[1] === i.axisX && last[2] === i.axisY && last[3] === i.turn && last[4] === toggle && (last[5] ?? 0) === look && (last[6] ?? 0) === sprint && (last[7] ?? 0) === act && (last[8] ?? 0) === ok && (last[9] ?? 0) === fight;
+      const choice = i.setView === undefined ? 0 : VIEW_CODE[i.setView];
+      const same = last && last[1] === i.axisX && last[2] === i.axisY && last[3] === i.turn && last[4] === toggle && (last[5] ?? 0) === look && (last[6] ?? 0) === sprint && (last[7] ?? 0) === act && (last[8] ?? 0) === ok && (last[9] ?? 0) === fight && (last[10] ?? 0) === choice;
       if (same) last[0]++;
+      else if (choice !== 0) runs.push([1, i.axisX, i.axisY, i.turn, toggle, look, sprint, act, ok, fight, choice]);
       else if (fight !== 0) runs.push([1, i.axisX, i.axisY, i.turn, toggle, look, sprint, act, ok, fight]);
       else if (act !== 0 || ok !== 0) runs.push([1, i.axisX, i.axisY, i.turn, toggle, look, sprint, act, ok]);
       else runs.push(look !== 0 || sprint !== 0 ? [1, i.axisX, i.axisY, i.turn, toggle, look, sprint] : [1, i.axisX, i.axisY, i.turn, toggle]);
@@ -182,7 +208,7 @@ export function checkRecording(value: unknown): string[] {
   const bad: string[] = [];
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return ['a recording is a JSON object'];
   const r = value as Record<string, unknown>;
-  if (r.format !== RECORDING_FORMAT) bad.push(`format: expected ${RECORDING_FORMAT}`);
+  if (r.format !== RECORDING_FORMAT && r.format !== OLDEST_FORMAT) bad.push(`format: expected ${OLDEST_FORMAT} or ${RECORDING_FORMAT}`);
   if (typeof r.project !== 'string' || r.project === '') bad.push('project: expected a project id');
   if (r.seed !== undefined && typeof r.seed !== 'number') bad.push('seed: expected a number');
   if (r.map !== undefined && typeof r.map !== 'string') bad.push('map: expected a map name');
@@ -191,13 +217,15 @@ export function checkRecording(value: unknown): string[] {
   if (!Array.isArray(r.runs)) bad.push('runs: expected a list');
   else {
     r.runs.forEach((run, n) => {
-      const ok = Array.isArray(run) && (run.length === 5 || run.length === 7 || run.length === 9 || run.length === 10) && run.every(v => typeof v === 'number' && Number.isFinite(v));
-      if (!ok) bad.push(`runs[${n}]: expected [count, axisX, axisY, turn, toggleView], or the same with look and sprint, or with interact and confirm too, and a battle choice last`);
+      const ok = Array.isArray(run) && (run.length === 5 || run.length === 7 || run.length === 9 || run.length === 10 || run.length === 11) && run.every(v => typeof v === 'number' && Number.isFinite(v));
+      if (!ok) bad.push(`runs[${n}]: expected [count, axisX, axisY, turn, toggleView], or the same with look and sprint, or with interact and confirm too, a battle choice, and a direct choice of view last`);
       else if (!Number.isInteger(run[0]) || run[0] < 1) bad.push(`runs[${n}]: count must be a whole number of at least 1`);
       else if (run[4] !== 0 && run[4] !== 1) bad.push(`runs[${n}]: toggleView must be 0 or 1`);
       else if (run.length >= 7 && run[6] !== 0 && run[6] !== 1) bad.push(`runs[${n}]: sprint must be 0 or 1`);
       else if (run.length >= 9 && ((run[7] !== 0 && run[7] !== 1) || (run[8] !== 0 && run[8] !== 1))) bad.push(`runs[${n}]: interact and confirm must be 0 or 1`);
-      else if (run.length === 10 && !isBattleCode(run[9] as number)) bad.push(`runs[${n}]: the battle choice ${String(run[9])} is not one of 0, 1 to 4, 5, 6, 7, 11 to 16 or 20 to 59`);
+      else if (run.length >= 10 && !isBattleCode(run[9] as number)) bad.push(`runs[${n}]: the battle choice ${String(run[9])} is not one of 0, 1 to 4, 5, 6, 7, 11 to 16 or 20 to 59`);
+      else if (run.length === 11 && !Number.isInteger(run[10])) bad.push(`runs[${n}]: the view choice must be 0 (none), 1 (top-down), 2 (chase) or 3 (first person)`);
+      else if (run.length === 11 && run[10] !== 0 && viewOfCode(run[10]) === undefined) bad.push(`runs[${n}]: the view choice ${String(run[10])} must be 0 (none), 1 (top-down), 2 (chase) or 3 (first person)`);
     });
   }
   return bad;
@@ -228,13 +256,16 @@ export function replay(project: Project, recording: Recording, maps: MapFiles = 
   }
   const state = newGame(project, maps);
   const checkpoints: string[] = [];
+  const legacy = recording.format === OLDEST_FORMAT;
   let n = 0;
   for (const run of recording.runs) {
     const [count, axisX, axisY, turn, toggle] = run;
     const choice = decodeBattleAction(run[9] ?? 0);
-    const intent: Intent = { axisX, axisY, turn, toggleView: toggle === 1, look: run[5] ?? 0, sprint: run[6] === 1, interact: run[7] === 1, confirm: run[8] === 1, ...(choice === undefined ? {} : { battle: choice }) };
+    const view = viewOfCode(run[10]);
+    const intent: Intent = { axisX, axisY, turn, toggleView: toggle === 1, look: run[5] ?? 0, sprint: run[6] === 1, interact: run[7] === 1, confirm: run[8] === 1, ...(choice === undefined ? {} : { battle: choice }), ...(view === undefined ? {} : { setView: view }) };
     for (let k = 0; k < count; k++) {
-      step(state, intent, REPLAY_DT);
+      // A format-1 toggle is the old two-view flip, whichever view is showing: chase is never reached.
+      step(state, legacy && intent.toggleView ? { ...intent, toggleView: false, setView: legacyView(state.view) } : intent, REPLAY_DT);
       if (++n % CHECKPOINT_EVERY === 0) checkpoints.push(digest(state));
     }
   }

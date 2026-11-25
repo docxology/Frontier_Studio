@@ -3,11 +3,12 @@
 
 import type { Bindings } from '../input/bindings.ts';
 import type { Comfort } from '../render/comfort.ts';
+import type { ViewMode } from '../sim/state.ts';
 import type { ProjectStore } from './store.ts';
 
 /** The part of the settings store the studio reads. The app passes in the real store. */
 export interface StudioSettings {
-  get(): { readonly bindings: Bindings; readonly reducedMotion: boolean; readonly highContrast?: boolean; readonly stageCues?: boolean } & Partial<Comfort>;
+  get(): { readonly bindings: Bindings; readonly reducedMotion: boolean; readonly highContrast?: boolean; readonly stageCues?: boolean; readonly defaultView?: ViewMode } & Partial<Comfort>;
   notes(): readonly string[];
   onChange(listener: () => void): void;
 }

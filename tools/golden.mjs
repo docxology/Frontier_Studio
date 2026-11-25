@@ -1,4 +1,4 @@
-// Golden frames: both views drawn from fixed scenes, each stored as a digest and a PNG.
+// Golden frames: the three views (top-down, first person, chase) drawn from fixed scenes, each stored as a digest and a PNG.
 //
 //   node tools/golden.mjs            compare fresh renders with the stored digests
 //   node tools/golden.mjs --record   re-record every digest and PNG on purpose

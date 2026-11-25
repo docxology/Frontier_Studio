@@ -1,5 +1,6 @@
 // One simulation, advanced in fixed steps. It knows which view is active only
-// to interpret the controls; nothing about the world depends on the view.
+// to interpret the controls (tile steps from above, turn-and-walk in chase and first person);
+// nothing about the world depends on the view.
 
 import { DEFAULT_TUNING, type RevealTuning, sightCap } from '../reveal/reveal.ts';
 import { beaconDeed } from '../world/deeds.ts';
@@ -18,6 +19,7 @@ import { challengerStep } from './challengers.ts';
 import { enteredTile, isBusy, noteFlag, runScripts, startScripts, storyOf } from './script.ts';
 import { createProgress } from './flags.ts';
 import type { GameState, Intent } from './state.ts';
+import { switchView } from './view.ts';
 
 export const TUNING = {
   walkSpeed: 4.2,
@@ -78,10 +80,7 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   const { map, player, field } = state;
   // While a script runs the player stands still; the view may still be switched.
   if (isBusy(state)) intent = { ...intent, axisX: 0, axisY: 0, turn: 0, look: 0, sprint: false, interact: false };
-  if (intent.toggleView) {
-    state.view = state.view === 'topdown' ? 'firstperson' : 'topdown';
-    state.events.push({ type: 'view-changed', view: state.view });
-  }
+  switchView(state, intent);
 
   let dx = 0;
   let dy = 0;

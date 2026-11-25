@@ -93,10 +93,10 @@ export interface RayHeights {
   span(x: number, y: number): Span;
 }
 
-export function createRayHeights(map: WorldMap, px: number, py: number): RayHeights {
+export function createRayHeights(map: WorldMap, px: number, py: number, eyeHeight?: number): RayHeights {
   const tx = Math.floor(px);
   const ty = Math.floor(py);
-  const eye = eyeZ(map, tx, ty);
+  const eye = eyeHeight === undefined ? eyeZ(map, tx, ty) : groundZ(map, tx, ty) + eyeHeight;
   const base = groundZ(map, tx, ty);
   const r: RayHeights = {
     lowDist: Infinity,

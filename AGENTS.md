@@ -10,7 +10,7 @@ This file owns how to work in the repository: the rules every change follows, th
 
 ## Rules that hold everywhere
 
-- **One simulation, two views.** `src/sim` advances the game; `src/render` draws it. A view reads the state and never changes it. Never add game behaviour that exists in only one view. If top-down and first person would disagree about a fact of the world, the fact belongs in `src/sim`. `tests/parity.test.ts` checks this.
+- **One simulation, three views.** `src/sim` advances the game; `src/render` draws it. A view reads the state and never changes it. Never add game behaviour that exists in only one view. If top-down, chase and first person would disagree about a fact of the world, the fact belongs in `src/sim`. `tests/parity.test.ts` checks this.
 - **The reveal is one contract.** Anything drawn (tiles, creatures, menus, the heads-up display, and sound) reads the exploration value and goes through `reveal()` and `applyReveal()` in `src/reveal/reveal.ts`. Do not write a second ramp. To change how the reveal looks, change that file, its tests and `docs/REVEAL.md` together.
 - **Layers.** `tools/boundaries.mjs` lists which folder of `src/` may import which. The gate enforces it. Layers marked headless must not touch `document`, `window` or any other browser global, so they can be tested in Node. A new folder under `src/` must be added to that table, and to [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), in the same change.
 - **No outside dependencies in `src/`.** The engine ships as plain files. Development tools may be added as `devDependencies` when an issue calls for it.
@@ -34,8 +34,8 @@ This file owns how to work in the repository: the rules every change follows, th
 - `npm run ci` runs the same gate on a clean export of the last commit and refuses any skipped check. `.githooks/pre-push` runs it before every push; enable it once per clone with `git config core.hooksPath .githooks`.
 - A change that alters how the simulation behaves on purpose makes the committed recordings fail. Re-stamp them with `node tools/rerecord.mjs` and say so in the commit.
 - How the tests are organised, and what the golden frames, the reveal table and the recordings guard, is in [docs/TESTING.md](docs/TESTING.md).
-- The golden frames guard both views and `tests/reveal.golden.json` guards the reveal curves ([docs/TESTING.md](docs/TESTING.md)). After a change to a view, texture or the reveal that you intend, re-record the frames with `node tools/golden.mjs --record` and commit the new PNGs. After a change to the reveal curves that you intend, re-record the table with `node tools/reveal-golden.mjs --record` (without `--record` each tool only compares).
-- `npm run bench` times both views against their budget. It is not part of the gate, because timing depends on the machine.
+- The golden frames guard the three views (the count is derived from `tests/golden/scenes.ts`) and `tests/reveal.golden.json` guards the reveal curves ([docs/TESTING.md](docs/TESTING.md)). After a change to a view, texture or the reveal that you intend, re-record the frames with `node tools/golden.mjs --record` and commit the new PNGs. After a change to the reveal curves that you intend, re-record the table with `node tools/reveal-golden.mjs --record` (without `--record` each tool only compares).
+- `npm run bench` times the three views against their budget. It is not part of the gate, because timing depends on the machine.
 - The starter's maps, creatures, tasks, events and Spanish are written by `node tools/build-starter.mjs` from `tools/starter/`; change those files and run the tool, which `tests/starter.test.ts` holds to the files on disk. Tests that need a small known project use `coreStarter()` in `tests/support/project.ts`.
 - The starter's two whole-game recordings (`playthrough.json`, `playthrough-firstperson.json`) are not re-stamped: after a change to the rules or the starter, regenerate them with `node tools/playthrough.mjs`, because the recorded choices may no longer win.
 - Do not add a GitHub Actions workflow. Nothing here depends on hosted runners.
@@ -44,8 +44,8 @@ This file owns how to work in the repository: the rules every change follows, th
 
 Start `node tools/serve.mjs` and open the page. The console has hooks for driving the game without touching the keyboard:
 
-- `__frontier.step(seconds, intent)` advances the simulation and redraws. An intent is `{ axisX, axisY, turn, toggleView }`.
-- `__frontier.toggle()` switches the view.
+- `__frontier.step(seconds, intent)` advances the simulation and redraws. An intent is `{ axisX, axisY, turn, toggleView, setView? }`.
+- `__frontier.toggle()` steps through the views (top-down, chase, first person); `__frontier.setView('chase')` chooses one by name.
 - `__frontier.teleport(x, y, angle)` moves the player.
 - `__frontier.info()` returns the view, the player, the exploration under them and the number of beacons lit.
 - `__frontier.state` is the live game state. The Playtest workshop installs these hooks; they throw a sentence when the open project has problems and so no game is running.

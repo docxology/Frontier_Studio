@@ -130,11 +130,18 @@ test('the world stands still while a battle is on: no walking, no time, no new s
   assert.deepEqual(Float32Array.from(state.field.values), field);
   assert.equal(state.battle!.turn, 1, 'and nothing was chosen');
   assert.deepEqual(drain(state), []);
-  step(state, { ...IDLE, toggleView: true }, DT);
-  assert.equal(state.view, 'firstperson');
-  assert.deepEqual(drain(state), [{ type: 'view-changed', view: 'firstperson' }]);
-  step(state, { ...IDLE, toggleView: true }, DT);
-  assert.equal(state.view, 'topdown');
+  // The switch steps through the three views, in a battle as out of one, and a direct choice works too.
+  const cycle: [Partial<typeof IDLE>, GameState['view'], GameState['view']][] = [
+    [{ toggleView: true }, 'chase', 'topdown'],
+    [{ toggleView: true }, 'firstperson', 'chase'],
+    [{ toggleView: true }, 'topdown', 'firstperson'],
+    [{ setView: 'firstperson' }, 'firstperson', 'topdown'],
+  ];
+  for (const [intent, view, from] of cycle) {
+    step(state, { ...IDLE, ...intent }, DT);
+    assert.equal(state.view, view);
+    assert.deepEqual(drain(state), [{ type: 'view-changed', view, from }]);
+  }
 });
 
 test('a battle won: the party comes back with its experience, the foe is seen, the confirm leaves it', () => {

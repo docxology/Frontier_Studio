@@ -1,7 +1,7 @@
 // The studio without a browser, for agents.
 //
 //   node tools/frontier.mjs validate <projectDir>
-//   node tools/frontier.mjs render <projectDir> --view topdown|firstperson [--x N --y N --angle RADIANS]
+//   node tools/frontier.mjs render <projectDir> --view topdown|firstperson|chase [--x N --y N --angle RADIANS]
 //                                  [--explore 0..1 | --explore sight [--steps N]] [--time HOURS] [--size WxH] --out file.png
 //   node tools/frontier.mjs play <projectDir> <recording.json>
 //   node tools/frontier.mjs info <projectDir>
@@ -84,12 +84,12 @@ async function validate({ positional }) {
   return { ok: true, project: project.id, name: project.name, format: project.format, text: `${positional[0]} is a valid project (${project.id}).` };
 }
 
-const DEFAULT_SIZE = { topdown: [240, 160], firstperson: [160, 100] };
+const DEFAULT_SIZE = { topdown: [240, 160], firstperson: [160, 100], chase: [160, 100] };
 
 async function render({ positional, flags }) {
   const dir = needDir(positional);
   const view = flags.view;
-  if (view !== 'topdown' && view !== 'firstperson') throw new CliError('--view must be topdown or firstperson');
+  if (view !== 'topdown' && view !== 'firstperson' && view !== 'chase') throw new CliError('--view must be topdown, firstperson or chase');
   if (!flags.out) throw new CliError('--out <file.png> is needed');
   let [width, height] = DEFAULT_SIZE[view];
   if (flags.size !== undefined) {
@@ -110,6 +110,7 @@ async function render({ positional, flags }) {
   const { createFrame } = await import('../src/render/frame.ts');
   const { drawTopDown } = await import('../src/render/topdown.ts');
   const { drawFirstPerson } = await import('../src/render/firstperson.ts');
+  const { drawChase } = await import('../src/render/chase.ts');
   const { step } = await import('../src/sim/step.ts');
   const { REPLAY_DT } = await import('../src/sim/replay.ts');
   const { encodePng } = await import('./png.mjs');
@@ -122,7 +123,7 @@ async function render({ positional, flags }) {
   if (time !== undefined) state.time = time;
   state.view = view;
   const frame = createFrame(width, height);
-  (view === 'topdown' ? drawTopDown : drawFirstPerson)(state, frame);
+  (view === 'topdown' ? drawTopDown : view === 'chase' ? drawChase : drawFirstPerson)(state, frame);
   const out = resolve(flags.out);
   const png = encodePng(frame);
   try {

@@ -1,4 +1,6 @@
-// Comfort for the first-person view: field of view, turn speed, head bob and a fixed horizon.
+// Comfort for the views that stand on the ground, first person and chase: field of view, turn speed, head bob and a
+// fixed horizon. Head bob is first person only (the chase camera does not bob). In the chase view a fixed horizon (or
+// reduced motion) keeps the camera's height and tilt where they are instead of fading them as the boom shortens.
 // These are presentation settings (src/app/settings.ts). They never enter the simulation state, the
 // digest or a save; the view reads them through its options, and the defaults leave the picture as it was.
 
@@ -56,13 +58,21 @@ export function comfortShift(c: Comfort, walk: number | undefined, height: numbe
   return c.headBob && !c.fixedHorizon ? headBobShift(walk ?? 0, height) : 0;
 }
 
-/** The view options for one frame: the motion preference always, and the comfort values in first person only, when they differ from the defaults. */
+/**
+ * The view options for one frame: the motion preference always, and the comfort values in the ground views, when they
+ * differ from the defaults. First person gets the field of view and the head bob; chase gets the field of view and the
+ * fixed horizon (as `fixedHorizon`, only when set), and never a bob.
+ */
 export function comfortViewOptions(given: Partial<Comfort> & { readonly reducedMotion: boolean }, state: { readonly view: string; readonly player: { readonly walk?: number } }, frame: { readonly height: number }): ViewOptions {
   const c: Comfort = { ...DEFAULT_COMFORT, ...given };
-  const options: { reducedMotion: boolean; plane?: number; horizonShift?: number } = { reducedMotion: given.reducedMotion };
-  if (state.view !== 'firstperson') return options;
+  const options: { reducedMotion: boolean; plane?: number; horizonShift?: number; fixedHorizon?: boolean } = { reducedMotion: given.reducedMotion };
+  if (state.view !== 'firstperson' && state.view !== 'chase') return options;
   const plane = comfortPlane(c);
   if (plane !== undefined) options.plane = plane;
+  if (state.view === 'chase') {
+    if (c.fixedHorizon) options.fixedHorizon = true;
+    return options;
+  }
   const shift = comfortShift(c, state.player.walk, frame.height);
   if (shift !== 0) options.horizonShift = shift;
   return options;

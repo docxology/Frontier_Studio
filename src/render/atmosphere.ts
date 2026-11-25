@@ -35,11 +35,12 @@ const CEILING_SHADE = 0.62;
 
 /**
  * The ceiling pixel on the ray (rayX, rayY) that meets the ceiling plane at `rowDist` tiles
- * (the ceiling is as high as the walls), or null when the tile there has no roof and the sky
+ * (the ceiling is as high as the walls) from `from`, which is the player unless a camera elsewhere is drawing, or null when the tile there has no roof and the sky
  * shows. Goes through the reveal with the exploration of the tile above.
  */
-export function ceilingPixel(state: GameState, rayX: number, rayY: number, rowDist: number, options: MistOptions): Rgb | null {
-  const { map, field, player, time, tuning } = state;
+export function ceilingPixel(state: GameState, rayX: number, rayY: number, rowDist: number, options: MistOptions, from: { readonly x: number; readonly y: number } = state.player): Rgb | null {
+  const { map, field, time, tuning } = state;
+  const player = from;
   const fx = player.x + rowDist * rayX;
   const fy = player.y + rowDist * rayY;
   const tx = Math.floor(fx);

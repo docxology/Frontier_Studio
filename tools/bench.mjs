@@ -1,4 +1,4 @@
-// Times both views over a fixed scene and prints milliseconds per frame.
+// Times the three views (top-down, first person, chase) over a fixed scene and prints milliseconds per frame.
 // Exits non-zero when a frame exceeds the budget by half. See docs/PERFORMANCE.md.
 //
 //   node tools/bench.mjs            (or: npm run bench)
@@ -6,6 +6,7 @@
 import { isMain, requireNode } from './lib.mjs';
 
 requireNode();
+import { drawChase } from '../src/render/chase.ts';
 import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { createFrame } from '../src/render/frame.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
@@ -17,10 +18,12 @@ export const FAIL_FACTOR = 1.5;
 
 const WARMUP = 20;
 const FRAMES = 100;
-/** Frame sizes as shipped by src/app/main.ts, and twice that in each direction. */
+/** Frame sizes as shipped (the playtest and the player), and twice that in each direction. */
 const SIZES = [
   ['top-down', drawTopDown, 240, 160],
   ['first-person', drawFirstPerson, 320, 200],
+  // The chase view draws at the first-person size and has the first-person budget.
+  ['chase', drawChase, 320, 200],
 ];
 
 /** The fixed scene: the starter project at its spawn point with every tile fully explored (all reveal work active). */

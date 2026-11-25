@@ -4,9 +4,9 @@
 
 import type { Project } from '../../content/project.ts';
 import { createFrame, type Frame, type View } from '../../render/frame.ts';
-import { drawHud } from '../../render/hud.ts';
+import { drawChaseHud, drawHud } from '../../render/hud.ts';
 import { REPLAY_DT } from '../../sim/replay.ts';
-import type { GameState, ViewMode } from '../../sim/state.ts';
+import { VIEW_ORDER, nextView, viewNamed, type GameState, type ViewMode } from '../../sim/state.ts';
 import { drawOverlays, isOverlayName, OVERLAY_LABELS, OVERLAY_NAMES, type OverlayName } from './overlays.ts';
 import {
   brushTiles, checkRecordingText, checkTimeScale, clientToFrame, fillExploration, framePixelToTile, lineTiles, orThrow,
@@ -31,6 +31,9 @@ export interface PlaytestPort {
   reducedMotion(): boolean;
 }
 
+/** What the picker calls each view. */
+const VIEW_NAMES: Readonly<Record<ViewMode, string>> = { topdown: 'Top-down', chase: 'Chase', firstperson: 'First person' };
+
 export type ClickMode = 'none' | 'teleport' | 'brush' | 'light' | 'clear';
 
 export interface ToolsPanel {
@@ -49,7 +52,8 @@ export interface ToolsPanel {
     brush(x: number, y: number, radius: number, value: number): number;
     timeScale(n: number): number;
     singleStep(): void;
-    sideBySide(on?: boolean): boolean;
+    /** Show a second view of the same game beside the main one: `view` is `topdown`, `chase` or `firstperson`, or `next` (the default) for the one after the main view in the cycle. Returns whether the second view is showing. */
+    sideBySide(on?: boolean, view?: string): boolean;
     beacon(x: number, y: number, lit?: boolean): void;
     known(known?: boolean): void;
     /** Set a declared flag or counter in the running game. */
@@ -170,8 +174,21 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
   const sideBox = el('input');
   sideBox.type = 'checkbox';
   sideBox.addEventListener('change', () => setSide(sideBox.checked));
-  sideLabel.append(sideBox, ' Both views side by side (keys go to the left one)');
-  views.append(sideLabel);
+  sideLabel.append(sideBox, ' Two views side by side (keys go to the left one)');
+  // Which view the second canvas shows: the next one in the cycle, or any one chosen. A choice equal to the main view shows the next instead.
+  let sideChoice: ViewMode | 'next' = 'next';
+  const sidePick = el('select');
+  sidePick.setAttribute('aria-label', 'The second view');
+  for (const [value, text] of [['next', 'Next in the cycle'], ...VIEW_ORDER.map(v => [v, VIEW_NAMES[v]] as const)] as const) {
+    const option = el('option');
+    option.value = value;
+    option.textContent = text;
+    sidePick.append(option);
+  }
+  sidePick.addEventListener('change', () => setSideView(sidePick.value));
+  const pickLabel = el('label');
+  pickLabel.append('Second view ', sidePick);
+  views.append(sideLabel, pickLabel);
 
   // Time
   const time = section('Time');
@@ -305,6 +322,13 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
   const sideCtx = sideCanvas.getContext('2d');
   if (!sideCtx) throw new Error('This browser gave no 2D canvas context for the second view.');
   let sideFrame: Frame | null = null;
+  function setSideView(name: string): void {
+    const chosen = name === 'next' ? 'next' : viewNamed(name);
+    if (chosen === null) throw new Error(`'${name}' is not a view; use next, ${VIEW_ORDER.join(', ')}.`);
+    sideChoice = chosen;
+    sidePick.value = chosen;
+    port.redraw();
+  }
   function setSide(on: boolean): void {
     side = on;
     sideBox.checked = on;
@@ -383,7 +407,8 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
       refuse('time', 0);
       if (scale === 0) pendingSteps++;
     },
-    sideBySide(on = true) {
+    sideBySide(on = true, view = 'next') {
+      setSideView(view);
       setSide(on);
       return side;
     },
@@ -452,12 +477,13 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
         }
       }
       if (!side) return;
-      const other: ViewMode = state.view === 'topdown' ? 'firstperson' : 'topdown';
+      const other: ViewMode = sideChoice === 'next' || sideChoice === state.view ? nextView(state.view) : sideChoice;
       const v = port.view(other);
       if (!sideFrame || sideFrame.width !== v.frame.width || sideFrame.height !== v.frame.height) sideFrame = createFrame(v.frame.width, v.frame.height);
       const options = { reducedMotion: port.reducedMotion() };
       v.draw(state, sideFrame, options);
       if (other === 'firstperson') drawHud(sideFrame, state, options);
+      else if (other === 'chase') drawChaseHud(sideFrame, state, options);
       else drawOverlays(sideFrame, state, overlays, { view: 'topdown' });
       if (sideCanvas.width !== sideFrame.width || sideCanvas.height !== sideFrame.height) {
         sideCanvas.width = sideFrame.width;

@@ -10,7 +10,7 @@ import type { GameState } from '../../sim/state.ts';
 import type { Workshop, WorkshopContext } from '../workshop.ts';
 import { commandsFor } from '../commands.ts';
 import {
-  CURVE_NAMES, FIRSTPERSON_SIZE, MAX_BANDS, MAX_MIST_TINT, ORDER_MODES, REGION_COUNT_NOTE, TOPDOWN_SIZE, TUNING_KEYS, TUNING_LABELS,
+  CHASE_SIZE, CURVE_NAMES, FIRSTPERSON_SIZE, MAX_BANDS, MAX_MIST_TINT, ORDER_MODES, REGION_COUNT_NOTE, TOPDOWN_SIZE, TUNING_KEYS, TUNING_LABELS,
   type CurveName, type RegionRow, type TuningKey, drawBoth, hasOwnTuning, hexToRgb, neighbourSeparation, neighbourWarnings, parseFocus,
   previewTuning, readRegions, readTuning, regionKey, regionsAreAuthored, resetTuning, revealCurves, rgbToHex, setRegionHue, setRegionMist, setRegionName,
   setRegionOrder, setRegionSky, setTuningNumber, tuningNumber,
@@ -164,6 +164,11 @@ function mountReveal(host: HTMLElement, ctx: WorkshopContext): () => void {
   topCanvas.height = TOPDOWN_SIZE.height;
   topCanvas.setAttribute('role', 'img');
   topCanvas.setAttribute('aria-label', 'Top-down view with every tile at the scrubber value');
+  const chaseCanvas = el('canvas', 'reveal-view');
+  chaseCanvas.width = CHASE_SIZE.width;
+  chaseCanvas.height = CHASE_SIZE.height;
+  chaseCanvas.setAttribute('role', 'img');
+  chaseCanvas.setAttribute('aria-label', 'Chase view with every tile at the scrubber value');
   const fpCanvas = el('canvas', 'reveal-view');
   fpCanvas.width = FIRSTPERSON_SIZE.width;
   fpCanvas.height = FIRSTPERSON_SIZE.height;
@@ -233,6 +238,7 @@ function mountReveal(host: HTMLElement, ctx: WorkshopContext): () => void {
     scrubNote.textContent = 'Every tile of the open project\'s game explored to this one value. The Playtest is not touched.';
     const frames = drawBoth(game, e);
     blit(topCanvas, frames.topdown);
+    blit(chaseCanvas, frames.chase);
     blit(fpCanvas, frames.firstperson);
   };
   scrubInput.addEventListener('input', () => {
@@ -246,7 +252,7 @@ function mountReveal(host: HTMLElement, ctx: WorkshopContext): () => void {
     f.append(canvas, el('figcaption', 'dim', title));
     return f;
   };
-  views.append(fig('Top-down', topCanvas), fig('First person', fpCanvas));
+  views.append(fig('Top-down', topCanvas), fig('Chase', chaseCanvas), fig('First person', fpCanvas));
   const scrubRow = el('div', 'reveal-scrubrow');
   scrubRow.append(el('span', '', 'Exploration'), scrubInput, scrubValue);
   scrubPane.append(el('h2', '', 'Scrubber'), scrubRow, views, scrubNote);

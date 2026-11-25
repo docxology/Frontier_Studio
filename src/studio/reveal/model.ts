@@ -7,6 +7,7 @@
 import { type Rgb } from '../../core/color.ts';
 import { type RegionOrder, type RegionMist, MAX_BANDS, MAX_MIST_TINT, ORDER_MODES, regionPaletteProblems } from '../../core/palette.ts';
 import { createFrame, type Frame } from '../../render/frame.ts';
+import { drawChase } from '../../render/chase.ts';
 import { drawFirstPerson } from '../../render/firstperson.ts';
 import { drawTopDown } from '../../render/topdown.ts';
 import { DEFAULT_TUNING, REVEAL_STAGES, type RevealTuning, checkTuning, reveal } from '../../reveal/reveal.ts';
@@ -414,16 +415,19 @@ export function stateAtExploration(state: GameState, e: number): GameState {
 }
 
 export const TOPDOWN_SIZE = { width: 240, height: 160 } as const;
+export const CHASE_SIZE = { width: 320, height: 200 } as const;
 export const FIRSTPERSON_SIZE = { width: 320, height: 200 } as const;
 
-/** Both views of `state` with every tile explored to `e`, drawn into fresh frames. */
-export function drawBoth(state: GameState, e: number): { topdown: Frame; firstperson: Frame } {
+/** All three views (Triple View, docs/TRIPLE_VIEW.md) of `state` with every tile explored to `e`, drawn into fresh frames. */
+export function drawBoth(state: GameState, e: number): { topdown: Frame; chase: Frame; firstperson: Frame } {
   const at = stateAtExploration(state, e);
   const topdown = createFrame(TOPDOWN_SIZE.width, TOPDOWN_SIZE.height);
+  const chase = createFrame(CHASE_SIZE.width, CHASE_SIZE.height);
   const firstperson = createFrame(FIRSTPERSON_SIZE.width, FIRSTPERSON_SIZE.height);
   drawTopDown(at, topdown);
+  drawChase(at, chase);
   drawFirstPerson(at, firstperson);
-  return { topdown, firstperson };
+  return { topdown, chase, firstperson };
 }
 
 /** The largest difference between colour channels over a frame's pixels: 0 means every pixel is gray. */

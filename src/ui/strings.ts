@@ -14,12 +14,17 @@
 import { lookup, pageKey, type StringTable, speakerKey } from '../core/textkeys.ts';
 import { setVerbText } from '../render/prompt.ts';
 import type { Dialogue } from './dialogue.ts';
+import type { ViewMode } from '../sim/state.ts';
 
 /** The interface text of one language: keys to text, with `{name}` marking a value filled in at use. */
 export type InterfaceTable = Readonly<Record<string, string>>;
 
 const EN: InterfaceTable = {
   'common.back': 'Back',
+  'view.topdown': 'Top-down',
+  'view.chase': 'Chase',
+  'view.firstperson': 'First person',
+  'view.switchTo': 'Switch to {view}',
   'pause.title': 'Paused',
   'pause.Party': 'Party',
   'pause.Bag': 'Bag',
@@ -85,6 +90,10 @@ const EN: InterfaceTable = {
 
 const ES: InterfaceTable = {
   'common.back': 'Volver',
+  'view.topdown': 'Desde arriba',
+  'view.chase': 'Cámara trasera',
+  'view.firstperson': 'Primera persona',
+  'view.switchTo': 'Cambiar a {view}',
   'pause.title': 'Pausa',
   'pause.Party': 'Grupo',
   'pause.Bag': 'Mochila',
@@ -200,6 +209,12 @@ const LANGUAGE_LABELS: Readonly<Record<string, string>> = { en: 'English', es: '
 
 /** A language's own name for a menu of languages; the code itself when it is not one of the common ones. */
 export const languageLabel = (code: string): string => LANGUAGE_LABELS[code] ?? code;
+
+/** The name of a view in the active language: `view.topdown`, `view.chase` or `view.firstperson` in the interface table. */
+export const viewLabel = (view: ViewMode): string => t(`view.${view}`);
+
+/** The text of a button that moves to `view`, in the active language. */
+export const switchViewLabel = (view: ViewMode): string => t('view.switchTo', { view: viewLabel(view).toLowerCase() });
 
 /** True when the interface has words for `key` in English. */
 export const hasInterfaceString = (key: string): boolean => Object.hasOwn(EN, key);

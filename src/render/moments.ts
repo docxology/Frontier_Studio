@@ -1,5 +1,5 @@
 // The overlay that shows a stage change: a spreading ring in the top-down view, a sweeping band on
-// the ground in first person, and a soft lift of the whole frame scaled by nearness. It is drawn
+// the ground in first person and, from the chase camera, in the chase view, and a soft lift of the whole frame scaled by nearness. It is drawn
 // onto a frame after the view and before the heads-up display, and reads the state without
 // changing it. The pulses themselves (when one is earned, how long it lasts) are src/reveal/moments.ts.
 //
@@ -17,8 +17,10 @@ import { stageOf } from '../reveal/reveal.ts';
 import type { EventBus } from '../sim/events.ts';
 import type { GameState } from '../sim/state.ts';
 import { valueAt } from '../world/exploration.ts';
-import { eyeZ, stopsSight } from '../world/heights.ts';
+import { eyeZ, groundZ, stopsSight } from '../world/heights.ts';
 import { hueAt } from '../world/regions.ts';
+import { type ChaseCamera, chaseCamera } from './chase.ts';
+import { type Eye, eyeAt, isOwnHeight } from './eye.ts';
 import { PLANE } from './firstperson.ts';
 import { cameraOrigin } from './camera.ts';
 import type { Frame, ViewOptions } from './frame.ts';
@@ -85,9 +87,10 @@ function drawTopDownMoments(state: GameState, frame: Frame, pulses: readonly Pul
 }
 
 /** Perpendicular distance to the first wall along a ray, or Infinity. Must stay equal to the wall search in drawFirstPerson (src/render/firstperson.ts). */
-function wallDistance(state: GameState, rayX: number, rayY: number): number {
-  const { map, player } = state;
-  const eye = eyeZ(map, Math.floor(player.x), Math.floor(player.y));
+function wallDistance(state: GameState, rayX: number, rayY: number, from: Eye): number {
+  const { map } = state;
+  const player = from;
+  const eye = isOwnHeight(from) ? eyeZ(map, Math.floor(player.x), Math.floor(player.y)) : groundZ(map, Math.floor(player.x), Math.floor(player.y)) + from.height;
   let mapX = Math.floor(player.x);
   let mapY = Math.floor(player.y);
   const deltaX = Math.abs(1 / rayX);
@@ -112,17 +115,18 @@ function wallDistance(state: GameState, rayX: number, rayY: number): number {
   return Infinity;
 }
 
-function drawFirstPersonMoments(state: GameState, frame: Frame, pulses: readonly Pulse[], now: number, reduced: boolean, options: ViewOptions): void {
+function drawFirstPersonMoments(state: GameState, frame: Frame, pulses: readonly Pulse[], now: number, reduced: boolean, options: ViewOptions, camera?: ChaseCamera): void {
   const { player } = state;
   const { width: w, height: h } = frame;
-  const dirX = Math.cos(player.angle);
-  const dirY = Math.sin(player.angle);
-  // The camera plane and horizon below must stay equal to drawFirstPerson's (PLANE, horizon = h / 2).
+  // The camera: the player's own eye, or the chase camera's. The plane, horizon and ground scale below must stay equal to drawFromEye's.
+  const eye: Eye = camera?.eye ?? eyeAt(player.x, player.y, player.angle);
+  const dirX = Math.cos(eye.angle);
+  const dirY = Math.sin(eye.angle);
   const plane = options.plane ?? PLANE;
   const planeX = -dirY * plane;
   const planeY = dirX * plane;
-  const camHeight = h / 2;
-  const horizon = camHeight + (options.horizonShift ?? 0);
+  const camHeight = eye.height * h;
+  const horizon = h / 2 + (camera === undefined ? options.horizonShift ?? 0 : camera.shift);
 
   // The soft lift of the whole frame: neutral, so gray stays gray, scaled by how near the origin is.
   for (const p of pulses) {
@@ -133,12 +137,12 @@ function drawFirstPersonMoments(state: GameState, frame: Frame, pulses: readonly
   }
 
   // The band on the ground, only for an origin in front of the camera.
-  const ahead = pulses.filter(p => (p.x - player.x) * dirX + (p.y - player.y) * dirY > 0);
+  const ahead = pulses.filter(p => (p.x - eye.x) * dirX + (p.y - eye.y) * dirY > 0);
   if (ahead.length === 0) return;
   const depth = new Float32Array(w);
   for (let x = 0; x < w; x++) {
     const cam = (2 * (x + 0.5)) / w - 1;
-    depth[x] = options.wallDepth ? options.wallDepth[x]! : wallDistance(state, dirX + planeX * cam, dirY + planeY * cam);
+    depth[x] = options.wallDepth ? options.wallDepth[x]! : wallDistance(state, dirX + planeX * cam, dirY + planeY * cam, eye);
   }
   for (const p of ahead) {
     const coloured = carriesColour(p.stage);
@@ -150,8 +154,8 @@ function drawFirstPersonMoments(state: GameState, frame: Frame, pulses: readonly
       for (let y = Math.floor(horizon) + 1; y < h; y++) {
         const rowDist = camHeight / (y + 0.5 - horizon); // the view's floor projection
         if (rowDist >= depth[x]!) continue; // a wall stands here
-        const fx = player.x + rowDist * rayX;
-        const fy = player.y + rowDist * rayY;
+        const fx = eye.x + rowDist * rayX;
+        const fy = eye.y + rowDist * rayY;
         const k = weight(p, now, Math.hypot(fx - p.x, fy - p.y), reduced);
         if (k <= 0) continue;
         const target = coloured && tileCarriesColour(state, Math.floor(fx), Math.floor(fy)) ? tint : WHITE;
@@ -167,7 +171,7 @@ export function drawMoments(state: GameState, frame: Frame, moments: Moments, op
   if (pulses.length === 0) return;
   const reduced = options.reducedMotion === true;
   if (state.view === 'topdown') drawTopDownMoments(state, frame, pulses, moments.now, reduced);
-  else drawFirstPersonMoments(state, frame, pulses, moments.now, reduced, options);
+  else drawFirstPersonMoments(state, frame, pulses, moments.now, reduced, options, state.view === 'chase' ? chaseCamera(state, { reducedMotion: reduced, fixedHorizon: options.fixedHorizon }, frame.height) : undefined);
 }
 
 export interface MomentsOverlay {

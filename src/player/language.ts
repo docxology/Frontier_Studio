@@ -4,6 +4,7 @@
 // preferred languages in its order (`es-MX` matches a project's `es`), then the project's default.
 
 import { allLanguages, type Languages } from '../content/strings.ts';
+import { viewNamed, type ViewMode } from '../sim/state.ts';
 
 /** What the page found. Each is null or empty when it found nothing. */
 export interface LanguageSources {
@@ -55,4 +56,17 @@ export function languageFromSettings(text: string | null): string | null {
   }
   const language = typeof parsed === 'object' && parsed !== null ? (parsed as { language?: unknown }).language : undefined;
   return typeof language === 'string' ? language : null;
+}
+
+/** Where the exported player reads the view to start in, besides `?view=`: the studio's settings text (`defaultView`). */
+export function viewFromSettings(text: string | null): ViewMode | null {
+  if (text === null) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+  return typeof parsed === 'object' && parsed !== null ? viewNamed((parsed as { defaultView?: unknown }).defaultView) : null;
 }

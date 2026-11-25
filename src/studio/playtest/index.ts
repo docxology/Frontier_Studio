@@ -14,10 +14,11 @@ import { mergeIntents } from '../../input/merge.ts';
 import { createPointerLook } from '../../input/pointer.ts';
 import { createTouchControls } from '../../input/touch.ts';
 import { mergeUi, routeUi, type MenuLevels } from '../../input/interface.ts';
+import { drawChase } from '../../render/chase.ts';
 import { drawFirstPerson } from '../../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../../render/frame.ts';
 import { fitCanvas } from './fit.ts';
-import { drawHud } from '../../render/hud.ts';
+import { drawChaseHud, drawHud } from '../../render/hud.ts';
 import { createMomentsOverlay } from '../../render/moments.ts';
 import { drawPrompt } from '../../render/prompt.ts';
 import { setMissingGlyphHandler } from '../../render/text.ts';
@@ -32,7 +33,7 @@ import { loadGame } from '../../sim/save.ts';
 import { runEntityScript, startScript } from '../../sim/script.ts'; // S-06
 import { createEventBus } from '../../sim/events.ts';
 import { record, restart, type Recorder } from '../../sim/replay.ts';
-import { IDLE, type BattleAction, type GameState, type Intent, type ViewMode } from '../../sim/state.ts';
+import { IDLE, nextView, viewNamed, walksOnGround, VIEW_ORDER, type BattleAction, type GameState, type Intent, type ViewMode } from '../../sim/state.ts';
 import { step } from '../../sim/step.ts';
 import { createBattleSession } from '../../ui/battle-session.ts';
 import { type Dialogue, drawDialogue, openDialogue, stepDialogue } from '../../ui/dialogue.ts';
@@ -51,6 +52,7 @@ import { accessOptions } from '../../reveal/access.ts';
 const STEP = 1 / 60;
 const VIEWS: Record<ViewMode, { draw: View; frame: Frame; label: string; keys: string }> = {
   topdown: { draw: drawTopDown, frame: createFrame(240, 160), label: 'Top-down', keys: 'WASD or arrows to walk' },
+  chase: { draw: drawChase, frame: createFrame(320, 200), label: 'Chase', keys: 'W S to walk, A D to strafe, arrows or Q E to turn, the camera follows behind you' },
   firstperson: { draw: drawFirstPerson, frame: createFrame(320, 200), label: 'First person', keys: 'W S to walk, A D to strafe, arrows or Q E to turn' },
 };
 
@@ -89,7 +91,7 @@ function createSession(ctx: WorkshopContext): Session {
   const caption = el('p');
   const viewName = el('span', { id: 'view-name' });
   const keysText = el('span', { id: 'keys' });
-  caption.append(viewName, '. ', keysText, '. Stand on a beacon to open a region’s full colour.');
+  caption.append(viewName, '. ', keysText, '. V steps through the views and 1, 2, 3 choose one. Stand on a beacon to open a region’s full colour.');
   stage.append(notice, toggle, canvas, caption);
 
   const inspector = el('aside', { className: 'inspector' });
@@ -198,7 +200,7 @@ function createSession(ctx: WorkshopContext): Session {
   tools.wrapCanvas(canvas);
 
   canvas.addEventListener('click', () => {
-    if (game?.state.view === 'firstperson') pointer.request();
+    if (game && walksOnGround(game.state.view)) pointer.request();
   });
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') pointer.release();
@@ -261,12 +263,14 @@ function createSession(ctx: WorkshopContext): Session {
       canvas.height = v.frame.height;
     }
     transitions.observe(state.events, settings.get().reducedMotion); const moving = transitions.active(); // P-05
-    if (moving) drawTransition(state, v.frame, moving, { reducedMotion: settings.get().reducedMotion }); else
+    if (moving) drawTransition(state, v.frame, moving, { reducedMotion: settings.get().reducedMotion, fixedHorizon: settings.get().fixedHorizon }); else
     v.draw(state, v.frame, { ...comfortViewOptions(settings.get(), state, v.frame), access: accessOptions(settings.get()) }); // P-07, R-09
     moments.draw(state, v.frame, comfortViewOptions(settings.get(), state, v.frame)); // R-10, P-07
-    if (state.view === 'firstperson') drawHud(v.frame, state, { reducedMotion: settings.get().reducedMotion, regionName: (id, name) => tr(regionKey(state.story.map, id), name) });
+    const hudOptions = { reducedMotion: settings.get().reducedMotion, regionName: (id: number, name: string) => tr(regionKey(state.story.map, id), name) };
+    if (state.view === 'firstperson') drawHud(v.frame, state, hudOptions);
+    if (state.view === 'chase') drawChaseHud(v.frame, state, hudOptions);
     if (state.view === 'topdown') drawPrompt(v.frame, state);
-    battle.draw(v.frame);
+    battle.draw(v.frame, { reducedMotion: settings.get().reducedMotion, fixedHorizon: settings.get().fixedHorizon });
     tools.paint(v.frame, state); // S-09: overlays, never part of a golden frame
     if (dialogue) drawDialogue(v.frame, dialogue);
     if (menu) drawMenu(v.frame, menu);
@@ -277,7 +281,7 @@ function createSession(ctx: WorkshopContext): Session {
     const ty = Math.floor(state.player.y);
     const e = valueAt(state.field, tx, ty);
     const p = reveal(e, state.tuning);
-    toggle.textContent = `Switch to ${VIEWS[state.view === 'topdown' ? 'firstperson' : 'topdown'].label.toLowerCase()} (V)`;
+    toggle.textContent = `Switch to ${VIEWS[nextView(state.view)].label.toLowerCase()} (V)`;
     viewName.textContent = v.label;
     keysText.textContent = v.keys;
     out('region', regionAt(state.map, tx, ty).name);
@@ -324,6 +328,8 @@ function createSession(ctx: WorkshopContext): Session {
       try {
         // S-09: an edit of the same project keeps the player where they stand when it can; another project resumes its autosave.
         game = bootCarrying(store, previous, g => autosave.resume(g));
+        // A game that has not begun starts in the view the player chose in settings; a resumed or carried one keeps its own.
+        if (game.state.time === 0) game.state.view = settings.get().defaultView ?? 'topdown';
         held = null;
         notice.textContent = '';
       } catch (error) {
@@ -402,10 +408,19 @@ function createSession(ctx: WorkshopContext): Session {
       draw();
     },
     toggle() {
-      // While recording, the switch is one recorded step; otherwise it takes no time.
+      // The same switch as the V key: one step along top-down, chase, first person, top-down. While recording, the switch is one recorded step; otherwise it takes no time.
       if (recorder) recorder.step({ ...IDLE, toggleView: true });
       else step(need().state, { ...IDLE, toggleView: true }, 0);
       draw();
+    },
+    /** Triple View: go straight to a view by name, `__frontier.setView('chase')`: `topdown`, `chase` or `firstperson`. One recorded step while recording. Returns the view. */
+    setView(name: string): ViewMode {
+      const view = viewNamed(name);
+      if (view === null) throw new Error(`'${name}' is not a view; use ${VIEW_ORDER.join(', ')}.`);
+      if (recorder) recorder.step({ ...IDLE, setView: view });
+      else step(need().state, { ...IDLE, setView: view }, 0);
+      draw();
+      return view;
     },
     teleport(x: number, y: number, angle?: number) {
       if (recorder) throw new Error('A teleport cannot be replayed; stop the recording first.');
