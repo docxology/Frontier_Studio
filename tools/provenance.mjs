@@ -1,5 +1,5 @@
 // The provenance record, checked one way everywhere: the gate reads it for assets/ and
-// projects/*/art/, and the exporter reads it for every asset folder a game ships.
+// games/*/art/, and the exporter reads it for every asset folder a game ships.
 // A record is PROVENANCE.json: { note, files: { "<file>": { origin, author, terms } } }.
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -27,7 +27,7 @@ function readRecord(dir, label) {
 /**
  * Problems with the record of folder `dir`, as sentences naming the file: a file with no record,
  * a record missing 'origin', 'author' or 'terms' (or holding it empty), and a record with no file.
- * `label` is how the folder is named in the sentences (for example 'assets' or 'projects/starter/art').
+ * `label` is how the folder is named in the sentences (for example 'assets' or 'games/starter/art').
  */
 export function checkProvenance(dir, { label }) {
   const { files: listed, problem } = readRecord(dir, label);

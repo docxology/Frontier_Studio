@@ -180,7 +180,7 @@ const isInt = (v: unknown, min = -Infinity, max = Infinity): boolean => Number.i
 /**
  * Every problem found, never just the first. An empty list means the value is a Project.
  * `maps` holds the map files an authored world lists, by name; when it is given, each is
- * checked too, with paths such as `maps/meadow.json#layers.ground[3]`.
+ * checked too, with paths such as `maps/<name>.json#layers.ground[3]`.
  */
 export function validateProject(value: unknown, generators: readonly string[] = ['sample'], maps?: Readonly<Record<string, unknown>>): Problem[] {
   const problems: Problem[] = [];

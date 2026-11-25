@@ -15,7 +15,7 @@ Describe the work in genre terms. Docs, issues, commit messages and code say "cr
 The gate does not keep a list of forbidden names. It keeps a list of what is allowed in.
 
 - Every file under `assets/` must have an entry in `assets/PROVENANCE.json` with three fields: `origin` (how it was made, or where it came from), `author`, and `terms` (the licence or grant it is used under). Each must be non-empty.
-- Every file under `projects/<id>/art/` must have an entry in that folder's own `PROVENANCE.json`, with the same three fields.
+- Every file under `games/<id>/art/` must have an entry in that folder's own `PROVENANCE.json`, with the same three fields.
 - `tools/check.mjs` fails on any file without a complete entry and on any entry without a file. The check is `checkProvenance` in `tools/provenance.mjs`, the one function the gate and the exporter share.
 The gate checks that each field is present and not empty; it cannot read what a field says. Two rules rest on the author and the reviewer:
 
@@ -24,7 +24,7 @@ The gate checks that each field is present and not empty; it cannot read what a 
 
 ## What an exported game carries
 
-A project keeps one `PROVENANCE.json` (same shape) in each folder of assets it ships, for example `projects/<id>/art/`. `tools/export.mjs` refuses, naming every problem and writing nothing, when any non-JSON file in an exported project folder (other than `maps/`) has no complete record. It writes `CREDITS.md` and `credits.json` into the game from those records, with a section for the engine's own bundled assets (`assets/`, such as the font). The credits page is linked from the exported game's `index.html` and travels with the desktop folder.
+A project keeps one `PROVENANCE.json` (same shape) in each folder of assets it ships, for example `games/<id>/art/`. `tools/export.mjs` refuses, naming every problem and writing nothing, when any non-JSON file in an exported project folder (other than `maps/`) has no complete record. It writes `CREDITS.md` and `credits.json` into the game from those records, with a section for the engine's own bundled assets (`assets/`, such as the font). The credits page is linked from the exported game's `index.html` and travels with the desktop folder.
 
 ## For creators using the studio
 

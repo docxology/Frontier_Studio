@@ -31,7 +31,7 @@ import { PAUSE_DESTINATIONS, createPauseMenu } from '../src/ui/screens/pause.ts'
 import { createPartyScreen } from '../src/ui/screens/party.ts';
 import { createIndexScreen } from '../src/ui/screens/index.ts';
 import { pauseEnv } from '../src/studio/playtest/pause-env.ts';
-import { bootFromDisk, projectDir, readProject } from './support/project.ts';
+import { bootFromDisk, gameFile, projectDir, readProject } from './support/project.ts';
 
 const DT = 1 / 60;
 const project = (): Project => readProject().stored as Project;
@@ -397,7 +397,7 @@ test('a letter and a combining accent are composed before drawing; unsupported s
 // ---- The simulation does not know the language ----------------------------------------------------
 
 test('the committed recording and a scripted conversation digest the same in both languages', () => {
-  const recording = JSON.parse(readFileSync(new URL('../projects/starter/recordings/walk.json', import.meta.url), 'utf8'));
+  const recording = JSON.parse(readFileSync(gameFile('recordings/walk.json'), 'utf8'));
   const run = (code: string) => inLanguage(code, () => {
     const f = files();
     const replayed = replay(f.stored as Project, recording, f.maps);

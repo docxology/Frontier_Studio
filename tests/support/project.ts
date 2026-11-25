@@ -1,16 +1,31 @@
-// Reading a project and its map files from disk, for tests and tools. Headless code
-// cannot read files, so whoever boots a project from disk goes through here.
+// Reading a game and its map files from disk, for tests and tools. Headless code cannot read
+// files, so whoever boots a game from disk goes through here. This is the one place the tests
+// learn where games live (tools/games.mjs knows, and says); a test names the game it is about
+// by id, and the tests that are about the studio's own fixture take FIXTURE_GAME.
 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GAMES, TEMPLATES, gameDir } from '../../tools/games.mjs';
 import { readProjectDir } from '../../tools/project.mjs';
 import { bootProject } from '../../src/runtime/boot.ts';
 import type { AtlasImage } from '../../src/world/art.ts';
 
+/** The game the studio's own tests use as their fixture: the complete starter game, whatever studio.json names as the default. */
+export const FIXTURE_GAME = 'starter';
+
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
-/** The folder of a project under projects/. */
-export const projectDir = (id = 'starter'): string => join(ROOT, 'projects', id);
+/** The folder that holds the games, `games/`. */
+export const gamesRoot: string = join(ROOT, GAMES);
+
+/** The folder of a skeleton under templates/. */
+export const skeletonDir = (name: string): string => join(ROOT, TEMPLATES, name);
+
+/** The folder of a game under games/. */
+export const projectDir = (id: string = FIXTURE_GAME): string => gameDir(id);
+
+/** A file inside a game folder, as a path: `gameFile('recordings/walk.json')`. */
+export const gameFile = (relative: string, id: string = FIXTURE_GAME): string => join(projectDir(id), relative);
 
 export interface DiskProject {
   /** `project.json` exactly as stored (any format version). */
@@ -27,14 +42,14 @@ export interface DiskProject {
   readonly stringTables: Record<string, unknown>;
 }
 
-/** A project's `project.json` and the map files it lists, read from `projects/<id>/`. */
-export function readProject(id = 'starter'): DiskProject {
+/** A game's `project.json` and the map files it lists, read from `games/<id>/`. */
+export function readProject(id: string = FIXTURE_GAME): DiskProject {
   const { strings, ...files } = readProjectDir(projectDir(id));
   return { ...files, stringTables: strings };
 }
 
-/** Boots a project from disk, map files included. */
-export function bootFromDisk(id = 'starter'): ReturnType<typeof bootProject> {
+/** Boots a game from disk, map files included. */
+export function bootFromDisk(id: string = FIXTURE_GAME): ReturnType<typeof bootProject> {
   const { stored, maps, atlases, stringTables } = readProject(id);
   return bootProject(stored, { maps, atlases, strings: stringTables });
 }

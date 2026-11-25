@@ -5,14 +5,14 @@ import type { Project } from '../src/content/project.ts';
 import { CHECKPOINT_EVERY, ReplayError, digest, newGame as makeGame, record, replay as playBack, restart, stepCount, type Recording } from '../src/sim/replay.ts';
 import { IDLE } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
-import { generatedStarter, readProject } from './support/project.ts';
+import { gameFile, generatedStarter, readProject } from './support/project.ts';
 
-const load = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const load = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8'));
 const project = (): Project => readProject().stored as Project;
 const maps = () => readProject().maps;
 const newGame = (p: Project) => makeGame(p, maps());
 const replay = (p: Project, r: Recording) => playBack(p, r, maps());
-const committed = (): Recording => load('../projects/starter/recordings/walk.json');
+const committed = (): Recording => load(gameFile('recordings/walk.json'));
 
 test('the committed recording replays to its stored digest', () => {
   const recording = committed();

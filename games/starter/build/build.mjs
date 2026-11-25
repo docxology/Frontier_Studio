@@ -1,33 +1,35 @@
-// Builds the new part of the starter project from a compact description, so it can be made again
+// The starter's own build: it makes the new part of the game in this folder from a compact description, so it can be made again
 // byte for byte. The hand-made part (the hut, the meadow's tiles and its people, the first five creatures,
 // the tileset and its art) is read from the files and kept; this tool adds to it:
 //
-//   - the maps reedway, lanternford, cinderstair and glasswell, painted by tools/starter/maps.mjs,
+//   - the maps reedway, lanternford, cinderstair and glasswell, painted by maps.mjs,
 //   - the two warps on the meadow's road ends that lead to them,
-//   - the moves, creatures, items, encounter tables, flags, tasks and events of tools/starter/content.mjs,
-//   - strings/es.json, made from the Spanish kept beside each English line (tools/starter/spanish.mjs).
+//   - the moves, creatures, items, encounter tables, flags, tasks and events of content.mjs,
+//   - strings/es.json, made from the Spanish kept beside each English line (spanish.mjs).
 //
-//   node tools/build-starter.mjs            write the files
-//   node tools/build-starter.mjs --check    say which files differ from a fresh build; exit 1 when any does
-//   node tools/build-starter.mjs --ascii    print the new maps as character pictures
+//   node games/starter/build/build.mjs            write the files
+//   node games/starter/build/build.mjs --check    say which files differ from a fresh build; exit 1 when any does
+//   node games/starter/build/build.mjs --ascii    print the new maps as character pictures
 //
 // Running it twice changes nothing. Entries of project.json that this tool owns (the ids in OWNED of
-// tools/starter/content.mjs) are replaced; every other entry stays as the file has it.
+// content.mjs) are replaced; every other entry stays as the file has it.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { formatMap } from '../src/content/map.ts';
-import { stringKeys } from '../src/content/strings.ts';
-import { validateProject } from '../src/content/project.ts';
-import { warnings } from '../src/studio/problems.ts';
-import { generatorNames } from '../src/world/generators/index.ts';
-import { ROOT, isMain, requireNode } from './lib.mjs';
-import { ENCOUNTERS, EVENTS, FLAGS, ITEMS, MOVES, OWNED, SPECIES, TASKS } from './starter/content.mjs';
-import { MEADOW_WARPS, buildMaps } from './starter/maps.mjs';
-import { ascii, reachableTiles, worldOf } from './starter/paint.mjs';
-import { spanishFor } from './starter/spanish.mjs';
+import { fileURLToPath } from 'node:url';
+import { formatMap } from '../../../src/content/map.ts';
+import { stringKeys } from '../../../src/content/strings.ts';
+import { validateProject } from '../../../src/content/project.ts';
+import { warnings } from '../../../src/studio/problems.ts';
+import { generatorNames } from '../../../src/world/generators/index.ts';
+import { isMain, requireNode } from '../../../tools/lib.mjs';
+import { ENCOUNTERS, EVENTS, FLAGS, ITEMS, MOVES, OWNED, SPECIES, TASKS } from './content.mjs';
+import { MEADOW_WARPS, buildMaps } from './maps.mjs';
+import { ascii, reachableTiles, worldOf } from './paint.mjs';
+import { spanishFor } from './spanish.mjs';
 
-const PROJECT = 'projects/starter';
+/** The game folder this build belongs to: the one above build/. */
+const GAME = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const NEW_MAPS = ['reedway', 'lanternford', 'cinderstair', 'glasswell'];
 
 // ---- A formatter that keeps the file's look: one entry to a line ----------------------------
@@ -129,20 +131,20 @@ export function walkabilityProblems(project, files) {
 
 // ---- The build -----------------------------------------------------------------------------------
 
-const readJson = rel => JSON.parse(readFileSync(join(ROOT, rel), 'utf8'));
+const readJson = rel => JSON.parse(readFileSync(join(GAME, rel), 'utf8'));
 
 /**
- * Every file this tool owns, as `{ relative path: text }`, plus the painted canvases. Nothing is written.
+ * Every file this tool owns, as `{ path relative to the game folder: text }`, plus the painted canvases. Nothing is written.
  * Throws a sentence listing every problem when the result is not a valid, walkable, fully translated project.
  */
 export function buildStarter() {
-  const base = readJson(`${PROJECT}/project.json`);
+  const base = readJson('project.json');
   const project = withNewContent(base);
   const canvases = buildMaps();
   const files = {};
   for (const [name, canvas] of Object.entries(canvases)) files[name] = canvas.file();
-  files.meadow = withMeadowWarps(readJson(`${PROJECT}/maps/meadow.json`));
-  files.hut = readJson(`${PROJECT}/maps/hut.json`);
+  files.meadow = withMeadowWarps(readJson('maps/meadow.json'));
+  files.hut = readJson('maps/hut.json');
 
   const problems = [];
   for (const p of validateProject(project, generatorNames(), files)) problems.push(`${p.path || '(root)'}: ${p.message}`);
@@ -160,8 +162,8 @@ export function buildStarter() {
   if (missing.length > 0) problems.push(...missing.map(m => `no Spanish for ${m}`));
   if (problems.length > 0) throw new Error(`The starter does not build:\n${problems.map(p => `  ${p}`).join('\n')}`);
 
-  const out = { [`${PROJECT}/project.json`]: formatProject(project), [`${PROJECT}/strings/es.json`]: JSON.stringify(es, null, 2) + '\n' };
-  for (const [name, file] of Object.entries(files)) if (name !== 'hut') out[`${PROJECT}/maps/${name}.json`] = formatMap(file);
+  const out = { 'project.json': formatProject(project), 'strings/es.json': JSON.stringify(es, null, 2) + '\n' };
+  for (const [name, file] of Object.entries(files)) if (name !== 'hut') out[`maps/${name}.json`] = formatMap(file);
   return { files: out, canvases, project };
 }
 
@@ -172,15 +174,15 @@ if (isMain(import.meta.url)) {
   if (flag === '--ascii') {
     for (const [name, canvas] of Object.entries(built.canvases)) console.log(`\n== ${name} (${canvas.width}x${canvas.height})\n${ascii(canvas)}`);
   } else if (flag === '--check') {
-    const differing = Object.entries(built.files).filter(([rel, text]) => !existsSync(join(ROOT, rel)) || readFileSync(join(ROOT, rel), 'utf8') !== text).map(([rel]) => rel);
+    const differing = Object.entries(built.files).filter(([rel, text]) => !existsSync(join(GAME, rel)) || readFileSync(join(GAME, rel), 'utf8') !== text).map(([rel]) => rel);
     if (differing.length > 0) {
-      console.error(`These files differ from a fresh build; run node tools/build-starter.mjs:\n${differing.map(f => `  ${f}`).join('\n')}`);
+      console.error(`These files differ from a fresh build; run node games/starter/build/build.mjs:\n${differing.map(f => `  ${f}`).join('\n')}`);
       process.exit(1);
     }
     console.log(`the starter matches a fresh build (${Object.keys(built.files).length} files)`);
   } else if (flag === undefined) {
     for (const [rel, text] of Object.entries(built.files)) {
-      const file = join(ROOT, rel);
+      const file = join(GAME, rel);
       mkdirSync(dirname(file), { recursive: true });
       if (!existsSync(file) || readFileSync(file, 'utf8') !== text) {
         writeFileSync(file, text);

@@ -12,7 +12,7 @@ Every pixel of both views passes through `applyReveal`, so the cost of a frame i
 
 ## Method
 
-- The scene is fixed: the starter project (`projects/starter/`) booted at its spawn point, with every tile's exploration set to 1.
+- The scene is fixed: the default game (`studio.json`, the starter, `games/starter/`) booted at its spawn point, with every tile's exploration set to 1.
 - Each case draws 20 frames to warm up, then times 100 draws with `performance.now()` and reports the median and the worst, in milliseconds.
 - There are four cases: each view at its shipped size and at twice that in each dimension.
 - The bench is not part of `npm run check`: timing depends on the machine and would make the gate flaky.

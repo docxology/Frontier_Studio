@@ -1,12 +1,12 @@
 # src/app
 
-The studio page: it creates the project store, loads the starter project, mounts the studio shell and holds the settings store and its panel, because `studio` may not import `app`. It is the top layer and the only one that imports everything. Settings and the workshops it mounts are described in [src/studio/README.md](../studio/README.md); the design is in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md). Layer map: [src/README.md](../README.md).
+The studio page: it picks the game, creates the project store, loads that game's files, mounts the studio shell and holds the settings store and its panel, because `studio` may not import `app`. It is the top layer and the only one that imports everything. Settings and the workshops it mounts are described in [src/studio/README.md](../studio/README.md); the design is in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md). Layer map: [src/README.md](../README.md).
 
 **Imports:** every other layer. Not headless.
 
 | File | What it holds |
 |------|---------------|
-| `main.ts` | Fetches `projects/starter/` (project, maps, art records, string tables, atlas images), creates the store, the settings store and the diagnostics, applies reduced motion, contrast and language from settings, and mounts the shell with the workshop list. |
+| `main.ts` | Fetches `games/index.json` (the list of games the server knows, made by `tools/games.mjs`), opens the game named by `?game=<id>` or the index's default, fills the game picker in the header, fetches that game's folder (project, maps, art records when it has an atlas, string tables, atlas images), creates the store, the settings store and the diagnostics, applies reduced motion, contrast and language from settings, and mounts the shell with the workshop list. |
 | `settings.ts` | The one settings store, kept in browser storage: key bindings, reduced motion, high contrast, stage marks, volume and mute, language, and first-person comfort (field of view, turn speed, head bob, fixed horizon). Storage and the media-query reader are passed in. |
 | `settingsPanel.ts` | The settings panel: click an action and press a key to rebind it, toggles for comfort, sound and accessibility. |
 | `diagnostics.ts` | A bounded list of what went wrong after boot, the global error and rejection handlers that fill it, and the panel that shows it; `window.__frontierErrors()` returns the list. |

@@ -9,7 +9,7 @@ import { type ProvenanceRecords, PROVENANCE_FIELDS, artFilesToSave } from './art
 import { parseProject, serialiseProject } from './store.ts';
 
 export interface FileText {
-  /** Relative to the project folder, with forward slashes: `project.json`, `maps/meadow.json`. */
+  /** Relative to the project folder, with forward slashes: `project.json`, `maps/<name>.json`. */
   readonly path: string;
   readonly text: string;
 }

@@ -1,5 +1,5 @@
 // The starter's new maps, painted from a compact description. Every map is built by a function that takes
-// nothing and returns a `Canvas` (tools/starter/paint.mjs); `buildMaps()` returns them by name. Nothing is
+// nothing and returns a `Canvas` (paint.mjs); `buildMaps()` returns them by name. Nothing is
 // random: scatters come from `hash`, the maze from a seeded generator.
 //
 // The pair of views is used on purpose:

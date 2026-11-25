@@ -323,7 +323,7 @@ export function newMapFile(name: string, width: number, height: number, tileset:
     width,
     height,
     tileset,
-    regions: (regions.length > 0 ? regions : [{ name: 'Meadow', hue: 128 }]).map(r => ({ name: r.name, hue: r.hue })),
+    regions: (regions.length > 0 ? regions : [{ name: 'Region', hue: 128 }]).map(r => ({ name: r.name, hue: r.hue })),
     layers: { ground: rows(ground), objects: rows(NO_OBJECT), collision: rows(0), regions: rows(0), encounters: rows(0) },
   };
 }
@@ -431,7 +431,7 @@ export interface Focus {
   readonly start?: boolean;
 }
 
-/** Read a validation path (`maps/meadow.json#layers.ground[3]`, `world.start.x`, `world.maps[1]`). Anything else gives an empty focus. */
+/** Read a validation path (`maps/<name>.json#layers.ground[3]`, `world.start.x`, `world.maps[1]`). Anything else gives an empty focus. */
 export function parseFocus(path: string | undefined): Focus {
   if (!path) return {};
   const hash = path.indexOf('#');

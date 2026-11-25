@@ -52,4 +52,4 @@ A move that no species knows or learns appears in the validation panel as "No sp
 
 ## By hand
 
-A move is a few lines of JSON, as in step 4 of [the tutorial](tutorial.md). `node tools/frontier.mjs validate <project>` reports a mistake with its path.
+A move is a few lines of JSON, as in step 4 of [the tutorial](tutorial.md). `node tools/frontier.mjs validate <game>` reports a mistake with its path.

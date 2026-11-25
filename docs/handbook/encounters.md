@@ -56,4 +56,4 @@ A species that appears in no table, starting party, challenger's party, battle s
 
 ## By hand
 
-`encounters` in `project.json` is a list of the tables above. Zones are painted into a map file's `encounters` layer, a row at a time like any other layer ([maps.md](maps.md)); `tools/paint-encounters.mjs` paints a zone for each region wherever the ground is a chosen kind. `node tools/frontier.mjs validate <project>` names the path of any mistake, such as `encounters[0].entries[1].level`.
+`encounters` in `project.json` is a list of the tables above. Zones are painted into a map file's `encounters` layer, a row at a time like any other layer ([maps.md](maps.md)); `tools/paint-encounters.mjs` paints a zone for each region wherever the ground is a chosen kind. `node tools/frontier.mjs validate <game>` names the path of any mistake, such as `encounters[0].entries[1].level`.

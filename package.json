@@ -13,7 +13,7 @@
     "check": "node tools/check.mjs",
     "ci": "node tools/ci.mjs",
     "bench": "node tools/bench.mjs",
-    "new": "node tools/new-project.mjs",
+    "new": "node tools/new-game.mjs",
     "frontier": "node tools/frontier.mjs",
     "backlog": "node tools/issues.mjs --check"
   },

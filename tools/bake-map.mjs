@@ -1,13 +1,14 @@
 // Runs a world generator and writes the result as a map file, so a generated world can
 // become an authored one.
 //
-//   node tools/bake-map.mjs --project starter --name meadow --generator sample --seed 20261124 \
+//   node tools/bake-map.mjs --game starter --name meadow --generator sample --seed 20261124 \
 //        --width 60 --height 36 --region Fernreach:128 --region Tarnwater:208 --region Emberlow:24
 //   node tools/bake-map.mjs --from path/to/project.json --name meadow --out path/to/meadow.json
 //
 // The options of the generator come from --from (a project whose world is generated; older
 // formats are migrated first) or from the flags, and flags win. The map goes to
-// projects/<project>/maps/<name>.json unless --out says otherwise. --tileset names the tileset
+// <game>/maps/<name>.json unless --out says otherwise; the game is a folder or an id, and without --game it is the
+// default game of studio.json. --tileset names the tileset
 // the map uses (default 'frontier', the built-in kinds). The start tile of the generated world
 // is printed, for the project's `world.start`.
 //
@@ -27,7 +28,8 @@ import { migrate } from '../src/content/migrate.ts';
 import { generateWorld } from '../src/world/generators/index.ts';
 import { mapFromWorld } from '../src/world/authored.ts';
 import { DEFAULT_TILESET_ID } from '../src/world/tiles.ts';
-import { ROOT, isMain, requireNode } from './lib.mjs';
+import { resolveGame } from './games.mjs';
+import { isMain, requireNode } from './lib.mjs';
 
 /** Which ground a generated object stands on in the baked map. */
 export const UNDER = { tree: 'grass', rock: 'grass', beacon: 'path' };
@@ -84,7 +86,7 @@ if (isMain(import.meta.url)) {
     tileset: o.tileset,
   };
   for (const [k, v] of Object.entries(params)) if (k !== 'tileset' && (v === undefined || (typeof v === 'number' && Number.isNaN(v)))) throw new Error(`missing or bad --${k}`);
-  const out = o.out ? resolve(o.out) : join(ROOT, 'projects', o.project ?? 'starter', 'maps', `${params.name}.json`);
+  const out = o.out ? resolve(o.out) : join(resolveGame(o.game, { required: false }).dir, 'maps', `${params.name}.json`);
   const existing = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : undefined;
   const kept = existing?.entities;
   const zones = existing ? decodeMap(existing).encounters : undefined;

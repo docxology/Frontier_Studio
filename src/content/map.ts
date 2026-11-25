@@ -1,4 +1,4 @@
-// The map file: one authored map as plain JSON, projects/<id>/maps/<name>.json.
+// The map file: one authored map as plain JSON, games/<id>/maps/<name>.json.
 // docs/PROJECT_FORMAT.md describes it. This module holds its types, its validation
 // (every problem, with a path into the file) and the run-length coding of its rows.
 // Turning a decoded map into a runnable world is src/world/authored.ts.

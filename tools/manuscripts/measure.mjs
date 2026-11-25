@@ -22,6 +22,10 @@ import { drawFirstPerson } from '../../src/render/firstperson.ts';
 import { createFrame } from '../../src/render/frame.ts';
 import { drawTopDown } from '../../src/render/topdown.ts';
 import { bootFromDisk } from '../../tests/support/project.ts';
+import { defaultGame, gameDir } from '../games.mjs';
+
+/** The game the manuscripts draw and count: the studio's default game (studio.json). */
+const EXAMPLE_GAME = defaultGame();
 
 requireNode();
 
@@ -45,7 +49,7 @@ const median = (draw, state, frame) => {
 
 /** The starter at its spawn point with exploration rising along x from 0 to 1. */
 function gradient() {
-  const { state } = bootFromDisk('starter');
+  const { state } = bootFromDisk(EXAMPLE_GAME);
   const { width, height, values } = state.field;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) values[y * width + x] = x / (width - 1);
   return state;

@@ -11,6 +11,7 @@ import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { createFrame } from '../src/render/frame.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
 import { bootFromDisk } from '../tests/support/project.ts';
+import { defaultGame } from './games.mjs';
 
 /** Milliseconds a frame at a shipped size may take; a frame twice as wide and tall has four times the pixels, so four times the budget. The bench fails when a frame exceeds its budget by half. Keep docs/PERFORMANCE.md in step. */
 export const BUDGET_MS = 8;
@@ -26,9 +27,9 @@ const SIZES = [
   ['chase', drawChase, 320, 200],
 ];
 
-/** The fixed scene: the starter project at its spawn point with every tile fully explored (all reveal work active). */
+/** The fixed scene: the default game (studio.json) at its spawn point with every tile fully explored (all reveal work active). */
 function scene() {
-  const { state } = bootFromDisk('starter');
+  const { state } = bootFromDisk(defaultGame());
   state.field.values.fill(1);
   return state;
 }

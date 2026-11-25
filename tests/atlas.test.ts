@@ -16,8 +16,8 @@ import { type AtlasImage, type AtlasSpec, bindArt } from '../src/world/art.ts';
 import { kindAt, type WorldMap } from '../src/world/map.ts';
 import { TILES } from '../src/world/tiles.ts';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { FILE, drawAtlas, starterKinds } from '../tools/draw-tiles.mjs';
-import { bootFromDisk, projectDir, readProject } from './support/project.ts';
+import { FILE, drawAtlas, starterKinds } from '../games/starter/build/draw-tiles.mjs';
+import { bootFromDisk, gameFile, projectDir, readProject } from './support/project.ts';
 import { decodePng, encodePng } from './support/png.ts';
 
 const kindsOf = (state: { map: WorldMap }) => state.map.kinds!;
@@ -167,7 +167,7 @@ test('the standing face of a wall comes from its own cell, the top from the othe
   const { state } = bootFromDisk();
   const tree = key(state, 'tree');
   assert.notDeepEqual(tileColor(tree, 0.5, 0.85, 4, 4, true), tileColor(tree, 0.5, 0.85, 4, 4, false));
-  const sheet = decodePng(readFileSync(new URL(`../projects/starter/art/${FILE}`, import.meta.url)));
+  const sheet = decodePng(readFileSync(gameFile(`art/${FILE}`)));
   const at = (col: number, row: number, u: number, v: number) => {
     const i = ((row * 16 + Math.floor(v * 16)) * sheet.width + col * 16 + Math.floor(u * 16)) * 4;
     return [sheet.data[i]! / 255, sheet.data[i + 1]! / 255, sheet.data[i + 2]! / 255];
@@ -186,7 +186,7 @@ test('the starter tileset: every starter kind is drawn, edged ground has all six
   // project.json carries exactly the block the tool describes, and the PNG is byte for byte its drawing.
   const { image, spec } = drawAtlas(starterKinds());
   assert.deepEqual(atlas, spec);
-  assert.ok(readFileSync(new URL(`${projectDir()}/art/${FILE}`, 'file:///')).equals(encodePng(image)), 'run node tools/draw-tiles.mjs');
+  assert.ok(readFileSync(new URL(`${projectDir()}/art/${FILE}`, 'file:///')).equals(encodePng(image)), 'run node games/starter/build/draw-tiles.mjs');
 });
 
 test('the starter tiles keep the character of their project colours', () => {

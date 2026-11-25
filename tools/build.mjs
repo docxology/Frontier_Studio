@@ -1,11 +1,13 @@
-// Static build: the studio as plain files any web server can host.
-// Types are stripped file by file; nothing is bundled.
+// Static build: the studio as plain files any web server can host, with every game under games/ and
+// the index of games the page lists (tools/games.mjs). Types are stripped file by file; nothing is bundled.
+// A game's build/ folder is not copied: it makes the game's files, and the page does not need it.
 //
 //   node tools/build.mjs [outDir]    default dist/
 
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import nodeModule from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { GAMES, INDEX_PATH, gamesIndex } from './games.mjs';
 import { ROOT, isMain, requireNode, walk } from './lib.mjs';
 
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
@@ -23,7 +25,8 @@ export function build(outDir) {
     modules++;
   }
   writeFileSync(join(outDir, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8').replace('./src/app/main.ts', './src/app/main.js'));
-  cpSync(join(ROOT, 'projects'), join(outDir, 'projects'), { recursive: true });
+  cpSync(join(ROOT, GAMES), join(outDir, GAMES), { recursive: true, filter: src => relative(join(ROOT, GAMES), src).split(sep)[1] !== 'build' });
+  writeFileSync(join(outDir, INDEX_PATH), JSON.stringify(gamesIndex(), null, 2) + '\n');
   return { modules };
 }
 

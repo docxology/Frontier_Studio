@@ -9,7 +9,7 @@ import { generateSampleWorld } from '../src/world/generate.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 import { kindAt, solidAt } from '../src/world/map.ts';
 import { TILES } from '../src/world/tiles.ts';
-import { STARTER_GENERATOR, coreStarter, generatedStarter } from './support/project.ts';
+import { STARTER_GENERATOR, coreStarter, gameFile, generatedStarter } from './support/project.ts';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { bake, handPlaced } from '../tools/bake-map.mjs';
 import { readFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ test('rows round-trip through run-length coding, and single cells carry no count
 });
 
 test('a map file decodes and encodes back to the same bytes of text', () => {
-  const text = readFileSync(new URL('../projects/starter/maps/meadow.json', import.meta.url), 'utf8');
+  const text = readFileSync(gameFile('maps/meadow.json'), 'utf8');
   const file = JSON.parse(text);
   const decoded = decodeMap(file, { kinds: TILES.length + 2 }); // the built-in kinds and the starter's door and floor
   assert.equal(decoded.width * decoded.height, decoded.ground.length);

@@ -306,12 +306,12 @@ export function cueByName(name: string): Cue {
   return cue;
 }
 
-// Music, one short loop per starter region. Voices are listed in the order they should
+// Music, one short loop per region, in turn. Voices are listed in the order they should
 // enter: foundation first, then harmony, melody and percussion.
 
-const FERN: Tune = {
-  // Fernreach: green, open and unhurried. C major, a plain bass walking under a rocking arpeggio.
-  name: 'fernreach',
+const OPEN: Tune = {
+  // Open: green, open and unhurried. C major, a plain bass walking under a rocking arpeggio.
+  name: 'open',
   tempo: 96,
   beats: 16,
   loopStart: 0,
@@ -323,9 +323,9 @@ const FERN: Tune = {
   ],
 };
 
-const TARN: Tune = {
-  // Tarnwater: cool, slow and wide. A minor, a long pad, a bell-like melody and a wash like a lake edge.
-  name: 'tarnwater',
+const STILL: Tune = {
+  // Still: cool, slow and wide. A minor, a long pad, a bell-like melody and a wash like a lake edge.
+  name: 'still',
   tempo: 72,
   beats: 16,
   loopStart: 0,
@@ -342,9 +342,9 @@ const TARN: Tune = {
   ],
 };
 
-const EMBER: Tune = {
-  // Emberlow: warm and driving. D phrygian, a bar of bass and drum as an intro, then a four-bar loop.
-  name: 'emberlow',
+const WARM: Tune = {
+  // Warm: warm and driving. D phrygian, a bar of bass and drum as an intro, then a four-bar loop.
+  name: 'warm',
   tempo: 132,
   beats: 20,
   loopStart: 4,
@@ -365,7 +365,7 @@ const EMBER: Tune = {
   ],
 };
 
-export const TUNES: readonly Tune[] = [FERN, TARN, EMBER].map(checkTune);
+export const TUNES: readonly Tune[] = [OPEN, STILL, WARM].map(checkTune);
 
 /**
  * The shimmer of a fully explored place: a high, quiet arpeggio of open fifths over a pair of

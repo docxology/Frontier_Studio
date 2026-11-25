@@ -11,7 +11,7 @@ It does not describe what the fields do while the game runs. The meaning of the 
 - `src/content/map.ts` holds the map file: its types, its validation and its run-length coding. `src/content/warps.ts` and `src/content/warp-targets.ts` check warps, and `src/content/challenger.ts` checks challengers.
 - `src/content/strings.ts` lists and checks the string tables. `src/content/migrate.ts` upgrades older projects.
 - The JSON Schema covers `project.json` only. A map file's shape is checked by `validateMap()`.
-- `projects/starter/` is the reference project and the worked example. The tests, the golden frames and the replay also load it, so it is not a template to edit freely. Templates live in `templates/`.
+- A project lives in a game folder, `games/<id>/` ([games/README.md](../games/README.md)): `project.json` beside its `maps/`, `art/`, `strings/` and `recordings/`. `games/starter/` is the reference game and the worked example. The tests, the golden frames and the replay also load it, so it is not a skeleton to edit freely. Skeletons live in `templates/`, and any game can be forked.
 
 ## A project
 
@@ -193,7 +193,7 @@ Headless code cannot read files, so whoever boots a project reads the map files 
 
 ## The map file
 
-One authored map, plain JSON, at `projects/<id>/maps/<name>.json`.
+One authored map, plain JSON, at `games/<id>/maps/<name>.json`.
 
 ```json
 {
@@ -306,7 +306,7 @@ Player-visible game text lives in the project: species, move, item and task name
 
 `default` is a language code (`en`, `es`, `pt-br`: two or three lowercase letters, optionally a region), and `others` lists up to 32 more, each unique and none equal to `default`. A project with no `languages` field has English only.
 
-Each other language has a string table, `projects/<id>/strings/<code>.json`: an object of keys to text. A key says where the text lives, so authors invent no ids. A table overrides by key, and a key it lacks, or leaves empty, shows the default text.
+Each other language has a string table, `games/<id>/strings/<code>.json`: an object of keys to text. A key says where the text lives, so authors invent no ids. A table overrides by key, and a key it lacks, or leaves empty, shows the default text.
 
 | Key | Text |
 |---|---|
@@ -336,9 +336,10 @@ Each other language has a string table, `projects/<id>/strings/<code>.json`: an 
 
 **Not supported:** non-Latin scripts (Cyrillic, Greek, Arabic, Hebrew, CJK, Devanagari and the rest), right-to-left text, combining marks that make no letter the font has, ligatures such as `æ` and `œ`, and characters outside the Basic Multilingual Plane (emoji). A character the font lacks is drawn as a hollow box and reported once (`missingGlyphs()` in `src/render/text.ts`; the Playtest logs it to the console); tests ask for a thrown sentence with `strict: true`. The studio's own interface (its workshops, buttons and settings panel) stays in English, and the Playtest's region line in the inspector panel is not translated.
 
-## Templates and new projects
+## Skeletons and new games
 
-`templates/` holds starting points:
+`templates/` holds skeletons, the starting points a new game is copied from. They are not games: they hold only a `project.json` and its maps, and sit outside `games/` so that everything under `games/` is a finished game with a README, whereas a skeleton is only ever copied.
+
 
 - `blank` is the smallest valid version-2 project with an authored map: a 24 by 16 field walled in by trees, a path along its middle row leading to a beacon, one region, the built-in tileset, one achromatic species and one move. Its map `maps/field.json` is written by hand as run-length rows.
 - `first-route` is a field of the same size whose path bends up to a beacon and which has a patch of tall grass painted as encounter zone 1, with three species, three moves, an encounter table and a starting party.
@@ -346,11 +347,11 @@ Each other language has a string table, `projects/<id>/strings/<code>.json`: an 
 `node tools/bake-map.mjs` makes a larger map from a generator when you want one instead.
 
 ```
-node tools/new-project.mjs <template> <id> [--name "Name"] [--out projects/]
-npm run new -- blank my-game --name "My Game"
+node tools/frontier.mjs new blank my-game --name "My Game"
+node tools/frontier.mjs new --from starter my-game
 ```
 
-`<template>` is a folder under `templates/`, or `starter`, which copies `projects/starter/` (recordings are left behind, since they belong to the original). The id is lowercase letters, digits and hyphens. The tool sets `id` and `name`, validates the result with its map files and string tables, and writes `projects/<id>/` only when it is valid. It refuses an existing target, an unknown template or an invalid id, lists every problem and exits non-zero. `node tools/check.mjs` validates every folder under `templates/`.
+`new <template> <id>` copies a skeleton; `new --from <game> <id>` forks any game folder (an id or a path). The id is lowercase letters, digits and hyphens. The tool sets `id` and `name`, validates the result with its map files and string tables, and writes `games/<id>/` only when it is valid, with a README for the new id. A fork leaves behind what belongs to the original alone: its recordings, `build/`, `playthrough.mjs`, `checks.mjs` and README. It refuses an existing target, an unknown skeleton or game or an invalid id, lists every problem and exits non-zero. `node tools/check.mjs` validates every folder under `templates/` and runs `frontier test` on every game ([CLI.md](CLI.md)).
 
 ## Migrations
 

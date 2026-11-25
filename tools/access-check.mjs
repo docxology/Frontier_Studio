@@ -1,21 +1,20 @@
 // Shows that the stages stay distinguishable without colour (backlog R-09), and which touching regions
 // have hues too close under the common colour-vision deficiencies.
 //
-//   node tools/access-check.mjs [project folder]      (default projects/starter)
+//   node tools/access-check.mjs [game folder or id]      (default: the default game of studio.json)
 //
 // For each stage it draws the top-down view with the stage marks on, passes the frame through each
 // simulated way of seeing (gray, protan, deutan, tritan) and reads the stage back from the marks alone.
 // Then it lists every pair of touching regions with its least distance. Exit 1 if any stage is misread
 // or any pair is too close.
 
-import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
 import { DEFICIENCIES, MIN_HUE_DELTA_E, adjacentHueClashes, grayscale, hueSeparation, isMarkLuma, readStage, simulate } from '../src/reveal/access.ts';
 import { REVEAL_STAGES } from '../src/reveal/reveal.ts';
 import { bootProject } from '../src/runtime/boot.ts';
 import { decodeMap } from '../src/content/map.ts';
 import { createFrame } from '../src/render/frame.ts';
 import { TILE_PX, drawTopDown } from '../src/render/topdown.ts';
+import { resolveGame } from './games.mjs';
 import { isMain, requireNode } from './lib.mjs';
 import { readProjectDir } from './project.mjs';
 
@@ -88,8 +87,7 @@ export function pairReport(folder) {
 
 if (isMain(import.meta.url)) {
   requireNode();
-  const dir = process.argv[2] ?? join(fileURLToPath(new URL('..', import.meta.url)), 'projects', 'starter');
-  const folder = readProjectDir(dir);
+  const folder = readProjectDir(resolveGame(process.argv[2], { required: false }).dir);
   let bad = 0;
   console.log('Stage read back from the marks alone (tiles read right / tiles):');
   for (const row of stageReport(folder)) {

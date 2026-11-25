@@ -52,6 +52,10 @@ import { WALK_INTERVAL } from '../../src/reveal/moments.ts';
 import { MENU_ROWS } from '../../src/render/battle.ts';
 import { PAUSE_DESTINATIONS } from '../../src/ui/screens/pause.ts';
 import { architectureFacts } from './facts-architecture.mjs';
+import { defaultGame, gameDir } from '../games.mjs';
+
+/** The game the manuscripts draw and count: the studio's default game (studio.json). */
+const EXAMPLE_GAME = defaultGame();
 
 requireNode();
 
@@ -208,19 +212,19 @@ export function computeFacts() {
   fact('handbookPages', s(handbook.length), 'docs/handbook/*.md');
 
   // The starter project, read as data.
-  const starter = readJson('projects/starter/project.json');
-  const maps = starter.world.maps.map(m => readJson(`projects/starter/maps/${m}.json`));
+  const starter = readJson(`games/${EXAMPLE_GAME}/project.json`);
+  const maps = starter.world.maps.map(m => readJson(`games/${EXAMPLE_GAME}/maps/${m}.json`));
   const hues = starter.species.map(sp => sp.hue).filter(h => typeof h === 'number');
   const regionNames = new Set(maps.flatMap(m => (m.regions ?? []).map(r => r.name)));
-  fact('starterMaps', s(maps.length), 'maps listed by projects/starter/project.json');
+  fact('starterMaps', s(maps.length), 'maps listed by the example game project.json');
   fact('starterRegions', s(regionNames.size), 'distinct region names across the starter maps');
-  fact('starterSpecies', s(starter.species.length), 'species in projects/starter/project.json');
+  fact('starterSpecies', s(starter.species.length), 'species in the example game project.json');
   fact('starterAchromatic', s(starter.species.length - hues.length), 'species with no hue');
   fact('starterHues', s(new Set(hues).size), 'distinct species hues');
-  fact('starterMoves', s(starter.moves.length), 'moves in projects/starter/project.json');
-  fact('starterItems', s(starter.items.length), 'items in projects/starter/project.json');
-  fact('starterEncounterZones', s(starter.encounters.length), 'encounter zones in projects/starter/project.json');
-  fact('starterTasks', s((starter.tasks ?? []).length), 'tasks in projects/starter/project.json');
+  fact('starterMoves', s(starter.moves.length), 'moves in the example game project.json');
+  fact('starterItems', s(starter.items.length), 'items in the example game project.json');
+  fact('starterEncounterZones', s(starter.encounters.length), 'encounter zones in the example game project.json');
+  fact('starterTasks', s((starter.tasks ?? []).length), 'tasks in the example game project.json');
   const meadow = maps[0];
   fact('starterWidth', s(meadow.width), 'width of the first starter map');
   fact('starterHeight', s(meadow.height), 'height of the first starter map');

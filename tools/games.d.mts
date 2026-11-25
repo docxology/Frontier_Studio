@@ -1,0 +1,12 @@
+export const GAMES: string;
+export const TEMPLATES: string;
+export const CONFIG_FILE: string;
+export const INDEX_PATH: string;
+export function studioConfig(root?: string): { defaultGame: string };
+export function defaultGame(root?: string): string;
+export function gameIds(root?: string): string[];
+export function gameDir(id: string, root?: string): string;
+export function templateIds(root?: string): string[];
+export function resolveGame(arg?: string, options?: { root?: string; required?: boolean }): { id: string; dir: string };
+export function recordingFiles(dir: string): string[];
+export function gamesIndex(root?: string): { format: number; default: string; games: { id: string; name: string; path: string }[] };

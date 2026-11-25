@@ -1,4 +1,4 @@
-// The command line for agents, run as a child process against the starter project.
+// The command line for agents, run as a child process against the starter game.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -8,10 +8,16 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { decodePng } from '../tools/png.mjs';
-import { projectDir } from './support/project.ts';
+import { gamesIndex } from '../tools/games.mjs';
+// @ts-expect-error plain JavaScript tool module without declarations
+import { exportGame } from '../tools/export.mjs';
+// @ts-expect-error plain JavaScript tool module without declarations
+import { playerHandler, studioHandler } from '../tools/serve.mjs';
+import { projectDir, skeletonDir } from './support/project.ts';
 
 const TOOL = fileURLToPath(new URL('../tools/frontier.mjs', import.meta.url));
 const STARTER = projectDir();
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'frontier-cli-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
@@ -141,14 +147,244 @@ describe('frontier info', () => {
   });
 });
 
-describe('frontier new and export', () => {
-  it('delegate to their tools, or say plainly that this checkout lacks them', () => {
-    for (const [command, file] of [['new', 'new-project.mjs'], ['export', 'export.mjs']] as const) {
-      const present = existsSync(fileURLToPath(new URL(`../tools/${file}`, import.meta.url)));
-      if (present) continue;
-      const r = json(command);
-      assert.equal(r.code, 1);
-      assert.match(r.body.problems[0].message, /not available in this checkout/);
+describe('a game is named by id or by folder', () => {
+  it('resolves an id to games/<id> and a folder to itself, and says which games exist when neither fits', () => {
+    assert.equal(json('validate', 'starter').body.project, 'starter');
+    assert.equal(json('validate', STARTER).body.project, 'starter');
+    const none = json('validate', 'no-such-game');
+    assert.equal(none.code, 1);
+    assert.match(none.body.problems[0].message, /not a game folder or a game id\. The games are: .*starter/);
+    const missing = json('validate');
+    assert.equal(missing.code, 1);
+    assert.match(missing.body.problems[0].message, /a game is needed/);
+  });
+
+  it('opens the recordings of a game by name', () => {
+    assert.equal(json('play', 'starter', 'walk').body.matches, true);
+    assert.equal(json('play', 'starter', 'walk.json').body.matches, true);
+    const bad = json('play', 'starter', 'no-such-recording');
+    assert.equal(bad.code, 1);
+    assert.match(bad.body.problems[0].message, /has no recordings\/no-such-recording\.json \(it has /);
+    assert.match(json('play', 'starter').body.problems[0].message, /a recording is needed: .*walk\.json/);
+  });
+});
+
+describe('frontier warnings, list and build', () => {
+  it('lists the studio warnings of a game (none for the starter)', () => {
+    const r = json('warnings', 'starter');
+    assert.equal(r.code, 0);
+    assert.deepEqual(r.body.warnings, []);
+    assert.equal(run('warnings', 'starter').out.trim(), 'no warnings');
+  });
+
+  it('lists every game with one line of status', () => {
+    const r = json('list');
+    assert.equal(r.code, 0);
+    const starter = (r.body.games as { id: string; name: string; ok: boolean; recordings: number; readme: boolean }[]).find(g => g.id === 'starter')!;
+    assert.deepEqual([starter.name, starter.ok, starter.recordings, starter.readme], ['Starter Frontier', true, 3, true]);
+    assert.match(run('list').out, /^starter +Starter Frontier: valid, 6 maps, 12 species, 3 recordings$/m);
+  });
+
+  it('runs the build of a game that has one (checking only, here), and says plainly when a game has none', () => {
+    const r = json('build', 'starter', '--check'); // --check writes nothing, so the fixture is never touched
+    assert.equal(r.code, 0);
+    assert.match(r.body.output.join('\n'), /the starter matches a fresh build/);
+    const dir = join(scratch, 'no-build');
+    cpSync(STARTER, dir, { recursive: true });
+    rmSync(join(dir, 'build'), { recursive: true });
+    assert.match(json('build', dir).body.problems[0].message, /has no build\/build\.mjs/);
+  });
+});
+
+describe('frontier test', () => {
+  it('runs every check on the starter: project, strings, art, every recording, the playthrough and the declared build checks', () => {
+    const r = json('test', 'starter');
+    assert.equal(r.code, 0, JSON.stringify(r.body.problems));
+    const names = (r.body.checks as { name: string; ok: boolean }[]).map(c => c.name);
+    assert.ok((r.body.checks as { ok: boolean }[]).every(c => c.ok));
+    for (const part of ['project:', 'strings:', 'art:', 'recordings/walk.json', 'recordings/playthrough.json', 'recordings/playthrough-firstperson.json', 'playthrough:', 'declared: build:', 'declared: art:']) {
+      assert.ok(names.some(n => n.includes(part)), `no check mentions ${part}`);
     }
+    assert.match(run('test', 'starter').out, /^starter: \d+ checks, all ok$/m);
+  });
+
+  it('fails, naming the recording, when a stored digest is wrong, and names every broken part', () => {
+    const dir = join(scratch, 'tampered');
+    cpSync(STARTER, dir, { recursive: true });
+    const file = join(dir, 'recordings', 'walk.json');
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), digest: '0000000000000000' }));
+    const r = json('test', dir);
+    assert.equal(r.code, 1);
+    // The copy's declared checks run the copy's build, which reaches the studio by a relative path that a folder outside the repository lacks.
+    const failed = (r.body.checks as { name: string; ok: boolean }[]).filter(c => !c.ok && !c.name.startsWith('declared:')).map(c => c.name);
+    assert.equal(failed.length, 1, failed.join('\n'));
+    assert.ok(failed[0]!.includes('recordings/walk.json'), failed.join('\n'));
+    assert.match(r.body.problems[0].message, /differs from the stored 0000000000000000/);
+  });
+
+  it('fails the project, and replays nothing, when a string table is missing', () => {
+    const dir = join(scratch, 'no-strings');
+    cpSync(STARTER, dir, { recursive: true });
+    rmSync(join(dir, 'strings', 'es.json'));
+    const r = json('test', dir);
+    assert.equal(r.code, 1);
+    const checks = r.body.checks as { name: string; ok: boolean; problems: string[] }[];
+    assert.ok(checks.find(c => c.name.startsWith('project:'))!.problems.some(p => p.includes('strings/es.json')));
+    assert.ok(checks.filter(c => c.name.startsWith('recording:')).every(c => !c.ok && /does not boot/.test(c.problems[0]!)));
+  });
+
+  it('runs the checks a folder declares, and a failing one fails the game', () => {
+    const dir = join(scratch, 'declared');
+    cpSync(skeletonDir('blank'), dir, { recursive: true });
+    writeFileSync(join(dir, 'checks.mjs'), "export const checks = [{ name: 'always fine', run: () => [] }, { name: 'never fine', run: async () => ['a sentence about it'] }];\n");
+    const r = json('test', dir);
+    assert.equal(r.code, 1);
+    const never = (r.body.checks as { name: string; ok: boolean; problems: string[] }[]).find(c => c.name === 'declared: never fine')!;
+    assert.deepEqual([never.ok, never.problems], [false, ['a sentence about it']]);
+    assert.equal((r.body.checks as { name: string; ok: boolean }[]).find(c => c.name === 'declared: always fine')!.ok, true);
+    assert.ok((r.body.checks as { name: string }[]).some(c => c.name.startsWith('recordings: none')), 'a game with no recording says so');
+  });
+});
+
+describe('frontier playthrough', () => {
+  it('plays the starter again and finds every stored recording byte for byte the same', () => {
+    const r = json('playthrough', 'starter', '--check');
+    assert.equal(r.code, 0, JSON.stringify(r.body.problems));
+    assert.deepEqual((r.body.recordings as { view: string; matches: boolean }[]).map(x => [x.view, x.matches]), [['topdown', true], ['firstperson', true]]);
+    const one = json('playthrough', 'starter', '--check', '--view', 'firstperson');
+    assert.equal((one.body.recordings as unknown[]).length, 1);
+  });
+
+  it('writes a recording into the game folder, and refuses a game with no plan or a view it does not list', () => {
+    const dir = join(scratch, 'played');
+    cpSync(STARTER, dir, { recursive: true });
+    const file = join(dir, 'recordings', 'playthrough-firstperson.json');
+    const stored = readFileSync(file, 'utf8');
+    writeFileSync(file, '{}\n');
+    const r = json('playthrough', dir, '--view', 'firstperson');
+    assert.equal(r.code, 0, JSON.stringify(r.body));
+    assert.equal(readFileSync(file, 'utf8'), stored, 'regenerated byte for byte');
+    assert.match(json('playthrough', skeletonDir('blank')).body.problems[0].message, /has no playthrough\.mjs/);
+    assert.match(json('playthrough', dir, '--view', 'sideways').body.problems[0].message, /topdown or firstperson/);
+  });
+});
+
+describe('frontier playthrough in a game with no recordings folder', () => {
+  it('creates recordings/ on the first write, and the test then finds the recording identical', () => {
+    const dir = join(scratch, 'fresh-plan');
+    cpSync(STARTER, dir, { recursive: true });
+    rmSync(join(dir, 'recordings'), { recursive: true });
+    const r = json('playthrough', dir, '--view', 'firstperson');
+    assert.equal(r.code, 0, JSON.stringify(r.body));
+    assert.equal(readFileSync(join(dir, 'recordings', 'playthrough-firstperson.json'), 'utf8'), readFileSync(join(STARTER, 'recordings', 'playthrough-firstperson.json'), 'utf8'));
+    assert.equal(json('playthrough', dir, '--check', '--view', 'firstperson').code, 0);
+  });
+});
+
+describe('frontier new and fork', () => {
+  it('makes a game from a skeleton, and forks one with a new id, into --out', () => {
+    const out = join(scratch, 'made');
+    const made = json('new', 'blank', 'fresh', '--name', 'Fresh', '--out', out);
+    assert.equal(made.code, 0, JSON.stringify(made.body));
+    assert.equal(JSON.parse(readFileSync(join(out, 'fresh', 'project.json'), 'utf8')).name, 'Fresh');
+    const forked = json('new', '--from', 'starter', 'forked', '--out', out);
+    assert.equal(forked.code, 0, JSON.stringify(forked.body));
+    const fork2 = json('fork', 'starter', 'forked-two', '--name', 'Forked Two', '--out', out);
+    assert.equal(fork2.code, 0, JSON.stringify(fork2.body));
+    assert.equal(JSON.parse(readFileSync(join(out, 'forked-two', 'project.json'), 'utf8')).id, 'forked-two');
+    assert.equal(json('validate', join(out, 'forked')).code, 0);
+    assert.equal(json('test', join(out, 'forked')).code, 0, 'a fork passes its own tests');
+    assert.equal(json('new', 'blank', 'fresh', '--out', out).code, 1, 'an existing folder is never overwritten');
+    assert.equal(json('new', 'nope', 'x', '--out', out).code, 1);
+    assert.match(json('new', 'blank').body.problems[0].message, /usage: new <template> <id>/);
+  });
+});
+
+describe('frontier export and package', () => {
+  it('exports a game by id and packages it, and refuses to export a game with a missing record', () => {
+    const out = join(scratch, 'exported');
+    const r = json('export', 'starter', out);
+    assert.equal(r.code, 0, JSON.stringify(r.body));
+    assert.ok(existsSync(join(out, 'index.html')) && existsSync(join(out, 'CREDITS.md')));
+    const packed = join(scratch, 'packed');
+    const p = json('package', 'starter', packed);
+    assert.equal(p.code, 0, JSON.stringify(p.body));
+    assert.ok(existsSync(join(packed, 'game.html')));
+    const dir = join(scratch, 'unrecorded');
+    cpSync(STARTER, dir, { recursive: true });
+    writeFileSync(join(dir, 'art', 'PROVENANCE.json'), JSON.stringify({ files: {} }));
+    const bad = json('export', dir, join(scratch, 'never'));
+    assert.equal(bad.code, 1);
+    assert.match(bad.body.problems[0].message, /frontier-tiles\.png is not listed/);
+    assert.equal(existsSync(join(scratch, 'never')), false);
+  });
+});
+
+/** Asks a request handler for a path without a socket: a stand-in request and response, so the test needs no open port. */
+async function ask(handler: (req: unknown, res: unknown) => Promise<void>, path: string): Promise<{ status: number; type: string | undefined; body: string }> {
+  let out = { status: 0, type: undefined as string | undefined, body: '' };
+  const res = {
+    writeHead(status: number, headers: Record<string, string>) {
+      out = { ...out, status, type: headers['content-type'] };
+    },
+    end(body: string | Uint8Array) {
+      out = { ...out, body: Buffer.from(body).toString('utf8') };
+    },
+  };
+  await handler({ url: path }, res);
+  return out;
+}
+
+describe('frontier serve and studio', () => {
+  // The two commands start a server on 127.0.0.1:<port> and keep running, which a sandbox that forbids listening
+  // refuses. So what they serve is tested through the request handlers of tools/serve.mjs, asked here directly,
+  // and the commands themselves up to the point where they would listen.
+  it('serve and studio name an unknown game plainly, before any port is opened', () => {
+    for (const command of ['serve', 'studio']) {
+      const r = json(command, 'no-such-game');
+      assert.equal(r.code, 1);
+      assert.match(r.body.problems[0].message, /not a game folder or a game id/);
+      assert.equal(json(command).code, 1);
+    }
+  });
+
+  it('the studio answers the index of games from the folders, strips types and keeps to the repository', async () => {
+    const studio = studioHandler();
+    const index = await ask(studio, '/games/index.json');
+    assert.equal(index.status, 200);
+    assert.match(index.type!, /application\/json/);
+    assert.deepEqual(JSON.parse(index.body), gamesIndex());
+    assert.equal((await ask(studio, '/games/starter/project.json')).status, 200);
+    const main = await ask(studio, '/src/app/main.ts');
+    assert.equal(main.status, 200);
+    assert.match(main.type!, /javascript/);
+    assert.ok(!/: Promise<void>/.test(main.body), 'types are stripped on the way out');
+    assert.equal((await ask(studio, '/games/no-such/project.json')).status, 404);
+    assert.equal((await ask(studio, '/..%2f..%2fetc%2fpasswd')).status, 403);
+    assert.match((await ask(studio, '/')).body, /id="game-picker"/);
+  });
+
+  it('the studio answers 404 for the names every object inherits', async () => {
+    const studio = studioHandler();
+    for (const path of ['/constructor', '/toString', '/hasOwnProperty', '/__proto__']) assert.equal((await ask(studio, path)).status, 404, path);
+  });
+
+  it('the studio command refuses a folder outside games/, before any port is opened', () => {
+    const r = json('studio', skeletonDir('blank'));
+    assert.equal(r.code, 1);
+    assert.match(r.body.problems[0].message, /only the games under games\//);
+  });
+
+  it('the player serves the files of an export and nothing of the studio', async () => {
+    const out = join(scratch, 'served');
+    exportGame(STARTER, out);
+    const player = playerHandler(out);
+    const page = await ask(player, '/');
+    assert.equal(page.status, 200);
+    assert.match(page.body, /src\/player\/main\.js/);
+    assert.equal(JSON.parse((await ask(player, '/project.json')).body).id, 'starter');
+    assert.equal((await ask(player, '/src/studio/shell.js')).status, 404, 'nothing of the studio is exported');
+    assert.equal((await ask(player, '/games/index.json')).status, 404, 'the index of games is the studio\'s');
+    assert.equal((await ask(player, '/..%2fpackage.json')).status, 403);
   });
 });

@@ -8,7 +8,7 @@ Three ideas define every game made here:
 
 1. **One world, two views.** The game is a tile world seen from above, in the manner of handheld games of the 1990s. One button stands the same world up around you in first person. Nothing in the game changes when you switch; only the camera does.
 2. **Exploration is the art direction.** Ground nobody has visited is coarse, misty and gray. As it is explored it sharpens and clears, then takes on a single colour, then the whole wheel, then a metallic sheen.
-3. **A studio, not one game.** Maps, regions, creatures, moves, dialogue and art are data in a project. The studio edits projects and exports them as standalone games.
+3. **A studio, not one game.** Maps, regions, creatures, moves, dialogue and art are data in a game folder. The studio is generic: it opens whichever game it is told to, edits it and exports it as a standalone game.
 
 [docs/VISION.md](docs/VISION.md) says what a finished game feels like.
 
@@ -18,9 +18,9 @@ Three ideas define every game made here:
 - **The game engine**, plain TypeScript with no outside dependencies: several maps joined by warps, walking tile to tile from above and freely on the ground, walls with heights, turn-based battles with capture ("Attune"), switching, running, bag items and challengers of three skill levels, staged on the ground in first person, rest points and recovery after a lost battle, growth, items, tasks, events, flags and deeds, text in more than one language, saved games with an autosave, recordings that replay exactly, and sound that follows the reveal. Its structure is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); its rules are [docs/RULES.md](docs/RULES.md) and [docs/SCRIPTS.md](docs/SCRIPTS.md).
 - **The reveal**, the one function that turns how well a place is known into how it looks: detail, mist, saturation, open hues and metallic sheen, with a colour order and tinted mist for each region, blending between levels of detail (or an ordered dither), smoothing between tiles, and stage marks and thinner mist for players who cannot rely on colour. It is [docs/REVEAL.md](docs/REVEAL.md).
 - **Comfort and access settings**: field of view, turn speed, head bob, a fixed horizon, reduced motion, high contrast, stage marks, volume, language and rebindable keys, with keyboard, mouse, gamepad and touch controls.
-- **Command line tools** that do what the studio does without a browser, so an agent can author a game from a shell ([docs/CLI.md](docs/CLI.md)).
+- **One command line** that operates any game folder without a browser, so an agent can author, test, play, render and export a game from a shell ([docs/CLI.md](docs/CLI.md)), and a small supported surface for using the engine without the studio ([docs/COMPOSING.md](docs/COMPOSING.md)).
 - **Export**, a standalone game of static files, and a desktop folder that opens by double-click ([docs/EXPORT.md](docs/EXPORT.md)).
-- **A starter game**, `projects/starter/`, and two templates, `templates/blank/` and `templates/first-route/`.
+- **Games**, each a complete folder under `games/` ([games/README.md](games/README.md)), among them the starter game, `games/starter/`; and two skeletons to start from, `templates/blank/` and `templates/first-route/`.
 
 ## Run the studio
 
@@ -30,7 +30,7 @@ Node 24 or newer is the only requirement to run and test. The source is TypeScri
 node tools/serve.mjs
 ```
 
-Then open `http://127.0.0.1:5173/`. The server listens on this machine only; pass a port as an argument or set `PORT` to change it. The studio opens `projects/starter/`. Open loads a `project.json`, and Open folder loads a project with its maps, string tables and art; Save writes them back.
+Then open `http://127.0.0.1:5173/`. The server listens on this machine only; pass a port as an argument or set `PORT` to change it. The studio opens the game the address names, `?game=<id>`, and the default game (`studio.json`) when it names none; a picker in the header lists the games under `games/`. Open loads a `project.json`, and Open folder loads a project with its maps, string tables and art; Save writes them back.
 
 ```bash
 npm ci
@@ -56,24 +56,26 @@ An exported game plays with the keyboard, mouse look and a gamepad. It has no pa
 
 ## Make a game
 
-Start from the tutorial, [docs/handbook/tutorial.md](docs/handbook/tutorial.md). A game is a folder with a `project.json`, its map files, string tables and art ([docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md)). From a shell:
+Start from the tutorial, [docs/handbook/tutorial.md](docs/handbook/tutorial.md). A game is a folder under `games/` with a `project.json`, its map files, string tables, art and a README ([games/README.md](games/README.md), [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md)). From a shell, a game is named by its id:
 
 ```bash
-npm run new -- blank my-game --name "My Game"
-node tools/frontier.mjs validate projects/my-game
-node tools/frontier.mjs render projects/my-game --view firstperson --explore 1 --out renders/look.png
+node tools/frontier.mjs new blank my-game --name "My Game"
+node tools/frontier.mjs validate my-game
+node tools/frontier.mjs render my-game --view firstperson --explore 1 --out renders/look.png
+node tools/frontier.mjs test my-game
+node tools/frontier.mjs studio my-game
 ```
 
-`validate` reports every problem in the project, `render` draws one frame of either view, `play` replays a recording, and `info` summarises a project. All of them take `--json`. See [docs/CLI.md](docs/CLI.md).
+`new` makes `games/my-game/` from a skeleton, or from any game with `new --from starter my-game`. `validate` reports every problem in the project, `test` runs every check on the folder, `render` draws one frame of either view, `play` replays a recording, `studio` opens the studio on the game, and `list` shows every game. All of them take `--json`. See [docs/CLI.md](docs/CLI.md).
 
 ## Export
 
 ```bash
-node tools/export.mjs projects/starter out/starter
-node tools/package/package.mjs out/starter out/starter-desktop
+node tools/frontier.mjs export starter out/starter
+node tools/frontier.mjs package starter out/starter-desktop
 ```
 
-The first writes the game as static files any web server can host. The second turns that export into a folder with one self-contained `game.html`, launchers for macOS, Linux and Windows, and a small Node server. Every asset in an export needs a provenance record, and the export carries a credits page ([docs/EXPORT.md](docs/EXPORT.md), [docs/ORIGINALITY.md](docs/ORIGINALITY.md)).
+The first writes the game as static files any web server can host (`node tools/frontier.mjs serve starter` serves such an export). The second turns it into a folder with one self-contained `game.html`, launchers for macOS, Linux and Windows, and a small Node server. Every asset in an export needs a provenance record, and the export carries a credits page ([docs/EXPORT.md](docs/EXPORT.md), [docs/ORIGINALITY.md](docs/ORIGINALITY.md)).
 
 ## Test
 
@@ -101,8 +103,9 @@ Enable the pre-push hook once per clone with `git config core.hooksPath .githook
 | `src/` | The engine and the studio, in layers ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)); each layer has its own guide, indexed in [src/README.md](src/README.md). |
 | `tools/` | The server, the gate, export and packaging, the command line, and the other tools ([tools/README.md](tools/README.md)). |
 | `tests/` | The tests, the golden frames and the reveal table ([docs/TESTING.md](docs/TESTING.md)). |
-| `projects/` | The starter game. |
-| `templates/` | The blank and first-route templates. |
+| `games/` | Every game, one folder each, and its own README ([games/README.md](games/README.md)). |
+| `templates/` | The skeletons a new game starts from: blank and first-route. |
+| `studio.json` | The one place the default game is named. |
 | `assets/` | The engine's own bundled assets, with their provenance. |
 | `docs/` | Every document; [docs/README.md](docs/README.md) indexes them and says what each owns. |
 | `index.html`, `player.html` | The studio page and the page an exported game runs. |

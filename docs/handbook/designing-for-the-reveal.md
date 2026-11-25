@@ -26,7 +26,7 @@ The Art workshop's **Across the reveal** strip draws the selected cell at the fi
 | 0.7 | spectrum |
 | 1 | metallic |
 
-Look at all five frames before you call a tile done. The [Regions and reveal workshop](regions.md) has a scrubber that draws a whole game at any one value, and outside the studio, `node tools/frontier.mjs render <project> --view topdown --explore <value> --out <file.png>` draws a whole world at any one value, and `--explore sight` draws what walking alone gives ([CLI.md](../CLI.md)).
+Look at all five frames before you call a tile done. The [Regions and reveal workshop](regions.md) has a scrubber that draws a whole game at any one value, and outside the studio, `node tools/frontier.mjs render <game> --view topdown --explore <value> --out <file.png>` draws a whole world at any one value, and `--explore sight` draws what walking alone gives ([CLI.md](../CLI.md)).
 
 ## Art that reads in gray
 
@@ -130,5 +130,5 @@ These are suggestions, not rules. The rules are above.
 - **Size the reward to the region.** The beacon's circle has a fixed radius. A region about as wide as that circle is opened by one beacon; a region several times as wide needs several, or a task, or it stays Mono at its edges. Decide which you want. A region that is always Mono at the edges is also a design.
 - **Keep the task for the end.** A finished task sets the whole region to full at once, which is the largest change a player ever sees. Use it once, at the end of a region's story, not for every errand.
 - **Let captures season it.** A first capture opens only a small circle by a fixed amount. It is for small rewards at places that are not beacons.
-- **Check by playing.** In the [Playtest](playtest.md) turn on the **Exploration** overlay and walk the route as a new player: which tiles reach Mono, which reach more? Use **Unknown everywhere** to start again and **Light all beacons** to see the finished look. From the command line, `node tools/frontier.mjs render <project> --view topdown --explore sight --steps 300 --x <x> --y <y> --out <file.png>` shows what the player has after five seconds standing at a place, and at a beacon.
+- **Check by playing.** In the [Playtest](playtest.md) turn on the **Exploration** overlay and walk the route as a new player: which tiles reach Mono, which reach more? Use **Unknown everywhere** to start again and **Light all beacons** to see the finished look. From the command line, `node tools/frontier.mjs render <game> --view topdown --explore sight --steps 300 --x <x> --y <y> --out <file.png>` shows what the player has after five seconds standing at a place, and at a beacon.
 - **Look at it on the first visit and the last.** If the first visit and the last look alike, the pacing has not made colour a reward.

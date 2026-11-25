@@ -1,7 +1,7 @@
 // The Spanish of the starter, kept beside its English. `T(english, spanish)` returns the English (what the
 // project file holds) and remembers the pair, so the string table is made from the text that is actually
 // used: a line cannot be added to the game without its Spanish, and a Spanish line cannot go stale.
-// The table is keyed by the English text; `tools/build-starter.mjs` turns it into `strings/es.json` with
+// The table is keyed by the English text; `games/starter/build/build.mjs` turns it into `strings/es.json` with
 // the keys `stringKeys` lists.
 
 const PAIRS = new Map();

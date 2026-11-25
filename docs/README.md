@@ -10,6 +10,7 @@ This page indexes every document under `docs/` and `docs/handbook/`, and says wh
 | Feel what a finished game is like | [VISION.md](VISION.md) |
 | Make a game | [handbook/tutorial.md](handbook/tutorial.md), then [handbook/README.md](handbook/README.md) |
 | Understand the code | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Use the engine from your own program, or extend it | [COMPOSING.md](COMPOSING.md) |
 | Change the code | [../AGENTS.md](../AGENTS.md), then [TESTING.md](TESTING.md) |
 
 ## Design
@@ -28,9 +29,10 @@ This page indexes every document under `docs/` and `docs/handbook/`, and says wh
 | [REVEAL.md](REVEAL.md) | The exploration-to-appearance contract: its input, the five parameters and five stages, how colours are applied, the invariants, tuning, knowledge for things, sound, region palettes, soft borders, and reveal without colour vision. |
 | [RULES.md](RULES.md) | The formulas for creatures, stats, experience, moves, the party, change of form, items, knowledge, battles, resting and capture. |
 | [SCRIPTS.md](SCRIPTS.md) | Flags, counters, conditions, script steps, tasks and events, and how scripts run and are validated. |
-| [PROJECT_FORMAT.md](PROJECT_FORMAT.md) | Every field of a project and of a map file, text in more than one language, templates, and migrations. |
+| [PROJECT_FORMAT.md](PROJECT_FORMAT.md) | Every field of a project and of a map file, text in more than one language, skeletons and new games, and migrations. |
 | [project.schema.json](project.schema.json) | The project format as a JSON Schema, generated from `src/content/schema.ts` by `tools/schema.mjs`. |
-| [CLI.md](CLI.md) | The `frontier` command line: each command, its options and its exit status. |
+| [CLI.md](CLI.md) | The `frontier` command line that operates any game folder: each command, its options and its exit status. |
+| [COMPOSING.md](COMPOSING.md) | The supported surface for using the engine without the studio, with examples a test runs, and the extension points: a new view, tile kind, script step, world generator, workshop or generated game. |
 | [EXPORT.md](EXPORT.md) | What an export writes, the provenance it requires, and the desktop folder made from it. |
 | [PERFORMANCE.md](PERFORMANCE.md) | The frame budget, how it is measured, what was measured, and why the renderers are fast. |
 | [TESTING.md](TESTING.md) | How the tests are organised and run, their shared support code, and the stored references: the golden frames, the reveal table, the recordings and the parity references. |
@@ -65,6 +67,7 @@ This page indexes every document under `docs/` and `docs/handbook/`, and says wh
 - [../README.md](../README.md): the front door.
 - [../AGENTS.md](../AGENTS.md): how to work in the repository.
 - [../TODO.md](../TODO.md): the next actions and the known gaps.
+- [../games/README.md](../games/README.md): what a game folder is, the list of games, and how to fork one.
 - [../src/README.md](../src/README.md): an index of the guide each layer of `src/` carries.
 - [../tools/README.md](../tools/README.md): each tool, file by file.
 - [../tests/README.md](../tests/README.md): each test file and what it checks.

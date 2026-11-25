@@ -1,8 +1,8 @@
-// A scripted player for the starter: it plays the real simulation (src/sim/step.ts) through the recorder
+// A scripted player for a game: it plays the real simulation (src/sim/step.ts) through the recorder
 // of src/sim/replay.ts, one intent per fixed step, and decides each step from the state it sees. It
 // knows how to walk (tile to tile from above, free movement on the ground), talk, answer a dialogue, fight
-// a battle with the opponent policy of src/rules/opponent.ts and heal at a rest point; the story it plays
-// is in tools/playthrough.mjs. Nothing here is random, so the same project always gives the same recording.
+// a battle with the opponent policy of src/rules/opponent.ts and heal at a rest point; the plan it follows
+// is the game's playthrough.mjs (tools/playthrough/index.mjs). Nothing here is random, so the same project always gives the same recording.
 
 import { itemProblem } from '../../src/rules/battle.ts';
 import { statsOf } from '../../src/rules/creature.ts';
@@ -81,6 +81,8 @@ export class Driver {
     this.stats = { battles: 0, won: 0, lost: 0, lostToPeople: 0, fled: 0, dialogues: 0, interactions: 0, recoveries: 0 };
     this.lastEvents = [];
     this.itemIndex = Object.fromEntries((project.items ?? []).map((item, i) => [item.id, i]));
+    // The game's own healing items (kind 'tonic'), the stronger first; the driver names no item of any game.
+    this.tonics = (project.items ?? []).filter(item => item.kind === 'tonic').sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0)).map(item => item.id);
     if (view !== 'topdown') this.tick({ setView: view });
   }
 
@@ -169,7 +171,7 @@ export class Driver {
     const max = statsOf(mine, s.battleData.species[mine.species]).vigor;
     // A tonic when the creature in play is low and a tonic is held; the stronger first.
     if (b.phase === 'choose' && mine.vigor > 0 && mine.vigor / max < 0.35) {
-      for (const id of ['sun-tonic', 'mist-tonic']) {
+      for (const id of this.tonics) {
         const index = this.itemIndex[id];
         if (index !== undefined && (s.progress.inventory[id] ?? 0) > 0 && itemProblem(b, 0, index, s.battleData) === null) return { kind: 'item', index };
       }

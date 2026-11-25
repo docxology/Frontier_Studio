@@ -27,7 +27,8 @@ A test file is named for the thing it tests, `tests/<area>.test.ts`, and holds e
 | Sound | `audio`, `audio.reveal` |
 | Languages | `strings`, `completions` |
 | The studio | `studio`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics` |
-| Projects and the format | `project`, `new-project`, `handbook` |
+| Projects and the format | `project`, `new-game`, `handbook` |
+| Games and composing | `games`, `starter`, `playthrough`, `composing` |
 | Export and the command line | `export`, `package`, `cli`, `toolchain` |
 
 Some pairs are worth telling apart. `creature` tests the project format's creature fields; `creatures` tests the creature workshop. `battle` tests the rules as pure functions, `battles` the battle inside the simulation, `battle-screen` and `battle3d` how it is shown. `map` tests the map file and its coding, `map-model` the map workshop's commands, `map-workshop` the workshop's page code.
@@ -38,7 +39,7 @@ Each workshop has a model, a pure module whose every edit is a command that undo
 
 ### Tests that run a process or use a folder
 
-`cli`, `new-project`, `package` and `toolchain` start `node` as a child process on the tools. `cli`, `export`, `handbook`, `new-project`, `package`, `strings` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
+`cli`, `new-game`, `package`, `composing` and `toolchain` start `node` as a child process on the tools. `cli` asks the studio's and the player's request handlers (`tools/serve.mjs`) for pages with stand-in requests, so no test opens a port. `cli`, `export`, `handbook`, `new-game`, `package`, `strings`, `games` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
 
 ### Tests that read the documents
 
@@ -50,12 +51,12 @@ A few tests hold a document to the code, so a change to one needs the other: `au
 
 | File | Holds |
 |------|-------|
-| `project.ts` | `projectDir(id)`; `readProject(id)`, which reads `project.json`, its maps, atlas images and string tables from `projects/<id>/` (default `starter`); `bootFromDisk(id)`, which boots that project; and `generatedStarter()`, the starter with its authored world swapped for the generated world it was baked from (`STARTER_GENERATOR`). Headless code cannot read files, so every test that boots a project from disk goes through here. |
+| `project.ts` | The one place the tests learn where games live: `FIXTURE_GAME` (`starter`, the game the studio's own tests use as their fixture, whatever `studio.json` names as the default); `projectDir(id)` and `gameFile(path, id)`, which give a game folder and a file in it; `readProject(id)`, which reads `project.json`, its maps, atlas images and string tables from `games/<id>/`; `bootFromDisk(id)`, which boots that game; and `generatedStarter()`, the starter with its authored world swapped for the generated world it was baked from (`STARTER_GENERATOR`). Headless code cannot read files, so every test that boots a project from disk goes through here. |
 | `png.ts` | PNG reading and writing with `node:zlib` alone. `tools/png.mjs` re-exports it, so the tools and the tests share one implementation. |
 | `fakedom.ts` | Just enough of a page for a workshop's mount function to run in Node: elements that keep their children, text and listeners, a canvas context that accepts every call, and the globals a workshop reads. It is not a browser. |
 | `starter-v1.json` | A project in format version 1, for the tests of migration. |
 
-Most tests boot the starter (`projects/starter/`), so a change to the starter can break a test that assumed something about it. A test that replaces part of the starter (its world, its species) can break when the starter gains something that refers to that part; `generatedStarter()` and removing `tasks`, `events`, `encounters` and `start` are the usual fixes.
+Most tests boot the starter (`games/starter/`), so a change to the starter can break a test that assumed something about it. A test that replaces part of the starter (its world, its species) can break when the starter gains something that refers to that part; `generatedStarter()` and removing `tasks`, `events`, `encounters` and `start` are the usual fixes.
 
 ## Golden frames
 
@@ -85,7 +86,7 @@ The scenes use a uniform field and the default drawing options, so none shows ho
 
 A recording is a play session as data, in the format of `src/sim/replay.ts`: the project's id, the start map or the world seed, the intents one stretch of equal steps at a time (`runs`), and the digest of the state after the last step. The simulation takes fixed steps and draws its randomness from a seed, so replaying the intents from the start of the project reproduces the digest exactly. A replay also reports a digest after every 100th step, so a mismatch can be placed. A recording carries movement, interaction, confirmation, view switches and battle choices; it does not carry menu input or anything done with the Playtest's tools. The digest covers the player, the view, the clock, the exploration field and the lit beacons, and, once they have moved off their start, the pending deeds, the encounter generator, the story, the other maps and a battle in progress.
 
-A project keeps its recordings in `projects/<id>/recordings/`. The studio's Playtest records one (**Record**, **Stop**, **Download recording**; [the handbook](handbook/playtest.md)); save the downloaded file into that folder. `node tools/frontier.mjs play <projectDir> <recording.json>` replays one from the shell. The export and `new-project` leave recordings behind, since they belong to the project they were made in.
+A game keeps its recordings in `games/<id>/recordings/`. The studio's Playtest records one (**Record**, **Stop**, **Download recording**; [the handbook](handbook/playtest.md)); save the downloaded file into that folder. `node tools/frontier.mjs play <game> <recording>` replays one from the shell, and `node tools/frontier.mjs test <game>` replays every one against its stored digest ([CLI.md](CLI.md)). The export and `new` leave recordings behind, since they belong to the game they were made in. A game with a plan, `games/<id>/playthrough.mjs`, can also make whole-game recordings with `node tools/frontier.mjs playthrough <game>`; `test` plays the plan again and requires the stored files byte for byte.
 
 `tests/replay.test.ts` replays the committed recording and requires its stored digest, requires that two replays and a hand-stepped live game give the same checkpoints, that recording a live game and replaying it agree, that the digest sees what play changes, and that a recording that does not fit the project or its own format is refused loudly. Other tests record their own sessions in memory, for example a battle with an item (`battle-items`), and replay them; `strings` requires the committed recording to digest the same in both languages it tests.
 

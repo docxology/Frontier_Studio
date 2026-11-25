@@ -7,14 +7,14 @@ The studio has an Export workshop, but it is a placeholder: it names the backlog
 ## Exporting
 
 ```text
-node tools/export.mjs <projectDir> <outDir>
-npm run export -- <projectDir> <outDir>
-node tools/frontier.mjs export <projectDir> <outDir>
+node tools/export.mjs <game> <outDir>
+npm run export -- <game> <outDir>
+node tools/frontier.mjs export <game> [outDir]
 ```
 
-The output is plain files any web server can host, with no studio. The tool empties `<outDir>` before it writes, so never name a folder that holds anything else. On success it prints `exported N files into <outDir>`. With a missing argument it prints its usage line and exits 1; with a folder that has no `project.json` it exits 1 with an error that names the missing file.
+The output is plain files any web server can host, with no studio. The tool empties `<outDir>` before it writes, so never name a folder that holds anything else. On success it prints `exported N files into <outDir>`. With a missing argument it prints its usage line and exits 1; with a name that is neither a game id nor a folder holding a `project.json` it exits 1 with an error that says so and lists the games there are. `<game>` is an id (`starter` means `games/starter`) or a folder; `frontier export` without `outDir` writes `out/<id>`.
 
-To play an export, point a static server at the output folder and open its address. `node tools/serve.mjs` serves the repository (the studio), not an export folder. To open an export without a server, package it (below).
+To play an export, point a static server at the output folder and open its address. `node tools/serve.mjs` serves the repository (the studio), not an export folder; `node tools/frontier.mjs serve <game>` exports the game into a temporary folder and serves that on a local port. To open an export without a server, package it (below).
 
 ## What is written
 
@@ -48,7 +48,7 @@ When a record is missing or unreadable, a file has no record, a record has no `o
 
 ## The gate
 
-`node tools/check.mjs` exports the starter twice into temporary folders and fails when:
+`node tools/check.mjs` exports every game under `games/` and every skeleton under `templates/` twice into temporary folders and fails when:
 
 - a file from `src/studio` or `src/app` is present;
 - an emitted module imports a `.ts` file, or a module that was not emitted;
@@ -60,11 +60,11 @@ The tests in `tests/export.test.ts` also boot an exported project from the expor
 ## A desktop folder
 
 ```text
-node tools/export.mjs projects/<id> out/<id>
+node tools/export.mjs <id> out/<id>
 node tools/package/package.mjs out/<id> out/<id>-desktop
 ```
 
-`node tools/package/package.mjs <exportDir> <outDir>` (or `node tools/frontier.mjs package <exportDir> <outDir>`) turns an export into a folder a player can keep and double-click. Export first, then package. The export is read and never changed. The output folder is emptied, so it must be a different folder, and neither folder may lie inside the other. On success it prints `packaged N files into <outDir> (open game.html)`. Without both arguments it prints its usage line; with an export folder that is not a folder it says so; every other refusal is one or more sentences on stderr and exit 1, with nothing written.
+`node tools/package/package.mjs <exportDir> <outDir>` turns an export into a folder a player can keep and double-click. Export first, then package; `node tools/frontier.mjs package <game> [outDir]` does both, exporting into a temporary folder. The export is read and never changed. The output folder is emptied, so it must be a different folder, and neither folder may lie inside the other. On success it prints `packaged N files into <outDir> (open game.html)`. Without both arguments it prints its usage line; with an export folder that is not a folder it says so; every other refusal is one or more sentences on stderr and exit 1, with nothing written.
 
 The output folder holds:
 

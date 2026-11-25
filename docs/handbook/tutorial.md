@@ -23,18 +23,18 @@ The exported page has not been served or opened in a browser either. The exporte
 
 ### Step 1: a blank project
 
-**By hand or with an agent.** Make a project from the `blank` template, then check it.
+**By hand or with an agent.** Make a game from the `blank` skeleton, then check it. A game is named by its id; `first-route` means `games/first-route`.
 
 ```text
-$ node tools/new-project.mjs blank first-route --name "First Route"
-created projects/first-route
+$ node tools/frontier.mjs new blank first-route --name "First Route"
+created games/first-route
 (exit 0)
 
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
+$ node tools/frontier.mjs validate first-route
+first-route is a valid project (first-route).
 (exit 0)
 
-$ node tools/frontier.mjs info projects/first-route
+$ node tools/frontier.mjs info first-route
 First Route (first-route), format 2, authored world
 map field: 24x16
 region Home Field: hue 120
@@ -42,7 +42,7 @@ region Home Field: hue 120
 (exit 0)
 ```
 
-The folder `projects/first-route/` holds two files: `project.json`, which lists the tile kinds, moves and species and names the map, and `maps/field.json`, the map itself. The map is a 24 by 16 field walled in by trees, with a path along its middle row leading to a beacon. [PROJECT_FORMAT.md](../PROJECT_FORMAT.md) describes both files. `--out <folder>` makes the project somewhere other than `projects/`; the tool refuses an id that already exists there.
+The folder `games/first-route/` holds two files: `project.json`, which lists the tile kinds, moves and species and names the map, and `maps/field.json`, the map itself. The map is a 24 by 16 field walled in by trees, with a path along its middle row leading to a beacon. [PROJECT_FORMAT.md](../PROJECT_FORMAT.md) describes both files. `--out <folder>` makes the game somewhere other than `games/`; the tool refuses an id that already exists there. It also wrote a `README.md` with the commands that operate the folder; `node tools/frontier.mjs test first-route` runs every check on it.
 
 `validate` is the command you will run most. It reads the project and the map files it names, and lists every problem it finds, not only the first. Here is what a mistake looks like, from a copy in which the move named in `species[1].moves` was misspelled (this one is from after step 4):
 
@@ -57,19 +57,19 @@ The part before the colon is a path into the file. The studio shows the same lis
 Now look at it. `render` boots the project and writes one picture. `--explore` fills the whole exploration field with one value: 0 is a world nobody has seen, 1 is a world known completely ([REVEAL.md](../REVEAL.md)).
 
 ```text
-$ node tools/frontier.mjs render projects/first-route --view topdown --explore 0 --out renders/1-topdown-0.png
+$ node tools/frontier.mjs render first-route --view topdown --explore 0 --out renders/1-topdown-0.png
 wrote renders/1-topdown-0.png (topdown, 240x160, player at 3.5, 8.5, angle 0, explore 0)
 (exit 0)
 
-$ node tools/frontier.mjs render projects/first-route --view topdown --explore 1 --out renders/1-topdown-1.png
+$ node tools/frontier.mjs render first-route --view topdown --explore 1 --out renders/1-topdown-1.png
 wrote renders/1-topdown-1.png (topdown, 240x160, player at 3.5, 8.5, angle 0, explore 1)
 (exit 0)
 
-$ node tools/frontier.mjs render projects/first-route --view firstperson --explore 0 --out renders/1-firstperson-0.png
+$ node tools/frontier.mjs render first-route --view firstperson --explore 0 --out renders/1-firstperson-0.png
 wrote renders/1-firstperson-0.png (firstperson, 160x100, player at 3.5, 8.5, angle 0, explore 0)
 (exit 0)
 
-$ node tools/frontier.mjs render projects/first-route --view firstperson --explore 1 --out renders/1-firstperson-1.png
+$ node tools/frontier.mjs render first-route --view firstperson --explore 1 --out renders/1-firstperson-1.png
 wrote renders/1-firstperson-1.png (firstperson, 160x100, player at 3.5, 8.5, angle 0, explore 1)
 (exit 0)
 ```
@@ -79,14 +79,14 @@ Open the four PNGs. At 0 both views are gray and soft; the first-person picture 
 Finally, export it. The blank project is already a game.
 
 ```text
-$ node tools/export.mjs projects/first-route out/first-route
+$ node tools/export.mjs first-route out/first-route
 exported N files into out/first-route
 (exit 0)
 ```
 
 `out/first-route/` now holds `index.html`, `project.json`, `maps/`, `CREDITS.md`, `credits.json` and the engine modules under `src/`. The export tool empties the output folder before it writes, so never point it at a folder that holds anything else. Nothing from the studio is in the export. See [EXPORT.md](../EXPORT.md).
 
-**In the studio.** Start the page with `node tools/serve.mjs` and open `http://127.0.0.1:5173/`. The studio opens with the starter project loaded. The header has **Open** (one `project.json`), **Open folder**, **Save**, Undo, Redo, **Settings** and the validation button. There is no button that creates a project, so the command above is the only way to make one. To work on yours, press **Open folder** and choose `projects/first-route` (the folder that holds `project.json`). The header then shows the project's name, and the validation button says **Valid**. **Save** writes `project.json`, the map files, the string tables and the art that changed. In a browser that can write into a chosen folder it writes them in place; in any other it downloads each changed file for you to put back by hand, and says so in a note beside the button. While the folder is open in the studio, do not also edit its files by hand: the next Save would write the studio's copy over yours.
+**In the studio.** Start the page with `node tools/frontier.mjs studio first-route`, which prints the address that opens the studio on your game, `http://127.0.0.1:5173/?game=first-route`. The header has a **Game** list of every folder under `games/` (choosing one reloads the page on it), **Open** (one `project.json`), **Open folder**, **Save**, Undo, Redo, **Settings** and the validation button. There is no button that creates a game, so the command above is the only way to make one. To save your edits, press **Open folder** and choose `games/first-route` (the folder that holds `project.json`). The header then shows the project's name, and the validation button says **Valid**. **Save** writes `project.json`, the map files, the string tables and the art that changed. In a browser that can write into a chosen folder it writes them in place; in any other it downloads each changed file for you to put back by hand, and says so in a note beside the button. While the folder is open in the studio, do not also edit its files by hand: the next Save would write the studio's copy over yours.
 
 The studio has eight workshops, listed in the rail on the left, and a ninth, Export, that is a placeholder. Which one does what in this tutorial:
 
@@ -107,7 +107,7 @@ The field is open grass with one straight path. You will bend the path: east alo
 
 A map is five layers of rows. In the layer `ground`, each row is a string of runs: `0x14` is fourteen cells of tile kind 0, and `1` is one cell of kind 1. The tile kinds are numbered by their order in the tileset: 0 grass, 1 path, 2 tallgrass, 3 water, 4 tree, 5 rock, 6 sand, 7 beacon. Rows are counted from 0 at the top. A row must add up to 24 cells.
 
-**By hand or with an agent.** In `projects/first-route/maps/field.json`, replace five rows of the `ground` layer (rows 4 to 8, which are lines 19 to 23 of the file). The path now runs along row 8 to column 14, up column 14 to row 4, and along row 4 to column 21.
+**By hand or with an agent.** In `games/first-route/maps/field.json`, replace five rows of the `ground` layer (rows 4 to 8, which are lines 19 to 23 of the file). The path now runs along row 8 to column 14, up column 14 to row 4, and along row 4 to column 21.
 
 ```diff
 --- a/maps/field.json
@@ -132,15 +132,15 @@ A map is five layers of rows. In the layer `ground`, each row is a string of run
 ```
 
 ```text
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
+$ node tools/frontier.mjs validate first-route
+first-route is a valid project (first-route).
 (exit 0)
 
-$ node tools/frontier.mjs render projects/first-route --view topdown --explore 1 --out renders/2-topdown-1.png
+$ node tools/frontier.mjs render first-route --view topdown --explore 1 --out renders/2-topdown-1.png
 wrote renders/2-topdown-1.png (topdown, 240x160, player at 3.5, 8.5, angle 0, explore 1)
 (exit 0)
 
-$ node tools/export.mjs projects/first-route out/first-route
+$ node tools/export.mjs first-route out/first-route
 exported N files into out/first-route
 (exit 0)
 ```
@@ -178,11 +178,11 @@ Walking onto a beacon lights it. While the player stands on it, it raises the ex
 After the edit row 4 is the beacon row, `"4 255x20 7 255 4"`, and row 8 is the same as the rows around it, `"4 255x22 4"`. The row adds up: one tree, twenty empty cells, the beacon, one empty cell, one tree. A row that does not add up to 24 cells is the commonest mistake here, and `validate` names the row.
 
 ```text
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
+$ node tools/frontier.mjs validate first-route
+first-route is a valid project (first-route).
 (exit 0)
 
-$ node tools/export.mjs projects/first-route out/first-route
+$ node tools/export.mjs first-route out/first-route
 exported N files into out/first-route
 (exit 0)
 ```
@@ -249,18 +249,18 @@ A creature is a species in `project.json`. The blank project has one, `wisp`, wh
 ```
 
 ```text
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
+$ node tools/frontier.mjs validate first-route
+first-route is a valid project (first-route).
 (exit 0)
 
-$ node tools/frontier.mjs info projects/first-route
+$ node tools/frontier.mjs info first-route
 First Route (first-route), format 2, authored world
 map field: 24x16
 region Home Field: hue 120
 3 species, 3 moves
 (exit 0)
 
-$ node tools/export.mjs projects/first-route out/first-route
+$ node tools/export.mjs first-route out/first-route
 exported N files into out/first-route
 (exit 0)
 ```
@@ -332,11 +332,11 @@ In `project.json`, add `encounters` and `start` after `species` (note the comma 
 ```
 
 ```text
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
+$ node tools/frontier.mjs validate first-route
+first-route is a valid project (first-route).
 (exit 0)
 
-$ node tools/export.mjs projects/first-route out/first-route
+$ node tools/export.mjs first-route out/first-route
 exported N files into out/first-route
 (exit 0)
 ```
@@ -352,11 +352,11 @@ Both tracks end in the same place: you walk from the start to the beacon, and th
 **By hand or with an agent.** There is no player in the command line, but you can look at what walking does. `--explore sight` idles the player for `--steps` simulated steps with no key pressed, so what the player can see from there is explored and nothing else. Do it at the start, then at the beacon, which lights it:
 
 ```text
-$ node tools/frontier.mjs render projects/first-route --view topdown --explore sight --steps 300 --out renders/6-start-sight.png
+$ node tools/frontier.mjs render first-route --view topdown --explore sight --steps 300 --out renders/6-start-sight.png
 wrote renders/6-start-sight.png (topdown, 240x160, player at 3.5, 8.5, angle 0, explore sight)
 (exit 0)
 
-$ node tools/frontier.mjs render projects/first-route --view topdown --x 21.5 --y 4.5 --explore sight --steps 300 --out renders/6-beacon.png
+$ node tools/frontier.mjs render first-route --view topdown --x 21.5 --y 4.5 --explore sight --steps 300 --out renders/6-beacon.png
 wrote renders/6-beacon.png (topdown, 240x160, player at 21.5, 4.5, angle 0, explore sight)
 (exit 0)
 ```
@@ -370,18 +370,18 @@ At the start the picture shows a clear circle of ground around the player, all i
 You exported after every step; this is the last one of part one, and the one that counts.
 
 ```text
-$ node tools/export.mjs projects/first-route out/first-route
+$ node tools/export.mjs first-route out/first-route
 exported N files into out/first-route
 (exit 0)
 ```
 
-Serve `out/first-route/` with any static file server and open it. Two details matter. First, `tools/serve.mjs` serves the repository, not an arbitrary folder, so use another server for the exported game. Second, the page loads `project.json`, the map files and its modules over HTTP, so it needs a server rather than a double click on `index.html`; step 15 makes a folder that opens without one.
+Serve `out/first-route/` with any static file server and open it. Two details matter. First, `tools/serve.mjs` serves the repository, not an arbitrary folder; `node tools/frontier.mjs serve first-route` exports the game into a temporary folder and serves that, or use any other static server on `out/first-route/`. Second, the page loads `project.json`, the map files and its modules over HTTP, so it needs a server rather than a double click on `index.html`; step 15 makes a folder that opens without one.
 
 In the exported game you walk with W, A, S, D or the arrow keys, V switches views, F interacts, battles and dialogue work as in the Playtest, and the picture is scaled by whole numbers to fit the window. It has no inspector or tools, and it has no pause menu and no saved games. A link to `CREDITS.md` sits at the bottom right. [EXPORT.md](../EXPORT.md) lists what is written and what the player does and does not have.
 
 ## Part two: a bigger game
 
-Part two continues in the same folder, `projects/first-route/`, after step 7. Each step ends with a `validate`, and the game stays valid throughout. Every snippet is a complete JSON value; the text says which list or file it goes into.
+Part two continues in the same folder, `games/first-route/`, after step 7. Each step ends with a `validate`, and the game stays valid throughout. Every snippet is a complete JSON value; the text says which list or file it goes into.
 
 ### Step 8: a second map, a warp and a rest point
 
@@ -477,11 +477,11 @@ Finally the way in. In `maps/field.json`, make a doormat: change row 7 of the `g
 Wrapped as `"warps": [ ... ]`, it goes beside `layers` in the map file. Only walking onto the tile sets a warp off; a player placed on one, as on arrival, stays. A warp's tile must be one the player can walk onto, and its target tile must lie inside the target map and not be blocked, or `validate` says so with a path. An entity needs an `interact` text or a `script` to be interacted with; a sign that blocks is faced by walking into it, and F interacts.
 
 ```text
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
+$ node tools/frontier.mjs validate first-route
+first-route is a valid project (first-route).
 (exit 0)
 
-$ node tools/frontier.mjs info projects/first-route
+$ node tools/frontier.mjs info first-route
 First Route (first-route), format 2, authored world
 map field: 24x16
 map hut: 16x16
@@ -556,8 +556,8 @@ A person is an entity with a `script`: a list of cases. When the player interact
 The first time, `met-keeper` is false, so the second case, which has no `when` and so always holds, runs: two pages, two tonics, the flag set. Every later time the first case runs. The first interaction raises one dialogue of two pages and leaves `met-keeper` true, `talks` at 1 and two `dew-tonic` in the inventory. The second raises the first case's line and leaves `talks` at 2.
 
 ```text
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
+$ node tools/frontier.mjs validate first-route
+first-route is a valid project (first-route).
 (exit 0)
 ```
 
@@ -599,8 +599,8 @@ The condition is that the beacon at column 21, row 4 is lit. The read-only name 
 ```
 
 ```text
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
+$ node tools/frontier.mjs validate first-route
+first-route is a valid project (first-route).
 (exit 0)
 ```
 
@@ -633,8 +633,8 @@ A **challenger** is a person who battles on sight. The `challenger` block on an 
 ```
 
 ```text
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
+$ node tools/frontier.mjs validate first-route
+first-route is a valid project (first-route).
 (exit 0)
 ```
 
@@ -666,8 +666,8 @@ Create `strings/es.json` beside `project.json`. The keys here are a species name
 ```
 
 ```text
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
+$ node tools/frontier.mjs validate first-route
+first-route is a valid project (first-route).
 (exit 0)
 ```
 
@@ -715,11 +715,11 @@ Then add a top-level `reveal` to `project.json`. When present it is given whole:
 ```
 
 ```text
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
+$ node tools/frontier.mjs validate first-route
+first-route is a valid project (first-route).
 (exit 0)
 
-$ node tools/frontier.mjs render projects/first-route --view firstperson --explore 0.2 --out renders/13-dither.png
+$ node tools/frontier.mjs render first-route --view firstperson --explore 0.2 --out renders/13-dither.png
 wrote renders/13-dither.png (firstperson, 160x100, player at 3.5, 8.5, angle 0, explore 0.2)
 (exit 0)
 ```
@@ -742,25 +742,25 @@ What the tuning does not reach is also worth knowing: the Mono stage shows one h
 
 A recording is the player's movement and interactions, step by step, with the digest of the game state it ended in. Replaying it runs the simulation again and compares digests, so a recording is a regression test for your story.
 
-**In the studio.** In the Playtest, open **Tools**, press **Record**, walk, press **Stop**, then **Download recording**; the file is named `<project id>-recording.json`. Put it at `projects/first-route/recordings/walk.json`. Record restarts the game from its start. Menu input and anything done with the tools are not recorded, which is why the tools are off and the pause menu is closed while recording. **Load and replay**, in the same panel, runs a recording file in the open project and says whether it ended in its digest ([playtest.md](playtest.md)).
+**In the studio.** In the Playtest, open **Tools**, press **Record**, walk, press **Stop**, then **Download recording**; the file is named `<project id>-recording.json`. Put it at `games/first-route/recordings/walk.json`. Record restarts the game from its start. Menu input and anything done with the tools are not recorded, which is why the tools are off and the pause menu is closed while recording. **Load and replay**, in the same panel, runs a recording file in the open project and says whether it ended in its digest ([playtest.md](playtest.md)).
 
 **By hand or with an agent.** A recording can also be made by driving `record` in `src/sim/replay.ts` from a script. Either way, replay it:
 
 ```text
-$ node tools/frontier.mjs play projects/first-route projects/first-route/recordings/walk.json
+$ node tools/frontier.mjs play first-route walk
 replay matches: final digest cb4c4f87d7a2f4b6, stored cb4c4f87d7a2f4b6, 480 steps
 checkpoints: b78b13fe486604aa 9750c24a77f17594 219829ae0b403f00 3d1cd33d8f925763
 (exit 0)
 ```
 
-The digest and the step count are those of a recording of 360 steps east and 120 idle; yours differ. A recording that no longer ends in its digest, because you changed the map or the story it walked through, exits 1 with `replay DIFFERS`. Record again. Recordings stay out of the export, and `new-project` does not copy them to a new project. The repository's own recordings are checked by its gate ([TESTING.md](../TESTING.md)).
+The digest and the step count are those of a recording of 360 steps east and 120 idle; yours differ. A recording that no longer ends in its digest, because you changed the map or the story it walked through, exits 1 with `replay DIFFERS`. Record again. Recordings stay out of the export, and `frontier new` does not copy them to a new game. The repository's own recordings are checked by its gate ([TESTING.md](../TESTING.md)).
 
 ### Step 15: package a desktop folder
 
 An export needs a web server. `package` turns it into a folder a player can double-click.
 
 ```text
-node tools/frontier.mjs package out/first-route out/first-route-desktop
+node tools/frontier.mjs package first-route out/first-route-desktop
 packaged 8 files into out/first-route-desktop (open game.html)
 ```
 
@@ -790,4 +790,4 @@ Each of these exists and is described where it is owned. The tutorial does not r
 
 - Read the page for each workshop: [playtest.md](playtest.md), [maps.md](maps.md), [regions.md](regions.md), [creatures.md](creatures.md), [moves.md](moves.md), [story.md](story.md), [encounters.md](encounters.md) and [art.md](art.md).
 - Read [designing for the reveal](designing-for-the-reveal.md) before you draw anything. The game's look depends on how pictures behave at each stage.
-- The starter project, `projects/starter/`, is the worked example of everything here at a larger scale.
+- The starter game, `games/starter/`, is the worked example of everything here at a larger scale.

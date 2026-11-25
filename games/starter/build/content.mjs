@@ -1,7 +1,7 @@
 // What the starter adds to project.json beyond the hand-made part: moves, creatures, items, flags,
 // encounter tables, tasks and the events that tie the maps together. The ids listed in OWNED are the
-// generator's: `tools/build-starter.mjs` replaces exactly those entries and leaves every other entry of
-// project.json where the hand-made project has it. Text goes through `T` (tools/starter/spanish.mjs) so every
+// generator's: `games/starter/build/build.mjs` replaces exactly those entries and leaves every other entry of
+// project.json where the hand-made project has it. Text goes through `T` (spanish.mjs) so every
 // line carries its Spanish.
 
 import { T } from './spanish.mjs';
