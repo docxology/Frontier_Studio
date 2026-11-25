@@ -14,12 +14,14 @@
 
 import type { Project } from '../content/project.ts';
 import { createRng } from '../core/rng.ts';
+import { MAX_BATTLE_ITEMS } from '../rules/battle-items.ts';
 import { type Action, type Battle, type BattleData, type BattleEvent, type BattleKind, type SideId, canCapture, choose, legalActions, startBattle } from '../rules/battle.ts';
 import { MAX_KNOWN_MOVES, MAX_LEVEL, createCreature, moveDetails, statsOf } from '../rules/creature.ts';
 import { anyCanAct, creatureProblems, noteHeld, recordSighting } from '../rules/party.ts';
 import { advanceRng } from '../world/encounters.ts';
 import { regionAt } from '../world/map.ts';
 import { applyCapture } from './capture.ts';
+import { changeItem } from './flags.ts';
 import { chooseOpponentAction as chooseSkilledAction } from '../rules/opponent.ts';
 import { challengeOf, challengerLost, challengerWon } from './challengers.ts';
 import { recoverFromDefeat } from './rest.ts';
@@ -31,7 +33,8 @@ export interface BattleKit extends BattleData {
   readonly moveNames: Readonly<Record<string, string>>;
 }
 
-export const battleKitOf = (project: Pick<Project, 'species' | 'moves'>): BattleKit => ({
+export const battleKitOf = (project: Pick<Project, 'species' | 'moves'> & { readonly items?: Project['items'] }): BattleKit => ({
+  ...(project.items ? { items: project.items } : {}),
   species: Object.fromEntries(project.species.map(s => [s.id, s])),
   moves: Object.fromEntries(project.moves.map(m => [m.id, m])),
   speciesNames: Object.fromEntries(project.species.map(s => [s.id, s.name])),
@@ -105,6 +108,9 @@ function play(state: GameState, own: Action | null): readonly BattleEvent[] {
   const events: BattleEvent[] = [];
   let now: Battle = from;
   let mine = now.phase === 'replace' && !now.pending.includes(0) ? null : own;
+  // A bag item is spent when it has been used, and only then; one the player does not hold is refused before anything resolves.
+  const spent = own?.kind === 'item' ? kit.items?.[own.index]?.id : undefined;
+  if (spent !== undefined && (state.progress.inventory[spent] ?? 0) < 1) throw new Error(`battle: there is no '${spent}' in the bag to use`);
   do {
     // A challenger plays at its own skill (src/rules/opponent.ts); a wild creature picks among what it may do.
     const challenge = challengeOf(state);
@@ -116,6 +122,7 @@ function play(state: GameState, own: Action | null): readonly BattleEvent[] {
     // A fallen opposing creature is replaced at once: the player has nothing to decide.
   } while (now.phase === 'replace' && !now.pending.includes(0));
   state.battle = now;
+  if (spent !== undefined) changeItem(state, spent, -1);
   state.events.push({ type: 'battle-turn', from, events });
   return events;
 }
@@ -192,16 +199,19 @@ export function startBattleFromEvents(state: GameState, from: number): void {
 
 // ---- Recording ---------------------------------------------------------------------
 
-/** A battle choice as one whole number, for the recording format: 0 none, 1 to 4 a move by position, 5 scramble, 6 run, 7 capture, 11 to 16 a switch to a party position. */
-export const encodeBattleAction = (a: Action): number => (a.kind === 'move' ? 1 + a.slot : a.kind === 'scramble' ? 5 : a.kind === 'run' ? 6 : a.kind === 'capture' ? 7 : 11 + a.to);
+/** The code of the item action with position 0 in the project's items; positions 0 to MAX_BATTLE_ITEMS - 1 take codes 20 to 59. */
+export const ITEM_CODE_BASE = 20;
+
+/** A battle choice as one whole number, for the recording format: 0 none, 1 to 4 a move by position, 5 scramble, 6 run, 7 capture, 11 to 16 a switch to a party position, 20 to 59 a bag item by its position in the project's items. */
+export const encodeBattleAction = (a: Action): number => (a.kind === 'move' ? 1 + a.slot : a.kind === 'scramble' ? 5 : a.kind === 'run' ? 6 : a.kind === 'capture' ? 7 : a.kind === 'item' ? ITEM_CODE_BASE + a.index : 11 + a.to);
 
 /** Whether `code` is one `encodeBattleAction` can make (or 0, none). */
-export const isBattleCode = (code: number): boolean => code === 0 || (Number.isInteger(code) && ((code >= 1 && code <= 1 + MAX_KNOWN_MOVES - 1) || code === 5 || code === 6 || code === 7 || (code >= 11 && code <= 16)));
+export const isBattleCode = (code: number): boolean => code === 0 || (Number.isInteger(code) && ((code >= 1 && code <= 1 + MAX_KNOWN_MOVES - 1) || code === 5 || code === 6 || code === 7 || (code >= 11 && code <= 16) || (code >= ITEM_CODE_BASE && code < ITEM_CODE_BASE + MAX_BATTLE_ITEMS)));
 
 /** The choice a code stands for; undefined for 0 and for anything else. */
 export function decodeBattleAction(code: number): Action | undefined {
   if (code === 0 || !isBattleCode(code)) return undefined;
-  return code <= 4 ? { kind: 'move', slot: code - 1 } : code === 5 ? { kind: 'scramble' } : code === 6 ? { kind: 'run' } : code === 7 ? { kind: 'capture' } : { kind: 'switch', to: code - 11 };
+  return code <= 4 ? { kind: 'move', slot: code - 1 } : code === 5 ? { kind: 'scramble' } : code === 6 ? { kind: 'run' } : code === 7 ? { kind: 'capture' } : code >= ITEM_CODE_BASE ? { kind: 'item', index: code - ITEM_CODE_BASE } : { kind: 'switch', to: code - 11 };
 }
 
 // ---- What a screen shows -----------------------------------------------------------
@@ -292,6 +302,7 @@ export function battleProblems(value: unknown, kit: BattleKit | null): string[] 
   if (!kit) return ['the save holds a battle, but this project has no species or moves to fight with'];
   const why: string[] = [];
   if (value.kind !== 'wild' && value.kind !== 'trainer') why.push("battle.kind must be 'wild' or 'trainer'");
+  if (value.lensShift !== undefined && !isInt(value.lensShift, 1, 50)) why.push('battle.lensShift must be a whole number from 1 to 50 when present');
   if (!isInt(value.turn, 1)) why.push('battle.turn must be a whole number of at least 1');
   if (value.phase !== 'choose' && value.phase !== 'replace' && value.phase !== 'ended') why.push("battle.phase must be 'choose', 'replace' or 'ended'");
   if (value.outcome !== null && value.outcome !== 'won' && value.outcome !== 'lost' && value.outcome !== 'fled' && value.outcome !== 'captured') why.push("battle.outcome must be null, 'won', 'lost' or 'fled'");

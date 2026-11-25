@@ -8,7 +8,7 @@ import { bootProject } from '../src/runtime/boot.ts';
 import { legalActions, type Action } from '../src/rules/battle.ts';
 import { createCreature } from '../src/rules/creature.ts';
 import {
-  battleProblems, beginBattle, chooseOpponentAction, decodeBattleAction, encodeBattleAction, endBattle, isBattleCode, submitBattleAction, summarizeBattle, viewBattle,
+  battleProblems, beginBattle, ITEM_CODE_BASE, chooseOpponentAction, decodeBattleAction, encodeBattleAction, endBattle, isBattleCode, submitBattleAction, summarizeBattle, viewBattle,
 } from '../src/sim/battles.ts';
 import { digest, checkRecording, newGame, record, replay, restart, type Recording } from '../src/sim/replay.ts';
 import { loadGame, saveGame, SaveError } from '../src/sim/save.ts';
@@ -302,7 +302,7 @@ test('every battle choice survives the recording code, and the codes are exactly
   const codes = all.map(encodeBattleAction);
   assert.equal(new Set(codes).size, all.length);
   assert.deepEqual(codes.map(c => decodeBattleAction(c)), all);
-  assert.deepEqual([...Array(30).keys()].filter(isBattleCode), [0, ...codes].sort((a, b) => a - b));
+  assert.deepEqual([...Array(ITEM_CODE_BASE).keys()].filter(isBattleCode), [0, ...codes].sort((a, b) => a - b));
   assert.equal(decodeBattleAction(0), undefined);
 });
 

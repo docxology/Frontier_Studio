@@ -9,9 +9,11 @@
 import { battleLayout, MENU_ROWS, MESSAGE_LINES, type BattleLayout, type BattleScene, type MenuScene, type PlateScene } from '../render/battle.ts';
 import type { Sprite } from '../render/sprite.ts';
 import { wrapText } from '../render/text.ts';
+import { battleBag } from '../sim/battle-bag.ts';
 import { viewBattle, type BattleView, type CreatureView } from '../sim/battles.ts';
 import type { BattleAction, BattleEvent, BattleState, GameState } from '../sim/state.ts';
 import { TYPE_RATE } from './dialogue.ts';
+import { t } from './strings.ts';
 import { CLOSE, createScreen, menuOpen, MENU_BUTTONS, openMenu, topScreen, push, stepMenu, type MenuInput, type MenuItem, type MenuScreen, type MenuStack } from './menu.ts';
 import { placeholderBlob } from './screens/blob.ts';
 
@@ -180,6 +182,10 @@ function tell(screen: BattleScreen, state: GameState, event: Playable): string[]
       for (const id of event.pending) lines.push(`${c.name} could learn ${nameOf(id)}, but knows four moves.`);
       return lines;
     }
+    case 'item': {
+      const name = state.battleData?.items?.find(i => i.id === event.item)?.name ?? event.item;
+      return event.effect === 'lens' ? [t('battle.itemUsed', { name }), t('battle.lensSteadier')] : [t('battle.itemUsed', { name })];
+    }
     case 'capture-attempt':
       return event.success ? ['The lens finds its hue.', `${label(screen, state, 1)} is attuned, and comes with you.`] : ['The lens searches for its hue... and the light slips away.'];
     case 'end':
@@ -273,6 +279,12 @@ function buildMenu(screen: BattleScreen, state: GameState, input: MenuInput): vo
       enabled: view.legal.some(a => a.kind === 'switch' && a.to === to),
       onConfirm: choose({ kind: 'switch', to }),
     }, `${c.vigor}/${c.maxVigor}`));
+  const bag = battleBag(state);
+  const bagScreen = (): MenuScreen => createScreen({
+    title: t('battle.bag'),
+    rows: MENU_ROWS,
+    items: bag.map(b => row({ label: b.name, detail: b.reason === null ? b.description : b.reason, enabled: b.usable, onConfirm: choose(b.action) }, `x${b.count}`)),
+  });
   const switchScreen = (title: string): MenuScreen => createScreen({ title, items: switchItems(), rows: MENU_ROWS });
   const fightScreen = (): MenuScreen => {
     if (view.legal.some(a => a.kind === 'scramble')) {
@@ -301,6 +313,7 @@ function buildMenu(screen: BattleScreen, state: GameState, input: MenuInput): vo
         { label: 'Switch', detail: 'Send in another creature.', enabled: view.legal.some(a => a.kind === 'switch'), onConfirm: () => push(switchScreen('Switch')) },
         { label: 'Run', detail: 'Try to get away.', enabled: view.legal.some(a => a.kind === 'run'), onConfirm: choose({ kind: 'run' }) },
         { label: 'Attune', detail: 'Try to attune the lens to it.', enabled: view.legal.some(a => a.kind === 'capture'), onConfirm: choose({ kind: 'capture' }) },
+        { label: t('battle.bag'), detail: bag.length === 0 ? t('battle.bagEmpty') : t('battle.bagDetail'), enabled: bag.some(b => b.usable), onConfirm: () => push(bagScreen()) },
       ],
     });
   const stack = openMenu(root);

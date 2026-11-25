@@ -20,6 +20,8 @@ export interface BattleSession {
   readonly screen: BattleScreen | null;
   /** A key went down or up. True when the key is one the battle screen uses and a battle is on, so the page may keep it from the browser. */
   key(code: string, down: boolean): boolean;
+  /** The buttons another device holds this step (a pad's or touch's interface actions, src/input/interface.ts); they count with the keys, for the next `shape` only. */
+  device(buttons: MenuInput): void;
   /** Forget every held key (the page lost focus). */
   releaseAll(): void;
   /** A `battle-turn` event arrived from the bus. */
@@ -33,6 +35,7 @@ export interface BattleSession {
 export function createBattleSession(state: () => GameState | null): BattleSession {
   let screen: BattleScreen | null = null;
   const codes = new Set<string>();
+  let other: MenuInput = NO_MENU_INPUT;
 
   const ensure = (s: GameState | null): BattleScreen | null => {
     if (!s || !s.battle || !s.battleData) {
@@ -42,7 +45,7 @@ export function createBattleSession(state: () => GameState | null): BattleSessio
     return (screen ??= openBattleScreen(s));
   };
   const held = (): MenuInput => {
-    const out = { ...NO_MENU_INPUT } as Record<MenuButton, boolean>;
+    const out = { ...other } as Record<MenuButton, boolean>;
     for (const code of codes) {
       const button = MENU_KEYS[code];
       if (button !== undefined && MENU_BUTTONS.includes(button)) out[button] = true;
@@ -64,6 +67,9 @@ export function createBattleSession(state: () => GameState | null): BattleSessio
       } else codes.delete(code);
       return used;
     },
+    device(buttons) {
+      other = buttons;
+    },
     releaseAll() {
       codes.clear();
     },
@@ -75,8 +81,12 @@ export function createBattleSession(state: () => GameState | null): BattleSessio
     shape(intent, dt) {
       const s = state();
       const open = ensure(s);
-      if (!open || !s) return intent;
+      if (!open || !s) {
+        other = NO_MENU_INPUT;
+        return intent;
+      }
       const out = stepBattleScreen(open, s, held(), dt);
+      other = NO_MENU_INPUT;
       return { ...IDLE, toggleView: intent.toggleView, ...(out.battle === undefined ? {} : { battle: out.battle }), ...(out.confirm === undefined ? {} : { confirm: true }) };
     },
     draw(frame) {
