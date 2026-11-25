@@ -23,7 +23,7 @@ import { IDLE } from '../src/sim/state.ts';
 import { TUNING, step } from '../src/sim/step.ts';
 import { type Entity, type EntityDef, createEntities } from '../src/world/entities.ts';
 import { inBounds, kindAt, solidAt } from '../src/world/map.ts';
-import { visibleTiles } from '../src/world/sight.ts';
+import { eyeVisibleTiles, visibleTiles } from '../src/world/sight.ts';
 import { bootFromDisk, generatedStarter } from './support/project.ts';
 
 const TD_W = 64;
@@ -123,23 +123,6 @@ const sameFrame = (a: Frame, b: Frame): boolean => a.data.every((v, i) => v === 
 const key = (t: { x: number; y: number }, width: number): number => t.y * width + t.x;
 const withoutEntities = (state: GameState, keep: readonly Entity[]): GameState => ({ ...state, entities: [...keep] });
 
-/**
- * The tiles the eye may see, by the sight rule: those seen from the middle of the player's tile, and from the
- * middle of each open tile around it (the eye can be anywhere in its own tile, so its view reaches past corners
- * that the middle's does not).
- */
-function eyeSight(state: GameState, depth: number): Set<number> {
-  const { map, player } = state;
-  const tx = Math.floor(player.x);
-  const ty = Math.floor(player.y);
-  const all = new Set<number>(visibleTiles(map, tx, ty, depth));
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    if (!open(state, tx + dx, ty + dy)) continue;
-    for (const c of visibleTiles(map, tx + dx, ty + dy, depth)) all.add(c);
-  }
-  return all;
-}
-
 /** Counts of what the random states were made of, so a pass cannot hide an empty run. */
 const seen = { states: 0, floors: 0, walls: 0, fpEntities: 0, tdEntities: 0, pixelTiles: 0, grayTiles: 0, colourTiles: 0 };
 
@@ -195,21 +178,12 @@ test('over a thousand random states the views show one world', () => {
       seen.fpEntities += fp.entities.length;
       seen.tdEntities += td.entities.length;
 
-      // (1) Everything first person shows lies in the sight set, or is the wall that ends a ray. The sight set is
-      // taken from the middle of the player's tile, but the eye is anywhere in the tile, so a tile seen past a
-      // corner can be missing from that one set (the todo test below). What holds: an entity stands on a tile in
-      // the sight set of the player's tile or of an open tile touching it, and a floor tile is in that set or touches it.
-      const sight = new Set(visibleTiles(map, Math.floor(state.player.x), Math.floor(state.player.y), depth));
-      let wide: Set<number> | null = null;
-      const eyeSees = (t: SeenTile, margin: number): boolean => {
-        if (sight.has(key(t, map.width))) return true;
-        wide ??= eyeSight(state, depth);
-        for (let dy = -margin; dy <= margin; dy++) for (let dx = -margin; dx <= margin; dx++) if (wide.has((t.y + dy) * map.width + t.x + dx)) return true;
-        return false;
-      };
+      // (1) Everything first person shows lies in the sight set of the player's tile (what an eye anywhere in
+      // the tile could see), or is the wall that ends a ray. No margin.
+      const sight = new Set(eyeVisibleTiles(map, Math.floor(state.player.x), Math.floor(state.player.y), depth));
       const ends = new Set(fp.walls.map(t => key(t, map.width)));
-      for (const t of fp.floors) if (!ends.has(key(t, map.width)) && !eyeSees(t, 1)) fail(name, n, `floor tile ${t.x},${t.y} is not within a tile of the sight set (player ${state.player.x},${state.player.y} angle ${state.player.angle})`);
-      for (const e of fp.entities) if (!eyeSees(e, 0)) fail(name, n, `entity ${e.id} on ${e.x},${e.y} is outside the sight set (player ${state.player.x},${state.player.y} angle ${state.player.angle})`);
+      for (const t of fp.floors) if (!ends.has(key(t, map.width)) && !sight.has(key(t, map.width))) fail(name, n, `floor tile ${t.x},${t.y} is outside the sight set (player ${state.player.x},${state.player.y} angle ${state.player.angle})`);
+      for (const e of fp.entities) if (!sight.has(key(e, map.width))) fail(name, n, `entity ${e.id} on ${e.x},${e.y} is outside the sight set (player ${state.player.x},${state.player.y} angle ${state.player.angle})`);
 
       // (2) The stage of anything in both lists is the same, and the real pixels agree with it in both views.
       const fpTiles = new Map([...fp.walls, ...fp.floors].map(t => [key(t, map.width), t]));
@@ -432,28 +406,24 @@ test('switching the view and switching back leaves the digest unchanged, apart f
   }
 });
 
-// FINDING (P-08). The sight set (src/world/sight.ts) is taken from the middle of an observer's tile and
-// keeps a floor tile only when the tile's own middle is inside the view cone. First person casts rays from
-// the player's exact position, which can be anywhere in the tile, so it draws ground past a corner, or a thin
-// strip of far ground at the edge of the view, that the middle's sight set leaves out. The same goes for a
-// board whose entity stands on such a tile. Below are two smallest states that show it; `todo` keeps the gate
-// green while the question (widen the set, or say that the set is a bound on what is explored, not on what is drawn) is open.
-// The random test above holds the union over the player's tile and its open neighbours, and a one-tile margin for floor.
+// The sight set (src/world/sight.ts, `eyeVisibleTiles`) is what an eye anywhere in the player's tile could see, so it
+// covers everything first person draws from any position in the tile. Two smallest states that once fell outside the
+// set taken from the tile's middle:
 
-test('a floor tile first person draws is within the sight set of the player tile', { todo: 'finding: the sight set is taken from the tile middle, the eye is not there' }, () => {
+test('a floor tile first person draws is within the sight set of the player tile', () => {
   const state = bootFromDisk().state;
   // Standing near the east side of tile 23,8, looking east: the ground at 26,9 shows, its middle does not.
   state.player.x = 23.9;
   state.player.y = 8.5;
   state.player.angle = 0.1;
   const fp = visibleFirstPerson(state, FP_W, FP_H);
-  const sight = new Set(visibleTiles(state.map, 23, 8, Math.max(state.map.width, state.map.height)));
+  const sight = new Set(eyeVisibleTiles(state.map, 23, 8, Math.max(state.map.width, state.map.height)));
   const ends = new Set(fp.walls.map(t => key(t, state.map.width)));
   const outside = fp.floors.filter(t => !sight.has(key(t, state.map.width)) && !ends.has(key(t, state.map.width)));
   assert.deepEqual(outside.map(t => `${t.x},${t.y}`), []);
 });
 
-test('an entity first person shows stands on a tile in the sight set of the player tile', { todo: 'finding: the sight set is taken from the tile middle, the eye is not there' }, () => {
+test('an entity first person shows stands on a tile in the sight set of the player tile', () => {
   const state = generated(101);
   state.player.x = 2.414051534049213;
   state.player.y = 11.256941093876957;
@@ -461,6 +431,6 @@ test('an entity first person shows stands on a tile in the sight set of the play
   state.entities.splice(0, state.entities.length, ...createEntities([{ id: 'e3', kind: 'person', x: 1, y: 2, facing: 'south', interact: { text: 'hello' } }]));
   const fp = visibleFirstPerson(state, FP_W, FP_H);
   assert.deepEqual(fp.entities.map(e => e.id), ['e3'], 'the board is drawn');
-  const sight = new Set(visibleTiles(state.map, 2, 11, Math.max(state.map.width, state.map.height)));
+  const sight = new Set(eyeVisibleTiles(state.map, 2, 11, Math.max(state.map.width, state.map.height)));
   assert.equal(sight.has(2 * state.map.width + 1), true, 'its tile is in the sight set of the tile the player stands on');
 });
