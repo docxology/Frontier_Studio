@@ -3,6 +3,7 @@
 
 import { lerp } from '../core/math.ts';
 import { accessInto, accessReveal } from '../reveal/access.ts';
+import { metalGround } from '../reveal/metal.ts';
 import { mistBody, mistExtra, mistExtraWith } from '../reveal/mist.ts';
 import { withPalette } from '../reveal/order.ts';
 import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
@@ -172,7 +173,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         }
         const u = quantize(fx - tx, gP.texels);
         const v = quantize(fy - ty, gP.texels);
-        const spec = gP.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
+        const spec = gP.metallic > 0 ? metalGround(gKind, fx - player.x, fy - player.y) : 0;
         tileColorInto(SRC, gKind, u, v, tx, ty);
         applyRevealInto(PIXEL, SRC[0]!, SRC[1]!, SRC[2]!, gP, gSteady === gSteady ? gSteady : hueAt(map, fx, fy), spec, hazeRamp[y]! * gHazeLerp + mistExtraWith(gP, fx, fy, time, options, bodies[y]!));
         if (cues) accessInto(PIXEL, gP, fx - tx, fy - ty);

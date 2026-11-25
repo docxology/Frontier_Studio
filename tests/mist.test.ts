@@ -83,9 +83,9 @@ for (const [name, draw, w, h] of VIEWS) {
   });
 
   test(`${name}: a fully clear world does not drift`, () => {
-    const [a, b] = frames(s => s.field.values.fill(1), 0, 37.5, { reducedMotion: false });
-    // Metallic highlights move with time; compare against the same world with the noise held still.
-    const [c, d] = frames(s => s.field.values.fill(1), 0, 37.5, { reducedMotion: true });
+    // Clear air (mist 0) but short of the Metallic stage: the glint of metal moves with time and honours reduced motion itself (tests/metal.test.ts).
+    const [a, b] = frames(s => s.field.values.fill(0.8), 0, 37.5, { reducedMotion: false });
+    const [c, d] = frames(s => s.field.values.fill(0.8), 0, 37.5, { reducedMotion: true });
     assert.deepEqual(a.data, c.data);
     assert.deepEqual(b.data, d.data);
   });

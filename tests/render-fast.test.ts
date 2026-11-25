@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { type Rgb, type Hsl, hueDelta, hslToRgb, rgbToHsl, wrap360 } from '../src/core/color.ts';
 import { clamp } from '../src/core/math.ts';
 import { hash, createRng } from '../src/core/rng.ts';
+import { metalGround, metalTop } from '../src/reveal/metal.ts';
 import { mistExtra } from '../src/reveal/mist.ts';
 import { DEFAULT_TUNING, MIST_COLOR, type RevealParams, type RevealTuning, applyReveal, quantize, reveal, revealCache } from '../src/reveal/reveal.ts';
 import { ceilingPixel, haze, hasRoofs, skyAt, skyColor } from '../src/render/atmosphere.ts';
@@ -227,7 +228,7 @@ function refTopDown(state: ReturnType<typeof variedState>, frame: Frame): void {
       const p = reveal(valueAt(field, tx, ty), tuning);
       const u = quantize(wx - tx, p.texels);
       const v = quantize(wy - ty, p.texels);
-      const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
+      const spec = p.metallic > 0 ? metalTop(kindAt(map, tx, ty), tx, ty, time, {}) : 0;
       put(frame, px, py, refApplyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, refHueAt(map, wx, wy), spec, mistExtra(p, wx, wy, time, {})));
     }
   }
@@ -338,7 +339,7 @@ function refFirstPerson(state: ReturnType<typeof variedState>, frame: Frame): vo
         const p = reveal(e, tuning);
         const u = quantize(fx - tx, p.texels);
         const v = quantize(fy - ty, p.texels);
-        const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
+        const spec = p.metallic > 0 ? metalGround(kindAt(map, tx, ty), fx - player.x, fy - player.y) : 0;
         put(frame, x, y, refApplyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, refHueAt(map, fx, fy), spec, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 1)));
       }
     }

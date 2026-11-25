@@ -2,6 +2,7 @@
 
 import type { Rgb } from '../core/color.ts';
 import { accessInto, accessReveal } from '../reveal/access.ts';
+import { metalTop } from '../reveal/metal.ts';
 import { mistExtra } from '../reveal/mist.ts';
 import { withPalette } from '../reveal/order.ts';
 import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
@@ -55,7 +56,7 @@ export const drawTopDown: View = (state, frame, options = {}) => {
       }
       const u = quantize(wx - tx, p.texels);
       const v = quantize(wy - ty, p.texels);
-      const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
+      const spec = p.metallic > 0 ? metalTop(kind, tx, ty, time, options) : 0;
       tileColorInto(PIXEL, kind, u, v, tx, ty);
       applyRevealInto(PIXEL, PIXEL[0]!, PIXEL[1]!, PIXEL[2]!, p, steady === steady ? steady : hueAt(map, wx, wy), spec, mistExtra(p, wx, wy, time, options));
       if (cues) accessInto(PIXEL, p, wx - tx, wy - ty);

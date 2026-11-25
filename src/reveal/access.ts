@@ -55,6 +55,8 @@ const PAPER = 1;
 /** A marked pixel ends below `DARK_MARK` or above `LIGHT_MARK` in luminance, whatever it lay on. */
 export const DARK_MARK = 0.1;
 export const LIGHT_MARK = 0.88;
+/** How far inside the mark thresholds unmarked ground is kept while the marks are shown. */
+const BAND_MARGIN = 0.04;
 
 /** Is the point (u, v), each in [0, 1) across the tile, marked at this stage? */
 export function marked(stage: RevealStage, u: number, v: number): boolean {
@@ -63,8 +65,15 @@ export function marked(stage: RevealStage, u: number, v: number): boolean {
 
 /** Lay the stage's mark over the colour in `out` (red, green, blue in [0, 1]) at (u, v) across the tile. */
 export function accessInto(out: { [i: number]: number }, p: RevealParams, u: number, v: number): void {
-  if (p.stage === 'unseen' || !marked(p.stage, u, v)) return;
+  if (p.stage === 'unseen') return;
   const luma = 0.2126 * out[0]! + 0.7152 * out[1]! + 0.0722 * out[2]!;
+  if (!marked(p.stage, u, v)) {
+    // Keep ground that is not marked off the extremes the marks use, so a bright glint or a pale
+    // tile cannot pass for a mark: too light is dimmed, too dark is lifted, the hue kept either way.
+    if (luma > LIGHT_MARK - BAND_MARGIN) for (let i = 0; i < 3; i++) out[i] = out[i]! * ((LIGHT_MARK - BAND_MARGIN) / luma);
+    else if (luma < DARK_MARK + BAND_MARGIN) for (let i = 0; i < 3; i++) out[i] = out[i]! + (DARK_MARK + BAND_MARGIN - luma);
+    return;
+  }
   const target = luma > 0.45 ? INK : PAPER;
   for (let i = 0; i < 3; i++) out[i] = out[i]! + (target - out[i]!) * MARK_STRENGTH;
 }
