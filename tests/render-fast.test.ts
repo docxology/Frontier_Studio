@@ -19,6 +19,7 @@ import { drawFiguresTopDown } from '../src/render/figures.ts';
 import { TILE_PX, drawTopDown } from '../src/render/topdown.ts';
 import { tileColor } from '../src/render/textures.ts';
 import { valueAt } from '../src/world/exploration.ts';
+import { flatAround, sampleField } from '../src/render/sample.ts';
 import { kindAt } from '../src/world/map.ts';
 import { hueAt as hueAtFast, steadyHue, mixHue, BLEND_TILES } from '../src/world/regions.ts';
 import type { WorldMap } from '../src/world/map.ts';
@@ -227,6 +228,18 @@ function refDetailColor(kind: TileKind, tx: number, ty: number, u: number, v: nu
   return [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac, a[2] + (b[2] - a[2]) * frac];
 }
 
+/**
+ * The reveal of a pixel: the exploration sampled between tile centres (rounded to 1/1024), with the texel count of the tile the pixel is in;
+ * where the tile and its neighbours hold one value, simply the tile's own reveal.
+ */
+function refParams(field: ReturnType<typeof variedState>['field'], tuning: ReturnType<typeof variedState>['tuning'], tx: number, ty: number, wx: number, wy: number): { p: ReturnType<typeof reveal>; e: number } {
+  const tileE = valueAt(field, tx, ty);
+  const tile = reveal(tileE, tuning);
+  if (flatAround(field, tx, ty)) return { p: tile, e: tileE };
+  const e = sampleField(field, wx, wy);
+  return { p: { ...reveal(Math.round(Math.min(1, Math.max(0, e)) * 1024) / 1024, tuning), texels: tile.texels }, e };
+}
+
 /** The original top-down per-pixel loop, over the reference colour code. */
 function refTopDown(state: ReturnType<typeof variedState>, frame: Frame): void {
   const { map, field, time, tuning } = state;
@@ -238,7 +251,7 @@ function refTopDown(state: ReturnType<typeof variedState>, frame: Frame): void {
       const wx = left + (px + 0.5) / TILE_PX;
       const tx = Math.floor(wx);
       const e = valueAt(field, tx, ty);
-      const p = reveal(e, tuning);
+      const { p } = refParams(field, tuning, tx, ty, wx, wy);
       const u = quantize(wx - tx, p.texels);
       const v = quantize(wy - ty, p.texels);
       const spec = p.metallic > 0 ? metalTop(kindAt(map, tx, ty), tx, ty, time, {}) : 0;
@@ -327,7 +340,7 @@ function refFirstPerson(state: ReturnType<typeof variedState>, frame: Frame): vo
     const wallBottom = horizon + wallHalf;
     const wallKind = kindAt(map, mapX, mapY);
     const wallE = valueAt(field, mapX, mapY);
-    const wallP = reveal(wallE, tuning);
+    const wallP = hit && !flatAround(field, mapX, mapY) ? refParams(field, tuning, mapX, mapY, Math.min(map.width - 1e-6, player.x + wallDist * rayX), Math.min(map.height - 1e-6, player.y + wallDist * rayY)).p : reveal(wallE, tuning);
     const wallHue = refHueAt(map, player.x + wallDist * rayX, player.y + wallDist * rayY);
     const along = side === 0 ? player.y + wallDist * rayY : player.x + wallDist * rayX;
     const wallU = quantize(along - Math.floor(along), wallP.texels);
@@ -348,12 +361,12 @@ function refFirstPerson(state: ReturnType<typeof variedState>, frame: Frame): vo
         const fy = player.y + rowDist * rayY;
         const tx = Math.floor(fx);
         const ty = Math.floor(fy);
-        const e = valueAt(field, tx, ty);
-        const p = reveal(e, tuning);
+        const { p, e } = refParams(field, tuning, tx, ty, fx, fy);
+        const tileE = valueAt(field, tx, ty);
         const u = quantize(fx - tx, p.texels);
         const v = quantize(fy - ty, p.texels);
         const spec = p.metallic > 0 ? metalGround(kindAt(map, tx, ty), fx - player.x, fy - player.y) : 0;
-        put(frame, x, y, refApplyReveal(refDetailColor(kindAt(map, tx, ty), tx, ty, fx - tx, fy - ty, e, tuning, p), p, refHueAt(map, fx, fy), spec, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 1)));
+        put(frame, x, y, refApplyReveal(refDetailColor(kindAt(map, tx, ty), tx, ty, fx - tx, fy - ty, tileE, tuning, p), p, refHueAt(map, fx, fy), spec, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 1)));
       }
     }
   }

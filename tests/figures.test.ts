@@ -167,7 +167,8 @@ test('sprites pass through the reveal with the exploration of their tile: unexpl
     for (let x = 0; x < W; x++) {
       const [r, g, b] = pixel(f, x, y);
       if (r === g && g === b) continue;
-      assert.ok(x >= x0 - 1 && x <= x0 + 16 && y >= y0 - 1 && y <= y0 + 16, `a coloured pixel at (${x}, ${y}) lies outside the explored tile`);
+      // The field is smoothed between tile centres, so colour may fade out up to half a tile past the lit tile's edge.
+      assert.ok(x >= x0 - 9 && x <= x0 + 24 && y >= y0 - 9 && y <= y0 + 24, `a coloured pixel at (${x}, ${y}) lies outside the explored tile and its fade`);
       inside++;
     }
   }
