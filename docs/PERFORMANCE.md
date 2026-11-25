@@ -1,41 +1,60 @@
 # Performance
 
-Every pixel of both views passes through `applyReveal`, so the cost of a frame is the cost of the CPU renderer. This page states what a frame may cost and how it is measured. The renderers are written to be fast without changing a byte of any picture (see "How it is fast").
+Every pixel of both views passes through `applyReveal`, so the cost of a frame is the cost of the CPU renderer. This page states what a frame may cost, how it is measured, what the measurement does not cover, and why the renderers are fast.
+
+**This page covers** the frame budget, the bench tool and its fixed scene, the current numbers, and the techniques that keep the views fast. **It does not cover** the arithmetic of the reveal ([REVEAL.md](REVEAL.md)), the choice to keep a CPU reference renderer ([DECISIONS.md](DECISIONS.md)), or the gate that runs the tests ([AGENTS.md](../AGENTS.md)). The renderers are written to be fast without changing a byte of any picture (see [How it is fast](#how-it-is-fast)).
 
 ## Budget
 
 **8 ms per frame at a shipped size** (top-down 240x160, first person 320x200), which is half of a 60 Hz frame (16.7 ms) and leaves the other half for the simulation step, `putImageData` and the browser. A frame twice as wide and tall has four times the pixels, so its budget is **32 ms**.
 
-`node tools/bench.mjs` (or `npm run bench`) exits non-zero when the median frame exceeds its budget by half (12 ms at shipped sizes, 48 ms at double). The constants are `BUDGET_MS` and `FAIL_FACTOR` in `tools/bench.mjs`; change them and this page together.
+`node tools/bench.mjs` (or `npm run bench`) exits non-zero when the median frame exceeds its budget by half: 12 ms at shipped sizes, 48 ms at double. The constants are `BUDGET_MS` (8) and `FAIL_FACTOR` (1.5) in `tools/bench.mjs`; change them and this page together. The shipped sizes are those of the playtest (`src/studio/playtest/index.ts`) and the player (`src/player/main.ts`).
 
 ## Method
 
-- The scene is fixed: the starter project booted at its spawn point, with every tile's exploration set to 1 so the whole reveal (texels, mist, saturation, hues, sheen) is active.
-- Each case draws 20 frames to warm up, then times 100 draws with `performance.now()` and reports the median and the worst.
-- Frame sizes are those in `src/app/main.ts`, and twice that in each dimension.
+- The scene is fixed: the starter project (`projects/starter/`) booted at its spawn point, with every tile's exploration set to 1.
+- Each case draws 20 frames to warm up, then times 100 draws with `performance.now()` and reports the median and the worst, in milliseconds.
+- There are four cases: each view at its shipped size and at twice that in each dimension.
 - The bench is not part of `npm run check`: timing depends on the machine and would make the gate flaky.
+
+### What the scene covers
+
+Both views, the whole colour path (`applyReveal` on every pixel, with the hue window fully open and the metallic sheen on), tile art and textures, the figures and entities of the starter's start map, and first person's walls, ground, sky, haze and ceilings where the map has them.
+
+### What it does not cover
+
+Because every tile is at exploration 1, the scene is the cheapest field the views meet. Skipped or idle in it:
+
+- **Mist and its noise.** Mist is 0, so the extra mist is exactly 0 and the noise is never evaluated (first person still adds distance haze).
+- **Detail blending and dither.** Every tile is at a whole level of detail.
+- **Smoothing between tiles.** Every tile and its neighbours hold one value, so no pixel samples the field.
+- **Stage marks and thinned mist** (the accessibility options), and **stage-change pulses**: neither is on in the bench.
+- **The simulation step**, the heads-up display, menus, battles, the transition overlays and `putImageData`: only `drawTopDown` and `drawFirstPerson` are timed.
+
+A field in which exploration varies from tile to tile engages all of the first three at once. A one-off measurement on the same scene with exploration set to `x / width` across the map (a gradient, 20 warm-up and 100 timed draws, by a script outside the repository) gave medians of about 9.6 ms for top-down at 240x160 and about 10.3 ms for first person at 320x200. That is over the 8 ms budget and under the 12 ms line at which the bench fails, so real play in partly explored ground can exceed the budget at shipped sizes while the bench passes. The bench has no such case; when it gains one, record its numbers here.
 
 ## Measured
 
-Apple M4 Pro, macOS 27.2.1, Node v26.13.1, with other work running on the machine. Each row is the range of the medians from three runs of `node tools/bench.mjs`, taken alternately: a run of the code before Q-06 (an untouched export of the previous commit), then a run of the code after it, three times, so both saw the same load. Worst frames vary widely run to run (garbage collection and scheduling) and are not tabulated.
+Apple M4 Pro, macOS 27.2.1, Node v26.13.1, other work running on the machine. Each row is the range of the medians of three consecutive runs of `node tools/bench.mjs`. Worst frames vary widely from run to run (garbage collection and scheduling), up to about 50 ms at double size, and are not tabulated.
 
-| View | Frame | Before ms | After ms | Budget ms |
+| View | Frame | Median ms | Budget ms | Fails above ms |
 |---|---|---|---|---|
-| top-down | 240x160 | 7.7 to 8.5 | 4.1 to 4.3 | 8 |
-| top-down | 480x320 | 37.9 to 39.8 | 22.2 to 23.5 | 32 |
-| first person | 320x200 | 11.0 to 11.9 | 4.7 to 5.1 | 8 |
-| first person | 640x400 | 42.1 to 43.5 | 18.9 to 19.0 | 32 |
+| top-down | 240x160 | 3.6 to 3.7 | 8 | 12 |
+| top-down | 480x320 | 18.6 to 20.3 | 32 | 48 |
+| first person | 320x200 | 5.2 to 5.4 | 8 | 12 |
+| first person | 640x400 | 19.6 to 19.9 | 32 | 48 |
 
-Every case now meets its budget, at the shipped sizes and at twice that, with roughly a quarter of the budget to spare at double size. Before, only the shipped top-down frame fitted. The bench itself still fails only above 1.5 times the budget.
+Every case meets its budget on this scene, at the shipped sizes and at twice that. See [What it does not cover](#what-it-does-not-cover) for why that is not the whole story.
 
 ## How it is fast
 
-The CPU views stay the reference renderer: every pixel is still `applyReveal(tileColor(...), reveal(e), hue, spec, mist)`, in the same order of arithmetic, so the golden frames and the replay are unchanged. What changed is where the work happens.
+The CPU views stay the reference renderer: every pixel is still `applyReveal(tileColor(...), reveal(e), hue, spec, mist)`, in the same order of arithmetic, so the golden frames and the replay are unchanged. Speed comes from where the work happens.
 
-- **No allocation per pixel.** `rgbToHslInto`, `hslToRgbInto` (src/core/color.ts), `applyRevealInto` (reveal.ts), `tileColorInto` (textures.ts) and `sampleArtInto` (atlas.ts) write into scratch arrays; the public `rgbToHsl`, `hslToRgb`, `applyReveal`, `tileColor` and `sampleArt` are thin wrappers around them, so there is one copy of each formula. The largest single saving was `hslToRgb`, which built three arrays per call.
-- **Float remainders only where needed.** `x % 360` and `x % 2` are slow; `wrap360` and the sextant selection in `hslToRgbInto` take the exact shortcut when the value is in range (the result is identical because the subtraction is exact) and fall back to the plain expression otherwise.
-- **Per-tile work once per tile.** `revealCache` memoises `reveal(e, tuning)`; the views keep the kind, reveal and region hue (`steadyHue`) of the tile they last visited, along a row (top-down) or down a column (first person).
-- **Per-row work once per frame.** First person tables the sky row (the whole sky is one colour per row unless a roof hides it), the ground distance, the haze ramp (`hazeRampAt`) and the mist body (`mistBody`) of each row.
+- **No allocation per pixel.** `rgbToHslInto` and `hslToRgbInto` (`src/core/color.ts`), `applyRevealInto` (`src/reveal/reveal.ts`), `tileColorInto` (`src/render/textures.ts`) and `sampleArtInto` (`src/render/atlas.ts`) write into scratch arrays. The public `rgbToHsl`, `hslToRgb`, `applyReveal`, `tileColor` and `sampleArt` are thin wrappers around them, so there is one copy of each formula.
+- **Float remainders only where needed.** `x % 360` is slow; `wrap360` and the sextant selection in `hslToRgbInto` take an exact shortcut when the value is in range (the subtraction is exact) and fall back to the plain expression otherwise.
+- **Per-tile work once per tile.** `revealCache` memoises `reveal(e, tuning)`; the views keep the kind, reveal and region hue (`steadyHue`) of the tile they last visited, along a row (top-down) or down a column (first person). `smoothReveal` rounds a sampled exploration to 1/1024 so a frame reuses a few thousand parameter objects, and `flatAround` lets a tile whose neighbours match skip sampling.
+- **Per-row work once per frame.** First person tables, for each screen row, the sky colour (the whole sky is one colour per row unless a roof hides it), the ground distance, the haze ramp (`hazeRampAt`) and the mist body (`mistBody`).
 - **`hueAt`** skips its edge handling for positions inside the map and reuses typed scratch instead of a `Map` near region borders.
+- **Cached sight.** The set of tiles in sight is cached while the player stays in one tile (`cachedVisible`), so the step does not recompute it every frame.
 
 `tests/render-fast.test.ts` keeps the original, allocating code as references and compares exactly: the colour functions and `applyReveal` on random inputs, `hueAt` and `steadyHue` on the starter map, and whole frames of both views at several sizes, angles and explorations against a per-pixel reference loop.

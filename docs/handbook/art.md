@@ -1,76 +1,65 @@
 # Art
 
-The Art workshop draws tile art pixel by pixel, assigns the drawn cells to tile kinds, shows how a cell looks across the reveal, and keeps the provenance record the art needs. Its code is `src/studio/art/`; the edits are in `model.ts` and `files.ts` and are tested in Node.
-
-Everything about the screen on this page was read from that code. None of it was walked through in a browser.
-
-**Read this first.** Two things are not wired yet, from `TODO.md` ("Known gaps"):
-
-- **Saving art does not work.** The workshop knows which image and provenance files changed and lists them under **Unsaved art**, but nothing writes the PNG or `art/PROVENANCE.json`. **Save** in the header writes `project.json` and the map files. Whatever you draw in the studio is lost when you close the page, unless you export the pixels some other way.
-- **Opening a folder does not hand its art to this workshop.** The workshop loads the images for the tilesets it finds from the starter project's folder, whatever project is open. For any other project it says the image is not open in the studio.
-
-So today the workshop is for trying art and checking how it reads, not for producing a project's art file. The by-hand way, below, is how art gets into a project.
+The Art workshop draws tile art pixel by pixel, names the cells of an atlas, says which cell draws which tile kind, shows how a cell looks across the reveal, and keeps the provenance record every art file needs. This page covers the screen, what Save writes and what the workshop leaves to be done by hand. It does not cover how art is judged against the reveal ([designing-for-the-reveal.md](designing-for-the-reveal.md)) or the fields of an atlas ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md)). The code is `src/studio/art/`; the edits are in `model.ts`, the rule for what may be saved is in `files.ts`, and both are tested in Node.
 
 ## What art is, in a project
 
-A tileset can carry an `atlas`: a PNG under the project's `art/` folder cut into square cells, with names for the cells and a list saying which cell draws which tile kind. [PROJECT_FORMAT.md](../PROJECT_FORMAT.md) describes the fields (`tilesets[].atlas` and its `cells`, `kinds` and `sprites`). A tileset without an atlas draws the procedural textures built into the engine, which is what the tutorial's project does.
+A tileset can carry an `atlas`: a PNG under the project's `art/` folder cut into square cells of `size` pixels, with a name for each cell and a list saying which cell draws which tile kind. A tileset without an atlas draws the procedural textures built into the engine. Art goes through the reveal like everything else: you draw at full colour and the reveal takes colour and detail away, so read the design page before you draw.
 
-Art goes through the reveal like everything else. You draw it at full colour and the reveal takes colour and detail away. Read [designing for the reveal](designing-for-the-reveal.md) before you draw.
-
-Every file under a project's `art/` folder needs a record in `art/PROVENANCE.json` giving its `origin`, `author` and `terms`. The gate checks it, and the export tool refuses a project without one ([EXPORT.md](../EXPORT.md), [ORIGINALITY.md](../ORIGINALITY.md)). Nothing is copied from an existing game, and the record says how the art was made.
+Every file under a project's `art/` folder needs a record in `art/PROVENANCE.json` giving its `origin`, `author` and `terms`. The local gate checks it, the export refuses a project without one ([EXPORT.md](../EXPORT.md)), and everything must be your own ([ORIGINALITY.md](../ORIGINALITY.md)).
 
 ## The screen
 
-**Tileset.** A chooser listing the project's tilesets, each marked with its atlas file or "(no art)".
+**Tileset.** A list of the project's tilesets, each shown as `<id> (<file>)` or `<id> (no art)`.
 
-**New or imported atlas.** Open for a tileset without an atlas. It takes a file name, a number of columns and rows, and either **Start blank atlas** (a transparent image of that many cells) or **Import image** (an image file from your machine, decoded in the page). Either one gives the tileset a new atlas, which replaces the tileset's art; the first tile kind draws the first cell until you assign the others. The new file needs an origin, an author and terms before it could be saved.
+**New or imported atlas.** A collapsible form, open when the tileset has no atlas. It takes a file name (lowercase letters, digits, dots, hyphens and underscores, ending in `.png`), a number of columns and rows (1 to 64), and either **Start blank atlas**, a transparent image of that many 16-pixel cells, or **Import image**, an image file from your machine whose sides are whole multiples of 16 pixels. Either one replaces the tileset's art with a new atlas, named `cell-<column>-<row>` for each cell, in which the first tile kind draws the first cell until you assign the others. The file name cannot be one the project already has. The new file has an empty provenance record, and the workshop says it must be filled in before the file can be saved.
 
-**Cells.** The cells of the atlas, one button each, with the tile kinds that use each. **New cell** adds a named cell at a column and row of the image; a note says why a position or name is not allowed.
+When a tileset has an atlas whose image is not open in the studio (the folder holding it was not opened), the workshop says so and the tileset is drawn with the procedural textures until you open the folder or start a new atlas.
 
-**The drawing board.** The selected cell, enlarged, with the tools:
+**Cells.** One button for each named cell, with the tile kinds that use it (a kind that uses it as its standing face is marked `face`). **New cell** names a place in the image: a name (lowercase letters, digits and hyphens, starting with a letter), a column and a row, then **Add cell**. A note beside it says why a name or place is not allowed: a name already used, a place already holding a cell, or a place outside the image.
+
+**The drawing board.** The selected cell enlarged, with a pixel grid, and the tools:
 
 | Tool | Does |
 |---|---|
 | Pencil | Drag to draw in the chosen colour. |
 | Erase | Drag to make pixels see-through. |
 | Fill | Click to fill the joined pixels of one colour. |
-| Pick colour | Click a pixel to take its colour. |
+| Pick colour | Click a pixel to take its colour. A see-through pixel is ignored. |
 
-Beside the tools: a colour picker, a palette of the colours the cell uses and then the rest of the atlas, **Mirror left-right**, **Mirror up-down**, **Shift left / right / up / down**, **Clear cell**, and **Copy** of this cell onto another. Each stroke or operation is one undo step. Sprite frames are not edited: a sprite is a cell for now.
+Beside them are a colour picker and a palette of the colours the cell uses, then of the rest of the atlas; **Mirror left-right**, **Mirror up-down**, **Shift left**, **Shift right**, **Shift up** and **Shift down**; **Clear cell**; and **Copy this cell onto** another cell. Every stroke or operation is one undo step. Pencil and Erase make each pixel fully opaque or fully clear.
 
-**Which cell draws which tile.** For every tile kind of the tileset, a **top** chooser (the cell drawn from above, or "(procedural)") and, once it has a cell, a **face** chooser for the standing wall face in first person ("(same as top)" by default).
+**Which cell draws which tile.** For every tile kind of the tileset, a **top** list (the cell drawn from above, or "(procedural)") and, once a kind has a cell, a **face** list for the standing wall face in first person ("(same as top)" by default). A kind drawn from an atlas always has a top cell.
 
-**Across the reveal.** The cell is drawn five times in a row, one for each value of `PREVIEW_EXPLORATIONS` in `src/studio/art/model.ts`, through the same `reveal` and `applyReveal` the views use, labelled with the exploration and the stage name. A **Signature hue** slider sets the region hue to preview with; it starts at the hue of the project's first region. The line under the strip says what to look for: art has to read in gray, in one colour and in full colour. [Designing for the reveal](designing-for-the-reveal.md) explains what each frame tests.
+**Across the reveal.** The cell, tiled three by three, drawn at each value in `PREVIEW_EXPLORATIONS` (`src/studio/art/model.ts`) through the same `reveal` and `applyReveal` the views use, each captioned with its exploration and stage. A **Signature hue** slider picks the region hue to preview with; it starts at the hue of the project's first region (120 when there is none). See-through pixels show the colour of the tile kind that draws the cell as its top (gray when none does). The strip always uses the default reveal tuning, not the project's own. Art has to read in gray, in one colour and in full colour; [the design page](designing-for-the-reveal.md) explains what each frame tests.
 
-**Provenance.** Text boxes for `origin`, `author` and `terms` of the atlas file. A line says that the record is complete or which fields are missing.
+**Provenance.** Text boxes for the `origin`, `author` and `terms` of the atlas file, and a line saying either that the record is complete or which fields are missing and that the file cannot be saved without them.
 
-**Unsaved art.** The files that have changed since the project was opened or saved, each marked ready to save or missing fields. See the note above: nothing yet saves them.
+**Unsaved art.** The files that have changed since the project was opened or saved, each marked "ready to save" or "cannot be saved" with what it lacks.
+
+**From the validation panel.** A problem in a tileset opens this workshop on that tileset, and on the cell that the problem's tile kind draws.
+
+## Saving
+
+Save in the header writes `project.json`, the map files that changed and the art that changed. A changed image is written as a PNG into `art/` and `art/PROVENANCE.json` is rewritten with every record. Where the browser can write into a folder opened with **Open folder**, the files go there; otherwise each changed file is downloaded by itself and the message says where to put it. See [README.md](README.md) for the header.
+
+The art is written all together or not at all. It is refused when any changed file lacks an origin, author or terms, or has partly transparent pixels (a pixel whose alpha is neither 0 nor 255, which the browser's PNG writer would change); the message names each file and the first such pixel. The project and map files are still saved, the store stays marked unsaved, and the message says to fix the art and Save again. The PNG is encoded by the browser, so its bytes differ from the same picture saved by another tool.
+
+**Open folder** also reads the art: each atlas image the tilesets name and `art/PROVENANCE.json`. An image or record that is missing or unreadable is said in a notice beside the Maps workshop's map, and the project opens, drawn with the procedural textures where an image is absent.
+
+## What it does not do
+
+- It does not edit sprites. A tileset's `atlas.sprites` list figures with walk frames for people and the player (`player.sprite`), and each frame is a named cell; draw the cells here and write the list by hand. A frame is a 16-pixel cell with see-through background and the figure's feet on its bottom row.
+- It does not set `edges` (variant cells for the sides of a tile that touch a different kind), `tall` (a kind that stands taller than its tile) or `roofed`. Assigning a cell keeps an existing `edges` setting; the variants are cells you name and the flag is written by hand.
+- It makes new atlases with 16-pixel cells; an existing atlas keeps the `size` it has.
 
 ## By hand
 
-The fast way to see the whole path is to copy the starter's art. This was run on the tutorial's project, `projects/first-route/`.
+The art is a PNG and a record, which any image editor and a text editor can make.
 
-1. Copy `projects/starter/art/` into your project's folder (it holds `frontier-tiles.png` and `PROVENANCE.json`).
-2. In `project.json`, give the tileset an `atlas` copied from the starter's tileset `frontier`. The tile kinds must match: the blank template and the starter use the same eight kinds in the same order.
-3. Edit the copied record in `art/PROVENANCE.json` so it says honestly that the file was copied from the starter and who drew it.
+1. Draw a PNG in square cells of the atlas's `size`, see-through where nothing is drawn.
+2. Put it under the project's `art/` folder and add an `atlas` to the tileset in `project.json`: the `file`, the `size`, the named `cells` and the `kinds` that say which cell draws which kind.
+3. Add its record to `art/PROVENANCE.json`: `{ "files": { "<file>": { "origin", "author", "terms" } } }`.
+4. Check it with `node tools/frontier.mjs validate <project>`, and look at it at several values with `node tools/frontier.mjs render <project> --view topdown --explore 0.3 --out <file.png>`, again at 0.5 and at 1.
 
-```text
-$ node tools/frontier.mjs validate projects/first-route
-projects/first-route is a valid project (first-route).
-(exit 0)
-
-$ node tools/export.mjs projects/first-route out/first-route
-exported 69 files into out/first-route
-(exit 0)
-```
-
-Without the record, the export refuses and writes nothing:
-
-```text
-$ node tools/export.mjs projects/first-route out/first-route
-art/PROVENANCE.json is missing
-art/frontier-tiles.png has no provenance record
-(exit 1)
-```
-
-To make art of your own, draw a PNG in any image editor, in the same layout: square cells of the atlas's `size`, see-through where nothing is drawn, a figure's feet on the bottom row of its cell. Name each cell in the atlas, say which cell draws which kind, and add the record. The starter's image is generated by `tools/draw-tiles.mjs`, which is a worked example of one. Run `node tools/frontier.mjs render <project> --view topdown --explore 0 --out <file.png>` and again with `--explore 1`, and at some values between, to see how the art reads.
+Without the record, `node tools/export.mjs <project> <outDir>` refuses, prints a line for each file that lacks one and writes nothing. The starter's image is generated by `tools/draw-tiles.mjs`, which is a worked example of one.
