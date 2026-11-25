@@ -6,7 +6,7 @@ import { createGame, step } from '../src/sim/step.ts';
 import { createField, observe, observeSight, valueAt } from '../src/world/exploration.ts';
 import type { WorldMap } from '../src/world/map.ts';
 import { TILE } from '../src/world/tiles.ts';
-import { visibleTiles } from '../src/world/sight.ts';
+import { eyeVisibleTiles, visibleTiles } from '../src/world/sight.ts';
 
 /** A map from rows: '#' tree, '.' grass, '~' water. */
 const mapOf = (rows: readonly string[]): WorldMap => {
@@ -100,4 +100,24 @@ test('the step sees through the sight pass: a walled-off region stays unseen whi
   for (let i = 0; i < 300; i++) step(state, IDLE, 1 / 60);
   assert.ok(valueAt(state.field, 3, 2) > 0);
   assert.equal(valueAt(state.field, 5, 2), 0);
+});
+
+test('the eye set holds the middle set, and adds ground only an eye off the tile middle could see', () => {
+  const map = mapOf(['#######', '#.....#', '#.###.#', '#.....#', '#######']);
+  const mid = new Set(visibleTiles(map, 1, 1, 8));
+  const eye = new Set(eyeVisibleTiles(map, 1, 1, 8));
+  for (const c of mid) assert.ok(eye.has(c), `${c} is in the middle's set but not the eye's`);
+  assert.ok(eye.size >= mid.size);
+});
+
+test('an eye set never crosses a wall that fills the row', () => {
+  const map = mapOf(['.....', '#####', '.....']);
+  const eye = new Set(eyeVisibleTiles(map, 2, 0, 6));
+  assert.ok(eye.has(1 * 5 + 2), 'the wall is seen');
+  for (let x = 0; x < 5; x++) assert.equal(eye.has(2 * 5 + x), false, 'nothing behind the wall');
+});
+
+test('the eye set is deterministic', () => {
+  const map = mapOf(['.....', '..#..', '.....']);
+  assert.deepEqual(Array.from(eyeVisibleTiles(map, 0, 0, 5)), Array.from(eyeVisibleTiles(map, 0, 0, 5)));
 });

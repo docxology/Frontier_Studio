@@ -15,7 +15,7 @@ import { TUNING } from '../../sim/step.ts';
 import type { GameState, ViewMode } from '../../sim/state.ts';
 import { valueAt } from '../../world/exploration.ts';
 import { inBounds, kindAt, solidAt } from '../../world/map.ts';
-import { visibleTiles } from '../../world/sight.ts';
+import { eyeVisibleTiles } from '../../world/sight.ts';
 
 export const OVERLAY_NAMES = ['collision', 'regions', 'exploration', 'sight', 'entities', 'encounters'] as const;
 export type OverlayName = (typeof OVERLAY_NAMES)[number];
@@ -215,7 +215,7 @@ function exploration(frame: Frame, state: GameState, g: Geometry): void {
 /** The cells the step's sight raises around the player: the visible set within the sight radius. Read-only; the field's own cache is left alone. */
 export function sightCells(state: GameState): number[] {
   const { map, player } = state;
-  const cells = visibleTiles(map, Math.floor(player.x), Math.floor(player.y), Math.ceil(TUNING.sightRadius) + 1);
+  const cells = eyeVisibleTiles(map, Math.floor(player.x), Math.floor(player.y), Math.ceil(TUNING.sightRadius) + 1);
   return [...cells].filter(i => Math.hypot((i % map.width) + 0.5 - player.x, Math.floor(i / map.width) + 0.5 - player.y) < TUNING.sightRadius);
 }
 

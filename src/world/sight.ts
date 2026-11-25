@@ -64,7 +64,58 @@ export function visibleTiles(map: WorldMap, ox: number, oy: number, depth: numbe
   return Int32Array.from(seen).sort();
 }
 
-/** The visible set for the observer's tile, reused while the observer stays in it. */
+// Where inside the observer's tile the eye is tried (fractions of a tile), and how finely rays are fanned.
+const EYE_OFFSETS = [0.04, 0.5, 0.96] as const;
+const RAYS_PER_TILE = 4;
+
+/**
+ * Cell indices of every tile an eye standing ANYWHERE in the tile (ox, oy) could see, within `depth` tiles
+ * (square range): a superset of `visibleTiles`, and what first person can draw from that tile. Rays fan out
+ * from a grid of eye positions across the tile (corners, edges and middle); a tile is seen when a ray reaches
+ * any part of it, and walls are seen but stop the ray. It is a sampled bound, with rays fine enough to find
+ * a tile a few tiles wide at the edge of the range, not an exact permissive field of view.
+ */
+export function eyeVisibleTiles(map: WorldMap, ox: number, oy: number, depth: number): Int32Array {
+  const seen = new Set<number>(visibleTiles(map, ox, oy, depth));
+  const eye = eyeZ(map, ox, oy);
+  const isWall = (x: number, y: number): boolean => stopsSight(map, x, y, eye);
+  if (!inBounds(map, ox, oy) || isWall(ox, oy)) return Int32Array.from(seen).sort();
+  const rays = Math.ceil(2 * Math.PI * RAYS_PER_TILE * (depth + 1) * 1.5);
+  for (const fy of EYE_OFFSETS) {
+    for (const fx of EYE_OFFSETS) {
+      const ex = ox + fx;
+      const ey = oy + fy;
+      for (let r = 0; r < rays; r++) {
+        const a = (2 * Math.PI * r) / rays;
+        const dx = Math.cos(a);
+        const dy = Math.sin(a);
+        const deltaX = Math.abs(1 / dx);
+        const deltaY = Math.abs(1 / dy);
+        let x = ox;
+        let y = oy;
+        const stepX = dx < 0 ? -1 : 1;
+        const stepY = dy < 0 ? -1 : 1;
+        let sideX = (dx < 0 ? ex - x : x + 1 - ex) * deltaX;
+        let sideY = (dy < 0 ? ey - y : y + 1 - ey) * deltaY;
+        for (;;) {
+          if (sideX < sideY) {
+            sideX += deltaX;
+            x += stepX;
+          } else {
+            sideY += deltaY;
+            y += stepY;
+          }
+          if (Math.abs(x - ox) > depth || Math.abs(y - oy) > depth || !inBounds(map, x, y)) break;
+          seen.add(y * map.width + x);
+          if (isWall(x, y)) break;
+        }
+      }
+    }
+  }
+  return Int32Array.from(seen).sort();
+}
+
+/** The visible set for the observer's tile (what an eye anywhere in it could see), reused while the observer stays in it. */
 export function cachedVisible(
   slot: { sightCache: SightCache | null },
   map: WorldMap,
@@ -74,7 +125,7 @@ export function cachedVisible(
 ): Int32Array {
   const c = slot.sightCache;
   if (c !== null && c.map === map && c.x === ox && c.y === oy && c.depth === depth) return c.cells;
-  const cells = visibleTiles(map, ox, oy, depth);
+  const cells = eyeVisibleTiles(map, ox, oy, depth);
   slot.sightCache = { map, x: ox, y: oy, depth, cells };
   return cells;
 }
