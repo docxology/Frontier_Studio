@@ -3,11 +3,11 @@
 // (what can be walked to, where a maze leads). Nothing here is random: every scatter comes from the
 // stateless `hash` of src/core/rng.ts, and the maze from a seeded generator, so a map is the same every run.
 
-import { encodeMap, decodeMap } from '../../src/content/map.ts';
-import { tileKinds, worldFromMap } from '../../src/world/authored.ts';
-import { solidAt } from '../../src/world/map.ts';
-import { canStepTo } from '../../src/world/heights.ts';
-import { createRng, hash } from '../../src/core/rng.ts';
+import { encodeMap, decodeMap } from '../../../src/content/map.ts';
+import { tileKinds, worldFromMap } from '../../../src/world/authored.ts';
+import { solidAt } from '../../../src/world/map.ts';
+import { canStepTo } from '../../../src/world/heights.ts';
+import { createRng, hash } from '../../../src/core/rng.ts';
 
 /** The starter tileset's kinds by name: the value a ground or objects cell holds. */
 export const KIND = { grass: 0, path: 1, tall: 2, water: 3, tree: 4, rock: 5, sand: 6, beacon: 7, door: 8, floor: 9 };

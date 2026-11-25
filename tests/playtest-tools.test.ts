@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { bootFromDisk, readProject } from './support/project.ts';
+import { bootFromDisk, gameFile, readProject } from './support/project.ts';
 import { createFrame, type Frame } from '../src/render/frame.ts';
 import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
@@ -354,7 +354,7 @@ test('a teleport really does make a recording unreplayable, which is why it is r
 test('a recording file is replayed and its digest compared', () => {
   const { stored, maps } = readProject();
   const { project } = bootFromDisk();
-  const text = readFileSync(new URL('../projects/starter/recordings/walk.json', import.meta.url), 'utf8');
+  const text = readFileSync(gameFile('recordings/walk.json'), 'utf8');
   const good = checkRecordingText(project, maps, text);
   assert.equal(good.ran, true);
   assert.equal(good.matched, true, good.message);

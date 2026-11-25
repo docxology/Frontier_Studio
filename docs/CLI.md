@@ -1,6 +1,6 @@
 # The command line
 
-This page covers every program under `tools/`, every npm script, the gate (`tools/check.mjs`), local CI (`tools/ci.mjs`), the pre-push hook and receipts. It says what each takes and what it writes.
+This page covers every program under `tools/`, every npm script, the gate (`tools/check.mjs`), local CI (`tools/ci.mjs`), the pre-push hook and receipts. It says what each takes and what it writes. A game is named to every tool as a folder or an id; what a game folder holds is in [games/README.md](../games/README.md).
 
 It does not cover how the tests are organised or what the golden frames and recordings are ([TESTING.md](TESTING.md)), what an exported game or a desktop folder holds ([EXPORT.md](EXPORT.md)), the layers the gate enforces ([ARCHITECTURE.md](ARCHITECTURE.md)), the project format ([PROJECT_FORMAT.md](PROJECT_FORMAT.md)) or the frame budget the bench measures ([PERFORMANCE.md](PERFORMANCE.md)).
 
@@ -10,6 +10,7 @@ It does not cover how the tests are organised or what the golden frames and reco
 - The source is TypeScript that Node runs by stripping types, so no tool needs a build. `npm ci` installs the two development dependencies, the TypeScript compiler (which the gate needs) and Node's type declarations. Do not confuse it with `npm run ci`, which is local CI.
 - A tool that finds a problem prints it and exits 1. A tool that succeeds exits 0. The one other code is 2, from `tools/ci.mjs` (see "Local CI").
 - No tool has a `--help` option. A tool that needs arguments prints its usage line or names the missing option when run without them; one that needs none (`check.mjs`, `golden.mjs`, `build.mjs`, `rerecord.mjs` and others) simply runs, so read its section below before running it bare. Tools that take `--flag value` pairs refuse anything else, naming it.
+- A game is a folder under `games/`, and every tool that takes one accepts its id (`starter` means `games/starter`) or the path of any folder that holds a `project.json`. A tool that needs a game and is given none says so and lists the games there are. The only default is `defaultGame` in `studio.json` at the repository root, used by the few tools that act on a game without being told which (`access-check.mjs`, `bake-map.mjs`, `paint-encounters.mjs`, `bench.mjs`) and by the studio page when its address names none.
 - Tools that write files name every path they write below. A tool that empties a folder before writing says so; never point one at a folder that holds anything else.
 
 ## The npm scripts
@@ -18,113 +19,159 @@ It does not cover how the tests are organised or what the golden frames and reco
 |--------|------|--------------|
 | `npm run dev` | `node tools/serve.mjs` | The development server. |
 | `npm run build` | `node tools/build.mjs` | The static build of the studio into `dist/`. |
-| `npm run export -- <projectDir> <outDir>` | `node tools/export.mjs` | Exports a project as a standalone game. |
+| `npm run export -- <game> <outDir>` | `node tools/export.mjs` | Exports a game as a standalone game. |
 | `npm test` | `node --test "tests/*.test.ts"` | Runs every test and nothing else. |
 | `npm run typecheck` | `tsc --noEmit` | Type-checks `src/` and `tests/` (the project's `tsconfig.json`). The `tools/` programs are plain JavaScript and are not type-checked. |
 | `npm run check` | `node tools/check.mjs` | The gate, on the working copy. |
 | `npm run ci` | `node tools/ci.mjs` | The gate on a clean export of a commit. |
 | `npm run bench` | `node tools/bench.mjs` | Frame timings. |
-| `npm run new -- <template> <id>` | `node tools/new-project.mjs` | Makes a project from a template. |
-| `npm run frontier -- <command> ...` | `node tools/frontier.mjs` | The studio without a browser. |
+| `npm run new -- <template> <id>` | `node tools/new-game.mjs` | Makes a game from a skeleton, or with `--from <game>` as a fork. |
+| `npm run frontier -- <command> ...` | `node tools/frontier.mjs` | Operates any game folder without a browser. |
 | `npm run backlog` | `node tools/issues.mjs --check` | Parses and checks the backlog. |
 
 ## Every tool
 
 | Tool | Purpose | Writes |
 |------|---------|--------|
-| `frontier.mjs` | Validate, render, replay, describe, and front the tools below. | A PNG, with `render`. |
-| `new-project.mjs` | Make a project from a template. | `projects/<id>/`. |
-| `export.mjs` | Export a project as a standalone game. | The output folder (emptied first). |
+| `frontier.mjs` | Operate a game folder: validate, test, play, render, serve, export, package, fork, list. | A PNG with `render`, recordings with `playthrough`, a game with `new`, an export or a package. |
+| `new-game.mjs` | Make a game from a skeleton, or fork one. | `games/<id>/`. |
+| `games.mjs` | Where games live, the default game, the index of games the studio lists. | Nothing. |
+| `playthrough/` | The scripted player that plays a whole game from a plan the game supplies. | The game's recordings, with `frontier playthrough`. |
+| `export.mjs` | Export a game as a standalone game. | The output folder (emptied first). |
 | `package/package.mjs` | Turn an export into a desktop folder. | The output folder (emptied first). |
 | `build.mjs` | Static build of the studio. | `dist/` (emptied first). |
-| `serve.mjs` | Development server. | Nothing. |
+| `serve.mjs` | The studio's development server, and the server for an exported game. | Nothing. |
 | `check.mjs` | The gate. | Nothing in the repository. |
 | `ci.mjs` | The gate on a clean copy of one commit. | Optionally a receipt, outside the checkout. |
 | `golden.mjs` | Compare or re-record the golden frames. | With `--record`: `tests/golden/`. |
 | `reveal-golden.mjs` | Compare or re-record the reveal table. | With `--record`: `tests/reveal.golden.json`. |
-| `rerecord.mjs` | Re-stamp the digest of every committed recording. | `projects/*/recordings/*.json`. |
+| `rerecord.mjs` | Re-stamp the digest of every committed recording. | `games/*/recordings/*.json`. |
 | `bench.mjs` | Time both views. | Nothing. |
 | `access-check.mjs` | Check that the stages and regions stay distinguishable without colour. | Nothing. |
-| `draw-tiles.mjs` | Draw the starter's tile atlas. | `projects/starter/art/frontier-tiles.png`. |
 | `bake-map.mjs` | Run a world generator and write the result as a map file. | One map file. |
 | `paint-encounters.mjs` | Paint encounter zones onto a map. | The map file, in place. |
 | `schema.mjs` | Write the JSON Schema of the project format. | `docs/project.schema.json`. |
 | `issues.mjs` | Check the backlog; create and update GitHub issues from it. | With `--map`: a table file. |
 | `doc-links.mjs` | Check that every relative link in the Markdown resolves. | Nothing. |
 
-The modules the tools share are not programs: `lib.mjs` (the repository root, `walk`, the Node version check, the toolchain check), `project.mjs` (reading a project folder from disk), `png.mjs` (PNG reading and writing, one implementation shared with the tests), `provenance.mjs` (the provenance record check), `boundaries.mjs` (the layer rules), and the declaration files `project.d.mts` and `png.d.mts`, which let TypeScript tests import them. `tools/package/` also holds `bundle.mjs`, `launchers.mjs` and `serve.template.mjs`, described in [EXPORT.md](EXPORT.md).
+The modules the tools share are not programs: `lib.mjs` (the repository root, `walk`, the Node version check, the toolchain check), `project.mjs` (reading a game folder from disk), `game-test.mjs` (the checks `frontier test` runs), `png.mjs` (PNG reading and writing, one implementation shared with the tests), `provenance.mjs` (the provenance record check), `boundaries.mjs` (the layer rules), and the declaration files `project.d.mts`, `games.d.mts` and `png.d.mts`, which let TypeScript tests import them. `tools/package/` also holds `bundle.mjs`, `launchers.mjs` and `serve.template.mjs`, described in [EXPORT.md](EXPORT.md).
 
 ## frontier
 
-`tools/frontier.mjs` does what the studio does without a browser, so an agent can author a game from a shell: `node tools/frontier.mjs <command> ...` or `npm run frontier -- <command> ...`. With no command, or only options such as `--help`, it prints `error: usage: frontier <validate|render|play|info|new|export|package> ... [--json]` on stderr (as a JSON problem with `--json`) and exits 1.
+`tools/frontier.mjs` operates any game folder without a browser, so an agent can author, check and ship a game from a shell: `node tools/frontier.mjs <command> <game> ...` or `npm run frontier -- <command> <game> ...`. `<game>` is an id (`starter`) or a folder. With no command, or only options such as `--help`, it prints `error: usage: frontier <validate|info|warnings|test|...> <game> ... [--json]` on stderr (as a JSON problem with `--json`) and exits 1.
 
-Every command takes `--json`: stdout is then one JSON object and nothing else. For `validate`, `render`, `play` and `info` its first key is `command`; the delegated commands (below) start with `ok`. Every problem exits 1. With `--json` a failure that stops the command is `{ "ok": false, "problems": [{ "path", "message" }] }`, with no `command` key, and lists all problems found, not just the first. Without `--json` each problem goes to stderr as `error: <path>: <message>`. An option other than `--json` and the ones named below is an error (`unknown option`), as is an option with no value.
+Every command takes `--json`: stdout is then one JSON object and nothing else, whose first key is `command` (a failure that stops the command is `{ "ok": false, "problems": [{ "path", "message" }] }`, with no `command` key, and lists all problems found, not just the first). Every problem exits 1. Without `--json` each problem goes to stderr as `error: <path>: <message>`. An option other than the ones named below is an error (`unknown option`), as is an option with no value. The switches that take no value are `--json`, `--check` and `--verbose`.
 
 | Command | What it does |
 |---------|--------------|
-| `validate <projectDir>` | Reads `project.json`, the map files and string tables it names and the atlas images its tilesets name; migrates it; validates it against the registered generators and the maps; checks the string tables against the project; runs the reveal tuning check; and binds the art, exactly as booting does. It does not report the studio's warnings, such as a species no one can meet. Prints `<projectDir> is a valid project (<id>).`; with `--json` the object also holds `project` (the id), `name` and `format`, where `format` is the version after migration. |
-| `render <projectDir> --view topdown\|firstperson --out file.png` | Boots the project and writes one frame as a PNG, creating the output folder if needed. Options: `--x --y --angle` (the player's place, the angle in radians; default the project's start), `--explore 0..1` (fill the whole exploration field with that value; default 0) or `--explore sight` with `--steps N` (default 600: run that many idle steps, so sight explores around the player), `--time HOURS` (the clock), `--size WxH` (default 240x160 top-down, 160x100 first person). It draws the view alone, with no menu, dialogue, battle, stage marks or overlays. The JSON object holds `view`, `out` (absolute), `width`, `height`, `bytes`, `player` (`x`, `y`, `angle`) and `explore` (`{ "mode": "fill", "level" }` or `{ "mode": "sight", "steps" }`). |
-| `play <projectDir> <recording.json>` | Replays a recording with `src/sim/replay.ts`; prints the final digest, the stored one, whether they match, and the checkpoint digests. Exits 1 on a mismatch, and on a recording that does not fit the project (another project, another start map or seed, a bad format), listing why. See [TESTING.md](TESTING.md). |
-| `info <projectDir>` | Boots the project, then prints its name, id, format, whether the world is authored or generated, each map with its size, each region with its hue (regions of every listed map, in order), and the number of species and moves. |
-| `new ...` | Delegates to `tools/new-project.mjs`. |
-| `export ...` | Delegates to `tools/export.mjs`. |
-| `package <exportDir> <outDir>` | Delegates to `tools/package/package.mjs`. |
+| `validate <game>` | Reads `project.json`, the map files and string tables it names and the atlas images its tilesets name; migrates it; validates it against the registered generators and the maps; checks the string tables against the project; runs the reveal tuning check; and binds the art, exactly as booting does. It does not report the studio's warnings. Prints `<game> is a valid project (<id>).`; with `--json` the object also holds `project` (the id), `name` and `format`, where `format` is the version after migration. |
+| `info <game>` | Boots the game, then prints its name, id, format, whether the world is authored or generated, each map with its size, each region with its hue (regions of every listed map, in order), the number of species and moves, and the recordings in the folder. |
+| `warnings <game>` | Prints the studio's warnings for the game (a species no one can meet, a region no tile belongs to), one per line as `<path>: <message>`, or `no warnings`. Exits 0: a warning is not a failure. |
+| `test <game>` | Runs every check on the folder and exits 1 when one fails (below). |
+| `play <game> <recording>` | Replays a recording with `src/sim/replay.ts`; `<recording>` is a file, or a name in the game's `recordings/` (`walk` and `walk.json` both work). Prints the final digest, the stored one, whether they match, and the checkpoint digests. Exits 1 on a mismatch, and on a recording that does not fit the game (another project, another start map or seed, a bad format), listing why. See [TESTING.md](TESTING.md). |
+| `playthrough <game> [--view topdown\|firstperson] [--check] [--verbose]` | Plays the game's plan, `games/<id>/playthrough.mjs`, with the scripted player of `tools/playthrough/` and writes the recordings the plan lists (or only the one `--view` names). With `--check` it writes nothing and exits 1 when a fresh playthrough differs from the stored file. A game with no plan is refused. One line per recording: steps, game time, battles, the digest, and whether the file is identical to the stored one. |
+| `render <game> --view topdown\|firstperson --out file.png` | Boots the game and writes one frame as a PNG, creating the output folder if needed. Options: `--x --y --angle` (the player's place, the angle in radians; default the game's start), `--explore 0..1` (fill the whole exploration field with that value; default 0) or `--explore sight` with `--steps N` (default 600: run that many idle steps, so sight explores around the player), `--time HOURS` (the clock), `--size WxH` (default 240x160 top-down, 160x100 first person). It draws the view alone, with no menu, dialogue, battle, stage marks or overlays. The JSON object holds `view`, `out` (absolute), `width`, `height`, `bytes`, `player` (`x`, `y`, `angle`) and `explore` (`{ "mode": "fill", "level" }` or `{ "mode": "sight", "steps" }`). |
+| `serve <game> [--port N]` | Exports the game into a temporary folder and serves that export on `127.0.0.1` (default port 5174; `0` picks a free one): the page an exported game runs, with nothing of the studio in it. Prints the address and keeps running until stopped, then removes the temporary folder. A port in use is a problem naming it. |
+| `studio <game> [--port N]` | Serves the studio, as `serve.mjs` does (default port 5173), and prints the address that opens it on the game: `http://127.0.0.1:<port>/?game=<id>`. |
+| `export <game> [outDir]` | Exports the game as a standalone game ([EXPORT.md](EXPORT.md)); `outDir` defaults to `out/<id>`, which git ignores. |
+| `package <game> [outDir]` | Exports the game into a temporary folder and packages that as a desktop folder; `outDir` defaults to `out/<id>-desktop`. |
+| `build <game> [--check]` | Runs the game's own build, `games/<id>/build/build.mjs`, when it has one; with `--check` it writes nothing and exits 1 when the files on disk differ from a fresh build. A game without a build is refused. |
+| `new <template> <id>`, `new --from <game> <id>`, `fork <game> <id>` | Make `games/<id>/` from a skeleton under `templates/`, or as a fork of a game (below). `--name "Name"` sets the name (default the id) and `--out <folder>` the folder to make it in (default `games/`). `fork` is `new --from`. |
+| `list` | One line per game under `games/`: id, name, whether it validates, its maps, species and recordings, and a note when it has no README. |
 
-`new`, `export` and `package` pass their remaining arguments to those tools and return their exit code. Without `--json` their output goes straight through. With `--json` the object is `{ "ok", "command", "output": [lines], "problems": [{ "path": "", "message" }] }`, where `command` is `new-project`, `export` or `package`, `output` holds what the tool printed on stdout and `problems` what it printed on stderr when it failed. In a checkout that lacks the tool's file they print `'<name>' is not available in this checkout` and exit 1.
+### test
+
+`node tools/frontier.mjs test <game>` is the check to run on a game before committing it, and the gate runs it on every folder under `games/`. Each check prints `ok` or `FAIL` with its problems below it, then `<id>: N checks, all ok`; the JSON object holds `checks` as a list of `{ name, ok, problems }`. The checks, in order:
+
+| Check | Fails when |
+|-------|-----------|
+| `project` | `project.json`, a map file or an atlas image cannot be read, or the project does not validate against its maps. |
+| `strings` | A listed language has no table, or a table holds a key that matches nothing ([PROJECT_FORMAT.md](PROJECT_FORMAT.md)). |
+| `art` | A file under `art/` has no complete record in `art/PROVENANCE.json`, or a record has no file ([ORIGINALITY.md](ORIGINALITY.md)). |
+| `recording` | One check per file in `recordings/`: it does not replay, or replays to a digest other than its stored one. A game with no recording says `recordings: none to replay`. |
+| `playthrough` | Only for a game with a `playthrough.mjs`: playing the plan again does not give the stored recordings byte for byte. |
+| `declared` | One check per entry of the game's own `checks.mjs`, which exports `checks`, a list of `{ name, run() }` where `run` returns a sentence per problem (or a promise of them). |
+
+### new and fork
+
+`new` copies a skeleton or a game to `<out>/<id>`, which defaults to `games/<id>`. A skeleton is a folder under `templates/`; `--from` takes a game's id or folder. The id is lowercase letters, digits and hyphens. The copy gets the new `id` and `name`, is validated with its map files and string tables, and is written only when it is valid. What belongs to the source game alone is not copied: `recordings/` (a recording's digest is of the game it was made in), `build/`, `playthrough.mjs`, `checks.mjs` and its `README.md`; the copy gets a README written for its own id, stating the commands that operate it. It refuses an existing target, an unknown skeleton (naming the skeletons there are), an unknown game and an invalid id, lists every problem and exits 1. On success it prints `created <dir>`. `node tools/new-game.mjs` takes the same arguments directly (`<template> <id>` or `--from <game> <id>`, with `--name` and `--out`). [PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Skeletons and new games", says what the skeletons are for.
 
 ### A session
 
-Commands and the shape of their output, with `<project>` for any project folder. The values come from the project.
+Commands and the shape of their output, for the starter game; the values come from the game.
 
 ```text
-$ node tools/frontier.mjs validate <project>
-<project> is a valid project (<id>).
+$ node tools/frontier.mjs validate starter
+starter is a valid project (starter).
 (exit 0)
 
-$ node tools/frontier.mjs info <project>
-<name> (<id>), format 2, authored world
+$ node tools/frontier.mjs list
+starter  Starter Frontier: valid, 6 maps, 12 species, 3 recordings
+(exit 0)
+
+$ node tools/frontier.mjs info starter
+Starter Frontier (starter), format 2, authored world
 map <name>: <width>x<height>
 region <name>: hue <hue>
 <n> species, <n> moves
+recordings: playthrough-firstperson.json, playthrough.json, walk.json
 (exit 0)
 
-$ node tools/frontier.mjs render <project> --view topdown --explore 1 --out renders/topdown-1.png
+$ node tools/frontier.mjs test starter
+ok project: project.json, its maps and its atlas images read and validate
+ok strings: every listed language has a table and no table holds a key that matches nothing
+ok art: every file under art/ has a provenance record
+ok recording: recordings/walk.json replays to its stored digest
+...
+starter: 9 checks, all ok
+(exit 0)
+
+$ node tools/frontier.mjs render starter --view topdown --explore 1 --out renders/topdown-1.png
 wrote renders/topdown-1.png (topdown, 240x160, player at <x>, <y>, angle <a>, explore 1)
 (exit 0)
 
-$ node tools/frontier.mjs render <project> --view topdown --explore sight --steps 300 --json --out renders/sight.png
+$ node tools/frontier.mjs render starter --view topdown --explore sight --steps 300 --json --out renders/sight.png
 {"command":"render","ok":true,"view":"topdown","out":"<absolute path>","width":240,"height":160,"bytes":<n>,"player":{"x":<x>,"y":<y>,"angle":<a>},"explore":{"mode":"sight","steps":300}}
 (exit 0)
 
-$ node tools/frontier.mjs play <project> <project>/recordings/<name>.json
+$ node tools/frontier.mjs play starter walk
 replay matches: final digest <digest>, stored <digest>, <n> steps
 checkpoints: <digest> <digest> ...
 (exit 0)
 
-$ node tools/frontier.mjs validate projects/nowhere --json
-{"ok":false,"problems":[{"path":"project.json","message":"cannot read ./projects/nowhere/project.json: ENOENT"}]}
+$ node tools/frontier.mjs playthrough starter --check --view firstperson
+firstperson: checked recordings/playthrough-firstperson.json: <n> steps, <s> s of game time, <n> battles (<n> won, <n> lost, <n> fled), digest <digest>, identical to the stored file
+(exit 0)
+
+$ node tools/frontier.mjs export starter out/starter
+exported <n> files into <absolute path>
+(exit 0)
+
+$ node tools/frontier.mjs studio starter
+the studio, open on starter, at http://127.0.0.1:5173/?game=starter  (Ctrl-C to stop)
+
+$ node tools/frontier.mjs validate nowhere --json
+{"ok":false,"problems":[{"path":"","message":"'nowhere' is not a game folder or a game id. The games are: starter."}]}
 (exit 1)
 ```
 
-`projects/starter/recordings/` also holds two whole games, `playthrough.json` (played from above) and `playthrough-firstperson.json` (played on the ground), each from the start to the ending; `play` replays either one. They are made by `node tools/playthrough.mjs` (see [the starter game](handbook/starter-game.md)).
+`games/starter/recordings/` also holds two whole games, `playthrough.json` (played from above) and `playthrough-firstperson.json` (played on the ground), each from the start to the ending; `play` replays either one. They are made by `node tools/frontier.mjs playthrough starter` (see [the starter game](handbook/starter-game.md)).
 
 Exploration level 0 is the veiled world and 1 is the world at full colour and sharpness ([REVEAL.md](REVEAL.md)). A render made with the place, exploration and clock of one of the golden scenes is byte for byte that scene's PNG; [TESTING.md](TESTING.md) says which.
 
-## new-project
-
-`node tools/new-project.mjs <template> <id> [--name "Name"] [--out projects/]` (or `npm run new -- ...`) copies a template to `<out>/<id>`, which defaults to `projects/<id>`. A template is a folder under `templates/`, or `starter`, which copies `projects/starter/`. The id is lowercase letters, digits and hyphens. The name defaults to the id. The copy gets the new `id` and `name`, is validated with its map files and string tables, and is written only when it is valid. The `recordings/` folder is not copied. It refuses an existing target, an unknown template (naming the templates there are) and an invalid id, lists every problem and exits 1. On success it prints `created <dir>`. With the wrong number of arguments it prints its usage line and exits 1. [PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Templates and new projects", says what the templates are for.
-
 ## export and package
 
-`node tools/export.mjs <projectDir> <outDir>` and `node tools/package/package.mjs <exportDir> <outDir>` are documented in [EXPORT.md](EXPORT.md): what they read, write and refuse. Both empty the output folder first, and print one line on success (`exported N files into <dir>`, `packaged N files into <dir> (open game.html)`).
+`node tools/export.mjs <game> <outDir>` and `node tools/package/package.mjs <exportDir> <outDir>` are documented in [EXPORT.md](EXPORT.md): what they read, write and refuse. Both empty the output folder first, and print one line on success (`exported N files into <dir>`, `packaged N files into <dir> (open game.html)`). `frontier export` and `frontier package` take a game and make the export themselves.
 
 ## build
 
-`node tools/build.mjs [outDir]` (default `dist/`, which git ignores) empties the folder and writes the studio as plain files any web server can host: every module of `src/` with its types stripped and its `.ts` imports rewritten to `.js`, `index.html` pointing at `src/app/main.js`, and a copy of the whole `projects/` folder. It bundles nothing and prints `built N modules into <dir>`. The gate builds into a temporary folder to check this works.
+`node tools/build.mjs [outDir]` (default `dist/`, which git ignores) empties the folder and writes the studio as plain files any web server can host: every module of `src/` with its types stripped and its `.ts` imports rewritten to `.js`, `index.html` pointing at `src/app/main.js`, a copy of the whole `games/` folder without the games' own `build/` folders, and `games/index.json`, the index of games the page lists (written by `tools/games.mjs`, so it names every folder under `games/` and the default game of `studio.json`). It bundles nothing and prints `built N modules into <dir>`. The gate builds into a temporary folder to check this works.
 
 ## serve
 
-`node tools/serve.mjs [port]` serves the repository for development: the studio at `http://127.0.0.1:<port>/`. The port is the argument, else the `PORT` environment variable, else 5173. It listens on 127.0.0.1 only, serves every file under the repository root with `cache-control: no-store`, strips the types of `.ts` files on the way out, answers 404 for a missing file and 403 for a path outside the repository. It serves the repository, not an exported game: to try an export, point any static server at the export folder, or package it ([EXPORT.md](EXPORT.md)).
+`node tools/serve.mjs [port]` serves the repository for development: the studio at `http://127.0.0.1:<port>/`. The port is the argument, else the `PORT` environment variable, else 5173. It listens on 127.0.0.1 only, serves every file under the repository root with `cache-control: no-store`, strips the types of `.ts` files on the way out, answers 404 for a missing file and 403 for a path outside the repository. It also answers `games/index.json`, which is not a file on disk, with the index of games that `tools/games.mjs` makes from the folders at that moment, so the development server and the static build agree. The page opens the game named by `?game=<id>`, or the index's default.
+
+The same module serves an exported game for `frontier serve` and the studio for `frontier studio`. It serves the repository, not an export folder, when run directly; to try an export, use `frontier serve <game>`, point any static server at the export folder, or package it ([EXPORT.md](EXPORT.md)).
 
 ## The gate
 
@@ -135,15 +182,16 @@ Exploration level 0 is the veiled world and 1 is the world at full colour and sh
 | `toolchain` | `.node-version`, `engines.node` in `package.json` (which must be `>=` the pinned version) and the root entry of `package-lock.json` (its `engines` and its `devDependencies`) disagree. |
 | `layers` | A file under `src/` imports from a layer its own layer may not use (the table is `LAYERS` in `tools/boundaries.mjs`, explained in [ARCHITECTURE.md](ARCHITECTURE.md)), imports a package, names a file without the `.ts` ending, sits in a folder that is not a layer, or, in a headless layer, mentions a browser global (`document`, `window`, `navigator`, `localStorage`, `requestAnimationFrame` or an `HTML...Element`) outside comments. |
 | `assets` | `assets/PROVENANCE.json` is missing, unreadable or has no `files` object, a file under `assets/` has no complete entry in `assets/PROVENANCE.json`, an entry is missing `origin`, `author` or `terms` or leaves one empty, or an entry names a file that is not there. |
-| `project art` | The same, for every `projects/*/art/` folder. [ORIGINALITY.md](ORIGINALITY.md) explains the rule. |
+| `game art` | The same, for the `art/` folder of every game and skeleton. [ORIGINALITY.md](ORIGINALITY.md) explains the rule. |
 | `backlog` | `docs/BACKLOG.md` does not parse or is inconsistent (see `issues.mjs` below). |
 | `schema` | `docs/project.schema.json` differs from what `tools/schema.mjs` would write. |
-| `strings` | A project folder under `projects/` that has a `strings/` folder is not a valid project, lists a language with no table, or has a table with a key that matches nothing. |
+| `strings` | A game or a skeleton that has a `strings/` folder is not a valid project, lists a language with no table, or has a table with a key that matches nothing. |
 | `docs` | A relative link in the repository's Markdown points at a file that does not exist (`doc-links.mjs` below). |
-| `templates` | A folder under `templates/` is not a valid project. |
+| `templates` | A skeleton under `templates/` is not a valid project. |
+| `games` | `studio.json` names a default game that is not a folder under `games/`, a game has no `README.md`, or `frontier test` on a game fails (it is run as a child process on each game; the problems are listed under the game's id). |
 | `tests` | The test suite (`node --test` on `tests/*.test.ts`) fails, or runs no test. The line reports the counts: `tests: N passed, 0 failed`. [TESTING.md](TESTING.md) says what the tests hold. |
-| `build` | The static build lacks `index.html`, `src/app/main.js` or `projects/starter/project.json`, writes a module that still imports a `.ts` file, or builds no module. |
-| `export` | Two exports of the starter differ, one holds studio or app code, or one has an import that does not resolve ([EXPORT.md](EXPORT.md), "The gate"). |
+| `build` | The static build lacks `index.html`, `src/app/main.js`, `games/index.json` or the `project.json` of a game, writes an index that differs from what `tools/games.mjs` makes, writes a module that still imports a `.ts` file, or builds no module. |
+| `export` | Two exports of a game or skeleton differ, one holds studio or app code, or one has an import that does not resolve; every game under `games/` and every skeleton is checked ([EXPORT.md](EXPORT.md), "The gate"). |
 | `types` | `tsc --noEmit` reports an error. |
 
 The gate does not run the bench, the accessibility check or the other tools below that are not named in it; tests cover the golden frames, the reveal table, the tile drawing and the accessibility check.
@@ -182,38 +230,38 @@ With `--receipt-dir`, it also writes `<commit>.json` there and prints its path. 
 
 `node tools/reveal-golden.mjs` compares the reveal curves and `applyReveal` with `tests/reveal.golden.json` (`the reveal table matches`, or one sentence per difference on stderr and exit 1). With `--record` it rewrites that file and prints `wrote tests/reveal.golden.json (N rows)`.
 
-`node tools/rerecord.mjs` replays every `projects/*/recordings/*.json` and rewrites each file with its new final digest, keeping its inputs, printing `same` or `changed` for each with the old and new digest. A recording that does not replay stops it with the error.
+`node tools/rerecord.mjs` replays every `games/*/recordings/*.json` and rewrites each file with its new final digest, keeping its inputs, printing `same` or `changed` for each with the old and new digest. A recording that does not replay stops it with the error.
 
 Run the recording tools only after a change you meant to make to the picture, the reveal or the simulation, and say so in the commit. What each protects, and the review before re-recording, is in [TESTING.md](TESTING.md).
 
 ## bench
 
-`node tools/bench.mjs` draws a fixed scene (the starter at its spawn point with every tile fully explored) in both views at the shipped frame sizes and at twice that in each direction, after a warm-up, and prints the median and worst milliseconds per frame against the budget. It exits 1, printing `FAIL a frame exceeded the budget by half` on stderr, when a median is above 1.5 times its budget. The budget, the method and the results are in [PERFORMANCE.md](PERFORMANCE.md). The gate does not run it, because timing depends on the machine.
+`node tools/bench.mjs` draws a fixed scene (the default game of `studio.json` at its spawn point with every tile fully explored) in both views at the shipped frame sizes and at twice that in each direction, after a warm-up, and prints the median and worst milliseconds per frame against the budget. It exits 1, printing `FAIL a frame exceeded the budget by half` on stderr, when a median is above 1.5 times its budget. The budget, the method and the results are in [PERFORMANCE.md](PERFORMANCE.md). The gate does not run it, because timing depends on the machine.
 
 ## access-check
 
-`node tools/access-check.mjs [projectDir]` (default `projects/starter`) checks that the reveal does not depend on colour vision ([REVEAL.md](REVEAL.md), "Reveal without colour vision"). For each stage it draws the top-down view with the stage marks on, passes the frame through gray and each simulated deficiency (protan, deutan, tritan), and reads the stage back from the marks alone over a grid of tiles, printing how many were read right. It then lists every pair of touching regions in the project's maps with its least colour distance over normal and deficient vision, marking a pair below `MIN_HUE_DELTA_E` as `WARN`. It exits 1 when any stage is read right in fewer than nine tiles in ten under any way of seeing, or any pair is too close.
+`node tools/access-check.mjs [game]` (default the default game of `studio.json`) checks that the reveal does not depend on colour vision ([REVEAL.md](REVEAL.md), "Reveal without colour vision"). For each stage it draws the top-down view with the stage marks on, passes the frame through gray and each simulated deficiency (protan, deutan, tritan), and reads the stage back from the marks alone over a grid of tiles, printing how many were read right. It then lists every pair of touching regions in the project's maps with its least colour distance over normal and deficient vision, marking a pair below `MIN_HUE_DELTA_E` as `WARN`. It exits 1 when any stage is read right in fewer than nine tiles in ten under any way of seeing, or any pair is too close.
 
 ## draw-tiles
 
-`node tools/draw-tiles.mjs` draws the starter's tileset from rules and the colours in its `project.json`, writes `projects/starter/art/frontier-tiles.png`, and prints the atlas block that `project.json` carries. `--check` writes nothing: it prints `ok the tileset matches its drawing`, or `FAIL ... differs from a fresh drawing` and exits 1. A test requires the committed PNG to be byte for byte this drawing, so never commit a PNG saved from the studio's art workshop over it: the studio writes canvas-encoded PNGs, the same pixels in other bytes.
+The starter's tile atlas is the starter's own art, so its drawing lives in the game folder: `node games/starter/build/draw-tiles.mjs` draws the tileset from rules and the colours in its `project.json`, writes `games/starter/art/frontier-tiles.png`, and prints the atlas block that `project.json` carries. `--check` writes nothing: it prints `ok the tileset matches its drawing`, or `FAIL ... differs from a fresh drawing` and exits 1; `frontier test starter` runs it as a declared check. A test requires the committed PNG to be byte for byte this drawing, so never commit a PNG saved from the studio's art workshop over it: the studio writes canvas-encoded PNGs, the same pixels in other bytes.
 
 ## bake-map
 
 `node tools/bake-map.mjs` runs a world generator and writes the result as a map file, so a generated world can become an authored one. Every option is `--flag value`.
 
 ```text
-node tools/bake-map.mjs --project <id> --name <map> --generator <name> --seed <n> --width <n> --height <n> --region <Name>:<hue> [--region ...]
+node tools/bake-map.mjs --game <game> --name <map> --generator <name> --seed <n> --width <n> --height <n> --region <Name>:<hue> [--region ...]
 node tools/bake-map.mjs --from <project.json> --name <map> [--out <file>]
 ```
 
-`--from` takes the generator, seed, size and regions from a project whose world is generated (older formats are migrated first; a project whose world is authored is refused), and any flag given besides wins. `--tileset` names the tileset the map uses (default `frontier`, the built-in kinds). The map goes to `projects/<project>/maps/<name>.json` (`--project` defaults to `starter`) unless `--out` names a file. A missing or bad option stops it naming the option. It prints the path and the start tile, as the `world.start` entry the project should carry.
+`--from` takes the generator, seed, size and regions from a project whose world is generated (older formats are migrated first; a project whose world is authored is refused), and any flag given besides wins. `--tileset` names the tileset the map uses (default `frontier`, the built-in kinds). The map goes to `<game>/maps/<name>.json` (`--game` is an id or a folder, and defaults to the default game of `studio.json`) unless `--out` names a file. A missing or bad option stops it naming the option. It prints the path and the start tile, as the `world.start` entry the project should carry.
 
 Everything an author adds by hand survives a bake. When the file being written exists, its entities, its warps, the objects placed on top of the generated ones (found by comparing the file with a fresh bake) and its encounter layer (when the size is unchanged) are carried into the new file.
 
 ## paint-encounters
 
-`node tools/paint-encounters.mjs [--project <id>] [--map <name>] [--kind <tile kind>]` (defaults `starter`, `meadow`, `tallgrass`) rewrites `projects/<project>/maps/<map>.json` in place: every tile whose ground is that kind and which holds no object gets the zone of its region (region 0 is zone 1, region 1 is zone 2, and so on); all other tiles get zone 0. It prints the tile count per zone. Running it again gives the same file, so run it after re-baking. A kind the map's tileset lacks is an error.
+`node tools/paint-encounters.mjs --map <name> [--game <game>] [--kind <tile kind>]` (the game defaults to the default game of `studio.json`, the kind to `tallgrass`) rewrites `<game>/maps/<map>.json` in place: every tile whose ground is that kind and which holds no object gets the zone of its region (region 0 is zone 1, region 1 is zone 2, and so on); all other tiles get zone 0. It prints the tile count per zone. Running it again gives the same file, so run it after re-baking. A kind the map's tileset lacks is an error.
 
 ## schema
 
@@ -232,4 +280,4 @@ Both need the GitHub command line tool, authenticated, and `--repo` defaults to 
 
 ## doc-links
 
-`node tools/doc-links.mjs` reads the Markdown files in the repository root and under `docs/` (the handbook included) and prints one sentence per relative link whose file or folder does not exist, then a count, exiting 1 if there is any. It ignores web addresses and other schemes, links to a place in the same page (`#section`) and root-absolute paths, drops what follows `#` or `?` in a link, and reads neither fenced nor inline code. It prints `every relative link in the documents resolves` when all do.
+`node tools/doc-links.mjs` reads the Markdown files in the repository root, under `docs/` (the handbook included) and under `games/` and prints one sentence per relative link whose file or folder does not exist, then a count, exiting 1 if there is any. It ignores web addresses and other schemes, links to a place in the same page (`#section`) and root-absolute paths, drops what follows `#` or `?` in a link, and reads neither fenced nor inline code. It prints `every relative link in the documents resolves` when all do.

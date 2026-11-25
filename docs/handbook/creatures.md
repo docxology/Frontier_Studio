@@ -51,4 +51,4 @@ The studio warns, without refusing, when it sees something legal that is probabl
 
 ## By hand
 
-A species is a few lines of JSON, as in step 4 of [the tutorial](tutorial.md). `node tools/frontier.mjs validate <project>` reports a mistake with its path, such as `species[1].moves[0]`.
+A species is a few lines of JSON, as in step 4 of [the tutorial](tutorial.md). `node tools/frontier.mjs validate <game>` reports a mistake with its path, such as `species[1].moves[0]`.

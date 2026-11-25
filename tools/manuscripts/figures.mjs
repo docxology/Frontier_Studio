@@ -23,6 +23,10 @@ import { drawText, lineWidth } from '../../src/render/text.ts';
 import { FIGURES } from './figure-files.mjs';
 import { createHash } from 'node:crypto';
 import { MANUSCRIPTS, figuresDir, names } from './paths.mjs';
+import { defaultGame, gameDir } from '../games.mjs';
+
+/** The game the manuscripts draw and count: the studio's default game (studio.json). */
+const EXAMPLE_GAME = defaultGame();
 
 requireNode();
 
@@ -141,7 +145,7 @@ const FIRSTPERSON = [320, 200];
 
 /** One view of the starter at the spawn point looking along the road, every tile at exploration `level`. */
 function shoot(view, level, size) {
-  const { state } = bootFromDisk('starter');
+  const { state } = bootFromDisk(EXAMPLE_GAME);
   state.field.values.fill(level);
   state.time = CLOCK;
   state.view = view;
@@ -428,8 +432,8 @@ function figureHues() {
   return out;
 }
 
-const readStarter = () => readFileSync(join(ROOT, 'projects', 'starter', 'project.json'), 'utf8');
-const readMap = name => readFileSync(join(ROOT, 'projects', 'starter', 'maps', `${name}.json`), 'utf8');
+const readStarter = () => readFileSync(join(gameDir(EXAMPLE_GAME), 'project.json'), 'utf8');
+const readMap = name => readFileSync(join(gameDir(EXAMPLE_GAME), 'maps', `${name}.json`), 'utf8');
 
 // ---- All of it ------------------------------------------------------------------------------------------------------
 

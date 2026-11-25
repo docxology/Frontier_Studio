@@ -32,7 +32,7 @@ export interface RegionSky {
 /** A region as the editor reads it. The project may be invalid, so only the shape is promised. */
 export interface RegionRow {
   readonly ref: RegionRef;
-  /** A unique key and the validation path of the region: `world.regions[1]` or `maps/meadow.json#regions[0]`. */
+  /** A unique key and the validation path of the region: `world.regions[1]` or `maps/<name>.json#regions[0]`. */
   readonly key: string;
   /** The name of the list it lives in: "world" or the map's name. */
   readonly source: string;
@@ -448,7 +448,7 @@ export type Focus =
 
 /**
  * What a validation path points at: `reveal` or `reveal.stages.sketch` (the tuning),
- * `world.regions[1].hue` (a generated world's region), `maps/meadow.json#regions[0].hue` (a map file's region).
+ * `world.regions[1].hue` (a generated world's region), `maps/<name>.json#regions[0].hue` (a map file's region).
  */
 export function parseFocus(focus: string | undefined): Focus | null {
   if (focus === undefined) return null;

@@ -68,4 +68,4 @@ The panel also warns of a region no tile of its map belongs to. Both are warning
 
 ## By hand
 
-Everything here is plain data. `regions` in a map file is a list of `{ "name", "hue" }` objects with the optional fields above; `reveal` in `project.json` is the tuning object. `node tools/frontier.mjs validate <project>` names the path of any mistake, such as `maps/field.json#regions[1].hue` or `reveal`. `node tools/frontier.mjs render <project> --view topdown --explore 0.7 --out <file.png>` draws the world at one exploration value, as the scrubber does.
+Everything here is plain data. `regions` in a map file is a list of `{ "name", "hue" }` objects with the optional fields above; `reveal` in `project.json` is the tuning object. `node tools/frontier.mjs validate <game>` names the path of any mistake, such as `maps/field.json#regions[1].hue` or `reveal`. `node tools/frontier.mjs render <game> --view topdown --explore 0.7 --out <file.png>` draws the world at one exploration value, as the scrubber does.

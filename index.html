@@ -24,6 +24,8 @@
   header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--rule); }
   header h1 { font-size: 15px; margin: 0; letter-spacing: 0.08em; text-transform: uppercase; }
   #project-name { color: var(--dim); }
+  #game-picker-label { font-size: 12px; }
+  #game-picker { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
   #dirty { color: var(--accent); }
   #validation { padding: 3px 10px; font-size: 12px; color: var(--dim); }
   #validation.bad { color: #f0b4a8; border-color: #8a4a40; }
@@ -352,6 +354,7 @@
 <body>
 <header id="studio-bar">
   <h1>Frontier Studio</h1>
+  <label id="game-picker-label" class="dim">Game <select id="game-picker" aria-label="Game"></select></label>
   <span id="project-name"></span>
   <span id="dirty" hidden title="Unsaved changes" aria-label="Unsaved changes">&#9679;</span>
   <button id="validation" type="button" aria-expanded="false" aria-controls="problems">Valid</button>

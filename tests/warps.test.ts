@@ -24,7 +24,7 @@ import { generatorNames } from '../src/world/generators/index.ts';
 import type { ExplorationField } from '../src/world/exploration.ts';
 import { kindAt, solidAt } from '../src/world/map.ts';
 import { isWalkStep, warpAt } from '../src/world/warps.ts';
-import { bootFromDisk, coreStarter, readProject } from './support/project.ts';
+import { bootFromDisk, coreStarter, gameFile, readProject } from './support/project.ts';
 import { migrateSave } from '../src/runtime/storage.ts';
 
 const DT = 1 / 60;
@@ -339,7 +339,7 @@ test('the digest is as it was for a game that stays on its start map, and differ
   assert.equal(digest(state), first);
   // The committed recording never leaves the start map, so its digest is the one stored with it (tests/replay.test.ts); here, the same through replay.
   const { stored, maps } = readProject();
-  const recording = JSON.parse(readFileSync(new URL('../projects/starter/recordings/walk.json', import.meta.url), 'utf8'));
+  const recording = JSON.parse(readFileSync(gameFile('recordings/walk.json'), 'utf8'));
   assert.equal(replay(stored as Project, recording, maps).digest, recording.digest);
 });
 

@@ -2,7 +2,7 @@
 // from file:// by double-click, small launcher scripts, and a Node-only local server.
 // It does not bundle a browser engine and does not change the export it reads.
 //
-//   node tools/export.mjs projects/starter out/starter
+//   node tools/export.mjs starter out/starter
 //   node tools/package/package.mjs out/starter out/starter-desktop
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';

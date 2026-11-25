@@ -1,24 +1,27 @@
-// Draws the starter project's tileset as data and writes it to projects/starter/art/frontier-tiles.png.
+// Draws the starter project's tileset as data and writes it to games/starter/art/frontier-tiles.png.
 // The picture is made only from the rules below and the colours in project.json, so the PNG is
 // reproducible: tests/atlas.test.ts redraws it and compares byte for byte.
 //
-//   node tools/draw-tiles.mjs            write the PNG (and print the atlas block project.json carries)
-//   node tools/draw-tiles.mjs --check    compare the PNG on disk with a fresh drawing
+//   node games/starter/build/draw-tiles.mjs            write the PNG (and print the atlas block project.json carries)
+//   node games/starter/build/draw-tiles.mjs --check    compare the PNG on disk with a fresh drawing
 //
 // Each tile is sixteen pixels square and is meant to read in three ways: in gray (the tiles differ
 // in lightness and in shape, not only in hue), in one hue (the same, because the reveal's middle
 // stage keeps one hue), and in full colour (the base colours stay close to project.json's).
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { isMain, requireNode, ROOT } from './lib.mjs';
-import { encodePng } from '../tests/support/png.ts';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isMain, requireNode } from '../../../tools/lib.mjs';
+import { encodePng } from '../../../tools/png.mjs';
 
 requireNode();
 
 export const SIZE = 16;
 const COLS = 16;
-const ART_DIR = join(ROOT, 'projects', 'starter', 'art');
+/** The game folder this drawing belongs to: the one above build/. */
+const GAME = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ART_DIR = join(GAME, 'art');
 export const FILE = 'frontier-tiles.png';
 
 /** The sides, as the bits src/render/atlas.ts uses, and the letters a variant's name carries. */
@@ -388,7 +391,7 @@ export function drawAtlas(kinds) {
 
 /** The starter project's kind list, read from project.json. */
 export function starterKinds() {
-  return JSON.parse(readFileSync(join(ROOT, 'projects', 'starter', 'project.json'), 'utf8')).tilesets[0].kinds;
+  return JSON.parse(readFileSync(join(GAME, 'project.json'), 'utf8')).tilesets[0].kinds;
 }
 
 if (isMain(import.meta.url)) {
@@ -396,14 +399,14 @@ if (isMain(import.meta.url)) {
   const png = encodePng(image);
   if (process.argv.includes('--check')) {
     if (!readFileSync(join(ART_DIR, FILE)).equals(png)) {
-      console.log(`FAIL projects/starter/art/${FILE} differs from a fresh drawing; run node tools/draw-tiles.mjs`);
+      console.log(`FAIL games/starter/art/${FILE} differs from a fresh drawing; run node games/starter/build/draw-tiles.mjs`);
       process.exit(1);
     }
     console.log('ok the tileset matches its drawing');
   } else {
     mkdirSync(ART_DIR, { recursive: true });
     writeFileSync(join(ART_DIR, FILE), png);
-    console.log(`wrote projects/starter/art/${FILE} (${image.width}x${image.height}); the atlas block for project.json is:`);
+    console.log(`wrote games/starter/art/${FILE} (${image.width}x${image.height}); the atlas block for project.json is:`);
     console.log(JSON.stringify(spec));
   }
 }

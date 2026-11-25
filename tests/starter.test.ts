@@ -1,4 +1,4 @@
-// Q-01: what the starter game is made of. tools/build-starter.mjs writes the new part of the project from a compact
+// Q-01: what the starter game is made of. games/starter/build/build.mjs writes the new part of the project from a compact
 // description; these tests hold that the files on disk are what it writes, that the game it makes is valid, walkable,
 // fully translated and complete in design, and that its two special puzzles do what they say in the two views.
 
@@ -19,16 +19,15 @@ import { meetableSpecies, warnings } from '../src/studio/problems.ts';
 import { HEIGHTS, eyeZ, stopsSight, wallHeightAt } from '../src/world/heights.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { NEW_MAPS, buildStarter, formatProject, walkabilityProblems } from '../tools/build-starter.mjs';
+import { NEW_MAPS, buildStarter, formatProject, walkabilityProblems } from '../games/starter/build/build.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { DISCS, MAIN_TASKS, OWNED } from '../tools/starter/content.mjs';
+import { DISCS, MAIN_TASKS, OWNED } from '../games/starter/build/content.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { LANTERNFORD, REEDWAY } from '../tools/starter/layout.mjs';
-import { CORE, bootFromDisk, readProject } from './support/project.ts';
+import { LANTERNFORD, REEDWAY } from '../games/starter/build/layout.mjs';
+import { CORE, bootFromDisk, gameFile, readProject } from './support/project.ts';
 
 const { stored, maps, stringTables } = readProject();
 const project = stored as Project;
-const read = (rel: string): string => new URL(`../${rel}`, import.meta.url).pathname;
 
 test('the files on disk are what the build tool writes, and writing again changes nothing', async () => {
   const { readFileSync } = await import('node:fs');
@@ -36,12 +35,12 @@ test('the files on disk are what the build tool writes, and writing again change
   const second = buildStarter();
   assert.deepEqual(second.files, first.files, 'two builds agree byte for byte');
   assert.deepEqual(Object.keys(first.files).sort(), [
-    'projects/starter/maps/cinderstair.json', 'projects/starter/maps/glasswell.json', 'projects/starter/maps/lanternford.json',
-    'projects/starter/maps/meadow.json', 'projects/starter/maps/reedway.json', 'projects/starter/project.json', 'projects/starter/strings/es.json',
+    'maps/cinderstair.json', 'maps/glasswell.json', 'maps/lanternford.json',
+    'maps/meadow.json', 'maps/reedway.json', 'project.json', 'strings/es.json',
   ]);
-  for (const [rel, text] of Object.entries(first.files)) assert.equal(readFileSync(read(rel), 'utf8'), text, `${rel} is as the tool writes it`);
+  for (const [rel, text] of Object.entries(first.files)) assert.equal(readFileSync(gameFile(rel), 'utf8'), text, `${rel} is as the tool writes it`);
   assert.deepEqual(JSON.parse(formatProject(stored)), stored, 'the project file round-trips through its formatter');
-  assert.equal(formatProject(stored), readFileSync(read('projects/starter/project.json'), 'utf8'));
+  assert.equal(formatProject(stored), readFileSync(gameFile('project.json'), 'utf8'));
 });
 
 test('the project holds exactly the hand-made core followed by what the tool owns, so nothing the tool once wrote is left behind', () => {

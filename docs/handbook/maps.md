@@ -57,7 +57,7 @@ Every stroke, fill, rectangle, resize, new map, delete and set-start is one step
 
 ## What the map file holds that the workshop does not edit
 
-These are written by hand in the map file ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md) has the fields and the checks), and `node tools/frontier.mjs validate <project>` reports a mistake with its path.
+These are written by hand in the map file ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md) has the fields and the checks), and `node tools/frontier.mjs validate <game>` reports a mistake with its path.
 
 - **Entities**: the people, signs, items and doors standing on a map, their facing, whether they block, what they say and the scripts they run. The Dialogue and events workshop edits an entity's script but not the entity.
 - **Warps**: a warp is a tile that, when the player walks onto it, takes the player to a tile of a listed map, so one game can have several maps. A map that nothing leads to is a warning in the validation panel. A `warp` step in a script can also cross maps.
@@ -68,4 +68,4 @@ These are written by hand in the map file ([PROJECT_FORMAT.md](../PROJECT_FORMAT
 
 ## By hand
 
-Everything above is the file. A row is a string of runs, `7` for one cell and `7x12` for twelve. A row must cover exactly the map's width, and a layer must have exactly as many rows as the map's height. `node tools/frontier.mjs validate <project>` names the layer and row of any mistake, as in `maps/field.json#layers.ground[3]`. [The tutorial](tutorial.md) edits a map this way in steps 2, 3 and 5.
+Everything above is the file. A row is a string of runs, `7` for one cell and `7x12` for twelve. A row must cover exactly the map's width, and a layer must have exactly as many rows as the map's height. `node tools/frontier.mjs validate <game>` names the layer and row of any mistake, as in `maps/field.json#layers.ground[3]`. [The tutorial](tutorial.md) edits a map this way in steps 2, 3 and 5.

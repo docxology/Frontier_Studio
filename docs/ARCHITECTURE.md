@@ -1,6 +1,6 @@
 # Architecture
 
-This document owns the structure of the code: the layers of `src/`, the three seams between the big parts, what each layer holds, and how a frame and a step move through them. It does not define the numbers or formats those parts use. Those live in their own documents: [REVEAL.md](REVEAL.md) (exploration to appearance), [RULES.md](RULES.md) (creatures, moves, items, battles), [SCRIPTS.md](SCRIPTS.md) (flags, tasks, events), [PROJECT_FORMAT.md](PROJECT_FORMAT.md) (the project and map files), [CLI.md](CLI.md), [EXPORT.md](EXPORT.md) and [PERFORMANCE.md](PERFORMANCE.md). Why the shape is what it is lives in [DECISIONS.md](DECISIONS.md); how to work in it lives in [../AGENTS.md](../AGENTS.md).
+This document owns the structure of the code: the layers of `src/`, the three seams between the big parts, what each layer holds, and how a frame and a step move through them. It does not define the numbers or formats those parts use. Those live in their own documents: [REVEAL.md](REVEAL.md) (exploration to appearance), [RULES.md](RULES.md) (creatures, moves, items, battles), [SCRIPTS.md](SCRIPTS.md) (flags, tasks, events), [PROJECT_FORMAT.md](PROJECT_FORMAT.md) (the project and map files), [CLI.md](CLI.md), [EXPORT.md](EXPORT.md), [COMPOSING.md](COMPOSING.md) and [PERFORMANCE.md](PERFORMANCE.md). Why the shape is what it is lives in [DECISIONS.md](DECISIONS.md); how to work in it lives in [../AGENTS.md](../AGENTS.md).
 
 ## The shape
 
@@ -14,6 +14,8 @@ This document owns the structure of the code: the layers of `src/`, the three se
                             ├ exploration ─┘  through the reveal contract
                             └ events ──► interface, sound, pulses
 ```
+
+The engine is generic: a game is a folder under `games/` ([games/README.md](../games/README.md)), and nothing in `src/` names one. The studio opens whichever game the page address names, and every tool takes the game on its command line. Using the engine from your own program, and where a new view, tile kind, step, generator or workshop is added, is [COMPOSING.md](COMPOSING.md).
 
 A project is loaded into a game state. Input becomes an intent. The simulation advances the state in fixed steps of 1/60 second and queues events. A view draws the state into a pixel frame, passing every colour through the reveal. Interface layers draw over the finished frame, and sound and pulses listen to the events. The studio wraps this loop with editors that change the project.
 
@@ -44,6 +46,7 @@ Each folder of `src/` is a layer. A layer may import only from the layers listed
 | `input` | Keyboard, pointer, gamepad and touch turned into intents and interface actions | sim | no |
 | `audio` | Sound and music as data, and an engine that plays them | core, reveal, world, sim | no |
 | `runtime` | Booting a project into a game, the starting party, saved games in storage | core, reveal, world, rules, content, sim | yes |
+| `engine` | The supported surface for using the engine without the studio: one module that re-exports boot, step, draw, record and replay ([COMPOSING.md](COMPOSING.md)) | core, reveal, world, rules, content, sim, render, runtime | yes |
 | `web` | Loading and codecs that only a browser can do | core, world, content, runtime | no |
 | `player` | The page an exported game runs | every layer except studio and app | no |
 | `studio` | The workshops that edit a project | every layer except app | no |
@@ -68,6 +71,7 @@ Each layer folder has its own guide, indexed in [../src/README.md](../src/README
 | `input` | `bindings`, `keyboard`, `gamepad`, `pointer`, `touch`, `merge`, `interface` |
 | `audio` | `score`, `mapping`, `reveal`, `engine`, `hookup`, `check` |
 | `runtime` | `boot`, `start`, `storage` |
+| `engine` | `index` (re-exports only) |
 | `web` | `atlasLoader`, `imageCodec` |
 | `player` | `main`, `language` |
 | `studio` | `shell`, `store`, `workshop`, `workshops`, `commands`, `files`, `folder`, `projectFolder`, `problems`, `identity`, `planned`, and one folder for each workshop |
@@ -133,7 +137,7 @@ A view is `(state, frame, options?) => void`, where a frame is a width, a height
 
 ## The studio
 
-The studio is a shell around one open project. `src/app/main.ts` creates the project store, loads the starter project, and mounts the shell. The `app` layer also holds the settings store and its panel, and the list of page errors with its panel (`diagnostics`).
+The studio is a shell around one open project. `src/app/main.ts` picks the game (`?game=<id>` in the address, else the default of `games/index.json`), fills the game picker, creates the project store, loads that game's files, and mounts the shell. The `app` layer also holds the settings store and its panel, and the list of page errors with its panel (`diagnostics`).
 
 - **Store** (`src/studio/store.ts`, headless in practice) holds the open project value, its map files and art, its validation problems, a dirty flag and subscribers. `replace(value)` opens a project and is clean; `update(fn)` takes the current value and returns the next, and revalidates. `serialiseProject` and `parseProject` are the file form, and they round-trip. A project that fails validation still opens; its problems are listed in the header, and the playtest shows a message instead of a game.
 - **Commands** (`src/studio/commands.ts`). Every editor changes the project through a command, a label and a pair of pure functions `apply` and `revert` aimed at the project, one map file, one art image or one provenance record. The stack groups commands into one undo step, bounds its history and forgets it when another project opens. The shell's Undo and Redo buttons name what they would do.
@@ -168,13 +172,14 @@ No build step while working. Node runs `.ts` files by stripping types, so source
 
 | Tool | Does |
 |---|---|
-| `serve.mjs` | Serves the repository on `127.0.0.1` (port 5173, or `PORT`, or an argument) and strips types on the way out. |
+| `serve.mjs` | Serves the repository on `127.0.0.1` (port 5173, or `PORT`, or an argument), strips types on the way out and answers the index of games; also serves an exported game. |
 | `build.mjs` | Strips types file by file into `dist/`; nothing is bundled. |
 | `check.mjs` | The gate. A check that cannot run prints `skip`, which is never a pass. Each check is in [CLI.md](CLI.md), "The gate". |
 | `ci.mjs` | The gate on a clean export of one commit, refusing any skip. `.githooks/pre-push` runs it for each commit pushed. |
 | `boundaries.mjs`, `provenance.mjs`, `schema.mjs`, `doc-links.mjs`, `issues.mjs` | The gate's own checks, usable alone: layer rules, provenance records, the generated `docs/project.schema.json`, relative links in the Markdown, the backlog and its GitHub issues. |
-| `frontier.mjs` | The studio without a browser: `validate`, `render`, `play`, `info`, and `new`, `export` and `package` ([CLI.md](CLI.md)). |
-| `new-project.mjs`, `export.mjs`, `package/` | Make a project from a template, write a standalone game, turn it into a desktop folder ([EXPORT.md](EXPORT.md)). |
-| `bake-map.mjs`, `paint-encounters.mjs`, `draw-tiles.mjs` | Turn a generated world into a map file, paint encounter zones onto a map, redraw the starter's tile art. |
+| `frontier.mjs` | One command line that operates any game folder without a browser ([CLI.md](CLI.md)). |
+| `new-game.mjs`, `export.mjs`, `package/` | Make a game from a skeleton or fork one, write a standalone game, turn it into a desktop folder ([EXPORT.md](EXPORT.md)). |
+| `games.mjs`, `game-test.mjs`, `playthrough/` | Where games live and which is the default, the checks `frontier test` runs on a game folder, and the scripted player that plays a whole game from the plan the game supplies. |
+| `bake-map.mjs`, `paint-encounters.mjs` | Turn a generated world into a map file, paint encounter zones onto a map. |
 | `golden.mjs`, `reveal-golden.mjs`, `rerecord.mjs` | Compare or re-record the golden frames, the reveal table and the stored recording digests. |
 | `bench.mjs`, `access-check.mjs` | Time both views against their budget ([PERFORMANCE.md](PERFORMANCE.md)); check that the stages read without colour and that touching regions' hues differ. |

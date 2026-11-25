@@ -1,6 +1,6 @@
 # src
 
-The engine and the studio, as fifteen layers. This guide says how the layers fit together and where each one is documented. It does not explain the design (that is [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md)), the reveal ([docs/REVEAL.md](../docs/REVEAL.md)) or the project format ([docs/PROJECT_FORMAT.md](../docs/PROJECT_FORMAT.md)).
+The engine and the studio, as sixteen layers. This guide says how the layers fit together and where each one is documented. It does not explain the design (that is [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md)), the reveal ([docs/REVEAL.md](../docs/REVEAL.md)) or the project format ([docs/PROJECT_FORMAT.md](../docs/PROJECT_FORMAT.md)).
 
 ## The layers
 
@@ -19,6 +19,7 @@ Each folder is a layer, and each has its own guide with a table of its files. Th
 | [input](input/README.md) | Keyboard, pointer, gamepad and touch reduced to an intent and interface actions. |
 | [audio](audio/README.md) | Sound and music as data, and the engine that plays them from events. |
 | [runtime](runtime/README.md) | Booting a project into a game; saved games in storage. |
+| [engine](engine/README.md) | The supported surface for using the engine without the studio: one module that re-exports boot, step, draw, record and replay. |
 | [web](web/README.md) | Image decoding and fetching that only a browser can do. |
 | [player](player/README.md) | The page an exported game runs. |
 | [studio](studio/README.md) | The workshops that edit a project, and the open-project store. |
@@ -26,7 +27,7 @@ Each folder is a layer, and each has its own guide with a table of its files. Th
 
 ## Rules that hold in every layer
 
-- Layers import only what `tools/boundaries.mjs` lists for them. The layers marked headless there (`core`, `reveal`, `world`, `rules`, `content`, `sim`, `render`, `ui`, `runtime`) must not name a browser global, so the tests can drive them in Node. The other layers take the browser objects they need as parameters or are the browser-facing edge.
+- Layers import only what `tools/boundaries.mjs` lists for them. The layers marked headless there (`core`, `reveal`, `world`, `rules`, `content`, `sim`, `render`, `ui`, `runtime`, `engine`) must not name a browser global, so the tests can drive them in Node. The other layers take the browser objects they need as parameters or are the browser-facing edge.
 - No outside dependencies. Every import is relative and names its file with the `.ts` ending.
 - Only erasable TypeScript: no `enum`, no `namespace`, no constructor parameter properties. Node and `tools/build.mjs` strip types and nothing else.
 - Write each `import` and `export ... from` statement on one line. The layer gate (`tools/boundaries.mjs`) and the export walk (`tools/export.mjs`) read imports line by line, so a statement split across lines is invisible to both: the gate does not check it and the export may leave its target out. The desktop bundler (`tools/package/bundle.mjs`) wants each `import` to start its line. Modules the exported game reaches must follow this strictly.

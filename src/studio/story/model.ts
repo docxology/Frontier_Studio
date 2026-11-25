@@ -7,7 +7,7 @@
 //
 // A place in the project is a `Loc`: an optional map file name and a path into the project
 // value (or into that map file). Its text form is the validation path the panel hands a
-// workshop: `events[0].steps[1]`, or `maps/meadow.json#entities[1].script[0].steps[2]`.
+// workshop: `events[0].steps[1]`, or `maps/<name>.json#entities[1].script[0].steps[2]`.
 
 import type { Condition, FlagKind, Step, Trigger } from '../../content/script.ts';
 import { ID, isBuiltinFlag } from '../../content/script.ts';

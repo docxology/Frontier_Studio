@@ -1,24 +1,35 @@
-// The studio without a browser, for agents.
+// The studio without a browser, for agents: one command line that operates any game folder.
 //
-//   node tools/frontier.mjs validate <projectDir>
-//   node tools/frontier.mjs render <projectDir> --view topdown|firstperson|chase [--x N --y N --angle RADIANS]
-//                                  [--explore 0..1 | --explore sight [--steps N]] [--time HOURS] [--size WxH] --out file.png
-//   node tools/frontier.mjs play <projectDir> <recording.json>
-//   node tools/frontier.mjs info <projectDir>
-//   node tools/frontier.mjs new ...       (delegates to tools/new-project.mjs)
-//   node tools/frontier.mjs export ...    (delegates to tools/export.mjs)
-//   node tools/frontier.mjs package ...   (delegates to tools/package/package.mjs)
+//   node tools/frontier.mjs <command> <game folder or id> [options]
 //
-// Every subcommand takes --json: one JSON object on stdout and nothing else. Any problem
-// exits non-zero, with the problems listed (as { path, message }) in the output.
+//   validate <game>                     check the project, its maps, strings and art
+//   info <game>                         what the game holds
+//   warnings <game>                     the studio's warnings (things valid but probably unintended)
+//   test <game>                         validate, strings, art provenance, every recording replayed against
+//                                       its digest, and the checks the folder declares (games/<id>/checks.mjs)
+//   play <game> <recording>             replay one recording (a file, or a name in the game's recordings/)
+//   playthrough <game> [--view V] [--check] [--verbose]
+//                                       regenerate the game's recordings from its plan (playthrough.mjs)
+//   render <game> --view topdown|chase|firstperson [--x N --y N --angle RADIANS]
+//          [--explore 0..1 | --explore sight [--steps N]] [--time HOURS] [--size WxH] --out file.png
+//   serve <game> [--port N]             serve the exported player of the game
+//   studio <game> [--port N]            serve the studio opened on the game
+//   export <game> [outDir]              a standalone game (default out/<id>)
+//   package <game> [outDir]             a desktop folder (default out/<id>-desktop)
+//   build <game> [--check]              run the game's own build, when it has one (build/build.mjs); --check writes nothing
+//   new <template> <id> | new --from <game> <id> [--name "Name"] [--out dir]
+//   fork <game> <id> [--name "Name"]    new --from <game> <id>
+//   list                                every game under games/, one line each
+//
+// A game id means games/<id>. Every subcommand takes --json: one JSON object on stdout and nothing else.
+// Any problem exits non-zero, with the problems listed (as { path, message }) in the output.
 
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { isMain, requireNode } from './lib.mjs';
-
-const HERE = dirname(fileURLToPath(import.meta.url));
+import { dirname, join, resolve } from 'node:path';
+import { ROOT, isMain, requireNode } from './lib.mjs';
+import { GAMES, gameIds, recordingFiles, resolveGame, templateIds } from './games.mjs';
 
 /** Thrown for anything an agent should hear about; carries the list of problems. */
 class CliError extends Error {
@@ -29,21 +40,23 @@ class CliError extends Error {
   }
 }
 
-const VALUE_FLAGS = new Set(['view', 'x', 'y', 'angle', 'explore', 'size', 'out', 'steps', 'time']);
+const VALUE_FLAGS = new Set(['view', 'x', 'y', 'angle', 'explore', 'size', 'out', 'steps', 'time', 'port', 'from', 'name']);
+const SWITCHES = new Set(['json', 'check', 'verbose']);
 
-/** `{ positional, flags }`; `--json` is a switch, every other flag takes a value. */
+/** `{ positional, flags }`; the switches (`--json`, `--check`, `--verbose`) take no value, every other flag takes one. */
 export function parseArgs(argv) {
   const positional = [];
   const flags = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--json') flags.json = true;
-    else if (a.startsWith('--')) {
+    if (a.startsWith('--')) {
       const name = a.slice(2);
-      if (!VALUE_FLAGS.has(name)) throw new CliError(`unknown option --${name}`);
-      const value = argv[++i];
-      if (value === undefined) throw new CliError(`--${name} needs a value`);
-      flags[name] = value;
+      if (SWITCHES.has(name)) flags[name] = true;
+      else if (VALUE_FLAGS.has(name)) {
+        const value = argv[++i];
+        if (value === undefined) throw new CliError(`--${name} needs a value`);
+        flags[name] = value;
+      } else throw new CliError(`unknown option --${name}`);
     } else positional.push(a);
   }
   return { positional, flags };
@@ -56,7 +69,16 @@ const number = (flags, name) => {
   return n;
 };
 
-/** Boots a project folder, or throws a CliError listing every problem. */
+/** The game a command names (a folder or an id), or a CliError saying which games there are. */
+function game(positional) {
+  try {
+    return resolveGame(positional[0]);
+  } catch (error) {
+    throw new CliError(error.message);
+  }
+}
+
+/** Boots a game folder, or throws a CliError listing every problem. */
 async function boot(dir) {
   const { readProjectFolder } = await import('./project.mjs');
   const { bootProject, ProjectError } = await import('../src/runtime/boot.ts');
@@ -70,24 +92,19 @@ async function boot(dir) {
   }
 }
 
-const needDir = positional => {
-  if (!positional[0]) throw new CliError('a project folder is needed');
-  return resolve(positional[0]);
-};
-
 // ---- Subcommands ------------------------------------------------------------
 
 async function validate({ positional }) {
-  const dir = needDir(positional);
+  const { dir } = game(positional);
   const { project, readProblems } = await boot(dir);
   if (readProblems.length > 0) throw new CliError(readProblems);
-  return { ok: true, project: project.id, name: project.name, format: project.format, text: `${positional[0]} is a valid project (${project.id}).` };
+  return { ok: true, project: project.id, name: project.name, format: project.format, game: project.id, text: `${positional[0]} is a valid project (${project.id}).` };
 }
 
 const DEFAULT_SIZE = { topdown: [240, 160], firstperson: [160, 100], chase: [160, 100] };
 
 async function render({ positional, flags }) {
-  const dir = needDir(positional);
+  const { dir } = game(positional);
   const view = flags.view;
   if (view !== 'topdown' && view !== 'firstperson' && view !== 'chase') throw new CliError('--view must be topdown, firstperson or chase');
   if (!flags.out) throw new CliError('--out <file.png> is needed');
@@ -146,14 +163,23 @@ async function render({ positional, flags }) {
   };
 }
 
+/** The recording a command names: a file, or a name (with or without .json) in the game's recordings/. */
+function recordingPath(id, dir, arg) {
+  if (!arg) throw new CliError(`a recording is needed: a file, or one of ${recordingFiles(dir).join(', ') || '(this game holds none)'} in ${GAMES}/${id}/recordings/.`);
+  const candidates = [resolve(arg), join(dir, 'recordings', arg), join(dir, 'recordings', `${arg}.json`)];
+  const found = candidates.find(c => existsSync(c) && c.endsWith('.json'));
+  if (!found) throw new CliError({ path: arg, message: `cannot read the recording: no such file, and ${id} has no recordings/${arg}.json (it has ${recordingFiles(dir).join(', ') || 'none'})` });
+  return found;
+}
+
 async function play({ positional }) {
-  const dir = needDir(positional);
-  if (!positional[1]) throw new CliError('a recording file is needed');
+  const { id, dir } = game(positional);
   const { project, maps } = await boot(dir);
   const { replay, ReplayError, stepCount } = await import('../src/sim/replay.ts');
+  const file = recordingPath(id, dir, positional[1]);
   let recording;
   try {
-    recording = JSON.parse(readFileSync(resolve(positional[1]), 'utf8'));
+    recording = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
     throw new CliError({ path: positional[1], message: `cannot read the recording: ${error.code ?? error.message}` });
   }
@@ -180,7 +206,7 @@ async function play({ positional }) {
 }
 
 async function info({ positional }) {
-  const dir = needDir(positional);
+  const { dir } = game(positional);
   const { project, maps } = await boot(dir);
   const world = project.world;
   const regionsOf = list => list.map(r => ({ name: r.name, hue: r.hue }));
@@ -203,38 +229,166 @@ async function info({ positional }) {
     regions,
     species: project.species.length,
     moves: project.moves.length,
+    recordings: recordingFiles(dir),
   };
   out.text = [
     `${out.name} (${out.id}), format ${out.format}, ${out.world} world`,
     ...mapInfo.map(m => `map ${m.name}: ${m.width}x${m.height}`),
     ...regions.map(r => `region ${r.name}: hue ${r.hue}`),
     `${out.species} species, ${out.moves} moves`,
+    `recordings: ${out.recordings.join(', ') || 'none'}`,
   ].join('\n');
   return out;
 }
 
-/** `new` and `export` live in their own tools; run them when this checkout has them. */
-function delegate(file, argv, json) {
-  const path = join(HERE, file);
-  if (!existsSync(path)) {
-    throw new CliError(`'${basename(file, '.mjs')}' is not available in this checkout (${file} does not exist).`);
-  }
-  // The delegated tools print plain text; with --json their output is wrapped so stdout stays one JSON object.
-  const args = argv.filter(a => a !== '--json');
-  const run = spawnSync(process.execPath, [path, ...args], json ? { encoding: 'utf8' } : { stdio: 'inherit' });
-  if (run.error) throw new CliError(`could not run ${file}: ${run.error.message}`);
-  const exit = run.status ?? 1;
-  if (json) {
-    const lines = text => (text || '').split('\n').filter(l => l.trim() !== '' && !/ExperimentalWarning|--trace-warnings/.test(l));
-    process.stdout.write(JSON.stringify({ ok: exit === 0, command: basename(file, '.mjs'), output: lines(run.stdout), problems: exit === 0 ? [] : lines(run.stderr).map(message => ({ path: '', message })) }) + '\n');
-  }
-  return { exit, json };
+async function warningsCommand({ positional }) {
+  const { dir } = game(positional);
+  const { stored, maps } = await boot(dir);
+  const { warnings } = await import('../src/studio/problems.ts');
+  const list = warnings(stored, maps).map(w => ({ path: w.path, message: w.message }));
+  return { ok: true, warnings: list, text: list.length === 0 ? 'no warnings' : list.map(w => `${w.path ? `${w.path}: ` : ''}${w.message}`).join('\n') };
 }
 
-const COMMANDS = { validate, render, play, info };
-const DELEGATED = { new: 'new-project.mjs', export: 'export.mjs', package: 'package/package.mjs' };
+async function test({ positional }) {
+  const { id, dir } = game(positional);
+  const { testGame } = await import('./game-test.mjs');
+  const result = await testGame(dir);
+  const failed = result.checks.filter(c => !c.ok);
+  const lines = result.checks.flatMap(c => [`${c.ok ? 'ok' : 'FAIL'} ${c.name}`, ...c.problems.map(p => `    ${p}`)]);
+  lines.push(failed.length === 0 ? `${id}: ${result.checks.length} checks, all ok` : `${id}: ${failed.length} of ${result.checks.length} checks failed`);
+  const out = { ok: result.ok, game: id, checks: result.checks, text: lines.join('\n') };
+  if (!result.ok) out.problems = failed.flatMap(c => c.problems.map(message => ({ path: c.name, message })));
+  return out;
+}
 
-/** Runs one command line. Returns the exit code; prints through `write`. */
+async function playthroughCommand({ positional, flags }) {
+  const { id, dir } = game(positional);
+  const { playthrough } = await import('./playthrough/index.mjs');
+  const views = flags.view === undefined ? undefined : [flags.view];
+  let rows;
+  try {
+    rows = await playthrough(dir, { views, check: flags.check === true, log: flags.verbose ? line => process.stderr.write(line + '\n') : () => {} });
+  } catch (error) {
+    if (error?.constructor?.name === 'StuckError') throw new CliError(`the scripted player is stuck: ${error.message}`);
+    if (error instanceof Error && !error.stack?.includes('node:internal')) throw new CliError(error.message);
+    throw error;
+  }
+  const same = rows.every(r => r.matches);
+  const text = rows.map(r => `${r.view}: ${r.written ? 'wrote' : 'checked'} ${r.file}: ${r.stats.steps} steps, ${r.stats.seconds.toFixed(1)} s of game time, ${r.stats.battles} battles (${r.stats.won} won, ${r.stats.lost} lost, ${r.stats.fled} fled), digest ${r.digest}, ${r.matches ? 'identical to the stored file' : 'differs from the stored file'}`).join('\n');
+  const out = { ok: flags.check === true ? same : true, game: id, recordings: rows.map(({ stats, ...r }) => ({ ...r, steps: stats.steps })), text };
+  if (!out.ok) out.problems = rows.filter(r => !r.matches).map(r => ({ path: r.file, message: 'the stored recording differs from a fresh playthrough' }));
+  return out;
+}
+
+async function list() {
+  const { loadGame } = await import('./game-test.mjs');
+  const ids = gameIds();
+  const games = ids.map(id => {
+    const dir = join(ROOT, GAMES, id);
+    const loaded = loadGame(dir);
+    const stored = loaded.stored ?? {};
+    const names = (v) => (Array.isArray(v) ? v.length : 0);
+    const maps = Array.isArray(stored.world?.maps) ? stored.world.maps.length : 1;
+    const recordings = recordingFiles(dir).length;
+    const status = loaded.problems.length === 0 ? 'valid' : `${loaded.problems.length} problem${loaded.problems.length === 1 ? '' : 's'}`;
+    return { id, name: stored.name ?? id, status, ok: loaded.problems.length === 0, maps, species: names(stored.species), recordings, readme: existsSync(join(dir, 'README.md')) };
+  });
+  const width = Math.max(0, ...ids.map(i => i.length));
+  const text = games.length === 0 ? 'no games under games/' : games.map(g => `${g.id.padEnd(width)}  ${g.name}: ${g.status}, ${g.maps} map${g.maps === 1 ? '' : 's'}, ${g.species} species, ${g.recordings} recording${g.recordings === 1 ? '' : 's'}${g.readme ? '' : ', no README'}`).join('\n');
+  return { ok: true, games, text };
+}
+
+async function exportCommand({ positional }) {
+  const { id, dir } = game(positional);
+  const { exportGame, ExportError } = await import('./export.mjs');
+  const out = resolve(positional[1] ?? join('out', id));
+  try {
+    const files = exportGame(dir, out);
+    return { ok: true, game: id, out, files: files.length, text: `exported ${files.length} files into ${out}` };
+  } catch (error) {
+    if (error instanceof ExportError) throw new CliError(error.problems);
+    throw error;
+  }
+}
+
+async function packageCommand({ positional }) {
+  const { id, dir } = game(positional);
+  const { exportGame, ExportError } = await import('./export.mjs');
+  const { packageGame, PackageError } = await import('./package/package.mjs');
+  const out = resolve(positional[1] ?? join('out', `${id}-desktop`));
+  const scratch = mkdtempSync(join(tmpdir(), 'frontier-package-'));
+  try {
+    exportGame(dir, scratch);
+    const files = packageGame(scratch, out);
+    return { ok: true, game: id, out, files: files.length, text: `packaged ${files.length} files into ${out} (open game.html)` };
+  } catch (error) {
+    if (error instanceof ExportError || error instanceof PackageError) throw new CliError(error.problems);
+    throw error;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+/** `build` runs the game's own build; a game that is not generated from a description has none. */
+function buildCommand({ positional, flags }) {
+  const { id, dir } = game(positional);
+  const script = join(dir, 'build', 'build.mjs');
+  if (!existsSync(script)) throw new CliError(`${id} has no build/build.mjs; it is edited by hand or in the studio.`);
+  const run = spawnSync(process.execPath, flags.check ? [script, '--check'] : [script], { encoding: 'utf8' });
+  const lines = text => (text || '').split('\n').filter(l => l.trim() !== '' && !/ExperimentalWarning|--trace-warnings/.test(l));
+  if (run.status !== 0) throw new CliError(lines(run.stderr.length ? run.stderr : run.stdout));
+  return { ok: true, game: id, output: lines(run.stdout), text: lines(run.stdout).join('\n') };
+}
+
+function created(result) {
+  if (result.problems) throw new CliError(result.problems);
+  return { ok: true, dir: result.dir, id: result.dir.split('/').pop(), text: `created ${result.dir}` };
+}
+
+async function newCommand({ positional, flags }) {
+  const { newGame } = await import('./new-game.mjs');
+  const out = flags.out ? resolve(flags.out) : undefined;
+  if (flags.from !== undefined) return created(newGame({ from: flags.from, id: positional[0], name: flags.name, out }));
+  if (positional.length !== 2) throw new CliError(`usage: new <template> <id> | new --from <game> <id>. The templates are: ${templateIds().join(', ')}.`);
+  return created(newGame({ template: positional[0], id: positional[1], name: flags.name, out }));
+}
+
+async function fork({ positional, flags }) {
+  const { newGame } = await import('./new-game.mjs');
+  if (positional.length !== 2) throw new CliError('usage: fork <game> <id> [--name "Name"]');
+  return created(newGame({ from: positional[0], id: positional[1], name: flags.name, out: flags.out ? resolve(flags.out) : undefined }));
+}
+
+/** Starts a server and answers at once with its address; the process stays up while the server listens. */
+async function serveCommand({ positional, flags }) {
+  const { id, dir } = game(positional);
+  const { startPlayerServer } = await import('./serve.mjs');
+  const port = number(flags, 'port') ?? 5174;
+  const server = await startPlayerServer(dir, { port }).catch(error => { throw new CliError(error.message); });
+  return { ok: true, game: id, url: server.url, text: `serving ${id} (the exported game) at ${server.url}  (Ctrl-C to stop)`, server };
+}
+
+async function studioCommand({ positional, flags }) {
+  const { id, dir } = game(positional);
+  // The studio lists only the folders directly under games/; any other folder would open to "no game".
+  const listed = join(ROOT, GAMES, id);
+  if (!existsSync(listed) || realpathSync(dir) !== realpathSync(listed)) throw new CliError(`the studio opens only the games under ${GAMES}/; '${dir}' is elsewhere. Copy it into ${GAMES}/ first (serve plays it from anywhere).`);
+  const { startStudioServer } = await import('./serve.mjs');
+  const port = number(flags, 'port') ?? 5173;
+  const server = await startStudioServer({ port }).catch(error => { throw new CliError(error.message); });
+  const url = `${server.url}?game=${id}`;
+  return { ok: true, game: id, url, text: `the studio, open on ${id}, at ${url}  (Ctrl-C to stop)`, server };
+}
+
+const COMMANDS = {
+  validate, info, warnings: warningsCommand, test, play, playthrough: playthroughCommand, render, list,
+  export: exportCommand, package: packageCommand, build: buildCommand, new: newCommand, fork, serve: serveCommand, studio: studioCommand,
+};
+
+/**
+ * Runs one command line. Returns the exit code; prints through `write`. A command that starts a server keeps
+ * its handle in `main.servers` (so a test can close it); the process stays alive while one listens.
+ */
 export async function main(argv, write = line => process.stdout.write(line + '\n')) {
   const json = argv.includes('--json');
   const fail = error => {
@@ -245,12 +399,12 @@ export async function main(argv, write = line => process.stdout.write(line + '\n
   };
   try {
     const command = argv.find(a => !a.startsWith('--'));
-    if (!command) throw new CliError(`usage: frontier <${[...Object.keys(COMMANDS), ...Object.keys(DELEGATED)].join('|')}> ... [--json]`);
+    if (!command) throw new CliError(`usage: frontier <${Object.keys(COMMANDS).join('|')}> <game> ... [--json]`);
     const rest = argv.slice(argv.indexOf(command) + 1);
-    if (command in DELEGATED) return delegate(DELEGATED[command], rest, json).exit;
     if (!(command in COMMANDS)) throw new CliError(`unknown command '${command}'`);
     const result = await COMMANDS[command](parseArgs(rest));
-    const { text, ...data } = result;
+    const { text, server, ...data } = result;
+    if (server) main.servers.push(server);
     if (json) write(JSON.stringify({ command, ...data }));
     else {
       write(text);
@@ -261,6 +415,7 @@ export async function main(argv, write = line => process.stdout.write(line + '\n
     return fail(error);
   }
 }
+main.servers = [];
 
 if (isMain(import.meta.url)) {
   requireNode();

@@ -99,4 +99,4 @@ Each row has **all of**, **any of** and **not** buttons that wrap it. A group re
 
 ## By hand
 
-Flags, events and tasks are plain JSON in `project.json`, and an entity's script is in its map file. The shape of every field is in [SCRIPTS.md](../SCRIPTS.md). `node tools/frontier.mjs validate <project>` reports a script that names a flag, entity, task, species or map that is not there, with a path such as `events[0].steps[2].entity`.
+Flags, events and tasks are plain JSON in `project.json`, and an entity's script is in its map file. The shape of every field is in [SCRIPTS.md](../SCRIPTS.md). `node tools/frontier.mjs validate <game>` reports a script that names a flag, entity, task, species or map that is not there, with a path such as `events[0].steps[2].entity`.

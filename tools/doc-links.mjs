@@ -1,5 +1,5 @@
 // Every relative link in the Markdown documents must point at a file or folder that exists.
-// The documents are the root's own Markdown files and everything under docs/. Links to a web
+// The documents are the root's own Markdown files, everything under docs/ and the guides in games/. Links to a web
 // address, to a place in the same page (#section) and links inside code are left alone; the
 // part of a link after # or ? is dropped before the path is looked up.
 //
@@ -13,7 +13,8 @@ import { ROOT, isMain, requireNode, walk } from './lib.mjs';
 export function docFiles(root = ROOT) {
   const top = readdirSync(root, { withFileTypes: true }).filter(e => e.isFile() && e.name.endsWith('.md')).map(e => e.name);
   const docs = existsSync(join(root, 'docs')) ? walk(join(root, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`) : [];
-  return [...top, ...docs].sort();
+  const games = existsSync(join(root, 'games')) ? walk(join(root, 'games')).filter(f => f.endsWith('.md')).map(f => `games/${f}`) : [];
+  return [...top, ...docs, ...games].sort();
 }
 
 /** The link targets in Markdown text: `[text](target)` and `[label]: target`, with fenced and inline code removed first. */

@@ -298,7 +298,7 @@ Entries are listed so that anything an entry is blocked by comes before it. Each
 - labels: type:infra, type:design, area:world, size:L, ready
 - blocked-by: none
 - parallel-safe: no
-- owns: `src/world/map.ts`, `src/world/tiles.ts`, `src/content/map.ts`, `projects/starter/maps/`, `docs/PROJECT_FORMAT.md`
+- owns: `src/world/map.ts`, `src/world/tiles.ts`, `src/content/map.ts`, `games/starter/maps/`, `docs/PROJECT_FORMAT.md`
 
 **Why.** The only world is a generated one. The map editor, authored games, warps, people and encounters all need a stored map.
 
@@ -718,7 +718,7 @@ Entries are listed so that anything an entry is blocked by comes before it. Each
 - labels: type:feature, area:content, size:S
 - blocked-by: X-01
 - parallel-safe: yes
-- owns: `projects/`, `tools/new-project.mjs`
+- owns: `games/`, `tools/new-game.mjs`
 
 **Why.** A creator starts from something. The starter is the only project and doubles as the test fixture.
 
@@ -1558,7 +1558,7 @@ Entries are listed so that anything an entry is blocked by comes before it. Each
 - labels: type:feature, type:design, area:content, size:L
 - blocked-by: S-02, C-05, W-08, W-04, C-09
 - parallel-safe: no
-- owns: `projects/starter/`, `assets/`
+- owns: `games/starter/`, `assets/`
 
 **Why.** The studio is proven by a game made in it. The starter is also the example every creator opens first.
 

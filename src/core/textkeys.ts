@@ -1,5 +1,5 @@
 // The grammar of text keys. A key says where a piece of player-visible text lives in a
-// project, so an author never invents ids: `species.mistling.name`, `events.basin-lit.steps[0].pages[1]`.
+// project, so an author never invents ids: `species.<id>.name`, `events.<id>.steps[0].pages[1]`.
 // The text written in the project itself is the default language; a string table for another
 // language overrides it by key (docs/PROJECT_FORMAT.md, "Text in more than one language").
 // These helpers are shared by the content layer (which lists and checks keys), the simulation

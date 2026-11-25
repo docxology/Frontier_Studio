@@ -2,7 +2,7 @@
 // Only the modules reachable from src/player/main.ts are written, so nothing from
 // src/studio or src/app ships. Output is deterministic: sorted, no timestamps.
 //
-//   node tools/export.mjs <projectDir> <outDir>
+//   node tools/export.mjs <game folder or id> <outDir>
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import nodeModule from 'node:module';
@@ -11,6 +11,7 @@ import { dirname, join, posix, resolve } from 'node:path';
 import { ROOT, isMain, requireNode, walk } from './lib.mjs';
 import { toJs } from './build.mjs';
 import { atlasNames } from '../src/runtime/boot.ts';
+import { resolveGame } from './games.mjs';
 import { checkProvenance, readEntries } from './provenance.mjs';
 
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
@@ -183,14 +184,21 @@ export function checkExport(projectDir) {
 }
 
 if (isMain(import.meta.url)) {
-  const [projectDir, outDir] = process.argv.slice(2);
-  if (!projectDir || !outDir) {
-    console.error('usage: node tools/export.mjs <projectDir> <outDir>');
+  const [game, outDir] = process.argv.slice(2);
+  if (!game || !outDir) {
+    console.error('usage: node tools/export.mjs <game folder or id> <outDir>');
+    process.exit(1);
+  }
+  let dir;
+  try {
+    dir = resolveGame(game).dir;
+  } catch (error) {
+    console.error(error.message);
     process.exit(1);
   }
   let files;
   try {
-    files = exportGame(projectDir, resolve(outDir));
+    files = exportGame(dir, resolve(outDir));
   } catch (error) {
     if (!(error instanceof ExportError)) throw error;
     for (const problem of error.problems) console.error(problem);

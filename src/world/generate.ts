@@ -46,13 +46,13 @@ export function generateSampleWorld(opts: SampleWorldOptions): WorldMap {
       const edge = x === 0 || y === 0 || x === width - 1 || y === height - 1;
       const wet = valueNoise(x, y, 9, seed);
       const wood = valueNoise(x, y, 5, seed + 1);
-      const meadow = valueNoise(x, y, 4, seed + 2);
+      const grassy = valueNoise(x, y, 4, seed + 2);
       let t = TILE.grass!;
       if (edge) t = TILE.tree!;
       else if (wet > 0.72) t = TILE.water!;
       else if (wet > 0.66) t = TILE.sand!;
       else if (wood > 0.68) t = hash(x, y, seed + 3) > 0.8 ? TILE.rock! : TILE.tree!;
-      else if (meadow > 0.6) t = TILE.tallgrass!;
+      else if (grassy > 0.6) t = TILE.tallgrass!;
       tiles[i] = t;
     }
   }

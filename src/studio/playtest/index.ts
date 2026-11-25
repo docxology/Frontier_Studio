@@ -478,7 +478,7 @@ function createSession(ctx: WorkshopContext): Session {
       const top = menu ? topScreen(menu) : null;
       return top ? { title: top.title, cursor: top.cursor, items: top.items.map(i => i.label), depth: menu!.screens.length } : null;
     },
-    /** S-06: run an event of the project from the story workshop: `__frontier.runEvent('basin-lit')`. */
+    /** S-06: run an event of the project from the story workshop: `__frontier.runEvent('<event id>')`. */
     runEvent(id: string) { const g = need(); startScript(g.state, `event:${id}`); bus.drain(g.state.events); draw(); },
     /** S-06: do what talking to an entity does, whatever the player's place: true when something ran. */
     runEntityScript(entityId: string): boolean { const g = need(); const ran = runEntityScript(g.state, entityId); bus.drain(g.state.events); draw(); return ran; },

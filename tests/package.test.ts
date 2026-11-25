@@ -246,12 +246,12 @@ describe('the desktop folder', () => {
     assert.equal((await ask('/', 'HEAD')).body, undefined);
   }));
 
-  it('is one registered subcommand of the frontier tool', sandbox(({ exported, out }) => {
-    const run = spawnSync(process.execPath, [join(ROOT, 'tools/frontier.mjs'), 'package', exported, out, '--json'], { encoding: 'utf8' });
+  it('is one registered subcommand of the frontier tool, which exports the game by id first', sandbox(({ out }) => {
+    const run = spawnSync(process.execPath, [join(ROOT, 'tools/frontier.mjs'), 'package', 'starter', out, '--json'], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     const body = JSON.parse(run.stdout);
     assert.equal(body.ok, true);
-    assert.match(body.output.join('\n'), /packaged 8 files/);
+    assert.equal(body.files, 8);
     assert.equal(statSync(join(out, 'game.html')).isFile(), true);
   }));
 });

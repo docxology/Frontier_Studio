@@ -1,4 +1,4 @@
-// Q-01: the starter is a complete game. A scripted player (tools/playthrough.mjs) plays it from its start to its
+// Q-01: the starter is a complete game. A scripted player (tools/playthrough/, following games/starter/playthrough.mjs) plays it from its start to its
 // ending through the real simulation and records every step; these tests hold the recordings to their digests and
 // to what a finished game must be: every task done, the ending reached, every beacon lit, every map gleaming, and
 // the same game completed whether it is played from above or on the ground.
@@ -15,12 +15,14 @@ import type { GameState, Intent } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
 import { onCentre } from '../src/sim/walk.ts';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { playStarter } from '../tools/playthrough.mjs';
-// @ts-expect-error plain JavaScript tool module without declarations
-import { MAIN_TASKS } from '../tools/starter/content.mjs';
-import { readProject } from './support/project.ts';
+import { playGame } from '../tools/playthrough/index.mjs';
+// @ts-expect-error plain JavaScript game module without declarations
+import * as plan from '../games/starter/playthrough.mjs';
+// @ts-expect-error plain JavaScript game module without declarations
+import { MAIN_TASKS } from '../games/starter/build/content.mjs';
+import { gameFile, readProject } from './support/project.ts';
 
-const load = (name: string): Recording => JSON.parse(readFileSync(new URL(`../projects/starter/recordings/${name}.json`, import.meta.url), 'utf8'));
+const load = (name: string): Recording => JSON.parse(readFileSync(gameFile(`recordings/${name}.json`), 'utf8'));
 const { stored, maps } = readProject();
 const project = stored as Project;
 
@@ -150,7 +152,7 @@ test('left in first person at the very end, the digest differs only by the view'
 
 for (const view of ['topdown', 'firstperson'] as const) {
   test(`the playthrough tool makes the stored recording from ${view === 'topdown' ? 'above' : 'the ground'} again: the same intents, the same digest`, () => {
-    const { recording, stats } = playStarter(stored, maps, { view });
+    const { recording, stats } = playGame(stored, maps, plan, { view });
     assert.equal(recording.digest, RECORDINGS[view].digest);
     assert.deepEqual(recording.runs, RECORDINGS[view].runs);
     assert.equal(stats.steps, stepCount(RECORDINGS[view]));

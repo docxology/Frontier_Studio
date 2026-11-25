@@ -17,7 +17,8 @@ import { exportGame } from '../tools/export.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { parseArgs as parseFrontierArgs } from '../tools/frontier.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { checkFolder, templateNames } from '../tools/new-project.mjs';
+import { checkFolder, templateNames } from '../tools/new-game.mjs';
+import { skeletonDir } from './support/project.ts';
 import { readProjectDir } from '../tools/project.mjs';
 import { bootProject, mapNames } from '../src/runtime/boot.ts';
 import { DEFAULT_TUNING, applyReveal, quantize, reveal, sightCap, stageOf } from '../src/reveal/reveal.ts';
@@ -29,7 +30,7 @@ import { kindAt } from '../src/world/map.ts';
 
 const ROOT = new URL('../', import.meta.url).pathname;
 const HANDBOOK = join(ROOT, 'docs', 'handbook');
-const TEMPLATE = join(ROOT, 'templates', 'first-route');
+const TEMPLATE = skeletonDir('first-route');
 const PAGES = ['README.md', 'tutorial.md', 'playtest.md', 'maps.md', 'regions.md', 'creatures.md', 'moves.md', 'story.md', 'encounters.md', 'art.md', 'settings.md', 'designing-for-the-reveal.md', 'starter-game.md'];
 const read = (...parts: string[]): string => readFileSync(join(...parts), 'utf8');
 const page = (name: string): string => read(HANDBOOK, name);
@@ -157,14 +158,14 @@ function applyDiff(text: string, diff: string): string {
 test('the tutorial\'s map edits, applied in order to the blank template, give the template\'s map file exactly', () => {
   const diffs = fences(page('tutorial.md')).filter(([lang]) => lang === 'diff').map(([, body]) => body);
   assert.equal(diffs.length, 3, 'the route, the beacon and the grass');
-  let text = read(ROOT, 'templates', 'blank', 'maps', 'field.json');
+  let text = read(skeletonDir('blank'), 'maps', 'field.json');
   for (const d of diffs) text = applyDiff(text, d);
   assert.equal(text, read(TEMPLATE, 'maps', 'field.json'));
 });
 
 test('the tutorial\'s project.json edits, applied to the blank template, give the template\'s project.json', () => {
   const blocks = fences(page('tutorial.md')).filter(([lang]) => lang === 'json').map(([, body]) => body);
-  const project = JSON.parse(read(ROOT, 'templates', 'blank', 'project.json'));
+  const project = JSON.parse(read(skeletonDir('blank'), 'project.json'));
   project.id = 'first-route';
   project.name = 'First Route';
   for (const body of blocks) {
@@ -203,10 +204,10 @@ test('every command line the handbook quotes names a tool that exists and option
       if (tool === 'tools/frontier.mjs') {
         const sub = rest[0]!;
         assert.ok(documented.has(sub), `${name}: '${command}': '${sub}' is not a command in docs/CLI.md`);
-        assert.ok(['validate', 'render', 'play', 'info', 'new', 'export'].includes(sub), `${name}: '${command}'`);
-        if (['validate', 'render', 'play', 'info'].includes(sub)) {
+        assert.ok(['validate', 'render', 'play', 'info', 'test', 'warnings', 'playthrough', 'new', 'fork', 'export', 'package', 'serve', 'studio', 'list', 'build'].includes(sub), `${name}: '${command}'`);
+        if (['validate', 'render', 'play', 'info', 'test', 'warnings', 'playthrough', 'package', 'serve', 'studio'].includes(sub)) {
           const { positional, flags } = parseFrontierArgs(rest.slice(1));
-          assert.ok(positional.length >= 1, `${name}: '${command}' needs a project folder`);
+          assert.ok(positional.length >= 1, `${name}: '${command}' needs a game folder or id`);
           if (sub === 'render') {
             assert.ok(['topdown', 'firstperson', 'chase'].includes(flags.view), `${name}: '${command}' needs --view topdown, firstperson or chase`);
             assert.ok(flags.out, `${name}: '${command}' needs --out`);
@@ -214,7 +215,7 @@ test('every command line the handbook quotes names a tool that exists and option
           }
           if (sub === 'play') assert.equal(positional.length, 2, `${name}: '${command}' needs a recording`);
         }
-      } else if (tool === 'tools/new-project.mjs') {
+      } else if (tool === 'tools/new-game.mjs') {
         const positional = rest.filter((w, i) => !w.startsWith('--') && !(i > 0 && ['--name', '--out'].includes(rest[i - 1]!)));
         assert.equal(positional.length, 2, `${name}: '${command}' takes a template and an id`);
         for (const w of rest.filter(x => x.startsWith('--'))) assert.ok(['--name', '--out'].includes(w), `${name}: '${command}' has the option ${w}`);
@@ -342,7 +343,7 @@ test('the coarse stages read the pixels the design page lists, for a cell 16 pix
 });
 
 test('the lightness table is what the blank tileset gives at the sight cap in a region of hue 120', () => {
-  const kinds: Array<{ key: string; color: [number, number, number] }> = JSON.parse(read(ROOT, 'templates', 'blank', 'project.json')).tilesets[0].kinds;
+  const kinds: Array<{ key: string; color: [number, number, number] }> = JSON.parse(read(skeletonDir('blank'), 'project.json')).tilesets[0].kinds;
   const params = reveal(sightCap());
   assert.equal(params.stage, 'mono');
   const rows = tableAfter(design, 'Lightness here is 0.2126 R + 0.7152 G + 0.0722 B');

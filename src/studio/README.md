@@ -38,4 +38,4 @@ The workshops that edit a project, and what they share: the store that holds the
 - Every edit is a command on the shared stack (`commands.ts`), so undo covers it; a refused edit yields a sentence saying why, never a throw for a request a person could make. The project value is replaced, never edited in place.
 - To add a workshop, write one file exporting a `Workshop` and add it to `workshops.ts`. State that must survive switching goes through `context.keep`.
 - When the store holds a new project the playtest boots a new game from it (`bootCarrying`), carrying the running game across when it can.
-- Saving from the studio writes canvas-encoded PNGs, which must never be committed over `projects/starter/art/frontier-tiles.png`.
+- Saving from the studio writes canvas-encoded PNGs, which must never be committed over art that a game's own build draws ([AGENTS.md](../../AGENTS.md) names the case).
