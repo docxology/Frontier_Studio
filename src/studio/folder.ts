@@ -8,7 +8,7 @@
 import { decodeImage, encodeImage } from '../web/imageCodec.ts';
 import type { AtlasImage } from '../world/art.ts';
 import { artFilesToSave } from './art/files.ts';
-import { type FileText, type FolderFile, PROJECT_FILE, PROVENANCE_PATH, type Snapshot, assembleArt, assembleProject, neededArtPaths, neededPaths, planArtSave, planSave, snapshotOf, stripRoot } from './projectFolder.ts';
+import { type FileText, type FolderFile, PROJECT_FILE, PROVENANCE_PATH, type Snapshot, assembleArt, assembleProject, assembleStrings, neededArtPaths, neededPaths, neededStringPaths, planArtSave, planSave, snapshotOf, stripRoot } from './projectFolder.ts';
 import type { ProjectStore } from './store.ts';
 
 interface WritableLike {
@@ -133,12 +133,12 @@ export interface FolderSession {
 
 export function createFolderSession(store: ProjectStore): FolderSession {
   let directory: DirectoryLike | null = null;
-  let baseline: Snapshot = snapshotOf(store.value, store.maps);
+  let baseline: Snapshot = snapshotOf(store.value, store.maps, store.strings);
   const hasMaps = () => Object.keys(store.maps).length > 0;
   const artChanged = () => artFilesToSave(store).files.length > 0;
 
   const rebase = () => {
-    baseline = snapshotOf(store.value, store.maps);
+    baseline = snapshotOf(store.value, store.maps, store.strings);
   };
 
   return {
@@ -157,6 +157,12 @@ export function createFolderSession(store: ProjectStore): FolderSession {
         if (blob) files.push({ path, text: await blob.text() });
       }
       const assembled = assembleProject(files);
+      const stringFiles: FileText[] = [];
+      for (const path of neededStringPaths(assembled.stored)) {
+        const blob = await picked.read(path);
+        if (blob) stringFiles.push({ path, text: await blob.text() });
+      }
+      const strings = assembleStrings(assembled.stored, stringFiles);
       const artFiles: FolderFile[] = [];
       for (const path of neededArtPaths(assembled.stored)) {
         const blob = await picked.read(path);
@@ -166,7 +172,7 @@ export function createFolderSession(store: ProjectStore): FolderSession {
       const art = await assembleArt(assembled.stored, artFiles, bytes => decodeImage(new Blob([bytes as BlobPart])));
       // An image or record that is missing is said here and the project still opens, drawn with the procedural textures.
       artNote = art.notes.length > 0 ? `${art.notes.join('; ')}, so what lacks art is drawn with the procedural textures.` : null;
-      store.replace(assembled.stored, assembled.maps);
+      store.replace(assembled.stored, assembled.maps, strings);
       // setArt hands the page the images too, and replaces the last project's, so its art is never drawn for this one.
       store.setArt(art.images, art.provenance);
       directory = picked.directory;
@@ -175,7 +181,7 @@ export function createFolderSession(store: ProjectStore): FolderSession {
     },
     handlesSave: () => hasMaps() || artChanged(),
     async save() {
-      const plan = planSave(baseline, store.value, store.maps);
+      const plan = planSave(baseline, store.value, store.maps, store.strings);
       const art = await planArtSave(store, encodePng);
       const left = plan.left.length > 0 ? ` ${plan.left.join(', ')} ${plan.left.length === 1 ? 'is' : 'are'} no longer listed and ${plan.left.length === 1 ? 'was' : 'were'} left in the folder.` : '';
       // The project and maps are saved even when the art is refused: they are valid on their own, and losing an hour of map work over a missing author name would be worse than a note.

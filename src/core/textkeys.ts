@@ -18,6 +18,11 @@ export function lookup(table: StringTable | undefined, key: string, fallback: st
 export const speciesNameKey = (id: string): string => `species.${id}.name`;
 export const moveNameKey = (id: string): string => `moves.${id}.name`;
 export const taskNameKey = (id: string): string => `tasks.${id}.name`;
+export const itemNameKey = (id: string): string => `items.${id}.name`;
+export const itemDescriptionKey = (id: string): string => `items.${id}.description`;
+
+/** What a challenger says before its battle (`which` 'before') or after the player wins (`which` 'after'): one string, like a sign's text. */
+export const challengerLineKey = (map: string, entity: string, which: 'before' | 'after'): string => `maps.${map}.entities.${entity}.challenger.${which}`;
 
 /** A region's name: in a map file for an authored world (`map` is its name), in the project for a generated one (`map` null). */
 export const regionKey = (map: string | null, index: number): string => (map === null ? `world.regions[${index}].name` : `maps.${map}.regions[${index}].name`);
@@ -33,6 +38,10 @@ export const entityTextKey = (map: string, entity: string): string => `maps.${ma
 export function stepKey(scriptId: string, step: number, map: string | null): string | null {
   if (scriptId.startsWith('event:')) return `events.${scriptId.slice(6)}.steps[${step}]`;
   if (scriptId.startsWith('task:')) return `tasks.${scriptId.slice(5)}.done[${step}]`;
+  if (map !== null && (scriptId.startsWith('challenge:') || scriptId.startsWith('after:'))) {
+    const before = scriptId.startsWith('challenge:');
+    return challengerLineKey(map, scriptId.slice(before ? 10 : 6), before ? 'before' : 'after');
+  }
   const hash = scriptId.indexOf('#');
   if (hash < 0 || map === null) return null;
   const entity = scriptId.slice(0, hash);
@@ -40,8 +49,8 @@ export function stepKey(scriptId: string, step: number, map: string | null): str
   return part === 'text' ? entityTextKey(map, entity) : `maps.${map}.entities.${entity}.script[${part}].steps[${step}]`;
 }
 
-/** A sign's text is one string under its own key; every other `say` step keeps its pages and speaker under the step's key. */
-const isText = (key: string): boolean => key.endsWith('.text');
+/** A sign's text and a challenger's line are each one string under their own key; every other `say` step keeps its pages and speaker under the step's key. */
+const isText = (key: string): boolean => key.endsWith('.text') || key.endsWith('.challenger.before') || key.endsWith('.challenger.after');
 
 /** The key of page `index` of the line a `dialogue-requested` event came from. */
 export const pageKey = (key: string, index: number): string => (isText(key) ? key : `${key}.pages[${index}]`);

@@ -91,9 +91,10 @@ export interface Reference {
  * Everything that refers to the species `id`. Nothing in format version 2 does yet; encounter tables
  * will, as a top-level optional `encounters` list whose entries (at any depth) name a `species`.
  * The search is deliberately loose about the exact shape: any `species` key under `encounters`
- * that holds the id, or a list containing it, counts.
+ * that holds the id, or a list containing it, counts. `maps` are the project's map files by name:
+ * the entities in them (a challenger's `party`) are searched too.
  */
-export function findReferences(value: unknown, id: string): Reference[] {
+export function findReferences(value: unknown, id: string, maps: Readonly<Record<string, unknown>> = {}): Reference[] {
   const out: Reference[] = [];
   if (!isObject(value)) return out;
   const walk = (node: unknown, path: string): void => {
@@ -114,6 +115,12 @@ export function findReferences(value: unknown, id: string): Reference[] {
   what = 'a scripted battle';
   if (value.events !== undefined) walk(value.events, 'events');
   if (value.tasks !== undefined) walk(value.tasks, 'tasks');
+  // Challengers' parties (and any other entity that names a species) live in the map files.
+  for (const [name, map] of Object.entries(maps)) {
+    if (!isObject(map) || !Array.isArray(map.entities)) continue;
+    what = "a challenger's party member";
+    walk(map.entities, `maps.${name}.entities`);
+  }
   return out;
 }
 
@@ -156,10 +163,10 @@ export function renameSpecies(value: unknown, id: string, name: string): Edit {
 }
 
 /** Delete species `id`, unless something refers to it: then the refusal carries every reference. */
-export function deleteSpecies(value: unknown, id: string): Edit {
+export function deleteSpecies(value: unknown, id: string, maps: Readonly<Record<string, unknown>> = {}): Edit {
   const s = find(value, id);
   if (!s) return refuse(`There is no species '${id}' to delete.`);
-  const references = findReferences(value, id);
+  const references = findReferences(value, id, maps);
   if (references.length > 0) {
     return refuse(`${s.name} cannot be deleted: ${references.length === 1 ? 'something refers' : `${references.length} places refer`} to it (${references.map(r => r.path).join(', ')}). Change those first.`, references);
   }

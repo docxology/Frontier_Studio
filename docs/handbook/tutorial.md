@@ -326,7 +326,7 @@ exported 67 files into out/first-route
 
 A `weight` of 3 against 1 makes `fernkin` three times as likely as `tidepip` when a meeting happens. The rolls are seeded from the project's id, so the same walk gives the same meetings every time.
 
-**In the studio.** Painting the grass and the zone works: in **Maps**, choose the layer **Ground** and value `2 tallgrass` for the patch, then the layer **Encounters** and the zone number 1 for the same cells. Turn on **Encounters** under **Show** to see the zones tinted. There is no workshop yet for the encounter tables or the starting party, which are the rest of this step. Edit `project.json` by hand as above; the studio will pick the change up the next time you open the folder. Pages for the encounters workshop will be added to this handbook when it exists.
+**In the studio.** Painting the grass and the zone works: in **Maps**, choose the layer **Ground** and value `2 tallgrass` for the patch, then the layer **Encounters** and the zone number 1 for the same cells. Turn on **Encounters** under **Show** to see the zones tinted. The encounter tables are edited in the **Encounters** workshop; the starting party is the rest of this step, and is edited in `project.json` by hand as above (the studio will pick the change up the next time you open the folder).
 
 ## Step 6: walk it
 

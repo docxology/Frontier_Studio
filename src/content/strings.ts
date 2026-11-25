@@ -10,7 +10,7 @@
 // invent no ids. Missing keys are information (`missingStrings`); keys that match nothing
 // are problems (`checkStrings`), because they are translations of text that is gone.
 
-import { entityTextKey, lookup, moveNameKey, regionKey, speciesNameKey, type StringTable, taskNameKey } from '../core/textkeys.ts';
+import { challengerLineKey, entityTextKey, itemDescriptionKey, itemNameKey, lookup, moveNameKey, regionKey, speciesNameKey, type StringTable, taskNameKey } from '../core/textkeys.ts';
 import type { Problem, Project } from './project.ts';
 
 export type { StringTable } from '../core/textkeys.ts';
@@ -80,13 +80,17 @@ function sayEntries(steps: unknown, base: string, out: StringEntry[]): void {
  * Every piece of player-visible text in a project and its map files, with its key, in a fixed order:
  * species and move names, task names and what a finished task says, spoken lines of events, the
  * names of regions, and for each map entity the text of a sign and what its script says. `maps` are
- * the parsed map files by name; a map not supplied contributes nothing. Item names are not here
- * because the format has no item list yet.
+ * the parsed map files by name; a map not supplied contributes nothing. Item names and descriptions come
+ * from the project's item list, and a challenger's `before` and `after` lines from its map entity.
  */
 export function stringKeys(project: Project, maps: Readonly<Record<string, unknown>> = {}): StringEntry[] {
   const out: StringEntry[] = [];
   for (const s of project.species) out.push({ key: speciesNameKey(s.id), text: s.name });
   for (const m of project.moves) out.push({ key: moveNameKey(m.id), text: m.name });
+  for (const i of project.items ?? []) {
+    out.push({ key: itemNameKey(i.id), text: i.name });
+    if (typeof i.description === 'string' && i.description !== '') out.push({ key: itemDescriptionKey(i.id), text: i.description });
+  }
   for (const t of project.tasks ?? []) {
     out.push({ key: taskNameKey(t.id), text: t.name });
     sayEntries(t.done, `tasks.${t.id}.done`, out);
@@ -102,6 +106,12 @@ export function stringKeys(project: Project, maps: Readonly<Record<string, unkno
       for (const entity of map.entities) {
         if (!isObject(entity) || typeof entity.id !== 'string') continue;
         if (isObject(entity.interact) && typeof entity.interact.text === 'string') out.push({ key: entityTextKey(name, entity.id), text: entity.interact.text });
+        if (isObject(entity.challenger)) {
+          for (const which of ['before', 'after'] as const) {
+            const line = entity.challenger[which];
+            if (typeof line === 'string') out.push({ key: challengerLineKey(name, entity.id, which), text: line });
+          }
+        }
         if (Array.isArray(entity.script)) {
           entity.script.forEach((c, i) => isObject(c) && sayEntries(c.steps, `maps.${name}.entities.${entity.id}.script[${i}].steps`, out));
         }
