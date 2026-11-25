@@ -22,6 +22,7 @@ import { regionAt } from '../world/map.ts';
 import { applyCapture } from './capture.ts';
 import { chooseOpponentAction as chooseSkilledAction } from '../rules/opponent.ts';
 import { challengeOf, challengerLost, challengerWon } from './challengers.ts';
+import { recoverFromDefeat } from './rest.ts';
 import type { GameState, Intent } from './state.ts';
 
 /** What a battle reads from a project, with the names a screen shows. Built from the project; never saved. */
@@ -147,6 +148,8 @@ export function endBattle(state: GameState): void {
   }
   releaseScript(state);
   state.events.push({ type: 'battle-ended', outcome: battle.outcome });
+  // A lost battle sends the player back to the last place rested and heals the party (src/sim/rest.ts).
+  if (battle.outcome === 'lost') recoverFromDefeat(state);
 }
 
 /** A script that asked to wait for its battle goes on. */

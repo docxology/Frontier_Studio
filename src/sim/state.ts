@@ -6,6 +6,7 @@ import type { Deed } from '../world/deeds.ts';
 import type { BattleKit } from './battles.ts';
 import type { EncounterTable } from '../world/encounters.ts';
 import type { Progress } from './flags.ts';
+import type { RestPoint } from './rest.ts';
 import type { World } from './maps.ts';
 import type { Story } from './script.ts';
 import type { Entity } from '../world/entities.ts';
@@ -98,7 +99,9 @@ export type SimEvent =
   /** The player is leaving map `map` for map `to` (a warp). Raised before the maps are switched. */
   | { readonly type: 'map-left'; readonly map: string; readonly to: string }
   /** The player arrived on map `map` at tile `x`, `y`, in region `region` of that map, having come from map `from`. Raised after the maps are switched. */
-  | { readonly type: 'map-entered'; readonly map: string; readonly from: string; readonly x: number; readonly y: number; readonly region: number };
+  | { readonly type: 'map-entered'; readonly map: string; readonly from: string; readonly x: number; readonly y: number; readonly region: number }
+  /** A lost battle sent the player back to the rest point `map`, `x`, `y` and healed the party. Raised after the maps are switched. */
+  | { readonly type: 'party-recovered'; readonly map: string; readonly x: number; readonly y: number };
 
 /** What the step remembers so it can tell when something is crossed rather than merely held. */
 export interface Watch {
@@ -155,4 +158,6 @@ export interface GameState {
   battle: BattleState | null;
   /** The species and moves a battle needs, from the project; null for a game with none, which then has no battles. Not saved. */
   battleData: BattleKit | null;
+  /** Where the player last rested (src/sim/rest.ts); absent means the start. Saved when set. */
+  rest?: RestPoint;
 }

@@ -82,6 +82,7 @@ test('onAll needs a handler per type and one call stops them all', () => {
     'task-completed': e => seen.push(e.type),
     'map-left': e => seen.push(e.type),
     'map-entered': e => seen.push(e.type),
+    'party-recovered': e => seen.push(e.type),
   };
   const stop = bus.onAll(handlers);
   bus.drain([{ type: 'stage-reached', x: 0, y: 0, stage: 'sketch' }]);

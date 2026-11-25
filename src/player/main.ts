@@ -16,7 +16,7 @@ import { loadAtlases } from '../web/atlasLoader.ts';
 import { createEventBus } from '../sim/events.ts';
 import { createBattleSession } from '../ui/battle-session.ts';
 import { createSpeaker } from '../ui/speech.ts';
-import { localizeSpeech, setLanguage, setProjectStrings } from '../ui/strings.ts';
+import { localizeSpeech, setLanguage, setProjectStrings, t } from '../ui/strings.ts';
 import type { ViewMode } from '../sim/state.ts';
 import { step } from '../sim/step.ts';
 
@@ -71,6 +71,7 @@ async function main(): Promise<void> {
     const said = localizeSpeech(e);
     speaker.say(said.pages, VIEWS[state.view].frame.width, said.speaker);
   });
+  bus.on('party-recovered', () => speaker.say([t('rest.recovered')], VIEWS[state.view].frame.width, null)); // src/sim/rest.ts
   // A battle takes the keys, replaces the intent and is drawn over the view (src/ui/battle.ts).
   const battle = createBattleSession(() => state);
   bus.on('battle-turn', e => battle.feed(e));

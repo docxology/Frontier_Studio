@@ -22,5 +22,7 @@
   "maps.meadow.entities.keeper.script[2].steps[1].pages[1]": "Enciéndela y todo Fernreach recordará sus colores. Toma esta lámpara; las cañas arden despacio.",
   "species.canopant.name": "Canopant",
   "maps.hut.regions[0].name": "Hogar",
-  "maps.hut.entities.hearth-note.text": "Clavado en una viga del techo: \"Corta la mecha y una lámpara de junco arde toda la noche. Echa el cerrojo al salir.\""
+  "maps.hut.entities.hearth-note.text": "Clavado en una viga del techo: \"Corta la mecha y una lámpara de junco arde toda la noche. Echa el cerrojo al salir.\"",
+  "maps.hut.entities.hearth-note.script[0].steps[0].pages[0]": "Clavado en una viga del techo: \"Corta la mecha y una lámpara de junco arde toda la noche. Echa el cerrojo al salir.\"",
+  "maps.hut.entities.hearth-note.script[0].steps[2].pages[0]": "Cortas la mecha y te sientas un rato junto a la lámpara. Tu grupo está entero otra vez, y aquí despertarás si una batalla sale mal."
 }

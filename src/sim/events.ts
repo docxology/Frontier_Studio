@@ -156,6 +156,8 @@ export function describeEvent(event: SimEvent): string {
       return `left map '${event.map}' for '${event.to}'`;
     case 'map-entered':
       return `entered map '${event.map}' from '${event.from}' at ${event.x},${event.y} in region ${event.region}`;
+    case 'party-recovered':
+      return `party recovered at map '${event.map}', ${event.x},${event.y}`;
     default:
       return assertNever(event);
   }

@@ -1404,6 +1404,21 @@
           "type": "object",
           "properties": {
             "do": {
+              "const": "rest"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
               "const": "battle"
             },
             "when": {
