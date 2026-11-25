@@ -1,86 +1,180 @@
 # Architecture
 
+This document owns the structure of the code: the layers of `src/`, the three seams between the big parts, what each layer holds, and how a frame and a step move through them. It does not define the numbers or formats those parts use. Those live in their own documents: [REVEAL.md](REVEAL.md) (exploration to appearance), [RULES.md](RULES.md) (creatures, moves, items, battles), [SCRIPTS.md](SCRIPTS.md) (flags, tasks, events), [PROJECT_FORMAT.md](PROJECT_FORMAT.md) (the project and map files), [CLI.md](CLI.md), [EXPORT.md](EXPORT.md) and [PERFORMANCE.md](PERFORMANCE.md). Why the shape is what it is lives in [DECISIONS.md](DECISIONS.md); how to work in it lives in [../AGENTS.md](../AGENTS.md).
+
 ## The shape
 
 ```
             project (JSON)
                  │  validate, boot
                  ▼
- input ──► simulation ──► state ──► view: top-down    ──► frame ──► screen
+ input ──► simulation ──► state ──► view: top-down    ──► frame ──► overlays ──► screen
  (intent)   (fixed step)    │   └─► view: first person ──► frame
                             │              ▲
-                            └ exploration ─┘  through the reveal contract
+                            ├ exploration ─┘  through the reveal contract
+                            └ events ──► interface, sound, pulses
 ```
 
-A project is loaded into a game state. Input becomes an intent. The simulation advances the state in fixed steps. A view draws the state into a pixel frame, passing every colour through the reveal. The studio wraps this loop with editors that change the project.
+A project is loaded into a game state. Input becomes an intent. The simulation advances the state in fixed steps of 1/60 second and queues events. A view draws the state into a pixel frame, passing every colour through the reveal. Interface layers draw over the finished frame, and sound and pulses listen to the events. The studio wraps this loop with editors that change the project.
 
-Three seams carry the design. Each is a small typed interface with tests, and each is where new work plugs in.
+## The three seams
 
-| Seam | Where | Promise |
-|---|---|---|
-| Simulation and view | `GameState` in `src/sim/state.ts`, `View` in `src/render/frame.ts` | A view is a function from state to frame. It never changes the state. Switching views changes no fact of the world. |
-| Exploration and appearance | `reveal()` and `applyReveal()` in `src/reveal/reveal.ts` | One number per tile decides resolution, mist, saturation, open hues and sheen, the same way in every view. |
-| Project and runtime | `validateProject()` in `src/content/project.ts`, `bootProject()` in `src/runtime/boot.ts` | A project is plain data. It is fully validated before anything runs, and every problem is reported. |
+Each seam is a small typed interface with tests, and each is where new work plugs in.
+
+| Seam | Where | Promise | Held by |
+|---|---|---|---|
+| Simulation and view | `GameState` in `src/sim/state.ts`, `View` in `src/render/frame.ts` | A view is a function from state to frame. It never changes the state. Switching views changes no fact of the world. | `tests/parity.test.ts`, `tests/views.test.ts` |
+| Exploration and appearance | `reveal()` and `applyReveal()` in `src/reveal/reveal.ts` | One number per tile decides resolution, mist, saturation, open hues and sheen, the same way in every view, sprite, menu and sound. | `tests/reveal.test.ts`, `tests/reveal.golden.json` |
+| Project and runtime | `validateProject()` in `src/content/project.ts`, `bootProject()` in `src/runtime/boot.ts` | A project is plain data. It is fully validated before anything runs, and every problem is reported. | `tests/project.test.ts`, `tests/reveal-project.test.ts` |
 
 ## Layers
 
-Each folder of `src/` is a layer. A layer may import only from the layers listed for it. `tools/boundaries.mjs` holds this table as code and the gate enforces it.
+Each folder of `src/` is a layer. A layer may import only from the layers listed for it, with the `.ts` ending on every import, and nothing may import from outside `src/`. `tools/boundaries.mjs` holds this table as code (`LAYERS`, `HEADLESS`) and the gate enforces it: a folder that is not in the table fails, and a headless layer fails if its code names `document`, `window`, `navigator`, `localStorage`, `requestAnimationFrame` or an `HTML...Element` type. Change the table and this document together.
 
 | Layer | Holds | May import | Headless |
 |---|---|---|---|
-| `core` | Maths, seeded randomness, colour conversion | nothing | yes |
-| `reveal` | The exploration-to-appearance contract | core | yes |
-| `world` | Tiles, maps, regions, the exploration field, generators | core, reveal | yes |
-| `rules` | Creature and battle rules as pure functions | core | yes |
-| `content` | The project format and its validation | core, rules | yes |
-| `sim` | Game state, intents, events, the fixed step | core, reveal, world, rules, content | yes |
-| `render` | Frames, textures, the two views | core, reveal, world, sim | yes |
-| `ui` | In-game interface drawn over a finished frame, the same in both views: the dialogue box | core, reveal, sim, render | yes |
-| `input` | Keyboard, pointer, pad and touch to intents | sim | no |
-| `audio` | Sound and music as data (`score`, `mapping`, pure) and a Web Audio engine that plays them from simulation events; the engine takes its context as a parameter | core, reveal, world, sim | no |
-| `runtime` | Booting a project into a game; what an exported game ships | every headless layer except render | yes |
-| `web` | Loading that only a browser can do, such as decoding atlas images; shared by the studio page and the player | core, world, content, runtime | no |
-| `player` | The page an exported game runs: fetches a project, boots it, plays it | everything except studio and app | no |
-| `studio` | The workshops that edit a project | everything except app | no |
-| `app` | The page that wires it together | everything | no |
+| `core` | Maths, seeded randomness, colour conversion, region palette types, the grammar of text keys | nothing | yes |
+| `reveal` | The exploration-to-appearance contract and its parts | core | yes |
+| `world` | Tiles, maps, regions, exploration, sight, heights, entities, encounters, deeds, warps, generators | core, reveal | yes |
+| `rules` | Creature, battle, capture, item and growth rules as pure functions | core | yes |
+| `content` | The project and map formats and their validation | core, rules | yes |
+| `sim` | Game state, intents, events, the fixed step, battles, scripts, saves, replay | core, reveal, world, rules, content | yes |
+| `render` | Frames, textures, the two views, overlays drawn into a frame, the battle pictures | core, reveal, world, sim | yes |
+| `ui` | Interface drawn over a finished frame, the same in both views: dialogue, menus, the battle screen, interface text | core, reveal, sim, render | yes |
+| `input` | Keyboard, pointer, gamepad and touch turned into intents and interface actions | sim | no |
+| `audio` | Sound and music as data, and an engine that plays them | core, reveal, world, sim | no |
+| `runtime` | Booting a project into a game, the starting party, saved games in storage | core, reveal, world, rules, content, sim | yes |
+| `web` | Loading and codecs that only a browser can do | core, world, content, runtime | no |
+| `player` | The page an exported game runs | every layer except studio and app | no |
+| `studio` | The workshops that edit a project | every layer except app | no |
+| `app` | The page that wires the studio together | every layer | no |
 
-Headless layers run in Node with no browser. That is what lets the tests draw both views and compare them, and what will let agents build and check games from the command line.
+Headless layers run in Node with no browser. That is what lets the tests draw both views and compare them, and what lets the command line tools build, render and replay games.
+
+### What each layer holds
+
+Each layer folder has its own guide, indexed in [../src/README.md](../src/README.md).
+
+| Layer | Modules |
+|---|---|
+| `core` | `color`, `math`, `palette`, `rng`, `textkeys` |
+| `reveal` | `reveal` (curves, stages, tuning, `applyReveal`), `order` (colour order per region), `mist` (drifting mist), `detail` (blending between levels of detail), `metal` (the sheen), `access` (stage marks, thinner mist, hue clash), `knowledge` (the number for a thing), `moments` (pulses where a place changes stage) |
+| `world` | `map`, `tiles`, `regions` (soft borders), `exploration`, `sight`, `heights`, `entities`, `encounters`, `deeds`, `attunement`, `warps`, `art` (binding a drawn atlas to tile kinds), `authored` (a decoded map file to a `WorldMap`), `generate`, `generators/` (the registry, with `sample` and `cave`) |
+| `rules` | `creature`, `elements`, `battle`, `battle-items`, `capture`, `opponent`, `items`, `growth`, `party` |
+| `content` | `project`, `schema`, `map`, `script`, `strings`, `challenger`, `warps`, `warp-targets`, `migrate` |
+| `sim` | `state`, `step`, `walk`, `events`, `interact`, `maps`, `load`, `start`, `battles`, `battle-bag`, `capture`, `challengers`, `challenge-scripts`, `encounters`, `deeds`, `flags`, `script`, `rest`, `save`, `worldsave`, `replay` |
+| `render` | Views: `topdown`, `firstperson`, `frame`, `camera`. Tile pictures: `textures`, `atlas`, `sample`. First person parts: `atmosphere`, `billboard`, `lowwall`. Pictures of things: `sprite`, `figures`, `entities`. Top-down relief: `relief`. Overlays: `hud`, `prompt`, `moments`, `transition`, `worldmap`. Settings: `comfort`. Battle: `battle`, `battle3d`. Text: `text`, `font`. Checking: `visible` |
+| `ui` | `dialogue`, `speech`, `menu`, `screens/` (`pause`, `party`, `bag`, `index`, `blob`), `battle`, `battle-session`, `strings` |
+| `input` | `bindings`, `keyboard`, `gamepad`, `pointer`, `touch`, `merge`, `interface` |
+| `audio` | `score`, `mapping`, `reveal`, `engine`, `hookup`, `check` |
+| `runtime` | `boot`, `start`, `storage` |
+| `web` | `atlasLoader`, `imageCodec` |
+| `player` | `main`, `language` |
+| `studio` | `shell`, `store`, `workshop`, `workshops`, `commands`, `files`, `folder`, `projectFolder`, `problems`, `identity`, `planned`, and one folder for each workshop |
+| `app` | `main`, `settings`, `settingsPanel`, `diagnostics` |
 
 ## The simulation
 
-- **State** is one plain object: the map, the exploration field, the player, the active view, the clock, and a queue of events.
-- **Intent** is what the player wants this step: two axes, a turn, and a view switch. Keys, pads and touch all reduce to it. The simulation reads the active view only to interpret the axes (compass directions from above, forward and strafe on the ground).
-- **Step** is `step(state, intent, dt)` with a fixed `dt`. The same state and the same intents always give the same result. Randomness comes from seeded generators carried in the state.
-- **Events** are facts the presentation may react to (a view change, a beacon lit). The simulation appends them; the presentation drains them. Sound, effects and the interface hang off events and never reach into the step.
-- **Target** is `target(state)` in `src/sim/interact.ts`, the one definition of what the player is pointing at: the nearest interactable entity or interactable tile (a beacon, lit or not) along the facing, within 1.5 tiles of its middle and half a tile off the facing line, hidden by any wall or blocking entity in between. The facing is the player's angle in either view and is not snapped, so both views agree. `interact`, the reticle, the prompt (`src/render/prompt.ts`) and the entity markers all call it; none has its own lookup.
+- **State** (`GameState`) is one plain object: the current map and its exploration field, the player, the active view, the clock, lit beacons, deeds waiting to be applied, the entities, the event queue, the reveal tuning, the encounter tables with their generator state, the party, storage and species knowledge, the story and its progress (flags, inventory, tasks, the running script), the world, the battle in progress or null, and the rest point once one is set. Everything the player changes is plain data, so it can be saved, digested and rebuilt.
+- **World** (`state.world`, `src/sim/maps.ts`). A game is several maps joined by warps. Each map keeps its own exploration, lit beacons, entities, crossing bookkeeping and scripts in a slot. The state's `map`, `field`, `litBeacons`, `entities`, `watch` and `story` are those of the map being played, the same objects as in that map's slot, so a view or tool never needs to know there are others. `switchMap` re-points them. A warp is taken by walking onto its tile (`src/world/warps.ts`) or by a script's `warp` step, and raises `map-left` and `map-entered`.
+- **Intent** is what the player wants this step: `axisX`, `axisY`, `turn`, `toggleView`, and optionally `look` (mouse turn in radians), `sprint`, `interact`, `confirm` (a dialogue box or a finished battle was closed) and `battle` (the choice made in a battle). Keys, pads and touch all reduce to it. The simulation reads the active view only to interpret the axes: from above they are compass directions, on the ground they are strafe and forward.
+- **Step** is `step(state, intent, dt)` with a fixed `dt`. The same state and the same intents always give the same result. Randomness comes from seeded generators carried in the state (`createRng` in `src/core/rng.ts`). In order, a step:
+  1. does only battle work while a battle is on (a view switch, the player's choice, the confirm that leaves a finished battle) and returns, so the world stands still;
+  2. freezes movement while a script runs;
+  3. switches the view if asked;
+  4. moves the player: from above by tile steps (`src/sim/walk.ts`), on the ground freely with sliding along walls, refusing tiles that are solid, held by a blocking entity or too high to climb (`canStepTo` in `src/world/heights.ts`);
+  5. raises exploration over the tiles sight reaches, up to the sight cap (`observeSight` in `src/world/exploration.ts`);
+  6. lights a beacon under the player and requests its deed;
+  7. applies the requested deeds (`src/sim/deeds.ts`);
+  8. queues crossing events (`trackCrossings` in `src/sim/events.ts`) and rolls the encounter table of a zone entered (`src/sim/encounters.ts`);
+  9. on entering a tile, lets scripts react and takes a warp if one is there;
+  10. interacts with what `target(state)` names, if asked;
+  11. runs scripts, lets challengers notice the player, advances the clock;
+  12. begins the battle an encounter or a script asked for.
+- **Tile steps from above, free movement on the ground.** Positions are continuous in both views. `src/sim/walk.ts` turns top-down axes into a walk to the next tile centre, and a player left off a centre (after first person, a load or a teleport) first walks to the nearest open centre. Both views produce the same intents. See D-03 in [DECISIONS.md](DECISIONS.md).
+- **Target** is `target(state)` in `src/sim/interact.ts`, the one definition of what the player is pointing at: the nearest interactable entity or interactable tile (a beacon, lit or not) along the facing, within `INTERACT_REACH` tiles of its middle and `INTERACT_WIDTH` tiles off the facing line (`src/world/entities.ts`), hidden by any wall or blocking entity in between. The facing is the player's angle in either view and is not snapped, so both views agree. `interact`, the reticle, the prompt (`src/render/prompt.ts`) and the entity markers all call it; none has its own lookup.
+- **Sight** (`src/world/sight.ts`). `visibleTiles` is symmetric shadow casting from a tile: walls are seen but stop the view behind them, and a wall or ledge is measured against the eye's height (`src/world/heights.ts`), so a low fence is seen over and a cliff is not. `eyeVisibleTiles` is the eye-wide set: every tile an eye standing anywhere in the player's tile could see, a superset of `visibleTiles`. Exploration is raised over the eye-wide set, so first person never shows ground that sight has not reached.
+- **Deeds** (`src/world/deeds.ts`, `src/sim/deeds.ts`) are the one way exploration rises past the sight cap: a lit beacon, the first capture of a species, a finished task. The radii and amounts are in [REVEAL.md](REVEAL.md).
+- **Battles** (`src/sim/battles.ts`). The resolver in `src/rules/battle.ts` is pure and decides every number: a battle is plain data with its seeded generator inside, `choose` takes both sides' actions and returns the next battle and the events that happened. The simulation holds the battle in the state, feeds it the player's choice and the opponent's, and carries the result back to the party. Battles are `wild` or `trainer`. A turn's action is a move, a scramble (when no move has uses left), a switch, a run (wild only), a capture, which the interface calls Attune, or a bag item (`src/rules/battle-items.ts`, listed for the screen by `src/sim/battle-bag.ts`). The opponent's choice comes from `src/rules/opponent.ts` at one of three skills: novice, steady, keen. A captured creature joins the party, or storage when the party is full, and the first capture of a species is a deed (`src/sim/capture.ts`). A battle starts from an encounter in a zone or a script's battle step.
+- **Challengers** (`src/sim/challengers.ts`, `src/sim/challenge-scripts.ts`) are people on a map who notice the player along their facing and battle on sight; their lines and defeat flag are compiled into scripts when the story is built.
+- **Rest and recovery** (`src/sim/rest.ts`). The game remembers one rest point, at first the start. A script's `rest` step heals the party and sets the rest point to where the player stands. A lost battle returns the player to the rest point, heals the party and raises `party-recovered`; nothing else is taken away.
+- **Story** (`src/sim/flags.ts`, `src/sim/script.ts`) holds flags, counters, the inventory, finished tasks, hidden entities and the running script. A `say` step raises `dialogue-requested` and waits for the intent's `confirm`, so a recording that carries intents carries the script too. The data is in [SCRIPTS.md](SCRIPTS.md).
+- **Events** are facts the presentation may react to. The step appends them to `state.events`; once per frame the presentation drains them through the bus in `src/sim/events.ts` (`createEventBus`, `on`, `onAll`, `drain`). The types are `view-changed`, `beacon-lit`, `tile-entered`, `region-entered`, `stage-reached`, `encounter`, `entity-interacted`, `dialogue-requested`, `battle-requested`, `battle-started`, `battle-turn`, `battle-ended`, `deed-requested`, `task-completed`, `map-left`, `map-entered` and `party-recovered`. `EventHandlers` has one handler for each type, so adding a type breaks every place that handles events as a whole until it is handled. Sound, pulses, the dialogue box and the battle screen hang off events and never reach into the step.
+- **Saves and recordings.** `src/sim/save.ts` turns a state into a versioned plain object and back (`SAVE_FORMAT`); `src/sim/worldsave.ts` adds the maps other than the current one. `src/sim/replay.ts` records the project id, the seed and one intent per step, and replays them to a digest, so a change in how the simulation behaves shows as a different digest. The project's `recordings/` hold such files, and `tools/rerecord.mjs` re-stamps them after an intended change.
 
 ## The views
 
-A view is `(state, frame) => void`, where a frame is a width, a height and RGBA bytes. Both views:
+A view is `(state, frame, options?) => void`, where a frame is a width, a height and RGBA bytes. Both views:
 
-- sample tile art through `tileColor()`, so they cannot disagree about what a tile looks like;
-- look up each tile's exploration, call `reveal()`, quantize their texture coordinates to its `texels`, and colour through `applyReveal()`;
-- are plain CPU code. They are the reference: a faster renderer must produce the same picture within a stated tolerance (decision D-02).
+- sample tile art through `tileColor()` (`src/render/textures.ts`, which uses a drawn atlas through `src/render/atlas.ts` for a kind that has one and procedural textures otherwise), so they cannot disagree about what a tile looks like;
+- read each tile's exploration, smoothed between tile centres by `src/render/sample.ts` so mist, saturation and hue fade across a tile edge instead of stepping, call `reveal()`, and colour through `applyReveal()`;
+- blend between neighbouring levels of detail (`src/reveal/detail.ts`) instead of snapping, either mixed or, with the tuning's `detail` set to `dither`, by an ordered dither;
+- apply the region's colour order and mist tint (`withPalette` in `src/reveal/order.ts`), soft hue borders (`hueAt` in `src/world/regions.ts`), drifting mist (`src/reveal/mist.ts`) and, from the Metallic stage, the view's own highlight (`src/reveal/metal.ts`);
+- take presentation options and never change the state: `reducedMotion`, `access` (stage marks and thinner mist, `src/reveal/access.ts`), and in first person the field of view and head bob (`src/render/comfort.ts`);
+- are plain CPU code. They are the reference: a faster renderer must produce the same picture within a stated tolerance (D-02).
 
-Top-down draws sixteen pixels per tile around the player. First person is a grid raycaster: one ray per column finds the wall, and each ground pixel is traced back to the tile it lands on. Above the horizon a pixel is sky (the player's region's own, `src/render/atmosphere.ts`) or, over a tile whose kind is `roofed`, ceiling. Entities are boards stood on the ground, drawn far to near and clipped against the walls' per-column depth (`src/render/billboard.ts`); the one function `boardTexel` says what picture a board shows.
+**Top-down** (`src/render/topdown.ts`) draws sixteen pixels per tile. The camera (`src/render/camera.ts`) follows the player but stops at the map edges, centres a map smaller than the frame on that axis, and keeps its origin on a whole pixel so the world does not shimmer. A window shows the frame at the largest whole-number scale that fits (`fitFrame`). Figures for people and the player come from the atlas's sprites with a facing and a walk frame (`src/render/figures.ts`); maps with heights add a lip and shadow where the ground steps (`src/render/relief.ts`).
 
-`src/render/visible.ts` says, without drawing anything, what each view should show for a state: `visibleTopDown` lists the tiles whose area meets the frame and the entities on them, `visibleFirstPerson` casts the same rays (one per column, camera plane `PLANE`) and lists the wall tile each ends on, the floor tiles the ground pixels land on, and the entities whose board has a column nearer than the wall, each with its reveal stage. It shares no drawing code with the views, so `tests/parity.test.ts` can hold the real frames, the sight set, collision, targeting and the digest to it over a thousand seeded random states: the views never disagree about the world.
+**First person** (`src/render/firstperson.ts`) is a grid raycaster: one ray per column finds the wall, and each ground pixel is traced back to the tile it lands on. Walls stand at their height and a low fence is drawn as a strip over what lies beyond (`src/render/lowwall.ts`). Above the horizon a pixel is sky (the player's region's own, `src/render/atmosphere.ts`) or, over a tile whose kind is `roofed`, ceiling. Entities are boards stood on the ground, drawn far to near and clipped against the walls' per-column depth (`src/render/billboard.ts`); the one function `boardTexel` says what picture a board shows. The heads-up display (`src/render/hud.ts`) adds the held lantern-lens, a reticle, a compass, a corner map and the region's name with its attunement.
+
+**Overlays** are drawn onto a finished frame and read the state without changing it: stage-change pulses (`src/render/moments.ts`, with their timing in `src/reveal/moments.ts`), the interaction prompt from above (`src/render/prompt.ts`), the move between views (`src/render/transition.ts`, advanced with presentation time), and the world map (`src/render/worldmap.ts`).
+
+**Parity.** `src/render/visible.ts` says, without drawing anything, what each view should show for a state: `visibleTopDown` lists the tiles whose area meets the frame and the entities on them, `visibleFirstPerson` casts the same rays (one per column, camera plane `PLANE`) and lists the wall tile each ends on, the floor tiles the ground pixels land on, and the entities whose board has a column nearer than the wall, each with its reveal stage. It shares no drawing code with the views, so `tests/parity.test.ts` holds the real frames, the sight set, collision, targeting and the digest to it over a thousand seeded random states: the views never disagree about the world.
+
+**Battles** are drawn by the flat battle screen (`src/render/battle.ts`), whose layout is a function of the frame size alone. From above that screen covers the view. In first person the same battle is staged where the player stands (`src/render/battle3d.ts`): both creatures are boards on the ground in front of the camera, the world is drawn behind them, and the plates, message box and menu are the flat screen's own. Staging reads the state and changes none of it; switching views during a battle changes only the staging (D-04).
+
+## Presentation around the loop
+
+- **Input** (`src/input`). `bindings` holds the key table for each view and the pure lookup from held keys to axes; `keyboard`, `gamepad`, `pointer` (mouse look while the pointer is locked) and `touch` read their devices and `merge` combines them into one intent. `interface` defines seven interface actions (up, down, left, right, accept, back, menu) that every device can make, and `routeUi` sends them to whichever of the battle screen, the pause menu or the dialogue box is open.
+- **Interface** (`src/ui`). `dialogue` and `speech` type text into a box, splitting a long page; `menu` is a stack of screens with a cursor, and `screens/` holds the pause menu, party, bag and index; `battle` is the battle screen as a presentation state machine that plays a `battle-turn` event's events back one at a time, and `battle-session` is the glue a page uses; `strings` holds the engine's own words in English and Spanish and looks up a project's translated text by key. Text is translated when it is about to be shown, never in the simulation, so recordings and digests are the same in every language ([PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Text in more than one language").
+- **Sound** (`src/audio`). `score` holds cues and music as data and expands them to scheduled notes; `mapping` says which event makes which cue; `reveal` maps the exploration under the player to filter cutoff, voice count and shimmer ([REVEAL.md](REVEAL.md), "Sound"); `engine` plays them on a Web Audio context passed in as a parameter; `hookup` creates the engine on the first key or pointer input, since browsers hold sound until a gesture; `check` renders a cue offline and measures it.
+- **Saved games** (`src/runtime/storage.ts`). Four slots per project (`auto`, `1`, `2`, `3`) in browser storage, an autosave every `AUTOSAVE_SECONDS` of play and when the page is hidden, export and import of a slot as text. A save that cannot be read is never overwritten or removed on its own.
+- **Settings** (`src/app/settings.ts`). One store of key bindings, reduced motion, high contrast, stage marks, volume, mute, language and the comfort values. They are presentation only: none enters the state, a save or the digest, except that the turn speed scales the turn in the intent before the step, so a recording made at another speed stores the scaled turns (`scaleTurn` in `src/render/comfort.ts`).
 
 ## The studio
 
-The studio is a shell around one open project. `src/app/main.ts` creates the project store, loads the starter project and mounts the shell; nothing else lives there.
+The studio is a shell around one open project. `src/app/main.ts` creates the project store, loads the starter project, and mounts the shell. The `app` layer also holds the settings store and its panel, and the list of page errors with its panel (`diagnostics`).
 
-- **Store** (`src/studio/store.ts`, headless in practice): holds the open project value, its validation problems, a dirty flag (the value differs from what was last opened or saved) and subscribers. `replace(value)` opens a project and is clean; `update(fn)` takes the current value and returns the next, and revalidates. `serialiseProject` and `parseProject` are the file form, and they round-trip. A project that fails validation still opens; its problems are listed in the header, and the playtest shows a message instead of a game.
-- **Shell** (`src/studio/shell.ts`): the header (project name, dirty marker, validation count with the list of problems and their paths, Open, Save, Settings), the rail, and the host a workshop mounts into. Open and Save use the File System Access API where the browser has it and a file input and a download link elsewhere (`src/studio/files.ts`). Settings is a drawer over the page. The accent colour and header rule come from the open project's region hues (`src/studio/identity.ts`) and are gray until a project names some.
-- **Workshops**: each is a `Workshop` (`src/studio/workshop.ts`): `{ id, title, blurb, status, backlog?, mount(host, context) }`, where `mount` returns the function that takes it out again. The registry is `src/studio/workshops.ts`. To add a workshop, write its file and add it to that list; a planned one is one line, `planned(id, title, blurb, backlogKey)`. The context gives a workshop the store, the settings, `fail(error)` for the banner, and `keep(key, create)` for state that must outlive switching.
-- **Playtest** (`src/studio/playtest/`): the one live workshop. It owns the canvas, the loop, input, the reveal inspector and the `window.__frontier` hooks. Its session is kept, so switching to another workshop detaches its page and leaves the game running (idle, ignoring the keyboard), and switching back shows the same game. When the store holds a new project value, the playtest boots a new game from it.
-- **Settings**: the settings store and panel stay in `src/app/` because `studio` may not import `app`; `main.ts` passes the store (as the `StudioSettings` shape) and a `mountSettings` function to the shell.
+- **Store** (`src/studio/store.ts`, headless in practice) holds the open project value, its map files and art, its validation problems, a dirty flag and subscribers. `replace(value)` opens a project and is clean; `update(fn)` takes the current value and returns the next, and revalidates. `serialiseProject` and `parseProject` are the file form, and they round-trip. A project that fails validation still opens; its problems are listed in the header, and the playtest shows a message instead of a game.
+- **Commands** (`src/studio/commands.ts`). Every editor changes the project through a command, a label and a pair of pure functions `apply` and `revert` aimed at the project, one map file, one art image or one provenance record. The stack groups commands into one undo step, bounds its history and forgets it when another project opens. The shell's Undo and Redo buttons name what they would do.
+- **Shell** (`src/studio/shell.ts`): the header (project name, dirty marker, validation count with the list of problems and warnings and their paths, Open, Open folder, Save, Settings, Undo, Redo), the rail, and the host a workshop mounts into. A problem links to the workshop that owns its path (`src/studio/problems.ts`). Open and Save use the File System Access API where the browser has it and a file input and a download link elsewhere (`src/studio/files.ts`); a project folder, with its maps, string tables and art, is read and written by `src/studio/folder.ts` and `src/studio/projectFolder.ts`. The accent colour and header rule come from the open project's region hues (`src/studio/identity.ts`) and are gray until a project names some.
+- **Workshops**: each is a `Workshop` (`src/studio/workshop.ts`): `{ id, title, blurb, status, backlog?, mount(host, context) }`, where `mount` returns the function that takes it out again. The context gives a workshop the store, the settings, `fail(error)` for the banner, `keep(key, create)` for state that must outlive switching, and `open(id, focus)` to send the creator to another workshop. The registry is `src/studio/workshops.ts`. To add a workshop, write its file and add it to that list; a planned one is one line, `planned(id, title, blurb, backlogKey)`.
 
-Editors will change the project through commands that can be undone (S-11); the rest of the workshops are in the backlog.
+| Workshop | Id | Folder | Edits |
+|---|---|---|---|
+| Playtest | `playtest` | `src/studio/playtest/` | nothing: it runs the open project |
+| Maps | `map` | `src/studio/map/` | map files: tiles, collision, regions, encounter zones, the start |
+| Regions and reveal | `palette` | `src/studio/reveal/` | regions (name, hue, colour order, mist tint, sky) and the reveal tuning |
+| Creatures | `creatures` | `src/studio/creatures/` | species |
+| Moves | `moves` | `src/studio/moves/` | moves and their effects |
+| Dialogue and events | `story` | `src/studio/story/` | flags, tasks, events and entity scripts |
+| Encounters | `encounters` | `src/studio/encounters/` | encounter tables |
+| Art | `art` | `src/studio/art/` | tile art and its provenance records |
+| Export | `export` | none | planned (X-02) |
+
+Every workshop with a model keeps its edits in a headless `model.ts` and its page in `index.ts`, so tests drive every edit in Node.
+
+- **Playtest** owns the canvas, the loop, input, the reveal inspector, the pause menu, saves and sound, and the `window.__frontier` hooks. Its session is kept, so switching to another workshop detaches its page and leaves the game running (idle, ignoring the keyboard), and switching back shows the same game. When the store holds a new project value, the playtest boots a new game from it and carries the player's place across when it can (`bootCarrying` in `src/studio/playtest/tools.ts`). Its Tools panel (`panel.ts`, with the logic in `tools.ts` and `overlays.ts`) holds overlays, click tools, the time scale, a second view, recording, the Story tool (every flag and counter) and the Battle tool (a wild battle against any species at any level). Tools change the game in ways a recording could not repeat, so they are refused while one is recording. Their use is in [handbook/playtest.md](handbook/playtest.md).
+- **Validation** (`src/studio/problems.ts`) lists the project's errors and also warnings that do not stop a game from booting: a move no species knows, a species with no move of its own hue, a species no one can meet (no encounter table, party, challenger or battle step names it and nothing grows into it), a map no warp reaches, a region no tile belongs to, a tileset no map uses, and touching regions whose hues are too close to tell apart under the common colour-vision deficiencies.
+- **Settings** stay in `src/app/` because `studio` may not import `app`; `main.ts` passes the store (as the `StudioSettings` shape in `src/studio/workshop.ts`) and a `mountSettings` function to the shell.
+
+## The player
+
+`src/player/main.ts` is the page an exported game runs. It fetches `./project.json`, the map files it lists, its string tables and its atlas images, boots the project with `bootProject`, and runs the fixed-step loop with the same views as the playtest. It wires keyboard, pointer look and gamepad into one intent, the dialogue box, the battle screen, the view transition and the stage pulses, and it scales the canvas by whole numbers to fit the window. Any failure is shown in the page. It does not carry the heads-up display, the prompt, the pause menu, saves, sound, touch controls or the comfort and stage-mark settings; those are the playtest's, and an exported game has no settings. Which language it starts in is `src/player/language.ts` ([PROJECT_FORMAT.md](PROJECT_FORMAT.md) gives the order). What an export writes is in [EXPORT.md](EXPORT.md).
 
 ## Tooling
 
-- **No build step while working.** `tools/serve.mjs` serves the repository and strips types from `.ts` files as it sends them. Node runs the tests directly.
-- **Static build.** `tools/build.mjs` strips types file by file into `dist/`. Nothing is bundled.
-- **The gate.** `tools/check.mjs` runs layer rules, asset records, backlog consistency, tests, a build and the type checker. `tools/ci.mjs` runs it on a clean export of one commit.
-- **The backlog.** `docs/BACKLOG.md` is the source of the GitHub issues; `tools/issues.mjs` keeps them in step.
+No build step while working. Node runs `.ts` files by stripping types, so source is erasable TypeScript only (no `enum`, no `namespace`, no constructor parameter properties). The tools are plain Node in `tools/`, described file by file in [../tools/README.md](../tools/README.md), and the tests are organised in [TESTING.md](TESTING.md):
+
+| Tool | Does |
+|---|---|
+| `serve.mjs` | Serves the repository on `127.0.0.1` (port 5173, or `PORT`, or an argument) and strips types on the way out. |
+| `build.mjs` | Strips types file by file into `dist/`; nothing is bundled. |
+| `check.mjs` | The gate. A check that cannot run prints `skip`, which is never a pass. Each check is in [CLI.md](CLI.md), "The gate". |
+| `ci.mjs` | The gate on a clean export of one commit, refusing any skip. `.githooks/pre-push` runs it for each commit pushed. |
+| `boundaries.mjs`, `provenance.mjs`, `schema.mjs`, `doc-links.mjs`, `issues.mjs` | The gate's own checks, usable alone: layer rules, provenance records, the generated `docs/project.schema.json`, relative links in the Markdown, the backlog and its GitHub issues. |
+| `frontier.mjs` | The studio without a browser: `validate`, `render`, `play`, `info`, and `new`, `export` and `package` ([CLI.md](CLI.md)). |
+| `new-project.mjs`, `export.mjs`, `package/` | Make a project from a template, write a standalone game, turn it into a desktop folder ([EXPORT.md](EXPORT.md)). |
+| `bake-map.mjs`, `paint-encounters.mjs`, `draw-tiles.mjs` | Turn a generated world into a map file, paint encounter zones onto a map, redraw the starter's tile art. |
+| `golden.mjs`, `reveal-golden.mjs`, `rerecord.mjs` | Compare or re-record the golden frames, the reveal table and the stored recording digests. |
+| `bench.mjs`, `access-check.mjs` | Time both views against their budget ([PERFORMANCE.md](PERFORMANCE.md)); check that the stages read without colour and that touching regions' hues differ. |

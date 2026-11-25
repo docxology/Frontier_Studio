@@ -1,64 +1,70 @@
 # Maps
 
-The Maps workshop paints a map: its ground, the things standing on it, where the player cannot walk, which region each tile belongs to and where creatures are met. It also creates, resizes and deletes maps, sets where the game starts, and lets you preview the reveal over the map. Its code is `src/studio/map/`; the edits it makes are in `model.ts` and are tested in Node.
-
-Everything on this page was read from that code. None of it was walked through in a browser.
+The Maps workshop paints a map: its ground, the things standing on it, where the player cannot walk, which region each tile belongs to and where creatures are met. It also creates, resizes and deletes maps, sets where the game starts, and previews the reveal over the map. This page covers the screen and what is left to the map file. It does not cover the file's every field ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md)), the regions themselves ([regions.md](regions.md)), the tables behind encounter zones ([encounters.md](encounters.md)) or the people and signs on a map ([story.md](story.md)). The code is `src/studio/map/`; the edits are in `model.ts` and are tested in Node.
 
 ## What a map is
 
-A map is a file, `maps/<name>.json`, beside `project.json`. It has five layers, each a list of rows, and the workshop edits those layers. [PROJECT_FORMAT.md](../PROJECT_FORMAT.md) ("The map file") is the reference for the file; in short:
+A map is a file, `maps/<name>.json`, beside `project.json`, and a project's world is the list of maps it names with a start: the tile and map the game begins on. A game can have several maps, joined by warps (below); each map keeps its own exploration, lit beacons and things. A map has five layers, each a list of rows, and the workshop edits those layers.
 
 | Layer | A cell holds |
 |---|---|
 | Ground | A tile kind: what the ground is. |
 | Objects | A tile kind for something standing on the ground (a tree, a rock, a beacon), or none. An object hides the ground under it in both views. |
-| Collision | `0` the tile kind decides whether the cell blocks walking, `1` blocked, `2` open whatever the kind says. |
+| Collision | `0` the tile kind decides whether the cell blocks walking, `1` blocked, `2` open whatever the kind says. The palette names them "The tile decides", "Blocked" and "Open". |
 | Regions | A region: an index into the map's list of regions. |
 | Encounters | An encounter zone number, `0` for none. |
 
-Tile kinds are numbered by their place in the project's tileset. The workshop's palette shows them as `<number> <key>`, with a swatch of the kind's colour; hover a swatch to see whether it blocks walking.
+Tile kinds are numbered by their place in the project's tileset. The palette shows them as `<number> <key>` with a swatch of the kind's colour; hover a swatch to see whether the kind blocks walking.
 
-The workshop opens a project with an authored world only. For a project whose world is generated from a seed, the side panel says there are no map files to paint and points to `node tools/bake-map.mjs`, which turns a generated world into a map file.
+The workshop works on an authored world only. For a project whose world is generated from a seed, the side panel says there are no map files to paint and points to `node tools/bake-map.mjs`, which turns a generated world into a map file.
 
 ## The screen
 
 The side panel on the left and the map on the right.
 
-**Maps.** The maps the project lists, one button each; the start map is marked. **Delete map** removes the selected map and its entry in the project's list, and can be undone; it is refused for the start map, so set the start on another map first. **New map** takes a name (lowercase letters, digits and hyphens, starting with a letter), a width, a height and a ground tile. The new map copies the regions of the one that is open. Sizes run from `MIN_SIZE` to `MAX_SIZE` in `src/studio/map/model.ts`. A new map cannot be reached until you set the start on it, because only the start map is played so far; the validation panel warns about this. **Resize this map** changes the size, keeping what is there from the top left and filling new ground with the tile you choose. It refuses a size that would leave the start or an entity outside the map.
+**Maps.** The maps the project lists, one button each, with the start map marked. A button's tooltip says when the map's file is missing.
 
-**Layer.** Ground, Objects, Collision, Regions, Encounters. The palette under it changes with the layer: tile kinds for Ground and Objects (Objects also offers **None**), the three collision meanings, the map's regions by name, and for Encounters a zone number box with **None**.
+- **Delete map** removes the selected map from the project's list and from the open project, and can be undone. Saving does not delete the file in the project folder. It is refused for the start map; set the start on another map first.
+- **New map** takes a name (lowercase letters, digits and hyphens, starting with a letter; not one already used), a width and a height from `MIN_SIZE` to `MAX_SIZE` (16 to 255, in `src/studio/map/model.ts`) and a ground tile. The map is all that ground, with no objects, nothing blocked, no encounter zones and the regions of the map that is open (a single "Meadow" region when there is none). A project lists at most 255 maps. A new map is not reachable in the game until a warp, a `warp` step or the start leads to it, and the validation panel warns of that.
+- **Resize this map** sets a new width and height and the ground for new cells, and keeps what is there from the top left. It refuses a size that would leave an entity or the start outside the map.
+
+**Layer.** Ground, Objects, Collision, Regions, Encounters. The palette under it changes with the layer: tile kinds for Ground and Objects (Objects also offers **None**), the three collision meanings, the map's regions by name, and for Encounters a **Zone** number box from 0 to 255 with **None**.
 
 **Tool.**
 
 | Tool | Does |
 |---|---|
-| Brush | Drag to paint. A **Brush** size box offers square brushes from 1 by 1 up. |
+| Brush | Drag to paint. A **Brush** list offers square brushes of 1, 2, 3, 4, 6 or 8 cells a side. |
 | Fill | Click to fill the joined cells that hold the same value. |
 | Rectangle | Drag a rectangle. |
 | Picker | Click a cell to take its value for the current layer; the tool then returns to Brush. |
 | Set start | Click a cell the player can stand on to start the game there. Refused with a sentence when the cell is blocked. |
-| Playtest here | Click a cell to switch to the [Playtest](playtest.md) and stand there. Only the start map can be played, and the cell must not be blocked. |
+| Playtest here | Click a cell to switch to the [Playtest](playtest.md) and stand there. Only the start map can be played this way, and the cell must not be blocked; the message says so otherwise. |
 
-**Show.** Overlays on the map: Collision, Regions, Encounters, Entities and Grid. Entities are drawn so you can see where people and signs stand; the workshop does not edit them.
+**Show.** Overlays on the map: Collision, Regions, Encounters, Entities and Grid. Collision tints cells that block walking red (a stronger red where the layer forces it) and cells the layer forces open green. Entities marks where people, signs and items stand, and Grid draws the cell edges; both appear only from a zoom of 6 and up (`DETAIL_ZOOM` in `src/studio/map/draw.ts`). The workshop does not edit entities.
 
-**Preview the reveal.** Tick it and a slider appears for an exploration value from 0 to 1. The whole map is then drawn through the same reveal the game uses, so you can see the map as a player sees it at that value of knowledge. See [designing for the reveal](designing-for-the-reveal.md).
+**Preview the reveal.** Tick it and a slider appears for an exploration value from 0 to 1. The map is then drawn through the same reveal the game uses, with the default tuning, so you can see the map as a player sees it at that value ([designing-for-the-reveal.md](designing-for-the-reveal.md)).
 
-**The map.** The wheel zooms, right-drag, middle-drag or Shift-drag pans, and **Zoom out**, **Zoom in** and **Fit** are under it. Moving the pointer fills the status line with the column and row under it and what the ground, object, collision, region and zone are there. A message line says what the last action did, for example how many cells a stroke changed.
+**The map.** The wheel zooms in whole steps, right-drag, middle-drag or Shift-drag pans, and **Zoom out**, **Zoom in** and **Fit** are under it. Moving the pointer fills the status line with the column and row under it and what the ground, object, collision, region and zone are there. A message line says what the last action did, such as how many cells a stroke changed.
+
+When the map is opened from a problem in the validation panel, the workshop selects the map, layer and row the problem names, or the start, and scrolls it into view.
 
 If the project's art could not be loaded, a notice beside the map says which file was missing and that the map is drawn with the procedural textures.
 
 ## Editing and undo
 
-Every stroke, fill, rectangle, resize, new map, delete and set-start is one step of the studio's undo stack. Undo and Redo are in the header, with Ctrl or Cmd Z and Shift Ctrl or Cmd Z. A stroke that would put a value the tileset does not have, such as a tile kind that does not exist, is refused with a sentence.
+Every stroke, fill, rectangle, resize, new map, delete and set-start is one step of the studio's undo stack, with Undo and Redo in the header. A stroke that would put a value the tileset does not have, such as a tile kind that does not exist or a region the map does not list, is refused with a sentence. Painting a map marks the project unsaved, and Save writes the map files that changed ([README.md](README.md)).
 
-Save writes the files that changed, `project.json` and the map files ([the tutorial](tutorial.md) says how Save behaves in different browsers).
+## What the map file holds that the workshop does not edit
 
-## What it does not do yet
+These are written by hand in the map file ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md) has the fields and the checks), and `node tools/frontier.mjs validate <project>` reports a mistake with its path.
 
-- It does not edit entities (people, signs, items), only shows them. Edit them in the map file; the field is described in PROJECT_FORMAT.md and the scripts they run in [SCRIPTS.md](../SCRIPTS.md).
-- It does not add, rename or recolour regions. The regions layer indexes the `regions` list of the map file, which the **Regions and reveal** workshop edits. Each region's `hue` is its signature colour; see [designing for the reveal](designing-for-the-reveal.md).
-- Encounter zones are painted here; the tables that say what lives in each zone are edited in the **Encounters** workshop.
-- It does not place warps or heights. A map file's `warps` join maps and its `heights` block gives walls and ledges their height; both are written by hand (PROJECT_FORMAT.md).
+- **Entities**: the people, signs, items and doors standing on a map, their facing, whether they block, what they say and the scripts they run. The Dialogue and events workshop edits an entity's script but not the entity.
+- **Warps**: a warp is a tile that, when the player walks onto it, takes the player to a tile of a listed map, so one game can have several maps. A map that nothing leads to is a warning in the validation panel. A `warp` step in a script can also cross maps.
+- **Heights**: walls that stand taller than a tile, ledges and low fences the eye sees over. Neither the workshop nor the Playtest's overlays show them.
+- **Regions list**: the regions a map names and their hues; see [regions.md](regions.md). Add one by appending to the list and paint its number.
+- **Challengers**: people who battle on sight, a field of an entity.
+- **Tile kinds**: whether a kind blocks walking or stands up as a wall, whether it is roofed or tall, and its colours are `tilesets` fields of `project.json`.
 
 ## By hand
 

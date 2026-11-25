@@ -2,27 +2,27 @@
 
 A workshop for building creature-collecting adventure games in which the world is not fully there until you have been to it.
 
+This page is the front door: what the repository is, how to run the studio, play, make a game, export it and test the code, and where every document lives. It does not explain the design or the formats; each section links to the document that does.
+
 Three ideas define every game made here:
 
 1. **One world, two views.** The game is a tile world seen from above, in the manner of handheld games of the 1990s. One button stands the same world up around you in first person. Nothing in the game changes when you switch; only the camera does.
 2. **Exploration is the art direction.** Ground nobody has visited is coarse, misty and gray. As it is explored it sharpens and clears, then takes on a single colour, then the whole wheel, then a metallic sheen.
 3. **A studio, not one game.** Maps, regions, creatures, moves, dialogue and art are data in a project. The studio edits projects and exports them as standalone games.
 
-## Where it stands
+[docs/VISION.md](docs/VISION.md) says what a finished game feels like.
 
-The repository is a working skeleton. It runs: you can walk a seeded sample world in either view and watch it reveal itself. Every editor in the studio is still to be built, and the work is laid out as issues.
+## What is here
 
-- [docs/handbook/README.md](docs/handbook/README.md): the creator's handbook, a tutorial and a page for each workshop.
-- [docs/VISION.md](docs/VISION.md): what a finished game feels like.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the layers and the rules between them.
-- [docs/REVEAL.md](docs/REVEAL.md): the exploration-to-appearance contract.
-- [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md): what a project is.
-- [docs/DECISIONS.md](docs/DECISIONS.md): what is settled and what is still open.
-- [docs/ORIGINALITY.md](docs/ORIGINALITY.md): the rule that everything here is our own.
-- [docs/BACKLOG.md](docs/BACKLOG.md): every planned piece of work, mirrored as GitHub issues ([docs/ISSUES.md](docs/ISSUES.md) maps keys to numbers).
-- [AGENTS.md](AGENTS.md): how to work in this repository.
+- **The studio**, a web page with eight workshops around a live playtest: Playtest, Maps, Regions and reveal, Creatures, Moves, Dialogue and events, Encounters and Art. A ninth, Export, is planned. The creator's guide is the [handbook](docs/handbook/README.md).
+- **The game engine**, plain TypeScript with no outside dependencies: several maps joined by warps, walking tile to tile from above and freely on the ground, walls with heights, turn-based battles with capture ("Attune"), switching, running, bag items and challengers of three skill levels, staged on the ground in first person, rest points and recovery after a lost battle, growth, items, tasks, events, flags and deeds, text in more than one language, saved games with an autosave, recordings that replay exactly, and sound that follows the reveal. Its structure is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); its rules are [docs/RULES.md](docs/RULES.md) and [docs/SCRIPTS.md](docs/SCRIPTS.md).
+- **The reveal**, the one function that turns how well a place is known into how it looks: detail, mist, saturation, open hues and metallic sheen, with a colour order and tinted mist for each region, blending between levels of detail (or an ordered dither), smoothing between tiles, and stage marks and thinner mist for players who cannot rely on colour. It is [docs/REVEAL.md](docs/REVEAL.md).
+- **Comfort and access settings**: field of view, turn speed, head bob, a fixed horizon, reduced motion, high contrast, stage marks, volume, language and rebindable keys, with keyboard, mouse, gamepad and touch controls.
+- **Command line tools** that do what the studio does without a browser, so an agent can author a game from a shell ([docs/CLI.md](docs/CLI.md)).
+- **Export**, a standalone game of static files, and a desktop folder that opens by double-click ([docs/EXPORT.md](docs/EXPORT.md)).
+- **A starter game**, `projects/starter/`, and two templates, `templates/blank/` and `templates/first-route/`.
 
-## Run it
+## Run the studio
 
 Node 24 or newer is the only requirement to run and test. The source is TypeScript that Node and the development server run directly, so there is no build step while working.
 
@@ -30,18 +30,92 @@ Node 24 or newer is the only requirement to run and test. The source is TypeScri
 node tools/serve.mjs
 ```
 
-Then open `http://127.0.0.1:5173/`. Walk with WASD or the arrow keys, press V (or the button) to switch views, and stand on a beacon to open a region's full colour.
+Then open `http://127.0.0.1:5173/`. The server listens on this machine only; pass a port as an argument or set `PORT` to change it. The studio opens `projects/starter/`. Open loads a `project.json`, and Open folder loads a project with its maps, string tables and art; Save writes them back.
 
 ```bash
 npm ci
 ```
 
+`npm ci` installs the TypeScript compiler and Node's type declarations, which the gate uses for type checking. Nothing else needs installing.
+
+## Play
+
+The Playtest workshop runs the open project as a game, and follows your edits.
+
+| Action | Top-down | First person |
+|---|---|---|
+| Move | W A S D or the arrow keys, one tile at a time | W and S walk, A and D strafe |
+| Turn | not used | arrow keys Left and Right, Q and E, or the mouse after you click the picture |
+| Switch view | V or the button | V or the button |
+| Interact | F | F |
+| Pause menu | Tab or P | Tab or P |
+
+Enter, Space or E moves a dialogue box on. A battle takes the keyboard, a gamepad or the on-screen touch buttons. Stand on a beacon to raise the ground around it toward full colour. The full controls, the Tools panel, saves and the console hooks are in [docs/handbook/playtest.md](docs/handbook/playtest.md). Keys can be rebound in Settings, except V and Escape ([docs/handbook/settings.md](docs/handbook/settings.md)).
+
+An exported game plays with the keyboard, mouse look and a gamepad. It has no pause menu, saves, sound, heads-up display or settings ([ARCHITECTURE.md](docs/ARCHITECTURE.md), "The player"), and starts in the language the address, a remembered choice, the browser or the project chooses, in that order ([PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md)).
+
+## Make a game
+
+Start from the tutorial, [docs/handbook/tutorial.md](docs/handbook/tutorial.md). A game is a folder with a `project.json`, its map files, string tables and art ([docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md)). From a shell:
+
+```bash
+npm run new -- blank my-game --name "My Game"
+node tools/frontier.mjs validate projects/my-game
+node tools/frontier.mjs render projects/my-game --view firstperson --explore 1 --out renders/look.png
+```
+
+`validate` reports every problem in the project, `render` draws one frame of either view, `play` replays a recording, and `info` summarises a project. All of them take `--json`. See [docs/CLI.md](docs/CLI.md).
+
+## Export
+
+```bash
+node tools/export.mjs projects/starter out/starter
+node tools/package/package.mjs out/starter out/starter-desktop
+```
+
+The first writes the game as static files any web server can host. The second turns that export into a folder with one self-contained `game.html`, launchers for macOS, Linux and Windows, and a small Node server. Every asset in an export needs a provenance record, and the export carries a credits page ([docs/EXPORT.md](docs/EXPORT.md), [docs/ORIGINALITY.md](docs/ORIGINALITY.md)).
+
+## Test
+
 ```bash
 npm run check
 ```
 
-`npm ci` installs the TypeScript compiler, which the gate uses for type checking. `npm run check` is the gate: layer rules, asset records, backlog consistency, tests, a static build, and types.
+`npm run check` is the gate. It prints one line per check, `ok`, `FAIL` or `skip`, and a skip is never a pass. [docs/CLI.md](docs/CLI.md), "The gate", lists the checks.
+
+| Command | Does |
+|---|---|
+| `npm test` | Runs the tests only. |
+| `npm run typecheck` | Runs the type checker only. |
+| `npm run ci` | Runs the gate on a clean export of the last commit and refuses any skip. |
+| `npm run bench` | Times both views against their frame budget ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)). |
+| `node tools/golden.mjs` | Compares the golden frames of both views; `--record` re-records them on purpose. |
+| `node tools/doc-links.mjs` | Checks that every relative link in the Markdown resolves. |
+
+Enable the pre-push hook once per clone with `git config core.hooksPath .githooks`; it runs the clean-export gate for every commit pushed. Nothing runs on hosted runners. How to work in the repository is [AGENTS.md](AGENTS.md).
+
+## Where things are
+
+| Folder | Holds |
+|---|---|
+| `src/` | The engine and the studio, in layers ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)); each layer has its own guide, indexed in [src/README.md](src/README.md). |
+| `tools/` | The server, the gate, export and packaging, the command line, and the other tools ([tools/README.md](tools/README.md)). |
+| `tests/` | The tests, the golden frames and the reveal table ([docs/TESTING.md](docs/TESTING.md)). |
+| `projects/` | The starter game. |
+| `templates/` | The blank and first-route templates. |
+| `assets/` | The engine's own bundled assets, with their provenance. |
+| `docs/` | Every document; [docs/README.md](docs/README.md) indexes them and says what each owns. |
+| `index.html`, `player.html` | The studio page and the page an exported game runs. |
+
+The documents that matter first:
+
+- [docs/handbook/README.md](docs/handbook/README.md): the creator's handbook, a tutorial and a page for each workshop.
+- [docs/VISION.md](docs/VISION.md): what a finished game feels like.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the layers and the rules between them.
+- [docs/DECISIONS.md](docs/DECISIONS.md): what is settled and what is still open.
+- [docs/BACKLOG.md](docs/BACKLOG.md): every planned piece of work, mirrored as GitHub issues ([docs/ISSUES.md](docs/ISSUES.md) maps keys to numbers); [TODO.md](TODO.md) names the next ones.
+- [AGENTS.md](AGENTS.md): how to work in this repository.
 
 ## Licence
 
-No licence has been chosen; the repository is private and all rights are reserved until decision D-01 is made.
+No licence has been chosen; the repository is private and all rights are reserved until decision D-01 is made ([docs/DECISIONS.md](docs/DECISIONS.md)).

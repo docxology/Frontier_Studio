@@ -1,8 +1,8 @@
 # Tutorial: your first route
 
-You will start from a blank project and finish with a small game: one route that bends across a field, three creatures, and a beacon at the end of the route. The game exports as a folder of static files.
+This page walks you from a blank project to a small game that is exported and packaged. Part one (steps 1 to 7) makes one route that bends across a field, three creatures and a beacon at its end, and exports it. Part two (steps 8 to 13) grows the game: a second map joined by a warp, a rest point, a person who talks, an item, a task that fills a region with colour, a trainer, a second language and a tuned look. Part three (steps 14 and 15) records a walk, replays it, and makes a desktop folder.
 
-This is a first hour, not a finished game. It is meant to show every part of a project once, so the rest of the handbook makes sense.
+It shows each part of a project once, so the rest of the handbook makes sense. It does not define fields, rules or tools: each step links to the document that does ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md), [SCRIPTS.md](../SCRIPTS.md), [RULES.md](../RULES.md), [REVEAL.md](../REVEAL.md), [CLI.md](../CLI.md), [EXPORT.md](../EXPORT.md)). It does not teach art; see [art.md](art.md).
 
 ## Before you start
 
@@ -10,14 +10,18 @@ You need a checkout of this repository, Node 24 or newer, and `npm ci` run once.
 
 Each step gives two ways to do the same thing, because the studio's workshops and your editor change the same data.
 
-- **By hand or with an agent.** Edit the JSON files and run the command line tools. Everything in this track was run, in order, from a scratch folder with this repository's tools, and the output you see is what it printed. Paths in the output are shortened to be relative to your checkout. The tools write `ExperimentalWarning` lines about type stripping to stderr; they are not problems and are left out below.
-- **In the studio.** Describes what the workshops do, taken from reading the code that builds them. This track has not been walked through in a browser. Where the studio cannot yet do a step, the step says so.
+- **By hand or with an agent.** Edit the JSON files and run the command line tools. Every step of this track was run in order against a scratch copy, and the output shown is what the tools printed. The tools print absolute paths; they are shown here relative to the checkout. They also write `ExperimentalWarning` lines about type stripping to stderr; these are not problems and are left out. The number of files an export reports depends on the engine's size, so it is written as `N`.
+- **In the studio.** Describes what the workshops do, taken from reading the code that builds them. This track has not been walked through in a browser. Where the studio cannot do a step, the step says so and the by-hand way is the only one.
 
-If you only do one track, do the by-hand one. It is the one that was verified end to end, and the studio's Save writes the same files you edit.
+If you only do one track, do the by-hand one. The studio's Save writes the same files you edit.
 
-The finished project is kept in the repository as `templates/first-route/`. If you get stuck, compare your folder with it. `tests/handbook.test.ts` checks that it validates, boots, can be walked from the start to the beacon, and exports.
+The state of the project at the end of step 7 is kept in the repository as `templates/first-route/`. If you get stuck in part one, compare your folder with it. Parts two and three build on it and are not kept as a template.
 
-## Step 1: a blank project
+The exported page has not been served or opened in a browser either. The exported files of `templates/first-route/` are booted headlessly in `tests/handbook.test.ts`, and the starter's in `tests/export.test.ts`.
+
+## Part one: a first route
+
+### Step 1: a blank project
 
 **By hand or with an agent.** Make a project from the `blank` template, then check it.
 
@@ -38,9 +42,9 @@ region Home Field: hue 120
 (exit 0)
 ```
 
-The folder `projects/first-route/` holds two files: `project.json`, which lists the tile kinds, moves and species and names the map, and `maps/field.json`, the map itself. The map is a 24 by 16 field walled in by trees, with a path along its middle row leading to a beacon. [PROJECT_FORMAT.md](../PROJECT_FORMAT.md) describes both files.
+The folder `projects/first-route/` holds two files: `project.json`, which lists the tile kinds, moves and species and names the map, and `maps/field.json`, the map itself. The map is a 24 by 16 field walled in by trees, with a path along its middle row leading to a beacon. [PROJECT_FORMAT.md](../PROJECT_FORMAT.md) describes both files. `--out <folder>` makes the project somewhere other than `projects/`; the tool refuses an id that already exists there.
 
-`validate` is the command you will run most. It reads the project and the map files it names, and lists every problem it finds, not only the first. Here is what a mistake looks like, from a copy in which the move named in `species[1].moves` was misspelled:
+`validate` is the command you will run most. It reads the project and the map files it names, and lists every problem it finds, not only the first. Here is what a mistake looks like, from a copy in which the move named in `species[1].moves` was misspelled (this one is from after step 4):
 
 ```text
 $ node tools/frontier.mjs validate broken
@@ -48,7 +52,7 @@ error: species[1].moves[0]: no move has the id 'sprot'
 (exit 1)
 ```
 
-The part before the colon is a path into the file. The studio shows the same list under the header's validation button and sends you to the workshop that owns the path.
+The part before the colon is a path into the file. The studio shows the same list under the header's validation button and sends you to the workshop that owns the path. Add `--json` to any `frontier` command for one JSON object on stdout ([CLI.md](../CLI.md)).
 
 Now look at it. `render` boots the project and writes one picture. `--explore` fills the whole exploration field with one value: 0 is a world nobody has seen, 1 is a world known completely ([REVEAL.md](../REVEAL.md)).
 
@@ -76,15 +80,28 @@ Finally, export it. The blank project is already a game.
 
 ```text
 $ node tools/export.mjs projects/first-route out/first-route
-exported 67 files into out/first-route
+exported N files into out/first-route
 (exit 0)
 ```
 
 `out/first-route/` now holds `index.html`, `project.json`, `maps/`, `CREDITS.md`, `credits.json` and the engine modules under `src/`. The export tool empties the output folder before it writes, so never point it at a folder that holds anything else. Nothing from the studio is in the export. See [EXPORT.md](../EXPORT.md).
 
-**In the studio.** Start the page with `node tools/serve.mjs` and open `http://127.0.0.1:5173/`. The studio opens with the starter project loaded. It has no button that creates a project, so the command above is the only way to make one. To work on yours, press **Open folder** in the header and choose `projects/first-route` (the folder that holds `project.json`). The header then shows the project's name, and the validation button says **Valid**. **Save** writes `project.json` and the map files that changed. In a browser that can write into a chosen folder it writes them in place; in any other it downloads each changed file for you to put back by hand, and says so in a note beside the button. While the folder is open in the studio, do not also edit its files by hand: the next Save would write the studio's copy over yours.
+**In the studio.** Start the page with `node tools/serve.mjs` and open `http://127.0.0.1:5173/`. The studio opens with the starter project loaded. The header has **Open** (one `project.json`), **Open folder**, **Save**, Undo, Redo, **Settings** and the validation button. There is no button that creates a project, so the command above is the only way to make one. To work on yours, press **Open folder** and choose `projects/first-route` (the folder that holds `project.json`). The header then shows the project's name, and the validation button says **Valid**. **Save** writes `project.json`, the map files, the string tables and the art that changed. In a browser that can write into a chosen folder it writes them in place; in any other it downloads each changed file for you to put back by hand, and says so in a note beside the button. While the folder is open in the studio, do not also edit its files by hand: the next Save would write the studio's copy over yours.
 
-## Step 2: lay out a route
+The studio has eight workshops, listed in the rail on the left, and a ninth, Export, that is a placeholder. Which one does what in this tutorial:
+
+| Workshop | Page | Used in |
+|---|---|---|
+| Playtest | [playtest.md](playtest.md) | steps 6, 8 to 11, 14 |
+| Maps | [maps.md](maps.md) | steps 2, 3, 5, 8 |
+| Regions and reveal | [regions.md](regions.md) | step 13 |
+| Creatures | [creatures.md](creatures.md) | step 4 |
+| Moves | [moves.md](moves.md) | step 4 |
+| Dialogue and events | [story.md](story.md) | steps 9, 10 |
+| Encounters | [encounters.md](encounters.md) | step 5 |
+| Art | [art.md](art.md) | not used; the project draws with the built-in textures |
+
+### Step 2: lay out a route
 
 The field is open grass with one straight path. You will bend the path: east along the middle row, north up a short climb, then east again toward the beacon.
 
@@ -124,7 +141,7 @@ wrote renders/2-topdown-1.png (topdown, 240x160, player at 3.5, 8.5, angle 0, ex
 (exit 0)
 
 $ node tools/export.mjs projects/first-route out/first-route
-exported 67 files into out/first-route
+exported N files into out/first-route
 (exit 0)
 ```
 
@@ -132,9 +149,9 @@ The player still starts at column 3, row 8, which is on the path, so nothing els
 
 **In the studio.** Open the **Maps** workshop and choose the map `field`. Choose the layer **Ground**, then the value `1 path` in the palette, and paint with the **Brush** or **Rectangle** tool. Choose `0 grass` to take path away. Each stroke is one undo step, and the line under the canvas names the tile under the pointer. The **Playtest here** tool puts you in the Playtest at the tile you click, so you can walk what you painted. [maps.md](maps.md) lists every control.
 
-## Step 3: put the beacon at the end of it
+### Step 3: put the beacon at the end of it
 
-A beacon is a tile of kind `beacon` in the `objects` layer, the layer for things that stand on the ground. The value 255 means no object. The blank map has its beacon in the middle of the old straight path. Move it to the end of the new route, at column 21, row 4.
+A beacon is a tile of kind `beacon` in the `objects` layer, the layer for things that stand on the ground. The value 255 means no object. The blank map has its beacon at the east end of the old straight path, at column 20, row 8. Move it to the end of the new route, at column 21, row 4.
 
 Walking onto a beacon lights it. While the player stands on it, it raises the exploration of every tile around it, to full near the beacon and less further out. That is how a region earns its full colour ([REVEAL.md](../REVEAL.md), "Deeds").
 
@@ -166,13 +183,13 @@ projects/first-route is a valid project (first-route).
 (exit 0)
 
 $ node tools/export.mjs projects/first-route out/first-route
-exported 67 files into out/first-route
+exported N files into out/first-route
 (exit 0)
 ```
 
 **In the studio.** In the **Maps** workshop choose the layer **Objects**. Choose `None`, and click the beacon's old tile (column 20, row 8) to take it away. Then choose `7 beacon` and click column 21, row 4. The status line under the canvas shows the column and row of the tile under the pointer, with what the ground, object, collision, region and encounter zone are there.
 
-## Step 4: three creatures
+### Step 4: three creatures
 
 A creature is a species in `project.json`. The blank project has one, `wisp`, which has no hue. You will add two more, each with a move of its own hue, so there are three species: `wisp`, `fernkin` and `tidepip`. Species and moves are separate lists. A species names the moves it starts with by id.
 
@@ -244,7 +261,7 @@ region Home Field: hue 120
 (exit 0)
 
 $ node tools/export.mjs projects/first-route out/first-route
-exported 67 files into out/first-route
+exported N files into out/first-route
 (exit 0)
 ```
 
@@ -252,11 +269,11 @@ Each new species has a move of its own hue. That is a convention the studio's va
 
 **In the studio.** Open **Moves**, press **Add a move**, and fill in its name, hue and power. Open **Creatures**, press **New species**, and fill in its name, hue, the four stats and its starting moves. Both workshops check each edit and say in a sentence why one is refused.
 
-One difference matters for the next step. In the studio a new move or species gets its id from the name it has when it is created (`new-move`, `new-species-2`), and the id does not change when you rename it. The id is shown in the form. Where the next step writes `fernkin` or `tidepip`, write the ids your project has.
+One difference matters for the next step. In the studio a new move or species gets its id from the name it has when it is created, and the id does not change when you rename it. The id is shown in the form. Where the next step writes `fernkin` or `tidepip`, write the ids your project has.
 
-## Step 5: let the player meet them
+### Step 5: let the player meet them
 
-Creatures are met in tall grass. Two things make that happen: the map says where, and the project says what lives there. A cell of the map's `encounters` layer holds a zone number, 0 for none. The project's `encounters` list has one table for each zone number: the chance of a meeting each time a tile is entered, and the species that can turn up with the levels they can have. `start.party` is what the player carries from the beginning; the species there start out met.
+Creatures are met in tall grass. Two things make that happen: the map says where, and the project says what lives there. A cell of the map's `encounters` layer holds a zone number, 0 for none. The project's `encounters` list has one table for each zone number: the chance of a meeting each time a tile is entered, and the species that can turn up with the levels they can have. `start.party` is what the player carries from the beginning; the species there start out captured.
 
 You will make a patch of tall grass south of the path, call it zone 1, and let it hold `fernkin` and `tidepip`. The player starts with `wisp`.
 
@@ -320,15 +337,15 @@ projects/first-route is a valid project (first-route).
 (exit 0)
 
 $ node tools/export.mjs projects/first-route out/first-route
-exported 67 files into out/first-route
+exported N files into out/first-route
 (exit 0)
 ```
 
 A `weight` of 3 against 1 makes `fernkin` three times as likely as `tidepip` when a meeting happens. The rolls are seeded from the project's id, so the same walk gives the same meetings every time.
 
-**In the studio.** Painting the grass and the zone works: in **Maps**, choose the layer **Ground** and value `2 tallgrass` for the patch, then the layer **Encounters** and the zone number 1 for the same cells. Turn on **Encounters** under **Show** to see the zones tinted. The encounter tables are edited in the **Encounters** workshop; the starting party is the rest of this step, and is edited in `project.json` by hand as above (the studio will pick the change up the next time you open the folder).
+**In the studio.** Painting the grass and the zone works: in **Maps**, choose the layer **Ground** and value `2 tallgrass` for the patch, then the layer **Encounters** and the zone number 1 for the same cells. Turn on **Encounters** under **Show** to see the zones tinted. The tables are edited in the **Encounters** workshop ([encounters.md](encounters.md)), which also walks a seeded stretch of ground and lists what it met. No workshop edits `start.party`: it is written by hand as above, and the studio picks the change up the next time you open the folder.
 
-## Step 6: walk it
+### Step 6: walk it
 
 Both tracks end in the same place: you walk from the start to the beacon, and the grass and the beacon do what they should.
 
@@ -344,29 +361,433 @@ wrote renders/6-beacon.png (topdown, 240x160, player at 21.5, 4.5, angle 0, expl
 (exit 0)
 ```
 
-At the start the picture shows a clear circle of ground around the player, all in the region's one green (the tan path is drawn as a paler green) and gray beyond it. At the beacon the circle is larger, the path is tan again, and the colours are the full ones. Sight alone ends at one colour; the beacon is a deed ([designing for the reveal](designing-for-the-reveal.md) says why). The walk to the beacon, the lit beacon and the meetings in the grass are checked in `tests/handbook.test.ts`, which steps the simulation along the route with the same intents the keyboard produces.
+At the start the picture shows a clear circle of ground around the player, all in the region's one green (the tan path is drawn as a paler green) and gray beyond it. At the beacon the circle is larger, the path is tan again, and the colours are the full ones. Sight alone ends at one colour; the beacon is a deed ([designing for the reveal](designing-for-the-reveal.md) says why). `tests/handbook.test.ts` walks the route to the beacon with the same intents the keyboard produces, lights it, and checks the meetings in the grass.
 
-**In the studio.** Open the **Playtest** workshop. It boots the open project and runs it. Walk with W, A, S, D or the arrow keys (V switches views). Follow the path to the beacon and stand on it, and watch the inspector at the right: the exploration value and the stage rise, and **Beacons lit** changes from 0 of 1 to 1 of 1. Walk into the tall grass and now and then a wild battle begins: fight, switch, run, attune to capture, or use the bag. Press Tab or P for the pause menu, which has a Party screen and an Index. The **Tools** panel in the inspector lets you light every beacon or make the whole map known to see the finished look. [playtest.md](playtest.md) lists all of it.
+**In the studio.** Open the **Playtest** workshop. It boots the open project and runs it. Walk with W, A, S, D or the arrow keys (V switches views). Walking is tile to tile from above: a press toward a way you are not facing turns you, a press toward the way you face steps. Follow the path to the beacon and stand on it, and watch the inspector at the right: the exploration value and the stage rise, and **Beacons lit** changes from 0 of 1 to 1 of 1. Walk into the tall grass and now and then a wild battle begins: fight, switch, run, attune to capture, or use the bag. Press Tab or P for the pause menu. The **Tools** panel in the inspector lets you light every beacon or make the whole map known to see the finished look. [playtest.md](playtest.md) lists all of it.
 
-## Step 7: export the game
+### Step 7: export the game
 
-You exported after every step; this is the last one, and the one that counts.
+You exported after every step; this is the last one of part one, and the one that counts.
 
 ```text
 $ node tools/export.mjs projects/first-route out/first-route
-exported 67 files into out/first-route
+exported N files into out/first-route
 (exit 0)
 ```
 
-Serve `out/first-route/` with any static file server and open it. Two details matter. First, `tools/serve.mjs` serves the repository, not an arbitrary folder, so use another server for the exported game. Second, the page loads `project.json`, the map file and its modules over HTTP, so it needs a server rather than a double click on `index.html`.
+Serve `out/first-route/` with any static file server and open it. Two details matter. First, `tools/serve.mjs` serves the repository, not an arbitrary folder, so use another server for the exported game. Second, the page loads `project.json`, the map files and its modules over HTTP, so it needs a server rather than a double click on `index.html`; step 15 makes a folder that opens without one.
 
-In the exported game you walk with W, A, S, D or the arrow keys, V switches views, F interacts, and the picture is scaled by whole numbers to fit the window. It has no inspector, tools or pause menu. It also does not yet say anything when you meet a creature in the grass: the Playtest shows that line, and the exported player does not. A link to `CREDITS.md` sits at the bottom right.
+In the exported game you walk with W, A, S, D or the arrow keys, V switches views, F interacts, battles and dialogue work as in the Playtest, and the picture is scaled by whole numbers to fit the window. It has no inspector or tools, and it has no pause menu and no saved games. A link to `CREDITS.md` sits at the bottom right. [EXPORT.md](../EXPORT.md) lists what is written and what the player does and does not have.
 
-What was and was not verified: the export tool ran at every step above; the exported files were booted headlessly from the exported folder in `tests/export.test.ts` (for the starter) and in `tests/handbook.test.ts` (for this project). The exported page was not served or opened in a browser.
+## Part two: a bigger game
+
+Part two continues in the same folder, `projects/first-route/`, after step 7. Each step ends with a `validate`, and the game stays valid throughout. Every snippet is a complete JSON value; the text says which list or file it goes into.
+
+### Step 8: a second map, a warp and a rest point
+
+A project can list many maps. Each has its own tiles, exploration and lit beacons, and the player moves between them through **warps**: a tile that takes the player to a tile of another map when walked onto. You will add a hut, a small interior, reached from the field.
+
+**By hand or with an agent.** First, a tile kind for the hut's floor. Add this to the tileset's `kinds` in `project.json`; it becomes kind 8. `roofed` puts a roof over the kind: first person draws a ceiling above it instead of sky.
+
+```jsonc
+{
+  "key": "plank",
+  "solid": false,
+  "wall": false,
+  "roofed": true,
+  "color": [0.62, 0.44, 0.26],
+  "accent": [0.48, 0.33, 0.19]
+}
+```
+
+Then list the map: the project's `world.maps` becomes `["field", "hut"]`. The game still begins on the map named by `world.start`, which stays `field`.
+
+Create `maps/hut.json`. It is 16 by 16 (the smallest a map can be), floored with kind 8, walled with rock (kind 5) in the `objects` layer, and open at the bottom row at column 7 for the door. The rows are grouped four to a line here to save room. It also holds the first **entity**, a sign whose script says a line, rests the party, and says another, and a warp from the door tile back to the field. The `rest` step heals the party and makes this tile and map the place the player wakes after a lost battle ([RULES.md](../RULES.md), "Resting and recovering").
+
+```jsonc
+{
+  "format": 1,
+  "name": "hut",
+  "width": 16,
+  "height": 16,
+  "tileset": "frontier",
+  "regions": [{ "name": "Hut", "hue": 30 }],
+  "layers": {
+    "ground": [
+      "8x16", "8x16", "8x16", "8x16",
+      "8x16", "8x16", "8x16", "8x16",
+      "8x16", "8x16", "8x16", "8x16",
+      "8x16", "8x16", "8x16", "8x16"
+    ],
+    "objects": [
+      "5x16", "5 255x14 5", "5 255x14 5", "5 255x14 5",
+      "5 255x14 5", "5 255x14 5", "5 255x14 5", "5 255x14 5",
+      "5 255x14 5", "5 255x14 5", "5 255x14 5", "5 255x14 5",
+      "5 255x14 5", "5 255x14 5", "5 255x14 5", "5x7 255 5x8"
+    ],
+    "collision": [
+      "0x16", "0x16", "0x16", "0x16",
+      "0x16", "0x16", "0x16", "0x16",
+      "0x16", "0x16", "0x16", "0x16",
+      "0x16", "0x16", "0x16", "0x16"
+    ],
+    "regions": [
+      "0x16", "0x16", "0x16", "0x16",
+      "0x16", "0x16", "0x16", "0x16",
+      "0x16", "0x16", "0x16", "0x16",
+      "0x16", "0x16", "0x16", "0x16"
+    ],
+    "encounters": [
+      "0x16", "0x16", "0x16", "0x16",
+      "0x16", "0x16", "0x16", "0x16",
+      "0x16", "0x16", "0x16", "0x16",
+      "0x16", "0x16", "0x16", "0x16"
+    ]
+  },
+  "entities": [
+    {
+      "id": "hearth-note",
+      "kind": "sign",
+      "x": 8,
+      "y": 5,
+      "facing": "south",
+      "script": [
+        {
+          "steps": [
+            { "do": "say", "pages": ["A note on a beam reads: trim the wick and the lamp burns all night."] },
+            { "do": "rest" },
+            { "do": "say", "pages": ["You sit by the lamp a while. Your party is whole again, and this is where you wake if a battle goes badly."] }
+          ]
+        }
+      ]
+    }
+  ],
+  "warps": [
+    { "x": 7, "y": 15, "to": { "map": "field", "x": 9, "y": 8, "facing": "south" } }
+  ]
+}
+```
+
+Finally the way in. In `maps/field.json`, make a doormat: change row 7 of the `ground` layer (line 22 of the file) from `"0x14 1 0x9"` to `"0x9 6 0x4 1 0x9"`, which puts one sand tile at column 9, just above the path. Then add a top-level `warps` list to the map file with this one warp (the second warp is the hut's, above):
+
+```jsonc
+{ "x": 9, "y": 7, "to": { "map": "hut", "x": 7, "y": 14, "facing": "north" } }
+```
+
+Wrapped as `"warps": [ ... ]`, it goes beside `layers` in the map file. Only walking onto the tile sets a warp off; a player placed on one, as on arrival, stays. A warp's tile must be one the player can walk onto, and its target tile must lie inside the target map and not be blocked, or `validate` says so with a path. An entity needs an `interact` text or a `script` to be interacted with; a sign that blocks is faced by walking into it, and F interacts.
+
+```text
+$ node tools/frontier.mjs validate projects/first-route
+projects/first-route is a valid project (first-route).
+(exit 0)
+
+$ node tools/frontier.mjs info projects/first-route
+First Route (first-route), format 2, authored world
+map field: 24x16
+map hut: 16x16
+region Home Field: hue 120
+region Hut: hue 30
+3 species, 3 moves
+(exit 0)
+```
+
+Walking from the start east along the path to column 9 and north onto the sand tile raises `map-left` and `map-entered`, and the player stands at column 7, row 14 of `hut`. Inside, walking north to row 6, one tile east to column 8, and north once more to face the sign, then pressing F, says the first line, rests, says the second, and makes the tile the player stands on, column 8, row 6 of `hut`, the rest point.
+
+**In the studio.** In **Maps**, **New map** takes a name, a size and a ground tile; the new map starts with the regions of the open map. Painting is as in steps 2 and 3. The tile kind, the entity and both warps are not editable in the studio: warps and entities are written in the map file, and tile kinds in `project.json` ([maps.md](maps.md)). The Playtest follows an edit: it boots the changed project again and keeps the player where they were if that tile is still open. The validation panel warns of a map that no warp or `warp` step leads to.
+
+### Step 9: a person who talks, a flag and an item
+
+A person is an entity with a `script`: a list of cases. When the player interacts, the first case whose `when` holds runs. A case is a list of steps ([SCRIPTS.md](../SCRIPTS.md)). A name a script changes must be declared: a **flag** is true or false, a **counter** is a whole number, and an **item** is declared with a kind that decides what it does ([RULES.md](../RULES.md), "Items").
+
+**By hand or with an agent.** In `project.json`, add a list of `items` with one tonic, which restores vigor in the bag or in battle, and a list of `flags`:
+
+```jsonc
+[
+  {
+    "id": "dew-tonic",
+    "name": "Dew Tonic",
+    "kind": "tonic",
+    "amount": 20,
+    "description": "Cool water in a reed flask. Restores 20 vigor."
+  }
+]
+```
+
+```jsonc
+[
+  { "id": "met-keeper", "kind": "flag" },
+  { "id": "talks", "kind": "counter", "initial": 0 },
+  { "id": "field-awake", "kind": "flag" },
+  { "id": "trainer-beaten", "kind": "flag" }
+]
+```
+
+(The last two flags are used in steps 10 and 11.) Then add this entity to the `entities` list of `maps/field.json`, which does not exist yet: add `"entities": [ ... ]` beside `layers` and put the keeper in it. It stands on the grass above the path at column 6, row 7, so the player passes below it and faces it by walking north.
+
+```jsonc
+{
+  "id": "keeper",
+  "kind": "person",
+  "x": 6,
+  "y": 7,
+  "facing": "south",
+  "script": [
+    {
+      "when": { "flag": "met-keeper" },
+      "steps": [
+        { "do": "face", "entity": "keeper", "facing": "player" },
+        { "do": "say", "speaker": "Keeper", "pages": ["Back already? The beacon is at the end of the path."] },
+        { "do": "add", "flag": "talks", "amount": 1 }
+      ]
+    },
+    {
+      "steps": [
+        { "do": "face", "entity": "keeper", "facing": "player" },
+        { "do": "say", "speaker": "Keeper", "pages": ["Follow the path to the beacon and stand on it.", "Take this, for the grass."] },
+        { "do": "give", "item": "dew-tonic", "count": 2 },
+        { "do": "set", "flag": "met-keeper" },
+        { "do": "add", "flag": "talks", "amount": 1 }
+      ]
+    }
+  ]
+}
+```
+
+The first time, `met-keeper` is false, so the second case, which has no `when` and so always holds, runs: two pages, two tonics, the flag set. Every later time the first case runs. The first interaction raises one dialogue of two pages and leaves `met-keeper` true, `talks` at 1 and two `dew-tonic` in the inventory. The second raises the first case's line and leaves `talks` at 2.
+
+```text
+$ node tools/frontier.mjs validate projects/first-route
+projects/first-route is a valid project (first-route).
+(exit 0)
+```
+
+**In the studio.** The **Dialogue and events** workshop ([story.md](story.md)) edits flags, counters, tasks, events and the scripts of the entities a map already has, as forms for each step and condition, and shows where each name is set and read. It does not place entities: the keeper's tile and kind are written in the map file first. Items have no workshop; they are written in `project.json`. In the Playtest, the Bag in the pause menu lists the tonics and uses one on a party member.
+
+### Step 10: a task that fills the region with colour
+
+A **task** is a goal tied to a region: when its `when` condition first holds, it is done, once, and its `done` steps run. A `deed` step of kind `task` opens the whole region its place lies in to full exploration. An **event** is a script the project runs when a trigger fires: here, when a flag becomes true.
+
+The condition is that the beacon at column 21, row 4 is lit. The read-only name `beacon:21,4` is true once it is ([SCRIPTS.md](../SCRIPTS.md), "Flags and counters").
+
+**By hand or with an agent.** In `project.json`, add `tasks` and `events`:
+
+```jsonc
+[
+  {
+    "id": "light-the-field",
+    "name": "Light the field",
+    "region": "Home Field",
+    "when": { "flag": "beacon:21,4" },
+    "done": [
+      { "do": "set", "flag": "field-awake" },
+      { "do": "deed", "kind": "task", "place": { "x": 21, "y": 4 }, "radius": 1, "amount": 1 }
+    ]
+  }
+]
+```
+
+```jsonc
+[
+  {
+    "id": "field-lit",
+    "trigger": { "kind": "flag", "flag": "field-awake" },
+    "steps": [
+      { "do": "say", "pages": ["The whole field takes on its colours."] }
+    ]
+  }
+]
+```
+
+```text
+$ node tools/frontier.mjs validate projects/first-route
+projects/first-route is a valid project (first-route).
+(exit 0)
+```
+
+Standing on the beacon raises `beacon-lit`, then `task-completed` and `deed-requested`. `light-the-field` is then done, `field-awake` is true, the event says its line, and every tile of the field has exploration 1. A flag trigger fires when the name becomes the value in `is` (true when `is` is left out), so a task can set a flag that starts an event, as here.
+
+**In the studio.** The same workshop lists tasks and events, with the trigger of each event as a form. Use **Playtest** to check: the **Story** section of its Tools panel shows every declared flag and counter with its value and lets you change one, so you can set `field-awake` and see the event run without walking there.
+
+### Step 11: a trainer
+
+A **challenger** is a person who battles on sight. The `challenger` block on an entity gives how many tiles it sees along its facing, its party, its `skill` (`novice`, `steady` or `keen`: how well it plays), the words said before and after, and the flag that records its defeat. [PROJECT_FORMAT.md](../PROJECT_FORMAT.md) lists the fields and [SCRIPTS.md](../SCRIPTS.md) says what runs. When the player stands in its line of sight it says the first line, and the battle starts after the player closes the box; once beaten it only talks.
+
+**By hand or with an agent.** Add this second entity to the `entities` list of `maps/field.json`. It stands at column 17, row 5, below the path, facing north, so the tile at column 17, row 4 is in its sight and the player meets it on the way to the beacon without it blocking the route.
+
+```jsonc
+{
+  "id": "angler",
+  "kind": "person",
+  "x": 17,
+  "y": 5,
+  "facing": "north",
+  "challenger": {
+    "sight": 2,
+    "party": [{ "species": "wisp", "level": 3 }],
+    "skill": "steady",
+    "before": "Not so fast. Show me what you carry.",
+    "after": "Well fought. The beacon is at the end of the path.",
+    "flag": "trainer-beaten"
+  }
+}
+```
+
+```text
+$ node tools/frontier.mjs validate projects/first-route
+projects/first-route is a valid project (first-route).
+(exit 0)
+```
+
+When the player reaches column 17, row 4, the trainer's first line is said; closing the box raises `battle-requested` and `battle-started` for a `trainer` battle. Winning it says the after line and sets `trainer-beaten`. The beacon is then reached and lights as before.
+
+A battle offers Fight, Switch, Run and Attune; Run and Attune are legal only against wild creatures, and the bag is used as a turn. From above it is a flat screen; in first person it is staged on the ground in front of the player. The rules are in [RULES.md](../RULES.md), "Battles", "Capture" and "Items in battle". A player who loses is healed and put back at the rest point, which is the hut's sign once it has been used and the start tile before that.
+
+**In the studio.** Nothing edits a challenger: it is written in the map file. The Dialogue and events workshop reads its flag, so it appears in the table of where a name is set and read. The validation panel counts a challenger's party when it decides whether a species can be met. The Playtest's **Tools** panel has a **Battle** section that starts a wild battle with a species and level you pick, which is the quickest way to try Switch, Attune and the bag.
+
+### Step 12: words in two languages
+
+All text a player reads can be shown in another language. The project's own text is the default. Each other language has a string table, `strings/<code>.json`, mapping keys to text; a key a table lacks shows the default, so a partial table is fine. The keys say where the text lives ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md), "Text in more than one language").
+
+**By hand or with an agent.** Add this top-level `languages` value to `project.json`:
+
+```jsonc
+{ "default": "en", "others": ["es"] }
+```
+
+Create `strings/es.json` beside `project.json`. The keys here are a species name, a move name, a region name and one page the keeper says. The keeper's key counts steps from 0, so its `say` is `steps[1]` because `face` is step 0:
+
+```jsonc
+{
+  "species.fernkin.name": "Helechín",
+  "moves.splash.name": "Chapoteo",
+  "maps.field.regions[0].name": "Campo de casa",
+  "maps.field.entities.keeper.script[0].steps[1].pages[0]": "¿Ya de vuelta? La baliza está al final del sendero."
+}
+```
+
+```text
+$ node tools/frontier.mjs validate projects/first-route
+projects/first-route is a valid project (first-route).
+(exit 0)
+```
+
+A key that matches no text is a problem, because a stale translation would never show. With `species.fernkin.nam` in the table instead:
+
+```text
+$ node tools/frontier.mjs validate broken
+error: strings/es.json#species.fernkin.nam: stale translation: no text in the project has this key
+(exit 1)
+```
+
+Translation happens when text is about to be shown, never in the simulation, so recordings are the same in every language. The engine's own words (battle menu, pause menu, prompts) have built-in English and Spanish tables. The font covers printable ASCII and the accented letters of Spanish, French, German and Portuguese; other scripts are not supported ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md) lists what is).
+
+**In the studio.** Open folder reads each listed table and Save writes one back only when it changed; no workshop edits them. Once the project lists more than one language, the Settings drawer has a **Language** list for the game's text ([settings.md](settings.md)). The exported game picks its language from `?lang=es` in the address, then an earlier choice, then the browser's preferred languages, then the project's default ([EXPORT.md](../EXPORT.md)).
+
+### Step 13: set the look
+
+Everything so far used the default look. A region carries more than a hue, and the whole project can tune the reveal curves ([REVEAL.md](../REVEAL.md), "Region palettes and soft borders", "Tuning"). The Regions and reveal workshop edits them ([regions.md](regions.md)); by hand:
+
+**By hand or with an agent.** Replace the first entry of `regions` in `maps/field.json` with the following. `sky` is the first-person sky while the player stands in the region, from the top of the view to the horizon. `order` is the order the region's colours arrive in as exploration rises: `clockwise` opens the wheel one way from the signature hue instead of both ways. `mist` leans the veil toward a hue, with a strength from 0 to 0.3.
+
+```jsonc
+{
+  "name": "Home Field",
+  "hue": 120,
+  "sky": { "top": [0.28, 0.48, 0.82], "horizon": [0.86, 0.9, 0.94] },
+  "order": { "mode": "clockwise" },
+  "mist": { "hue": 200, "strength": 0.1 }
+}
+```
+
+Then add a top-level `reveal` to `project.json`. When present it is given whole: the five ramps, the stage starts, the sight cap's offset and, here, `detail`, which chooses how a change of texture detail is drawn between levels: `blend` (the default) mixes them, `dither` picks one per pixel in an ordered pattern for a hard-pixel look. These are the default numbers (`DEFAULT_TUNING` in `src/reveal/reveal.ts`) with `detail` added:
+
+```jsonc
+{
+  "stages": { "sketch": 0.15, "mono": 0.4, "spectrum": 0.6, "metallic": 0.85 },
+  "texels": { "from": 0, "to": 0.4 },
+  "mist": { "from": 0, "to": 0.45 },
+  "saturation": { "from": 0.3, "to": 0.55 },
+  "hue": { "from": 0.6, "to": 0.85 },
+  "metallic": { "from": 0.85, "to": 1 },
+  "sightCapOffset": 0.001953125,
+  "detail": "dither"
+}
+```
+
+```text
+$ node tools/frontier.mjs validate projects/first-route
+projects/first-route is a valid project (first-route).
+(exit 0)
+
+$ node tools/frontier.mjs render projects/first-route --view firstperson --explore 0.2 --out renders/13-dither.png
+wrote renders/13-dither.png (firstperson, 160x100, player at 3.5, 8.5, angle 0, explore 0.2)
+(exit 0)
+```
+
+A tuning that breaks an invariant of the reveal is refused at boot and by `validate`, naming it. With the `mono` start moved to 0.7, above `spectrum`:
+
+```text
+$ node tools/frontier.mjs validate broken
+error: reveal: Invariant "stages come in order": the sketch, mono, spectrum and metallic starts must be numbers that rise strictly inside 0 to 1.
+(exit 1)
+```
+
+What the tuning does not reach is also worth knowing: the Mono stage shows one hue per region (only the veil of mist can lean toward another, as in this step), the sight cap keeps sight alone below the Spectrum stage, and the studio warns when two neighbouring regions' hues are too close to tell apart under common kinds of colour-vision deficiency. Players can turn on **stage marks** and **high contrast** and change first-person comfort in the Settings drawer ([settings.md](settings.md)); those are the player's choices, not the project's.
+
+**In the studio.** **Regions and reveal** has a form for each region (name, hue, order, mist and, for a map file's region, sky), a control for every tuning number that shows the invariant message as you type, and a scrubber that draws both views of the open project at one exploration value. It does not choose `detail`; that is written in `project.json`.
+
+## Part three: test and ship
+
+### Step 14: record a walk and replay it
+
+A recording is the player's movement and interactions, step by step, with the digest of the game state it ended in. Replaying it runs the simulation again and compares digests, so a recording is a regression test for your story.
+
+**In the studio.** In the Playtest, open **Tools**, press **Record**, walk, press **Stop**, then **Download recording**; the file is named `<project id>-recording.json`. Put it at `projects/first-route/recordings/walk.json`. Record restarts the game from its start. Menu input and anything done with the tools are not recorded, which is why the tools are off and the pause menu is closed while recording. **Load and replay**, in the same panel, runs a recording file in the open project and says whether it ended in its digest ([playtest.md](playtest.md)).
+
+**By hand or with an agent.** A recording can also be made by driving `record` in `src/sim/replay.ts` from a script. Either way, replay it:
+
+```text
+$ node tools/frontier.mjs play projects/first-route projects/first-route/recordings/walk.json
+replay matches: final digest cb4c4f87d7a2f4b6, stored cb4c4f87d7a2f4b6, 480 steps
+checkpoints: b78b13fe486604aa 9750c24a77f17594 219829ae0b403f00 3d1cd33d8f925763
+(exit 0)
+```
+
+The digest and the step count are those of a recording of 360 steps east and 120 idle; yours differ. A recording that no longer ends in its digest, because you changed the map or the story it walked through, exits 1 with `replay DIFFERS`. Record again. Recordings stay out of the export, and `new-project` does not copy them to a new project. The repository's own recordings are checked by its gate ([TESTING.md](../TESTING.md)).
+
+### Step 15: package a desktop folder
+
+An export needs a web server. `package` turns it into a folder a player can double-click.
+
+```text
+node tools/frontier.mjs package out/first-route out/first-route-desktop
+packaged 8 files into out/first-route-desktop (open game.html)
+```
+
+Run `export` first; `package` reads the export, leaves it alone and empties its own output folder, which must be another folder. The result holds `game.html`, the whole game in one file that opens from `file://` offline, `CREDITS.md`, `credits.json`, launchers for macOS, Linux and Windows that open it in an installed browser's app window, a small Node static server and a `README.txt` for the player. It is not an installer or a signed application. [EXPORT.md](../EXPORT.md) says what it is and is not, and how to wrap it in a shell of your own.
+
+Everything shipped must be your own or properly licensed. This project has no art files, so it has no provenance records to keep; a project that draws its own tiles needs a record for every file under `art/` or the export refuses ([ORIGINALITY.md](../ORIGINALITY.md), [art.md](art.md)).
+
+Delete `renders/` and `out/` when you are done with them; both are only output.
+
+## What the tutorial leaves out
+
+Each of these exists and is described where it is owned. The tutorial does not repeat it.
+
+| Feature | Where it is described |
+|---|---|
+| Heights: walls of any height, ledges, low fences, and the sight they change | [PROJECT_FORMAT.md](../PROJECT_FORMAT.md), "The map file", and [REVEAL.md](../REVEAL.md), "Sight" |
+| Drawn tiles, sprites, atlases and their provenance | [art.md](art.md), [PROJECT_FORMAT.md](../PROJECT_FORMAT.md), [ORIGINALITY.md](../ORIGINALITY.md) |
+| Growth, learned moves, change of form, party and storage, capture odds, knowledge of species | [RULES.md](../RULES.md), [creatures.md](creatures.md), [moves.md](moves.md) |
+| Keys, gamepad and touch interface actions, comfort, stage marks, high contrast, reduced motion, sound | [settings.md](settings.md), [playtest.md](playtest.md) |
+| Saves, autosave and save slots (the Playtest has them; an export does not) | [playtest.md](playtest.md) |
+| The top-down camera, whole-pixel scaling, smoothing between tiles, the metallic stage, sight, deeds | [REVEAL.md](../REVEAL.md), [ARCHITECTURE.md](../ARCHITECTURE.md) |
+| Thinned mist and stage marks for colour-blind players, the hue-clash warning | [REVEAL.md](../REVEAL.md), "Reveal without colour vision" |
+| Generated worlds and baking a map from a generator | [PROJECT_FORMAT.md](../PROJECT_FORMAT.md), [CLI.md](../CLI.md) |
+| The gate, local CI and the pre-push hook | [AGENTS.md](../../AGENTS.md), [TESTING.md](../TESTING.md) |
 
 ## Where to go next
 
-- Read the page for each workshop: [playtest.md](playtest.md), [maps.md](maps.md), [creatures.md](creatures.md), [moves.md](moves.md) and [art.md](art.md).
+- Read the page for each workshop: [playtest.md](playtest.md), [maps.md](maps.md), [regions.md](regions.md), [creatures.md](creatures.md), [moves.md](moves.md), [story.md](story.md), [encounters.md](encounters.md) and [art.md](art.md).
 - Read [designing for the reveal](designing-for-the-reveal.md) before you draw anything. The game's look depends on how pictures behave at each stage.
-- This project draws its tiles from the built-in procedural textures. To give it drawn art, a tileset needs an `atlas` and a provenance record; see [art.md](art.md), which says what the art workshop can and cannot save today.
-- People, signs, scripts and flags are data too, in `docs/SCRIPTS.md`. Their workshop is still to come.
+- The starter project, `projects/starter/`, is the worked example of everything here at a larger scale.

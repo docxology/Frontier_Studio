@@ -1,8 +1,31 @@
 # Project format
 
-A game made in the studio is a project: a folder with a `project.json` and, later, the maps and art it refers to. The types are in `src/content/project.ts`, and `validateProject()` there is the authority on what is valid. The format is described once, as data, in `src/content/schema.ts`; the validator and [project.schema.json](project.schema.json) (a JSON Schema for editors and agents) are both derived from it. `node tools/schema.mjs` rewrites the schema file and the gate fails when it is stale. `projects/starter/` is the reference project and the worked example; the tests, golden frames and replay also load it, so it is not a template to edit freely. Templates live in `templates/`.
+This document describes the files a game is made of: `project.json`, the map files under `maps/`, the string tables under `strings/`, and the art under `art/`. It lists every field, its range and its default, so that a person or an agent can write a project by hand.
 
-## Version 2, as implemented
+It does not describe what the fields do while the game runs. The meaning of the numbers is in [RULES.md](RULES.md), the story fields (`flags`, `tasks`, `events` and an entity's `script`) are in [SCRIPTS.md](SCRIPTS.md), the reveal curves are in [REVEAL.md](REVEAL.md), and the screens that edit all of this are in the [handbook](handbook/README.md). Exporting a game is in [EXPORT.md](EXPORT.md), and the command line is in [CLI.md](CLI.md).
+
+## Where the format is defined
+
+- `src/content/schema.ts` describes the project as data. The validator in `src/content/project.ts` and [project.schema.json](project.schema.json), a JSON Schema for editors and agents, are both derived from it. `node tools/schema.mjs` rewrites the schema file, and the gate fails when it is stale (`node tools/schema.mjs --check`).
+- `validateProject()` in `src/content/project.ts` is the authority on what is valid. It reports every problem with a path such as `species[0].moves[0]`, and a project with any problem does not boot.
+- `src/content/map.ts` holds the map file: its types, its validation and its run-length coding. `src/content/warps.ts` and `src/content/warp-targets.ts` check warps, and `src/content/challenger.ts` checks challengers.
+- `src/content/strings.ts` lists and checks the string tables. `src/content/migrate.ts` upgrades older projects.
+- The JSON Schema covers `project.json` only. A map file's shape is checked by `validateMap()`.
+- `projects/starter/` is the reference project and the worked example. The tests, the golden frames and the replay also load it, so it is not a template to edit freely. Templates live in `templates/`.
+
+## A project
+
+A project is a folder:
+
+```
+project.json        the project
+maps/<name>.json    one file for each name in world.maps
+art/<file>.png      the atlases that tilesets name, with art/PROVENANCE.json
+strings/<code>.json one string table for each language in languages.others
+recordings/         recordings made in the project (not part of an export)
+```
+
+A small project with an authored map (the map file `maps/meadow.json` is described under [The map file](#the-map-file); the tileset needs a solid wall kind, here `tree`):
 
 ```json
 {
@@ -15,7 +38,8 @@ A game made in the studio is a project: a folder with a `project.json` and, late
   },
   "tilesets": [
     { "id": "frontier", "kinds": [
-      { "key": "grass", "solid": false, "wall": false, "color": [0.36, 0.66, 0.3], "accent": [0.5, 0.78, 0.36] }
+      { "key": "grass", "solid": false, "wall": false, "color": [0.36, 0.66, 0.3], "accent": [0.5, 0.78, 0.36] },
+      { "key": "tree", "solid": true, "wall": true, "color": [0.14, 0.4, 0.2], "accent": [0.42, 0.28, 0.16] }
     ] }
   ],
   "moves": [{ "id": "nudge", "name": "Nudge", "hue": null, "power": 35 }],
@@ -25,36 +49,151 @@ A game made in the studio is a project: a folder with a `project.json` and, late
 }
 ```
 
+An id is a lowercase letter followed by lowercase letters, digits and hyphens (`^[a-z][a-z0-9-]*$`). A hue is a number of degrees from 0 up to, not including, 360. A colour is three numbers from 0 to 1 (red, green, blue).
+
+### Top-level fields
+
 | Field | Rule |
 |---|---|
-| `format` | The format version. This document describes 2. |
-| `id`, `name` | Non-empty strings. |
-| `world` | Either generated or authored, never both. A world with a `maps` field is authored; any other is generated. |
+| `format` | Required. The format version, 2. See [Migrations](#migrations). |
+| `id`, `name` | Required. Non-empty strings. `id` is stored in the project's recordings, and the seed of its encounter rolls comes from it. |
+| `world` | Required. Authored or generated, never both. See [The world](#the-world). |
+| `tilesets` | Required, may be empty. See [Tilesets](#tilesets). |
+| `player` | Optional. See [Tilesets](#tilesets). |
+| `moves`, `species` | Required, may be empty. See [Moves](#moves) and [Species](#species). |
+| `items` | Optional. See [Items](#items). |
+| `encounters` | Optional. See [Encounters](#encounters). |
+| `start` | Optional. See [Starting party](#starting-party). |
+| `reveal` | Optional. See [Reveal tuning](#reveal-tuning). |
+| `flags`, `tasks`, `events` | Optional. Declared in [SCRIPTS.md](SCRIPTS.md). |
+| `languages` | Optional. See [Text in more than one language](#text-in-more-than-one-language). |
+
+### The world
+
+A world with a `maps` field is authored; any other world is generated. A world that has fields of both kinds is refused, naming each stray field.
+
+| Field | Rule |
+|---|---|
 | `world.maps` | Authored. One to 255 map names, each unique. The map named `foo` is the file `maps/foo.json` beside `project.json`. |
-| `world.start` | Authored. `map` (one of `world.maps`) and the tile `x`, `y` the player begins on. It must lie inside that map and not be blocked. The game begins on that map; the other listed maps are reached through warps (a map file's `warps`, or a script's `warp` step). Each map keeps its own exploration, lit beacons and things. |
+| `world.start` | Authored. `map` (one of `world.maps`), and the tile `x` and `y` (each 0 to 254) the player begins on. The tile must lie inside that map and not be blocked. The game begins on that map. The other listed maps are reached through warps (a map file's `warps`) or a script's `warp` step. Each map keeps its own exploration, lit beacons and things. |
 | `world.generator` | Generated. A name from the registry in `src/world/generators/`: `sample` (meadows and roads) or `cave` (tunnels in rock). Any other name is rejected and the valid names are listed. |
 | `world.seed` | Generated. An integer. The same seed always gives the same world. |
 | `world.width`, `world.height` | Generated. Integers from 16 to 255. |
-| `world.regions` | Generated. One to 255 regions, each with a name and a signature hue in degrees from 0 up to, not including, 360. Each may also carry an optional `order` (`mode` of `both`, `clockwise`, `counter` or `bands`, with `bands` a list of `{ from, to }` hue arcs only for `bands`) and `mist` (`{ hue, strength }`, strength 0 to 0.3); see [REVEAL.md](REVEAL.md). |
-| `tilesets[]` | `id` (lowercase letters, digits and hyphens, unique) and `kinds`: one to 254 tile kinds. A kind's id is its position in the list. Generated worlds always use the built-in kinds, which `src/world/tiles.ts` exports. |
-| `tilesets[].kinds[]` | `key` (unique within the tileset; the renderer picks a texture by it, and the keys `tree`, `water`, `beacon` and `tallgrass` have their own), `solid` (blocks walking), `wall` (stands up in first person and blocks sight), and `color` and `accent`, each three numbers from 0 to 1. Every tileset needs a kind that is both solid and a wall: the first such kind is what lies beyond the edge of the map. Optional `roofed: true` puts a roof over the kind: first person draws a ceiling (the kind's own picture, darker, through the reveal) above it instead of sky, which is how an interior is made. |
-| `tilesets[].atlas` | Optional drawn art. `file` is a `.png` under the project's `art/` folder; `size` the pixels per cell side (tiles are 16); `cells` the named cells by `col` and `row` in the image; `kinds` which cell draws which kind (`key`, `cell`, optional `face`, the standing wall face in first person, and optional `edges`). With `edges`, a tile touching a different kind on some sides draws `cell-` plus those sides in the order n, e, s, w (`path-ne`); an undrawn variant falls back to `cell`. Without an atlas, or when the caller supplies no image, the procedural textures are drawn. The image is decoded by the caller and passed in as `bootProject(project, { maps, atlases: { 'file.png': { width, height, data } } })`; the page does this once for every boot with `setPageAtlases`, tests and tools through `tests/support/project.ts`. Every file under `art/` needs a record in `art/PROVENANCE.json`; `tools/draw-tiles.mjs` redraws the starter's. |
-| `tilesets[].kinds[].tall` | Optional, default false. A kind that stands taller than its tile (a tree). From above, its upper half is drawn over any figure whose feet are above the tile's middle: a person behind it is hidden by its top, and one in front of it covers its trunk. |
-| `tilesets[].atlas.sprites[]` | Optional figures: `id`, and for each of `south`, `north`, `east` a list of one to eight cell names (the walk frames, in order), and for `west` either its own list or `mirrorWest: true` to flip the east cells. A figure is a 16-pixel cell with see-through background, its feet on the bottom row, drawn so its middle is its position. It goes through the reveal with the exploration of the tile it stands on. |
-| `player.sprite` | Optional. The id of a figure in the start map's atlas that draws the player, with the walk frame set by the distance walked (`player.walk` in the game state, one frame per half tile). Absent, or with no atlas image supplied, the player is the dot and entities are markers. An entity names its figure with `sprite` in the map file. |
-| `moves[]` | `id` (lowercase letters, digits and hyphens, unique), `name`, `hue` (a hue or `null`), `power` (0 to 250). Optional: `accuracy` (1 to 100, default 100), `category` (`strike`, `surge` or `support`, default `strike`), `uses` (1 to 99, default 20) and `effects` (up to four; default none), each `{ kind, amount, stat?, target? }` with `kind` one of `raise`, `lower`, `mend`, `recoil`. What each means is in [RULES.md](RULES.md). Adding them needs no migration. |
-| `species[]` | `id`, `name`, `hue` (a hue, or `null` for achromatic), four stats from 1 to 255, and at least one move id that exists (the moves it starts with). Optional: `learnset` (up to 32 `{ level, move }` pairs, level 2 to 50, move an existing id; default none) and `yield` (1 to 255, default 40). See [RULES.md](RULES.md). |
-| `encounters[]` | Optional. One table per zone id painted on a map's `encounters` layer: `zone` (1 to 255, unique), `chance` (0 to 1, rolled once per tile entered), and `entries` of `species` (an id that exists), `weight` (1 to 1000) and `level` as `{ min, max }` within 1 to 50. The rolls are seeded, so the same path gives the same meetings. |
-| `start` | Optional. `party`: up to six `{ species, level }` entries (a species id that exists, a level from 1 to 50); the player begins carrying them, and their species start out captured. Absent means no creatures. See [RULES.md](RULES.md). |
-| `reveal` | Optional. The reveal curves as one object, given whole when given: `stages` (`sketch`, `mono`, `spectrum`, `metallic`), the ramps `texels`, `mist`, `saturation`, `hue` and `metallic` (each `{ "from", "to" }`), and `sightCapOffset`; every number from 0 to 1. Absent means the defaults. A tuning that breaks an invariant of [REVEAL.md](REVEAL.md) is refused at boot, naming it, under the path `reveal`. Adding it needs no format change or migration. |
+| `world.regions` | Generated. One to 255 regions: `name`, `hue`, and the optional `order` and `mist` described under [Regions](#regions). |
 
-Validation reports every problem with its path, such as `species[0].moves[0]`. A project with any problem does not boot.
+A generated world is a complete world: `{ "generator": "sample", "seed": 20261124, "width": 60, "height": 36, "regions": [...] }` with `"tilesets": []`. The built-in tile kinds, exported by `src/world/tiles.ts`, are what the picture is made from, so nothing else is needed. A generated world has one map, no entities, no warps and no heights. `tools/bake-map.mjs` turns a generated world into a map file, so it can be edited by hand.
 
-A generated world is still a complete world in version 2: `{ "generator": "sample", "seed": 20261124, "width": 60, "height": 36, "regions": [...] }` with `"tilesets": []`. The built-in kinds are what the picture is made from, so nothing else is needed. `tools/bake-map.mjs` turns a generated world into a map file.
+#### Regions
+
+A region is a name and a signature hue, with two optional fields that shape how the reveal looks there. `src/core/palette.ts` validates them, and [REVEAL.md](REVEAL.md#region-palettes-and-soft-borders) says what they do. They are the same in a generated world's `world.regions` and in a map file's `regions`.
+
+| Field | Rule |
+|---|---|
+| `order` | `mode` is `both` (the default behaviour), `clockwise`, `counter` or `bands`. With `bands`, `bands` is required: 1 to 12 arcs `{ "from", "to" }`, each a hue, with `from` different from `to`. With any other mode `bands` is refused. |
+| `mist` | `{ "hue", "strength" }`: a tint for the region's mist, `strength` from 0 to 0.3. |
+
+### Tilesets
+
+`tilesets[]` has an `id` (unique) and `kinds`: one to 254 tile kinds. A kind's number is its position in the list.
+
+| Field of a kind | Rule |
+|---|---|
+| `key` | An id, unique within the tileset. The renderer picks a texture by it, and the keys `tree`, `water`, `beacon` and `tallgrass` have their own. |
+| `solid` | Blocks walking. |
+| `wall` | Stands up in first person and blocks sight. |
+| `color`, `accent` | Colours. |
+| `roofed` | Optional. A roof stands over the kind: first person draws a ceiling above it (the kind's own picture, darker, through the reveal) instead of sky. This is how an interior is made. |
+| `tall` | Optional, default false. The kind stands taller than its tile, as a tree does. From above, its upper half is drawn over any figure whose feet are above the tile's middle: a person behind it is hidden by its top, and one in front of it covers its trunk. |
+
+Every tileset needs a kind that is both solid and a wall: the first such kind is what lies beyond the edge of the map.
+
+A tileset may carry drawn art in `atlas`. Without it, or when the caller supplies no image, the procedural textures are drawn.
+
+| Field of `atlas` | Rule |
+|---|---|
+| `file` | The name of a `.png` under the project's `art/` folder. |
+| `size` | Pixels per cell side, 4 to 256. Tiles are 16. |
+| `cells[]` | The named cells: `name` (an id, unique), and `col` and `row` in the image, counted from 0. A cell outside the image is refused when the art is bound. |
+| `kinds[]` | Which cell draws which tile kind: `key`, `cell`, and optionally `face` (the cell for the standing wall face in first person) and `edges`. With `edges: true`, a tile touching a different kind on some sides draws the cell named `cell-` plus those sides in the order n, e, s, w (`path-ne`). An undrawn variant falls back to `cell`. |
+| `sprites[]` | Optional figures, below. |
+
+A figure has an `id`, and a list of one to eight cell names for each of `south`, `north` and `east`: the walk frames, in order. For `west` it has either its own list or `mirrorWest: true`, which flips the east cells. It has exactly one of the two; binding the art refuses both and neither. A figure is a 16-pixel cell with a see-through background and its feet on the bottom row, drawn so that its middle is its position. The top-down view draws figures, through the reveal with the exploration of the tile they stand on. The walk frame advances once per half tile walked (`player.walk` in the game state is the distance).
+
+The image is decoded by the caller and passed in: `bootProject(project, { maps, atlases: { 'file.png': { width, height, data } } })`. The page does this once for every boot with `setPageAtlases`, and tests and tools do it through `tests/support/project.ts`. Every map gets the art of its own tileset. Every file under `art/` needs a record in `art/PROVENANCE.json`; `tools/draw-tiles.mjs` redraws the starter's art.
+
+`player` is optional: `{ "sprite": id }` names the figure that draws the player. It must exist in every atlas that is bound for a map. Absent, or with no atlas image supplied, the player is a dot and entities are markers. An entity names its figure with `sprite` in the map file.
+
+### Moves
+
+`moves[]`: `id` (unique), `name`, `hue` (a hue or `null`), `power` (0 to 250). Optional:
+
+| Field | Rule |
+|---|---|
+| `accuracy` | 1 to 100. Default 100. |
+| `category` | `strike`, `surge` or `support`. Default `strike`. |
+| `uses` | 1 to 99. Default 20. |
+| `effects` | Up to four, default none. Each is `{ kind, amount, stat?, target? }`: `kind` is `raise`, `lower`, `mend` or `recoil`, `amount` is 1 to 100, `stat` is `force`, `guard` or `pace`, and `target` is `self` or `foe`. A `raise` or `lower` needs a `stat`, which the schema cannot say but `validateProject` reports. |
+
+What each means is in [RULES.md](RULES.md#moves).
+
+### Species
+
+`species[]`: `id` (unique), `name`, `hue` (a hue, or `null` for an achromatic species), `stats` (`vigor`, `force`, `guard` and `pace`, each 1 to 255), and `moves`: at least one existing move id, the moves it starts with. Optional:
+
+| Field | Rule |
+|---|---|
+| `learnset` | Up to 32 `{ level, move }` pairs, `level` 2 to 50 and `move` an existing id. Default none. |
+| `yield` | 1 to 255. Default 40. |
+| `becomes` | `{ species, level?, attunement: { stage, share } }`: `species` is an existing id, `level` is 2 to 50, `stage` is `sketch`, `mono`, `spectrum` or `metallic`, and `share` is 0.01 to 1. A species may not become itself, the chain of forms may not loop, and an achromatic species may not have one. |
+
+What these do is in [RULES.md](RULES.md).
+
+### Items
+
+`items[]`: `id` (unique), `name`, `kind` (`tonic`, `whetstone`, `key` or `lens-filter`), and optionally `description`, `amount` (1 to 999) and `stat` (`force`, `guard` or `pace`). Which kinds need or forbid `amount` and `stat`, and their narrower ranges, are checked by `checkItems` and listed in [RULES.md](RULES.md#items).
+
+When a project declares any items, every `give`, `take` and `item:<id>` condition in its scripts must name a declared one. A project that declares none accepts any id.
+
+### Encounters
+
+`encounters[]` holds one table for each zone id painted on a map's `encounters` layer. The tables are shared by all maps.
+
+| Field | Rule |
+|---|---|
+| `zone` | 1 to 255. A zone has one table. |
+| `chance` | 0 to 1, rolled once for each tile entered in the zone. |
+| `entries[]` | At least one: `species` (an existing id), `weight` (1 to 1000) and `level` as `{ min, max }` within 1 to 50, `min` at most `max`. |
+
+The rolls are seeded from the project id and carried in saves, so the same path gives the same meetings. See [RULES.md](RULES.md#meeting-creatures).
+
+### Starting party
+
+`start`: `{ "party": [{ "species", "level" }] }`, up to six entries in order, with a species id that exists and a level from 1 to 50. The player begins carrying them, and their species start out captured. Without `start`, the player begins with no creatures.
+
+### Reveal tuning
+
+`reveal` gives the curves of [REVEAL.md](REVEAL.md#tuning) as one object, and it is given whole when given:
+
+| Field | Rule |
+|---|---|
+| `stages` | `sketch`, `mono`, `spectrum` and `metallic`: the exploration value at which each stage starts. |
+| `texels`, `mist`, `saturation`, `hue`, `metallic` | Each a ramp `{ "from", "to" }`. |
+| `sightCapOffset` | How far below the Spectrum start the sight cap sits. |
+| `detail` | Optional: `blend` (the default) or `dither`. How a change of detail is drawn, either mixed or as an ordered dither (`src/reveal/detail.ts`). |
+
+Every number is from 0 to 1. Absent means the defaults. A tuning that breaks an invariant of [REVEAL.md](REVEAL.md) is refused at boot with a sentence that names it, under the path `reveal`.
+
+### Validation
+
+`validateProject(project, generators, maps)` checks the shape of everything above, then the rules a shape cannot say: references to moves, species, flags, tasks, entities and maps, duplicate ids, the solid wall kind of each tileset, one table for each zone, and the forms of species. When the map files are supplied it checks each of them too, with paths such as `maps/meadow.json#layers.ground[3]`: a listed map with no file, a file whose `name` differs, a tileset the project lacks, a start tile outside the map or blocked, and warps (below).
+
+The studio also shows warnings, from `warnings()` in `src/studio/problems.ts`. A warning is legal but probably not meant: a move no species knows, a species with no move of its own hue, a species no one can meet (no encounter table, starting party, challenger, `battle` step or earlier form names it), a map no warp or `warp` step leads to, a tileset no map uses, a region no tile belongs to, and neighbouring regions whose hues come too close to tell apart under some way of seeing. The first three apply to any world; the rest only to an authored one.
+
+Headless code cannot read files, so whoever boots a project reads the map files and passes them in: `bootProject(project, { maps: { meadow: parsedFile } })`. `mapNames(project)` lists which. The page fetches them; tests and tools read them from disk through `tests/support/project.ts`.
 
 ## The map file
 
-One authored map, plain JSON, at `projects/<id>/maps/<name>.json`. The types, the validation and the run-length coding are in `src/content/map.ts`; `tools/bake-map.mjs` writes one from a generator.
+One authored map, plain JSON, at `projects/<id>/maps/<name>.json`.
 
 ```json
 {
@@ -75,94 +214,150 @@ One authored map, plain JSON, at `projects/<id>/maps/<name>.json`. The types, th
 }
 ```
 
-(The example shows two rows of each layer; a real file has `height` rows in every layer.)
+The example shows two rows of each layer; a real file has `height` rows in every layer.
 
 | Field | Rule |
 |---|---|
 | `format` | The map file version, 1. It is separate from the project's. |
-| `name` | Lowercase letters, digits and hyphens. It matches the file name and the name in `world.maps`. |
+| `name` | An id. It matches the file name and the name in `world.maps`. |
 | `width`, `height` | Integers from 16 to 255. |
 | `tileset` | The `id` of a tileset in the project. |
 | `generated` | Optional. The generator and seed the map was baked from, so it can be baked again. |
-| `regions` | One to 255 regions, each with a name and a hue as in the project, and an optional `sky`: `{ "top": [r, g, b], "horizon": [r, g, b] }`, colours from 0 to 1, the sky first person shows while the player stands in that region (absent means the default blue gradient). The `regions` layer indexes this list. |
-| `layers` | All five layers, each with exactly `height` rows and no others. |
-| `entities` | Optional, so older map files stay valid. The things standing on the map; see below. |
-| `warps` | Optional. The tiles that lead to other maps; see below. |
-| `heights` | Optional, so older map files stay valid. `{ "walls": rows, "ground": rows }`, either part optional, each with exactly `height` rows of runs like a layer. `walls` is how tall a wall stands, in quarter tiles from 0 to 40 (`0` follows the tile kind: a wall kind is one tile tall, anything else has no wall); a low fence is a blocked cell of `2`, a tall tree a wall cell of `8`. `ground` is the ground level in steps of half a tile, 0 to 8. The eye is half a tile above the ground: a tile whose top is higher stops the view, a lower one is seen over (and drawn as a strip in first person). A step to a higher level cannot be walked; a step down of up to two levels can, a longer one is a cliff. Height never makes a tile blocked: use `collision` or a solid kind. Rules in `src/world/heights.ts`. |
+| `regions` | One to 255 regions. Each has a name, a hue, the optional `order` and `mist` of [Regions](#regions), and an optional `sky`: `{ "top": colour, "horizon": colour }`, the sky first person shows while the player stands in that region. Absent means the default blue gradient. The `regions` layer indexes this list. |
+| `layers` | All five layers, each with exactly `height` rows, and no other layer. |
+| `entities` | Optional. The things standing on the map. See [Entities](#entities). |
+| `warps` | Optional. The tiles that lead to other maps. See [Warps](#warps). |
+| `heights` | Optional. See [Heights](#heights). |
 
-Each layer is a list of rows, top row first, and a row is a string of runs separated by spaces. A run `7` is one cell with the value 7; `7x12` is twelve cells with the value 7. A row must cover exactly `width` cells. Runs keep files small, and with one row to a line a changed tile is a changed line in a diff.
+Each layer is a list of rows, top row first, and a row is a string of runs separated by spaces. A run `7` is one cell with the value 7; `7x12` is twelve cells with the value 7. Values are 0 to 255, and a row covers exactly `width` cells. Runs keep files small, and with one row to a line a changed tile is a changed line in a diff.
 
 | Layer | Values |
 |---|---|
-| `ground` | A tile kind id of the map's tileset: what the ground is. |
-| `objects` | A tile kind id for something standing on the ground (a tree, a rock, a beacon), or `255` for nothing. An object hides the ground under it, in both views. |
-| `collision` | `0`: the tile kind decides whether the cell blocks walking. `1`: blocked. `2`: open, whatever the kind says. Sight is decided by the kind alone. |
+| `ground` | A tile kind of the map's tileset: what the ground is. |
+| `objects` | A tile kind for something standing on the ground (a tree, a rock, a beacon), or `255` for nothing. An object hides the ground under it, in both views. |
+| `collision` | `0`: the tile kind decides whether the cell blocks walking. `1`: blocked. `2`: open, whatever the kind says. Sight is decided by the kind (and by the map's [heights](#heights)), never by this layer. |
 | `regions` | A region id: an index into the map's `regions`. |
-| `encounters` | An encounter zone id from 0 to 255, `0` for none. Zones get meaning with encounter tables (W-06). |
+| `encounters` | An encounter zone id, `0` for none. A zone gets meaning from the project's `encounters` table with that `zone`. |
 
-Each entity in `entities` is an object: `id` (lowercase, unique in the map), `kind` (`sign`, `person`, `item`, `creature`, `door` or a lowercase name of your own), the tile `x`, `y`, and optionally `facing` (`north`, `east`, `south` or `west`; south when absent), `blocks` (true or false; every kind blocks except `item`), `sprite` (the picture's name; the kind's name when absent) and `interact` (`{ "text": "..." }`). Only an entity with an `interact` can be interacted with: the player faces it, within 1.5 tiles and about half a tile off the facing line, and presses the interact key (F), which raises an `entity-interacted` event; the Playtest opens the dialogue box with a sign's text. Both views decide this the same way, in `src/sim/interact.ts`. `tools/bake-map.mjs` carries the `entities` of an existing map file into the file it writes.
+### Entities
 
-Each warp in `warps` is `{ "x": 21, "y": 5, "to": { "map": "hut", "x": 7, "y": 9, "facing": "north" } }`: walking onto the tile (x, y) takes the player to the middle of the tile (`to.x`, `to.y`) of the map `to.map`, which the project lists, facing `to.facing` (the facing is kept when it is absent). Only walking onto the tile sets a warp off: a player placed on it, on arrival or by a script, stays, and a warp's target may itself be a warp's tile. A tile has at most one warp. Validation (`src/content/warps.ts`, `src/content/warp-targets.ts`) reports, with a path into the map file, a target map the project does not list, a target tile outside that map or blocked, and a warp on a tile the player cannot walk onto. A warp to the same map is allowed. A map no warp or `warp` step leads to is a warning in the studio. The game raises `map-left` and then `map-entered` (which carries the region of the arrival tile, so its music begins). `tools/bake-map.mjs` also carries `warps` and the objects an author placed by hand over a baked map.
+Each entity in `entities` is an object:
 
-`validateProject(project, generators, maps)` checks every listed map file when the files are supplied, and reports problems with a path into the file, such as `maps/meadow.json#layers.ground[3]`. A listed map with no file, a file whose `name` differs, a tileset the project lacks, and a start tile outside the map or blocked are all reported. Headless code cannot read files, so whoever boots a project reads the map files and passes them in: `bootProject(project, { maps: { meadow: parsedFile } })`. The page fetches them (`mapNames(project)` lists which); tests and tools read them from disk through `tests/support/project.ts`.
+| Field | Rule |
+|---|---|
+| `id` | Required. An id, unique in the map. |
+| `kind` | Required. `sign`, `person`, `item`, `creature`, `door` or a lowercase name of your own. |
+| `x`, `y` | Required. The tile it stands on. |
+| `facing` | Optional: `north`, `east`, `south` or `west`. Default south. |
+| `blocks` | Optional: true or false. Default true for every kind except `item`. |
+| `sprite` | Optional. The picture's name. Default the kind's name. |
+| `interact` | Optional: `{ "text": "..." }`. |
+| `script` | Optional. A list of one to 32 cases of steps; see [SCRIPTS.md](SCRIPTS.md#where-a-script-lives). |
+| `challenger` | Optional. A person who battles on sight; see [Challengers](#challengers). |
 
-To make a map file from a generator, run `tools/bake-map.mjs`; its header shows the flags. The starter's `meadow` is the `sample` generator at seed 20261124, 60 by 36, baked that way, and a test checks that the file equals the generated world tile for tile.
+Only an entity with an `interact`, a `script` or a `challenger` can be interacted with. The player faces it, within 1.5 tiles and about half a tile off the facing line, with no wall or blocking entity between, and presses the interact key (F). That raises an `entity-interacted` event and queues what the entity says or does (a sign's text is a one-step `say`). Both views decide this the same way, in `src/sim/interact.ts`. What an interaction runs is in [SCRIPTS.md](SCRIPTS.md#where-a-script-lives).
 
-A recording made in an authored project stores the start map's name (`map`) where a generated project's stores its `seed`. A recording that carries only a seed (made before authored worlds) still replays in an authored project: its digest is the check.
+`tools/bake-map.mjs` carries over the `entities` of an existing map file, its encounter layer when the size is unchanged, its `warps`, and the objects an author placed by hand over a baked map. It does not carry `heights`.
+
+#### Challengers
+
+A challenger is a person who battles on sight. The `challenger` block has exactly these fields:
+
+| Field | Rule |
+|---|---|
+| `sight` | 1 to 12: how many tiles along the entity's facing it sees. |
+| `party` | One to six `{ species, level }` creatures, `level` 1 to 50, in the order they are sent out. Each species must exist in the project. |
+| `skill` | `novice`, `steady` or `keen`: how well it fights ([RULES.md](RULES.md#opponents)). |
+| `before` | The words said when the player is noticed. Non-empty. |
+| `after` | The words said after the player has won, and whenever they talk to it later. Non-empty. |
+| `flag` | The id of a declared project flag (not a counter) that records the defeat. |
+
+Noticing, the compiled scripts and the battle are in [SCRIPTS.md](SCRIPTS.md#challengers). The two lines have string keys, so they can be translated.
+
+### Warps
+
+Each warp in `warps` is `{ "x": 21, "y": 5, "to": { "map": "hut", "x": 7, "y": 9, "facing": "north" } }`. Walking onto the tile (x, y) takes the player to the middle of the tile (`to.x`, `to.y`) of the map `to.map`, which the project lists, facing `to.facing`; the facing is kept when it is absent. Only walking onto the tile sets a warp off: a player placed on it, on arrival or by a script, stays, and a warp's target may itself be a warp's tile. A tile has at most one warp. A warp to the same map is allowed. The game raises `map-left` and then `map-entered`, which carries the region of the arrival tile so its music begins.
+
+Validation reports, with a path into the map file, a target map the project does not list, a target tile outside that map or blocked, and a warp on a tile the player cannot walk onto.
+
+### Heights
+
+`heights` is `{ "walls": rows, "ground": rows }`, either part optional, each with exactly `height` rows of runs like a layer. The rules are in `src/world/heights.ts`.
+
+- `walls` is how tall a wall stands, in quarter tiles, from 0 to 40. `0` follows the tile kind: a wall kind is one tile tall, and anything else has no wall. A low fence is a blocked cell (collision `1`) with a wall height of 2; a tall tree is a wall cell with a height of 8.
+- `ground` is the ground level, in steps of half a tile, from 0 to 8.
+- The eye is half a tile above the ground. A tile whose top is higher stops the view, and a lower one is seen over and drawn as a strip in first person.
+- A step to a higher level cannot be walked. A step down of up to two levels can; a longer one is a cliff.
+- Height never makes a tile blocked. Use `collision` or a solid kind.
+
+A map with neither part behaves as a flat map whose walls are one tile tall.
+
+### The file text and recordings
+
+`formatMap` writes a map file with one row to a line. A recording made in an authored project stores the start map's name (`map`) where a generated project's stores its `seed`. A recording that carries only a seed still replays in an authored project, and its digest is the check.
 
 ## Text in more than one language
 
-Player-visible game text lives in the project: species, move, task and region names, the pages a `say` step speaks (and its `speaker`), and a sign's text. An optional top-level `languages` lists the languages the game can be shown in; the text written in the project itself is the default language.
+Player-visible game text lives in the project: species, move, item and task names, item descriptions, region names, the pages a `say` step speaks and its `speaker`, a sign's text, and a challenger's two lines. An optional top-level `languages` lists the languages the game can be shown in. The text written in the project itself is the default language.
 
 ```json
 "languages": { "default": "en", "others": ["es"] }
 ```
 
-Each other language has a string table, `projects/<id>/strings/<code>.json`: an object of keys to text. A key says where the text lives, so authors invent no ids. A table overrides by key, and a key it lacks (or leaves empty) shows the default text.
+`default` is a language code (`en`, `es`, `pt-br`: two or three lowercase letters, optionally a region), and `others` lists up to 32 more, each unique and none equal to `default`. A project with no `languages` field has English only.
+
+Each other language has a string table, `projects/<id>/strings/<code>.json`: an object of keys to text. A key says where the text lives, so authors invent no ids. A table overrides by key, and a key it lacks, or leaves empty, shows the default text.
 
 | Key | Text |
 |---|---|
-| `species.<id>.name`, `moves.<id>.name`, `tasks.<id>.name` | The name. |
+| `species.<id>.name`, `moves.<id>.name`, `tasks.<id>.name`, `items.<id>.name` | The name. |
+| `items.<id>.description` | An item's description, when it has one. |
 | `events.<id>.steps[<n>].pages[<m>]` and `.speaker` | A `say` step of an event. |
 | `tasks.<id>.done[<n>].pages[<m>]` and `.speaker` | A `say` step of a task's `done`. |
 | `maps.<map>.regions[<i>].name` | A region of a map file (`world.regions[<i>].name` for a generated world). |
-| `maps.<map>.entities.<id>.text` | What an entity says when it has `interact` and no script. |
+| `maps.<map>.entities.<id>.text` | An entity's `interact` text, said when no script case or event answers. |
 | `maps.<map>.entities.<id>.script[<c>].steps[<n>].pages[<m>]` and `.speaker` | A `say` step of case `c` of an entity's script. |
+| `maps.<map>.entities.<id>.challenger.before` and `.after` | A challenger's two lines. |
 
-`stringKeys(project, maps)` in `src/content/strings.ts` lists every key with its default text. Item names and descriptions have keys (`items.<id>.name`, `items.<id>.description`), and so do a challenger's two lines (`maps.<map>.entities.<id>.challenger.before` and `.after`).
+`stringKeys(project, maps)` in `src/content/strings.ts` lists every key with its default text.
 
-**What is checked.** A key in a table that matches no text is a *problem* (a stale translation): `bootProject(stored, { maps, strings })` refuses it with the path `strings/es.json#<key>`, as do a listed language with no table, a table for a language the project does not list or for its default, and a value that is not text. The gate checks every project folder with a `strings/` folder. A key a table lacks is *not* a problem: the project stays valid and shows the default text. `missingStrings(project, maps, tables)` returns what each language lacks, for a tool to show as a warning. The caller supplies the tables, as with map files: `tools/project.mjs` reads `strings/` beside `project.json`, the page fetches `./projects/starter/strings/<code>.json` (the player `./strings/<code>.json`).
+**What is checked.** A key in a table that matches no text is a problem (a stale translation). `bootProject(stored, { maps, strings })` refuses it with the path `strings/es.json#<key>`, as it does a listed language with no table, a table for a language the project does not list or for its default, and a value that is not text. The gate checks every project folder with a `strings/` folder. A key a table lacks is not a problem: the project stays valid and shows the default text. `missingStrings(project, maps, tables)` returns what each language lacks, for a tool to show as a warning. The caller supplies the tables, as with map files: `tools/project.mjs` reads `strings/` beside `project.json`, the studio's Open folder reads each listed `strings/<code>.json` into the store and Save writes a table back only when it differs from what was opened, and the exported player fetches `./strings/<code>.json`.
 
-**Where translation happens.** When text is about to be shown, never in the simulation, so recordings and digests are the same in every language. A `dialogue-requested` event carries the default text and an optional `key` (the step's key, or the sign's text key) so the presentation can translate it. The engine's own words (pause menu, party and index screens, the prompt's verbs, the "Something stirs in the grass" line) are built-in tables in `src/ui/strings.ts`, English and Spanish; a language with no table shows English. The player's choice is the `language` setting (null: the project's default), chosen in the settings panel's *Language* list, or `__frontier.language('es')` for one session. The exported player starts in `?lang=es` when the address says so, else in a choice stored from an earlier visit, else in the first of the browser's preferred languages the project has (`es-MX` matches `es`), else in the project's default (`src/player/language.ts`).
+**Where translation happens.** When text is about to be shown, never in the simulation, so recordings and digests are the same in every language. A `dialogue-requested` event carries the default text and an optional `key` (the step's key, or the sign's text key) so the presentation can translate it. The engine's own words (pause menu, party and index screens, the prompt's verbs, the "Something stirs in the grass" line) are built-in tables in `src/ui/strings.ts`, English and Spanish; a language with no table shows English.
+
+**Choosing a language.** The player's choice is the `language` setting (null means the project's default), made in the settings panel's *Language* list, or for one session with `__frontier.language('es')`. The exported player picks its starting language in `src/player/language.ts`, in this order:
+
+1. `?lang=es` in the address, when the project has that language. The choice is then remembered in the browser.
+2. A remembered choice from an earlier visit (or the `language` of the studio's saved settings, when the player shares its origin), when the project has it.
+3. The first of the browser's preferred languages the project has; `es-MX` matches `es`.
+4. The project's default.
 
 **Characters.** The font (`src/render/font.ts`, recorded in `assets/fonts/frontier-5x8.json`) covers printable ASCII and the accented Latin letters of Spanish, French, German and Portuguese: `á é í ó ú ñ ü à è ì ò ù â ê î ô û ä ö ë ï ç ã õ ß`, the same capitals, `¿ ¡ « » ’ “ ” — … °`. A lowercase accent sits in rows 0 and 1 above the letter. A capital has no room above its top row in the eight-row cell, so an accented capital is merged: the letter is squeezed into rows 1 to 5 (one of its middle rows is dropped) and the accent is one row of ink in row 0; a cedilla hangs in rows 6 and 7. Text is composed (NFC) before it is drawn, so a letter followed by a combining accent that makes a letter above is drawn as that letter.
 
-**Not supported:** non-Latin scripts (Cyrillic, Greek, Arabic, Hebrew, CJK, Devanagari and the rest), right-to-left text, combining marks that make no letter the font has, ligatures such as `æ` and `œ`, and characters outside the Basic Multilingual Plane (emoji). A character the font lacks is drawn as a hollow box and reported once (`missingGlyphs()` in `src/render/text.ts`; the Playtest logs it to the console); tests ask for the old throwing behaviour with `strict: true`. The studio's own interface (its workshops, buttons and settings panel) stays in English, and the Playtest's region line in the inspector panel is not translated. Open folder reads each listed `strings/<code>.json` into the store, and Save writes a table back only when it differs from what was opened.
+**Not supported:** non-Latin scripts (Cyrillic, Greek, Arabic, Hebrew, CJK, Devanagari and the rest), right-to-left text, combining marks that make no letter the font has, ligatures such as `æ` and `œ`, and characters outside the Basic Multilingual Plane (emoji). A character the font lacks is drawn as a hollow box and reported once (`missingGlyphs()` in `src/render/text.ts`; the Playtest logs it to the console); tests ask for a thrown sentence with `strict: true`. The studio's own interface (its workshops, buttons and settings panel) stays in English, and the Playtest's region line in the inspector panel is not translated.
 
 ## Templates and new projects
 
-`templates/blank/` is the smallest valid version-2 project with an authored map: a 24 by 16 field walled in by trees, a path along its middle row leading to a beacon, one region, the built-in tileset, one achromatic species (`wisp`) and one move. Its map `maps/field.json` is written by hand as run-length rows (the layers are mostly uniform, so each row is one or two runs); `node tools/bake-map.mjs` makes a larger map from a generator when you want one instead.
+`templates/` holds starting points:
+
+- `blank` is the smallest valid version-2 project with an authored map: a 24 by 16 field walled in by trees, a path along its middle row leading to a beacon, one region, the built-in tileset, one achromatic species and one move. Its map `maps/field.json` is written by hand as run-length rows.
+- `first-route` is a field of the same size whose path bends up to a beacon and which has a patch of tall grass painted as encounter zone 1, with three species, three moves, an encounter table and a starting party.
+
+`node tools/bake-map.mjs` makes a larger map from a generator when you want one instead.
 
 ```
 node tools/new-project.mjs <template> <id> [--name "Name"] [--out projects/]
 npm run new -- blank my-game --name "My Game"
 ```
 
-`<template>` is a folder under `templates/` or `starter`, which copies `projects/starter/` (recordings are left behind, since they belong to the original). The id is lowercase letters, digits and hyphens. The tool sets `id` and `name`, validates the result with its map files, and writes `projects/<id>/` only when it is valid; it refuses an existing target, an unknown template or an invalid id, lists every problem and exits non-zero. `node tools/check.mjs` validates every folder under `templates/`.
+`<template>` is a folder under `templates/`, or `starter`, which copies `projects/starter/` (recordings are left behind, since they belong to the original). The id is lowercase letters, digits and hyphens. The tool sets `id` and `name`, validates the result with its map files and string tables, and writes `projects/<id>/` only when it is valid. It refuses an existing target, an unknown template or an invalid id, lists every problem and exits non-zero. `node tools/check.mjs` validates every folder under `templates/`.
 
 ## Migrations
 
-`src/content/migrate.ts` holds a chain of steps, each taking a project from version n to n + 1. `bootProject` runs `migrate()` before validation, so an older project opens as the current version; the stored value is copied, never changed. A project from a newer format than the build knows is refused with a message saying so. Any change to the format adds a step and raises `PROJECT_FORMAT`.
+`src/content/migrate.ts` holds a chain of steps, each taking a project from version n to n + 1. `bootProject` runs `migrate()` before validation, so an older project opens as the current version; the stored value is copied, never changed. A project from a newer format than the build knows is refused with a message saying so. Any change to the format adds a step and raises `PROJECT_FORMAT`; a field that is optional with a default needs neither.
 
 - **1 to 2.** A version-1 world is a generated one and stays exactly that: the generator, seed, size and regions are untouched. The project gains `"tilesets": []`.
 
-## Where it is going
+## What does not change
 
-The format grows by issue, each with a migration from the version before (X-01):
-
-- Regions with palettes and reveal tuning (W-02, R-01).
-- Encounter tables, people, signs, warps, events and flags (W-06 to W-08, C-09).
-- Tileset art and sprites with provenance records (T-01, X-05).
-- Saved games, kept apart from projects (X-03).
-
-Two rules will not change. A project is plain data that can be read, compared and written by hand or by an agent. And a project never contains code.
+A project is plain data that can be read, compared and written by hand or by an agent. A project never contains code. Saved games are kept apart from projects.

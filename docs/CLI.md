@@ -1,89 +1,233 @@
 # The command line
 
-`tools/frontier.mjs` does what the studio does without a browser, so an agent can author a
-game from a shell. Run it as `node tools/frontier.mjs <command> ...` or `npm run frontier -- <command> ...`.
+This page covers every program under `tools/`, every npm script, the gate (`tools/check.mjs`), local CI (`tools/ci.mjs`), the pre-push hook and receipts. It says what each takes and what it writes.
 
-Every command takes `--json`: stdout is then one JSON object and nothing else. Every problem
-exits non-zero; with `--json` the object is `{ "ok": false, "problems": [{ "path", "message" }] }`
-and lists all problems found, not just the first. Without `--json` the same problems go to stderr.
+It does not cover how the tests are organised or what the golden frames and recordings are ([TESTING.md](TESTING.md)), what an exported game or a desktop folder holds ([EXPORT.md](EXPORT.md)), the layers the gate enforces ([ARCHITECTURE.md](ARCHITECTURE.md)), the project format ([PROJECT_FORMAT.md](PROJECT_FORMAT.md)) or the frame budget the bench measures ([PERFORMANCE.md](PERFORMANCE.md)).
+
+## Conventions
+
+- Every tool needs Node at the version in `.node-version` or newer, and checks it first. With an older Node it prints one sentence naming the requirement and exits 1 before doing anything else. Tools resolve the repository from their own location, so they can be run from any folder.
+- The source is TypeScript that Node runs by stripping types, so no tool needs a build. `npm ci` installs the two development dependencies, the TypeScript compiler (which the gate needs) and Node's type declarations. Do not confuse it with `npm run ci`, which is local CI.
+- A tool that finds a problem prints it and exits 1. A tool that succeeds exits 0. The one other code is 2, from `tools/ci.mjs` (see "Local CI").
+- No tool has a `--help` option. A tool that needs arguments prints its usage line or names the missing option when run without them; one that needs none (`check.mjs`, `golden.mjs`, `build.mjs`, `rerecord.mjs` and others) simply runs, so read its section below before running it bare. Tools that take `--flag value` pairs refuse anything else, naming it.
+- Tools that write files name every path they write below. A tool that empties a folder before writing says so; never point one at a folder that holds anything else.
+
+## The npm scripts
+
+| Script | Runs | What it does |
+|--------|------|--------------|
+| `npm run dev` | `node tools/serve.mjs` | The development server. |
+| `npm run build` | `node tools/build.mjs` | The static build of the studio into `dist/`. |
+| `npm run export -- <projectDir> <outDir>` | `node tools/export.mjs` | Exports a project as a standalone game. |
+| `npm test` | `node --test "tests/*.test.ts"` | Runs every test and nothing else. |
+| `npm run typecheck` | `tsc --noEmit` | Type-checks `src/` and `tests/` (the project's `tsconfig.json`). The `tools/` programs are plain JavaScript and are not type-checked. |
+| `npm run check` | `node tools/check.mjs` | The gate, on the working copy. |
+| `npm run ci` | `node tools/ci.mjs` | The gate on a clean export of a commit. |
+| `npm run bench` | `node tools/bench.mjs` | Frame timings. |
+| `npm run new -- <template> <id>` | `node tools/new-project.mjs` | Makes a project from a template. |
+| `npm run frontier -- <command> ...` | `node tools/frontier.mjs` | The studio without a browser. |
+| `npm run backlog` | `node tools/issues.mjs --check` | Parses and checks the backlog. |
+
+## Every tool
+
+| Tool | Purpose | Writes |
+|------|---------|--------|
+| `frontier.mjs` | Validate, render, replay, describe, and front the tools below. | A PNG, with `render`. |
+| `new-project.mjs` | Make a project from a template. | `projects/<id>/`. |
+| `export.mjs` | Export a project as a standalone game. | The output folder (emptied first). |
+| `package/package.mjs` | Turn an export into a desktop folder. | The output folder (emptied first). |
+| `build.mjs` | Static build of the studio. | `dist/` (emptied first). |
+| `serve.mjs` | Development server. | Nothing. |
+| `check.mjs` | The gate. | Nothing in the repository. |
+| `ci.mjs` | The gate on a clean copy of one commit. | Optionally a receipt, outside the checkout. |
+| `golden.mjs` | Compare or re-record the golden frames. | With `--record`: `tests/golden/`. |
+| `reveal-golden.mjs` | Compare or re-record the reveal table. | With `--record`: `tests/reveal.golden.json`. |
+| `rerecord.mjs` | Re-stamp the digest of every committed recording. | `projects/*/recordings/*.json`. |
+| `bench.mjs` | Time both views. | Nothing. |
+| `access-check.mjs` | Check that the stages and regions stay distinguishable without colour. | Nothing. |
+| `draw-tiles.mjs` | Draw the starter's tile atlas. | `projects/starter/art/frontier-tiles.png`. |
+| `bake-map.mjs` | Run a world generator and write the result as a map file. | One map file. |
+| `paint-encounters.mjs` | Paint encounter zones onto a map. | The map file, in place. |
+| `schema.mjs` | Write the JSON Schema of the project format. | `docs/project.schema.json`. |
+| `issues.mjs` | Check the backlog; create and update GitHub issues from it. | With `--map`: a table file. |
+| `doc-links.mjs` | Check that every relative link in the Markdown resolves. | Nothing. |
+
+The modules the tools share are not programs: `lib.mjs` (the repository root, `walk`, the Node version check, the toolchain check), `project.mjs` (reading a project folder from disk), `png.mjs` (PNG reading and writing, one implementation shared with the tests), `provenance.mjs` (the provenance record check), `boundaries.mjs` (the layer rules), and the declaration files `project.d.mts` and `png.d.mts`, which let TypeScript tests import them. `tools/package/` also holds `bundle.mjs`, `launchers.mjs` and `serve.template.mjs`, described in [EXPORT.md](EXPORT.md).
+
+## frontier
+
+`tools/frontier.mjs` does what the studio does without a browser, so an agent can author a game from a shell: `node tools/frontier.mjs <command> ...` or `npm run frontier -- <command> ...`. With no command, or only options such as `--help`, it prints `error: usage: frontier <validate|render|play|info|new|export|package> ... [--json]` on stderr (as a JSON problem with `--json`) and exits 1.
+
+Every command takes `--json`: stdout is then one JSON object and nothing else. For `validate`, `render`, `play` and `info` its first key is `command`; the delegated commands (below) start with `ok`. Every problem exits 1. With `--json` a failure that stops the command is `{ "ok": false, "problems": [{ "path", "message" }] }`, with no `command` key, and lists all problems found, not just the first. Without `--json` each problem goes to stderr as `error: <path>: <message>`. An option other than `--json` and the ones named below is an error (`unknown option`), as is an option with no value.
 
 | Command | What it does |
 |---------|--------------|
-| `validate <projectDir>` | Reads `project.json` and the map files it names, migrates it, validates it against the registered generators and the maps, and runs the reveal tuning check, exactly as booting does. |
-| `render <projectDir> --view topdown\|firstperson --out file.png` | Boots the project and writes one frame as a PNG. Options: `--x --y --angle` (player place, radians; default the start), `--explore 0..1` (fill the whole exploration field) or `--explore sight` with `--steps N` (default 600; idle that many steps so sight explores around the player), `--time HOURS` (the clock), `--size WxH` (default 240x160 top-down, 160x100 first person). |
-| `play <projectDir> <recording.json>` | Replays a recording with `src/sim/replay.ts`; prints the final digest, the stored one, whether they match, and the checkpoint digests. Exits non-zero on a mismatch. |
-| `info <projectDir>` | Name, format, maps with sizes, regions with hues, and the number of species and moves. |
+| `validate <projectDir>` | Reads `project.json`, the map files and string tables it names and the atlas images its tilesets name; migrates it; validates it against the registered generators and the maps; checks the string tables against the project; runs the reveal tuning check; and binds the art, exactly as booting does. It does not report the studio's warnings, such as a species no one can meet. Prints `<projectDir> is a valid project (<id>).`; with `--json` the object also holds `project` (the id), `name` and `format`, where `format` is the version after migration. |
+| `render <projectDir> --view topdown\|firstperson --out file.png` | Boots the project and writes one frame as a PNG, creating the output folder if needed. Options: `--x --y --angle` (the player's place, the angle in radians; default the project's start), `--explore 0..1` (fill the whole exploration field with that value; default 0) or `--explore sight` with `--steps N` (default 600: run that many idle steps, so sight explores around the player), `--time HOURS` (the clock), `--size WxH` (default 240x160 top-down, 160x100 first person). It draws the view alone, with no menu, dialogue, battle, stage marks or overlays. The JSON object holds `view`, `out` (absolute), `width`, `height`, `bytes`, `player` (`x`, `y`, `angle`) and `explore` (`{ "mode": "fill", "level" }` or `{ "mode": "sight", "steps" }`). |
+| `play <projectDir> <recording.json>` | Replays a recording with `src/sim/replay.ts`; prints the final digest, the stored one, whether they match, and the checkpoint digests. Exits 1 on a mismatch, and on a recording that does not fit the project (another project, another start map or seed, a bad format), listing why. See [TESTING.md](TESTING.md). |
+| `info <projectDir>` | Boots the project, then prints its name, id, format, whether the world is authored or generated, each map with its size, each region with its hue (regions of every listed map, in order), and the number of species and moves. |
 | `new ...` | Delegates to `tools/new-project.mjs`. |
 | `export ...` | Delegates to `tools/export.mjs`. |
-| `package <exportDir> <outDir>` | Delegates to `tools/package/package.mjs`: turns an exported game into a desktop folder (see [EXPORT.md](EXPORT.md)). |
+| `package <exportDir> <outDir>` | Delegates to `tools/package/package.mjs`. |
 
-`new`, `export` and `package` pass their remaining arguments to those tools and return their exit code. In a
-checkout that does not have the tool file, they print "not available in this checkout" and exit 1.
+`new`, `export` and `package` pass their remaining arguments to those tools and return their exit code. Without `--json` their output goes straight through. With `--json` the object is `{ "ok", "command", "output": [lines], "problems": [{ "path": "", "message" }] }`, where `command` is `new-project`, `export` or `package`, `output` holds what the tool printed on stdout and `problems` what it printed on stderr when it failed. In a checkout that lacks the tool's file they print `'<name>' is not available in this checkout` and exit 1.
 
-A render at `--explore 0.3 --time 12.5 --x 10.5 --y 18.5 --angle 0` is byte for byte the golden
-frame `tests/golden/topdown-e030-west.png`; `tests/cli.test.ts` checks that.
+### A session
 
-## A session
-
-Captured by running the commands from a scratch folder holding a copy of `projects/`.
+Commands and the shape of their output, with `<project>` for any project folder. The values come from the project.
 
 ```text
-$ node tools/frontier.mjs validate projects/starter
-projects/starter is a valid project (starter).
+$ node tools/frontier.mjs validate <project>
+<project> is a valid project (<id>).
 (exit 0)
 
-$ node tools/frontier.mjs info projects/starter
-Starter Frontier (starter), format 2, authored world
-map meadow: 60x36
-region Fernreach: hue 128
-region Tarnwater: hue 208
-region Emberlow: hue 24
-4 species, 4 moves
+$ node tools/frontier.mjs info <project>
+<name> (<id>), format 2, authored world
+map <name>: <width>x<height>
+region <name>: hue <hue>
+<n> species, <n> moves
 (exit 0)
 
-$ node tools/frontier.mjs render projects/starter --view topdown --explore 0 --out renders/topdown-0.png
-wrote renders/topdown-0.png (topdown, 240x160, player at 10.5, 18.5, angle 0, explore 0)
+$ node tools/frontier.mjs render <project> --view topdown --explore 1 --out renders/topdown-1.png
+wrote renders/topdown-1.png (topdown, 240x160, player at <x>, <y>, angle <a>, explore 1)
 (exit 0)
 
-$ node tools/frontier.mjs render projects/starter --view topdown --explore 1 --out renders/topdown-1.png
-wrote renders/topdown-1.png (topdown, 240x160, player at 10.5, 18.5, angle 0, explore 1)
+$ node tools/frontier.mjs render <project> --view topdown --explore sight --steps 300 --json --out renders/sight.png
+{"command":"render","ok":true,"view":"topdown","out":"<absolute path>","width":240,"height":160,"bytes":<n>,"player":{"x":<x>,"y":<y>,"angle":<a>},"explore":{"mode":"sight","steps":300}}
 (exit 0)
 
-$ node tools/frontier.mjs render projects/starter --view firstperson --x 30.5 --y 18.5 --angle 1.5707963267948966 --explore 0 --out renders/firstperson-0.png
-wrote renders/firstperson-0.png (firstperson, 160x100, player at 30.5, 18.5, angle 1.5707963267948966, explore 0)
-(exit 0)
-
-$ node tools/frontier.mjs render projects/starter --view firstperson --x 30.5 --y 18.5 --angle 1.5707963267948966 --explore 1 --out renders/firstperson-1.png
-wrote renders/firstperson-1.png (firstperson, 160x100, player at 30.5, 18.5, angle 1.5707963267948966, explore 1)
-(exit 0)
-
-$ node tools/frontier.mjs render projects/starter --view topdown --explore sight --steps 300 --json --out renders/topdown-sight.png
-{"command":"render","ok":true,"view":"topdown","out":"./renders/topdown-sight.png","width":240,"height":160,"bytes":29656,"player":{"x":10.5,"y":18.5,"angle":0},"explore":{"mode":"sight","steps":300}}
-(exit 0)
-
-$ node tools/frontier.mjs play projects/starter projects/starter/recordings/walk.json
-replay matches: final digest 1264da85408f3722, stored 1264da85408f3722, 552 steps
-checkpoints: 5c4d6aa57a18b877 6e2b7a876a423499 366eb8cae37fc21c 0eb78b562e5a83c6 03d5f2a8f5c27386
-(exit 0)
-
-$ node tools/frontier.mjs play projects/starter projects/starter/recordings/walk.json --json
-{"command":"play","ok":true,"project":"starter","steps":552,"digest":"1264da85408f3722","stored":"1264da85408f3722","matches":true,"checkpoints":["5c4d6aa57a18b877","6e2b7a876a423499","366eb8cae37fc21c","0eb78b562e5a83c6","03d5f2a8f5c27386"]}
-(exit 0)
-
-$ node tools/frontier.mjs validate projects/starter --json
-{"command":"validate","ok":true,"project":"starter","name":"Starter Frontier","format":2}
+$ node tools/frontier.mjs play <project> <project>/recordings/<name>.json
+replay matches: final digest <digest>, stored <digest>, <n> steps
+checkpoints: <digest> <digest> ...
 (exit 0)
 
 $ node tools/frontier.mjs validate projects/nowhere --json
 {"ok":false,"problems":[{"path":"project.json","message":"cannot read ./projects/nowhere/project.json: ENOENT"}]}
 (exit 1)
-
-$ node tools/frontier.mjs export projects/starter
-error: 'export' is not available in this checkout (export.mjs does not exist).
-(exit 1)
-
 ```
 
-The four PNGs are the starter at the start of the road (top-down, west) and in the middle of it
-(first person, looking south), unexplored and fully explored. Exploration level 0 is the veiled
-world; 1 is the world at full colour and sharpness (see `docs/REVEAL.md`).
+Exploration level 0 is the veiled world and 1 is the world at full colour and sharpness ([REVEAL.md](REVEAL.md)). A render made with the place, exploration and clock of one of the golden scenes is byte for byte that scene's PNG; [TESTING.md](TESTING.md) says which.
+
+## new-project
+
+`node tools/new-project.mjs <template> <id> [--name "Name"] [--out projects/]` (or `npm run new -- ...`) copies a template to `<out>/<id>`, which defaults to `projects/<id>`. A template is a folder under `templates/`, or `starter`, which copies `projects/starter/`. The id is lowercase letters, digits and hyphens. The name defaults to the id. The copy gets the new `id` and `name`, is validated with its map files and string tables, and is written only when it is valid. The `recordings/` folder is not copied. It refuses an existing target, an unknown template (naming the templates there are) and an invalid id, lists every problem and exits 1. On success it prints `created <dir>`. With the wrong number of arguments it prints its usage line and exits 1. [PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Templates and new projects", says what the templates are for.
+
+## export and package
+
+`node tools/export.mjs <projectDir> <outDir>` and `node tools/package/package.mjs <exportDir> <outDir>` are documented in [EXPORT.md](EXPORT.md): what they read, write and refuse. Both empty the output folder first, and print one line on success (`exported N files into <dir>`, `packaged N files into <dir> (open game.html)`).
+
+## build
+
+`node tools/build.mjs [outDir]` (default `dist/`, which git ignores) empties the folder and writes the studio as plain files any web server can host: every module of `src/` with its types stripped and its `.ts` imports rewritten to `.js`, `index.html` pointing at `src/app/main.js`, and a copy of the whole `projects/` folder. It bundles nothing and prints `built N modules into <dir>`. The gate builds into a temporary folder to check this works.
+
+## serve
+
+`node tools/serve.mjs [port]` serves the repository for development: the studio at `http://127.0.0.1:<port>/`. The port is the argument, else the `PORT` environment variable, else 5173. It listens on 127.0.0.1 only, serves every file under the repository root with `cache-control: no-store`, strips the types of `.ts` files on the way out, answers 404 for a missing file and 403 for a path outside the repository. It serves the repository, not an exported game: to try an export, point any static server at the export folder, or package it ([EXPORT.md](EXPORT.md)).
+
+## The gate
+
+`npm run check` (`node tools/check.mjs`) prints one line per check, `ok <name>`, `FAIL <name>` (with the problems below it, indented) or `skip <name>`, and exits 1 on any `FAIL`. A `skip` is never a pass: the one check that can skip is `types`, when the compiler is not installed (`npm ci`). A change is not done until the gate prints neither `FAIL` nor `skip`. The checks run in this order.
+
+| Check | Fails when |
+|-------|-----------|
+| `toolchain` | `.node-version`, `engines.node` in `package.json` (which must be `>=` the pinned version) and the root entry of `package-lock.json` (its `engines` and its `devDependencies`) disagree. |
+| `layers` | A file under `src/` imports from a layer its own layer may not use (the table is `LAYERS` in `tools/boundaries.mjs`, explained in [ARCHITECTURE.md](ARCHITECTURE.md)), imports a package, names a file without the `.ts` ending, sits in a folder that is not a layer, or, in a headless layer, mentions a browser global (`document`, `window`, `navigator`, `localStorage`, `requestAnimationFrame` or an `HTML...Element`) outside comments. |
+| `assets` | `assets/PROVENANCE.json` is missing, unreadable or has no `files` object, a file under `assets/` has no complete entry in `assets/PROVENANCE.json`, an entry is missing `origin`, `author` or `terms` or leaves one empty, or an entry names a file that is not there. |
+| `project art` | The same, for every `projects/*/art/` folder. [ORIGINALITY.md](ORIGINALITY.md) explains the rule. |
+| `backlog` | `docs/BACKLOG.md` does not parse or is inconsistent (see `issues.mjs` below). |
+| `schema` | `docs/project.schema.json` differs from what `tools/schema.mjs` would write. |
+| `strings` | A project folder under `projects/` that has a `strings/` folder is not a valid project, lists a language with no table, or has a table with a key that matches nothing. |
+| `docs` | A relative link in the repository's Markdown points at a file that does not exist (`doc-links.mjs` below). |
+| `templates` | A folder under `templates/` is not a valid project. |
+| `tests` | The test suite (`node --test` on `tests/*.test.ts`) fails, or runs no test. The line reports the counts: `tests: N passed, 0 failed`. [TESTING.md](TESTING.md) says what the tests hold. |
+| `build` | The static build lacks `index.html`, `src/app/main.js` or `projects/starter/project.json`, writes a module that still imports a `.ts` file, or builds no module. |
+| `export` | Two exports of the starter differ, one holds studio or app code, or one has an import that does not resolve ([EXPORT.md](EXPORT.md), "The gate"). |
+| `types` | `tsc --noEmit` reports an error. |
+
+The gate does not run the bench, the accessibility check or the other tools below that are not named in it; tests cover the golden frames, the reveal table, the tile drawing and the accessibility check.
+
+## Local CI and the pre-push hook
+
+Nothing in this repository runs on hosted runners, and no GitHub Actions workflow is to be added. `npm run ci` (`node tools/ci.mjs`) is the whole gate run on a clean copy of one commit:
+
+```text
+node tools/ci.mjs                          check HEAD
+node tools/ci.mjs --rev <sha>              check another commit (any revision git can resolve to a commit)
+node tools/ci.mjs --receipt-dir <folder>   also write <commit>.json there
+```
+
+It exports the commit's tree with `git archive` into a temporary folder, links this checkout's `node_modules` into it, runs `tools/check.mjs` there, deletes the folder and prints the gate's output followed by one verdict line: `local CI: PASS for <12 hex> (tree <12 hex>): N ok, N failed, N skipped`. Only committed files are in the run, so it says `uncommitted changes were not part of this run` when the working copy holds any, untracked files included. The verdict is `pass` only when the gate exits 0, at least one check is `ok`, none `FAIL` and none `skip`, so a missing compiler fails here. It exits 0 on a pass and 1 otherwise.
+
+With `--receipt-dir`, it also writes `<commit>.json` there and prints its path. The folder must be outside the checkout, so a receipt is never part of what it certifies; inside it, the run happens, the verdict prints, nothing is written and the exit code is 2. A receipt holds:
+
+| Field | Holds |
+|-------|-------|
+| `repository` | `docxology/Frontier_Studio`. |
+| `gate` | What was run: the gate on a clean export of the commit. |
+| `commit`, `tree` | The commit and tree hashes. |
+| `verdict` | `pass` or `fail`. |
+| `exit_status` | The gate's exit code. |
+| `checks` | Each check as `{ status, name }`. |
+| `node`, `platform` | The Node version and `<os>-<arch>`. |
+| `started`, `finished` | ISO times. |
+| `working_tree_dirty_at_run` | Whether the working copy had uncommitted changes. |
+
+`.githooks/pre-push` runs local CI before every push. Enable it once per clone with `git config core.hooksPath .githooks`. For each ref being pushed it runs `node tools/ci.mjs --rev <the ref's new tip>`, skips a ref being deleted, and stops the push with `pre-push: local CI failed for <sha>; push stopped.` when CI fails. It checks the tip commit of each ref, not the commits between.
+
+## Golden frames, the reveal table and recordings
+
+`node tools/golden.mjs` compares fresh renders of the golden scenes with the stored digests: it prints `ok golden frames match`, or one `FAIL <scene>: ...` line per scene that changed, no stored digest or a stored digest with no scene, and exits 1. `node tools/golden.mjs --record` re-renders every scene, replaces `tests/golden/digests.json` and the PNGs, removes a PNG that has no scene, and prints `recorded N golden frames in tests/golden/`.
+
+`node tools/reveal-golden.mjs` compares the reveal curves and `applyReveal` with `tests/reveal.golden.json` (`the reveal table matches`, or one sentence per difference on stderr and exit 1). With `--record` it rewrites that file and prints `wrote tests/reveal.golden.json (N rows)`.
+
+`node tools/rerecord.mjs` replays every `projects/*/recordings/*.json` and rewrites each file with its new final digest, keeping its inputs, printing `same` or `changed` for each with the old and new digest. A recording that does not replay stops it with the error.
+
+Run the recording tools only after a change you meant to make to the picture, the reveal or the simulation, and say so in the commit. What each protects, and the review before re-recording, is in [TESTING.md](TESTING.md).
+
+## bench
+
+`node tools/bench.mjs` draws a fixed scene (the starter at its spawn point with every tile fully explored) in both views at the shipped frame sizes and at twice that in each direction, after a warm-up, and prints the median and worst milliseconds per frame against the budget. It exits 1, printing `FAIL a frame exceeded the budget by half` on stderr, when a median is above 1.5 times its budget. The budget, the method and the results are in [PERFORMANCE.md](PERFORMANCE.md). The gate does not run it, because timing depends on the machine.
+
+## access-check
+
+`node tools/access-check.mjs [projectDir]` (default `projects/starter`) checks that the reveal does not depend on colour vision ([REVEAL.md](REVEAL.md), "Reveal without colour vision"). For each stage it draws the top-down view with the stage marks on, passes the frame through gray and each simulated deficiency (protan, deutan, tritan), and reads the stage back from the marks alone over a grid of tiles, printing how many were read right. It then lists every pair of touching regions in the project's maps with its least colour distance over normal and deficient vision, marking a pair below `MIN_HUE_DELTA_E` as `WARN`. It exits 1 when any stage is read right in fewer than nine tiles in ten under any way of seeing, or any pair is too close.
+
+## draw-tiles
+
+`node tools/draw-tiles.mjs` draws the starter's tileset from rules and the colours in its `project.json`, writes `projects/starter/art/frontier-tiles.png`, and prints the atlas block that `project.json` carries. `--check` writes nothing: it prints `ok the tileset matches its drawing`, or `FAIL ... differs from a fresh drawing` and exits 1. A test requires the committed PNG to be byte for byte this drawing, so never commit a PNG saved from the studio's art workshop over it: the studio writes canvas-encoded PNGs, the same pixels in other bytes.
+
+## bake-map
+
+`node tools/bake-map.mjs` runs a world generator and writes the result as a map file, so a generated world can become an authored one. Every option is `--flag value`.
+
+```text
+node tools/bake-map.mjs --project <id> --name <map> --generator <name> --seed <n> --width <n> --height <n> --region <Name>:<hue> [--region ...]
+node tools/bake-map.mjs --from <project.json> --name <map> [--out <file>]
+```
+
+`--from` takes the generator, seed, size and regions from a project whose world is generated (older formats are migrated first; a project whose world is authored is refused), and any flag given besides wins. `--tileset` names the tileset the map uses (default `frontier`, the built-in kinds). The map goes to `projects/<project>/maps/<name>.json` (`--project` defaults to `starter`) unless `--out` names a file. A missing or bad option stops it naming the option. It prints the path and the start tile, as the `world.start` entry the project should carry.
+
+Everything an author adds by hand survives a bake. When the file being written exists, its entities, its warps, the objects placed on top of the generated ones (found by comparing the file with a fresh bake) and its encounter layer (when the size is unchanged) are carried into the new file.
+
+## paint-encounters
+
+`node tools/paint-encounters.mjs [--project <id>] [--map <name>] [--kind <tile kind>]` (defaults `starter`, `meadow`, `tallgrass`) rewrites `projects/<project>/maps/<map>.json` in place: every tile whose ground is that kind and which holds no object gets the zone of its region (region 0 is zone 1, region 1 is zone 2, and so on); all other tiles get zone 0. It prints the tile count per zone. Running it again gives the same file, so run it after re-baking. A kind the map's tileset lacks is an error.
+
+## schema
+
+`node tools/schema.mjs` writes `docs/project.schema.json` from `src/content/schema.ts` and the registered generators. `--check` writes nothing and exits 1 with a sentence when the tracked file is missing or out of date. The gate runs the check.
+
+## issues
+
+`docs/BACKLOG.md` is the source of the GitHub issues. `node tools/issues.mjs` parses and checks it, printing `backlog: N issues, N milestones, N labels`; `npm run backlog` runs it. The checks: every issue has a unique key like `X-01`, a declared milestone, declared labels, a `parallel-safe` of `yes` or `no`, an `owns` line naming at least one path in backticks, and the parts **Why.**, **Do.** and **Done when.**; each `blocked-by` names an issue listed earlier; and the `ready` label is present exactly when nothing blocks the issue. An issue's "shares files with" list is computed from the `owns` paths.
+
+```text
+node tools/issues.mjs --apply [--repo OWNER/REPO]   create what GitHub lacks; bring titles and bodies up to date
+node tools/issues.mjs --map docs/ISSUES.md          write the key-to-number table from GitHub
+```
+
+Both need the GitHub command line tool, authenticated, and `--repo` defaults to `docxology/Frontier_Studio`. Each issue body starts with a hidden marker naming its key, so applying twice never duplicates. Labels, milestones and open or closed state are set only at creation; change those on GitHub. `--map` refuses to write when GitHub lacks an issue for some key.
+
+## doc-links
+
+`node tools/doc-links.mjs` reads the Markdown files in the repository root and under `docs/` (the handbook included) and prints one sentence per relative link whose file or folder does not exist, then a count, exiting 1 if there is any. It ignores web addresses and other schemes, links to a place in the same page (`#section`) and root-absolute paths, drops what follows `#` or `?` in a link, and reads neither fenced nor inline code. It prints `every relative link in the documents resolves` when all do.

@@ -1,0 +1,18 @@
+# src/app
+
+The studio page: it creates the project store, loads the starter project, mounts the studio shell and holds the settings store and its panel, because `studio` may not import `app`. It is the top layer and the only one that imports everything. Settings and the workshops it mounts are described in [src/studio/README.md](../studio/README.md); the design is in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md). Layer map: [src/README.md](../README.md).
+
+**Imports:** every other layer. Not headless.
+
+| File | What it holds |
+|------|---------------|
+| `main.ts` | Fetches `projects/starter/` (project, maps, art records, string tables, atlas images), creates the store, the settings store and the diagnostics, applies reduced motion, contrast and language from settings, and mounts the shell with the workshop list. |
+| `settings.ts` | The one settings store, kept in browser storage: key bindings, reduced motion, high contrast, stage marks, volume and mute, language, and first-person comfort (field of view, turn speed, head bob, fixed horizon). Storage and the media-query reader are passed in. |
+| `settingsPanel.ts` | The settings panel: click an action and press a key to rebind it, toggles for comfort, sound and accessibility. |
+| `diagnostics.ts` | A bounded list of what went wrong after boot, the global error and rejection handlers that fill it, and the panel that shows it; `window.__frontierErrors()` returns the list. |
+
+## Before you change it
+
+- A setting that changes the picture or the controls is read by the view or input through options; it never enters the simulation state, the digest or a save.
+- The settings store must not throw: blocked or damaged storage falls back to defaults and adds a note the panel shows.
+- Keep this layer to wiring. Anything a workshop or a game needs belongs in the layer it fits.

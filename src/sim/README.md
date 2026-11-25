@@ -1,0 +1,36 @@
+# src/sim
+
+The one simulation. It holds the game state as plain data and advances it in fixed steps from an intent: walking, sight, beacons, encounters, scripts, challengers, battles, resting, warps, saving and replaying. A view reads the state and never changes it. The scripts it runs are described in [docs/SCRIPTS.md](../../docs/SCRIPTS.md), the battle numbers in [docs/RULES.md](../../docs/RULES.md). Layer map: [src/README.md](../README.md).
+
+**Imports:** `core`, `reveal`, `world`, `rules`, `content`. Headless.
+
+| File | What it holds |
+|------|---------------|
+| `state.ts` | `GameState`, `Intent` and `IDLE`, `SimEvent` (every kind of event), `Watch`, `Player`, `ViewMode`. |
+| `step.ts` | `createGame` and `step(state, intent, dt)`, with the walk, sight and beacon constants in `TUNING`. |
+| `walk.ts` | Tile-to-tile walking from above: a turn press faces without moving, a held press steps to the next tile centre. |
+| `events.ts` | The typed event bus, the `Watch` bookkeeping that detects crossings (`trackCrossings`), `describeEvent`. |
+| `interact.ts` | `target(state)`, the one definition of what the player is pointing at, and `interact`. |
+| `deeds.ts` | `requestDeed` and `applyDeeds`: deeds asked for during a step are applied in one place. |
+| `encounters.ts` | Rolling the zone's table on each tile entered, with the game's own generator; queues an `encounter` event. |
+| `flags.ts` | Story progress as plain data: flags, counters, inventory, finished tasks, hidden entities, the running script. |
+| `script.ts` | Compiles a project's events, tasks and entity scripts into a `Story`, and runs their steps across frames (the steps and triggers are listed in [docs/SCRIPTS.md](../../docs/SCRIPTS.md)); the story is saved and restored with the game. |
+| `challengers.ts` | People who battle on sight: the straight-line sight test and queuing the `challenge:<id>` script. |
+| `challenge-scripts.ts` | The scripts a challenger entity gets when the story is compiled: `challenge:<id>` before the defeat, `after:<id>` once the defeat flag is set. |
+| `battles.ts` | A battle held in the state: beginning it, the player's choice and the opponent's, ending it, the `battle-turn` events, and the action codes a recording stores. |
+| `battle-bag.ts` | What the battle's Bag shows: usable items and, for the rest, why not. |
+| `capture.ts` | What a successful attune does: the creature joins the party or storage, the species is captured, a first capture is a deed. |
+| `rest.ts` | The rest point, the `rest` step, and recovery after a lost battle: back to the rest point, party healed. |
+| `maps.ts` | Many maps in one game: each map's own `MapSlot`, `switchMap`, and walking onto a warp. |
+| `load.ts` | `loadWorld`: the world a project describes, generated from its seed or decoded from its map files. |
+| `start.ts` | The project's starting party and the knowledge holding it brings (`applyStart`). |
+| `save.ts` | `saveGame` and `loadGame`: a game as a versioned plain object and back. |
+| `worldsave.ts` | What a save and the digest keep of the other maps. |
+| `replay.ts` | Recording intents, replaying them exactly, and the state `digest` with a checkpoint every 100 steps. |
+
+## Before you change it
+
+- The step is deterministic: the same state and intents give the same result. Randomness comes from generators carried in the state, never from `Math.random`.
+- While a battle is on the world stands still: no walking, no scripts, no time. A script that is running also holds the player.
+- A change to how the game behaves on purpose makes the committed recordings fail. Re-stamp them with `node tools/rerecord.mjs` and say so in the commit. A new part of the state joins `digest` only once it differs from its default, so older recordings keep their digests.
+- A new fact about the world belongs here, never in one view; both views must agree (`tests/parity.test.ts`). A new event type needs a case in `describeEvent`, and sound or interface that reacts to it subscribes through the bus.
