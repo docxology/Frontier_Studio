@@ -6,7 +6,7 @@ import { cameraOrigin } from '../src/render/camera.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Rgb, type Hsl, hueDelta, hslToRgb, rgbToHsl, wrap360 } from '../src/core/color.ts';
-import { clamp } from '../src/core/math.ts';
+import { clamp, smoothstep } from '../src/core/math.ts';
 import { hash, createRng } from '../src/core/rng.ts';
 import { metalGround, metalTop } from '../src/reveal/metal.ts';
 import { mistExtra } from '../src/reveal/mist.ts';
@@ -215,6 +215,18 @@ function variedState(seed: number, angle: number) {
 
 const bytes = (f: Frame): Buffer => Buffer.from(f.data.buffer, f.data.byteOffset, f.data.byteLength);
 
+
+/** The tile colour under R-03: the two neighbouring levels of detail mixed by the fraction of the level (the allocating form of `blendDetail`). */
+function refDetailColor(kind: TileKind, tx: number, ty: number, u: number, v: number, e: number, tuning: RevealTuning, p: RevealParams, face = false): Rgb {
+  const level = 1 + 3 * smoothstep(tuning.texels.from, tuning.texels.to, e);
+  const lo = Math.min(4, Math.floor(level));
+  const frac = level - lo;
+  if (!(frac > 0 && lo < 4)) return tileColor(kind, quantize(u, p.texels), quantize(v, p.texels), tx, ty, face);
+  const a = tileColor(kind, quantize(u, 2 ** lo), quantize(v, 2 ** lo), tx, ty, face);
+  const b = tileColor(kind, quantize(u, 2 ** (lo + 1)), quantize(v, 2 ** (lo + 1)), tx, ty, face);
+  return [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac, a[2] + (b[2] - a[2]) * frac];
+}
+
 /** The original top-down per-pixel loop, over the reference colour code. */
 function refTopDown(state: ReturnType<typeof variedState>, frame: Frame): void {
   const { map, field, time, tuning } = state;
@@ -225,11 +237,12 @@ function refTopDown(state: ReturnType<typeof variedState>, frame: Frame): void {
     for (let px = 0; px < frame.width; px++) {
       const wx = left + (px + 0.5) / TILE_PX;
       const tx = Math.floor(wx);
-      const p = reveal(valueAt(field, tx, ty), tuning);
+      const e = valueAt(field, tx, ty);
+      const p = reveal(e, tuning);
       const u = quantize(wx - tx, p.texels);
       const v = quantize(wy - ty, p.texels);
       const spec = p.metallic > 0 ? metalTop(kindAt(map, tx, ty), tx, ty, time, {}) : 0;
-      put(frame, px, py, refApplyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, refHueAt(map, wx, wy), spec, mistExtra(p, wx, wy, time, {})));
+      put(frame, px, py, refApplyReveal(refDetailColor(kindAt(map, tx, ty), tx, ty, wx - tx, wy - ty, e, tuning, p), p, refHueAt(map, wx, wy), spec, mistExtra(p, wx, wy, time, {})));
     }
   }
 }
@@ -322,7 +335,7 @@ function refFirstPerson(state: ReturnType<typeof variedState>, frame: Frame): vo
     for (let y = 0; y < h; y++) {
       if (hit && y >= wallTop && y < wallBottom) {
         const v = quantize((y - wallTop) / (wallBottom - wallTop), wallP.texels);
-        const src = tileColor(wallKind, wallU, v, mapX, mapY, true);
+        const src = refDetailColor(wallKind, mapX, mapY, along - Math.floor(along), (y - wallTop) / (wallBottom - wallTop), wallE, tuning, wallP, true);
         const spec = wallP.metallic > 0 ? 0.5 + 0.5 * Math.sin((along + v) * 5 - time * 2.2) : 0;
         put(frame, x, y, refApplyReveal([src[0] * shade, src[1] * shade, src[2] * shade], wallP, wallHue, spec, haze(wallDist, wallE) + mistExtra(wallP, player.x + wallDist * rayX, player.y + wallDist * rayY, time, options, wallDist, 0)));
       } else if (y < horizon) {
@@ -340,7 +353,7 @@ function refFirstPerson(state: ReturnType<typeof variedState>, frame: Frame): vo
         const u = quantize(fx - tx, p.texels);
         const v = quantize(fy - ty, p.texels);
         const spec = p.metallic > 0 ? metalGround(kindAt(map, tx, ty), fx - player.x, fy - player.y) : 0;
-        put(frame, x, y, refApplyReveal(tileColor(kindAt(map, tx, ty), u, v, tx, ty), p, refHueAt(map, fx, fy), spec, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 1)));
+        put(frame, x, y, refApplyReveal(refDetailColor(kindAt(map, tx, ty), tx, ty, fx - tx, fy - ty, e, tuning, p), p, refHueAt(map, fx, fy), spec, haze(rowDist, e) + mistExtra(p, fx, fy, time, options, rowDist, 1)));
       }
     }
   }

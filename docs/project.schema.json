@@ -859,6 +859,10 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "detail": {
+          "type": "string",
+          "pattern": "^(blend|dither)$"
         }
       },
       "required": [

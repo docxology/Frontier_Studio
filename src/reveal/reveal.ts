@@ -32,6 +32,8 @@ export interface RevealTuning {
   readonly metallic: Ramp;
   /** How far below the Spectrum start the sight cap sits. */
   readonly sightCapOffset: number;
+  /** How a change of detail is drawn (src/reveal/detail.ts): mixed ('blend', the default) or ordered-dithered ('dither'). */
+  readonly detail?: 'blend' | 'dither';
 }
 
 export const DEFAULT_TUNING: RevealTuning = {

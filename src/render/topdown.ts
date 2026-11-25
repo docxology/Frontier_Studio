@@ -2,6 +2,7 @@
 
 import type { Rgb } from '../core/color.ts';
 import { accessInto, accessReveal } from '../reveal/access.ts';
+import { blendDetail, createDetail, detailInto } from '../reveal/detail.ts';
 import { metalTop } from '../reveal/metal.ts';
 import { mistExtra } from '../reveal/mist.ts';
 import { withPalette } from '../reveal/order.ts';
@@ -35,6 +36,7 @@ export const drawTopDown: View = (state, frame, options = {}) => {
   const { map, field, player, time, tuning } = state;
   const revealAt = accessReveal(revealCache(tuning), options.access); // R-09: the lookup itself unless mist is thinned
   const cues = options.access?.cues === true;
+  const detail = createDetail();
   const data = frame.data;
   const { left, top } = cameraOrigin(state, frame.width, frame.height, TILE_PX);
   for (let py = 0; py < frame.height; py++) {
@@ -52,12 +54,14 @@ export const drawTopDown: View = (state, frame, options = {}) => {
         tileX = tx;
         kind = kindAt(map, tx, ty);
         p = withPalette(revealAt(valueAt(field, tx, ty)), regionAt(map, tx, ty));
+        detailInto(detail, valueAt(field, tx, ty), tuning);
         steady = steadyHue(map, tx, ty);
       }
       const u = quantize(wx - tx, p.texels);
       const v = quantize(wy - ty, p.texels);
       const spec = p.metallic > 0 ? metalTop(kind, tx, ty, time, options) : 0;
       tileColorInto(PIXEL, kind, u, v, tx, ty);
+      if (detail.w > 0) blendDetail(PIXEL, detail, wx - tx, wy - ty, (c, bu, bv) => tileColorInto(c, kind, bu, bv, tx, ty));
       applyRevealInto(PIXEL, PIXEL[0]!, PIXEL[1]!, PIXEL[2]!, p, steady === steady ? steady : hueAt(map, wx, wy), spec, mistExtra(p, wx, wy, time, options));
       if (cues) accessInto(PIXEL, p, wx - tx, wy - ty);
       data[o] = PIXEL[0]! * 255;

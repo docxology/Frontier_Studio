@@ -23,8 +23,8 @@ test('reveal is an optional field: the starter has none, the default tuning vali
   assert.deepEqual(validateProject(tuned(DEFAULT_TUNING), generatorNames()), []);
   const schema = jsonSchema(1, generatorNames()) as any;
   assert.ok(!schema.required.includes('reveal'));
-  // The schema describes exactly the fields of a RevealTuning, so the two cannot drift apart.
-  assert.deepEqual(Object.keys(schema.properties.reveal.properties).sort(), Object.keys(DEFAULT_TUNING).sort());
+  // The schema describes exactly the fields of a RevealTuning (`detail` is optional and left out of the default), so the two cannot drift apart.
+  assert.deepEqual(Object.keys(schema.properties.reveal.properties).sort(), [...Object.keys(DEFAULT_TUNING), 'detail'].sort());
 });
 
 test('the validator names the path of a reveal field with a bad shape', () => {
