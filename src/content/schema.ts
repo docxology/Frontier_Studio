@@ -50,6 +50,7 @@ const revealTuning: Node = {
     stages: object({ sketch: unit, mono: unit, spectrum: unit, metallic: unit }),
     texels: ramp, mist: ramp, saturation: ramp, hue: ramp, metallic: ramp,
     sightCapOffset: unit,
+    detail: { kind: 'optional', of: { kind: 'string', pattern: '^(blend|dither)$', message: 'blend or dither is required' } },
   }),
 };
 const number = (min: number, max: number, message: string): Node => ({ kind: 'number', min, max, message });

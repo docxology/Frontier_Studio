@@ -137,6 +137,7 @@ export interface RevealDef {
   readonly hue: RevealRampDef;
   readonly metallic: RevealRampDef;
   readonly sightCapOffset: number;
+  readonly detail?: 'blend' | 'dither';
 }
 
 export interface Project {

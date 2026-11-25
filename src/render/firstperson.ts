@@ -3,6 +3,7 @@
 
 import { lerp } from '../core/math.ts';
 import { accessInto, accessReveal } from '../reveal/access.ts';
+import { blendDetail, createDetail, detailInto } from '../reveal/detail.ts';
 import { metalGround } from '../reveal/metal.ts';
 import { mistBody, mistExtra, mistExtraWith } from '../reveal/mist.ts';
 import { withPalette } from '../reveal/order.ts';
@@ -39,6 +40,8 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
   const data = frame.data;
   const revealAt = accessReveal(revealCache(tuning), options.access); // R-09: the lookup itself unless mist is thinned
   const cues = options.access?.cues === true;
+  const wallDetail = createDetail();
+  const groundDetail = createDetail();
   const dirX = Math.cos(player.angle);
   const dirY = Math.sin(player.angle);
   const plane = options.plane ?? PLANE;
@@ -114,6 +117,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
     const wallKind = kindAt(map, mapX, mapY);
     const wallE = valueAt(field, mapX, mapY);
     const wallP = withPalette(revealAt(wallE), regionAt(map, mapX, mapY));
+    detailInto(wallDetail, wallE, tuning);
     const wallHue = hueAt(map, player.x + wallDist * rayX, player.y + wallDist * rayY);
     const along = side === 0 ? player.y + wallDist * rayY : player.x + wallDist * rayX;
     const wallU = quantize(along - Math.floor(along), wallP.texels);
@@ -136,6 +140,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
       if (hit && y >= wallTop && y < wallBottom) {
         const v = quantize((y - wallTop) / (wallBottom - wallTop), wallP.texels);
         tileColorInto(SRC, wallKind, wallU, v, mapX, mapY, true);
+        if (wallDetail.w > 0) blendDetail(SRC, wallDetail, along - Math.floor(along), (y - wallTop) / (wallBottom - wallTop), (c, bu, bv) => tileColorInto(c, wallKind, bu, bv, mapX, mapY, true));
         const spec = wallP.metallic > 0 ? 0.5 + 0.5 * Math.sin((along + v) * 5 - time * 2.2) : 0;
         applyRevealInto(PIXEL, SRC[0]! * shade, SRC[1]! * shade, SRC[2]! * shade, wallP, wallHue, spec, wallHaze + mistExtra(wallP, wallHx, wallHy, time, options, wallDist, 0));
         if (cues) accessInto(PIXEL, wallP, along - Math.floor(along), (y - wallTop) / (wallBottom - wallTop));
@@ -168,6 +173,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
           gKind = kindAt(map, tx, ty);
           gE = valueAt(field, tx, ty);
           gP = withPalette(revealAt(gE), regionAt(map, tx, ty));
+          detailInto(groundDetail, gE, tuning);
           gHazeLerp = lerp(0.9, 0.3, gE);
           gSteady = steadyHue(map, tx, ty);
         }
@@ -175,6 +181,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         const v = quantize(fy - ty, gP.texels);
         const spec = gP.metallic > 0 ? metalGround(gKind, fx - player.x, fy - player.y) : 0;
         tileColorInto(SRC, gKind, u, v, tx, ty);
+        if (groundDetail.w > 0) blendDetail(SRC, groundDetail, fx - tx, fy - ty, (c, bu, bv) => tileColorInto(c, gKind, bu, bv, tx, ty));
         applyRevealInto(PIXEL, SRC[0]!, SRC[1]!, SRC[2]!, gP, gSteady === gSteady ? gSteady : hueAt(map, fx, fy), spec, hazeRamp[y]! * gHazeLerp + mistExtraWith(gP, fx, fy, time, options, bodies[y]!));
         if (cues) accessInto(PIXEL, gP, fx - tx, fy - ty);
         data[o] = PIXEL[0]! * 255;
