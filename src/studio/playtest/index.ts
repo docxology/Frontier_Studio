@@ -46,6 +46,7 @@ import { regionAt } from '../../world/map.ts';
 import type { Project } from '../../content/project.ts';
 import type { Workshop, WorkshopContext } from '../workshop.ts';
 import { comfortViewOptions, scaleTurn } from '../../render/comfort.ts'; // P-07
+import { accessOptions } from '../../reveal/access.ts';
 
 const STEP = 1 / 60;
 const VIEWS: Record<ViewMode, { draw: View; frame: Frame; label: string; keys: string }> = {
@@ -261,7 +262,7 @@ function createSession(ctx: WorkshopContext): Session {
     }
     transitions.observe(state.events, settings.get().reducedMotion); const moving = transitions.active(); // P-05
     if (moving) drawTransition(state, v.frame, moving, { reducedMotion: settings.get().reducedMotion }); else
-    v.draw(state, v.frame, comfortViewOptions(settings.get(), state, v.frame)); // P-07
+    v.draw(state, v.frame, { ...comfortViewOptions(settings.get(), state, v.frame), access: accessOptions(settings.get()) }); // P-07, R-09
     moments.draw(state, v.frame, comfortViewOptions(settings.get(), state, v.frame)); // R-10, P-07
     if (state.view === 'firstperson') drawHud(v.frame, state, { reducedMotion: settings.get().reducedMotion, regionName: (id, name) => tr(regionKey(state.story.map, id), name) });
     if (state.view === 'topdown') drawPrompt(v.frame, state);

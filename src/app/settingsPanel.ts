@@ -110,6 +110,7 @@ export function mountSettingsPanel(root: HTMLElement, store: SettingsStore, targ
     root.append(
       check('Reduce motion', () => s.reducedMotion, (v) => store.update({ reducedMotion: v })),
       check('High contrast', () => s.highContrast, (v) => store.update({ highContrast: v })),
+      check('Stage marks (a pattern for each stage, readable without colour)', () => s.stageCues, (v) => store.update({ stageCues: v })),
       volumeRow,
       check('Mute', () => s.muted, (v) => store.update({ muted: v })),
       el('p', 'Volume and mute apply to the sound of the game, which starts on the first key or pointer input.'),
