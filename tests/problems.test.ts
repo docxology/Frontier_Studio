@@ -61,10 +61,10 @@ test('warnings find what the current format can show', () => {
   const got = warnings(asProject(p), all).map(w => w.path).sort();
   assert.deepEqual(got, [
     'maps/annex.json#regions[3]',
-    'moves[4]', // idle
+    `moves[${stored.moves.length}]`, // idle
     'species[1].moves',
     'tilesets[1]',
-    'world.maps[2]',
+    `world.maps[${stored.world.maps.length}]`, // annex
   ].sort());
 });
 
@@ -72,7 +72,7 @@ test('a generated world warns only about moves and species', () => {
   const p = clone(starter().stored);
   p.world = { generator: 'sample', seed: 1, width: 60, height: 36, regions: [{ name: 'A', hue: 10 }] };
   p.moves.push({ id: 'idle', name: 'Idle', hue: null, power: 1 });
-  assert.deepEqual(warnings(asProject(p)).map(w => w.path), ['moves[4]']);
+  assert.deepEqual(warnings(asProject(p)).map(w => w.path), [`moves[${p.moves.length - 1}]`]);
 });
 
 test('a deliberately broken project yields rows in the right workshop with the right label', () => {

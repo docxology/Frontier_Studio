@@ -36,6 +36,8 @@ This file owns how to work in the repository: the rules every change follows, th
 - How the tests are organised, and what the golden frames, the reveal table and the recordings guard, is in [docs/TESTING.md](docs/TESTING.md).
 - The golden frames guard both views and `tests/reveal.golden.json` guards the reveal curves ([docs/TESTING.md](docs/TESTING.md)). After a change to a view, texture or the reveal that you intend, re-record the frames with `node tools/golden.mjs --record` and commit the new PNGs. After a change to the reveal curves that you intend, re-record the table with `node tools/reveal-golden.mjs --record` (without `--record` each tool only compares).
 - `npm run bench` times both views against their budget. It is not part of the gate, because timing depends on the machine.
+- The starter's maps, creatures, tasks, events and Spanish are written by `node tools/build-starter.mjs` from `tools/starter/`; change those files and run the tool, which `tests/starter.test.ts` holds to the files on disk. Tests that need a small known project use `coreStarter()` in `tests/support/project.ts`.
+- The starter's two whole-game recordings (`playthrough.json`, `playthrough-firstperson.json`) are not re-stamped: after a change to the rules or the starter, regenerate them with `node tools/playthrough.mjs`, because the recorded choices may no longer win.
 - Do not add a GitHub Actions workflow. Nothing here depends on hosted runners.
 
 ## Testing in a browser

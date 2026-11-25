@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readProject } from './support/project.ts';
+import { coreStarter, readProject } from './support/project.ts';
 import { effectiveness } from '../src/rules/elements.ts';
 import { bootProject } from '../src/runtime/boot.ts';
 import { commandsFor } from '../src/studio/commands.ts';
@@ -17,7 +17,7 @@ import { createProjectStore } from '../src/studio/store.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 
 const open = () => {
-  const { stored, maps } = readProject();
+  const { stored, maps } = coreStarter();
   return createProjectStore(structuredClone(stored), generatorNames(), structuredClone(maps));
 };
 const move = (store: ReturnType<typeof open>, id: string) => readMoves(store.value).find((m) => m.id === id)!;

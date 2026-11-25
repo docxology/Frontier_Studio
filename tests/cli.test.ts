@@ -129,10 +129,13 @@ describe('frontier info', () => {
     const r = json('info', STARTER);
     assert.equal(r.code, 0);
     assert.equal(r.body.name, 'Starter Frontier');
-    assert.deepEqual(r.body.maps, [{ name: 'meadow', width: 60, height: 36 }, { name: 'hut', width: 16, height: 16 }]);
-    assert.deepEqual(r.body.regions.map((x: { hue: number }) => x.hue), [128, 208, 24, 36]);
-    assert.equal(r.body.species, 5);
-    assert.equal(r.body.moves, 4);
+    assert.deepEqual(r.body.maps, [
+      { name: 'meadow', width: 60, height: 36 }, { name: 'hut', width: 16, height: 16 }, { name: 'reedway', width: 56, height: 34 },
+      { name: 'lanternford', width: 40, height: 28 }, { name: 'cinderstair', width: 52, height: 26 }, { name: 'glasswell', width: 24, height: 18 },
+    ]);
+    assert.deepEqual(r.body.regions.map((x: { hue: number }) => x.hue), [128, 208, 24, 36, 168, 300, 52, 350, 262]);
+    assert.equal(r.body.species, 12);
+    assert.equal(r.body.moves, 12);
   });
 });
 

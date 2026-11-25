@@ -106,6 +106,8 @@ $ node tools/frontier.mjs validate projects/nowhere --json
 (exit 1)
 ```
 
+`projects/starter/recordings/` also holds two whole games, `playthrough.json` (played from above) and `playthrough-firstperson.json` (played on the ground), each from the start to the ending; `play` replays either one. They are made by `node tools/playthrough.mjs` (see [the starter game](handbook/starter-game.md)).
+
 Exploration level 0 is the veiled world and 1 is the world at full colour and sharpness ([REVEAL.md](REVEAL.md)). A render made with the place, exploration and clock of one of the golden scenes is byte for byte that scene's PNG; [TESTING.md](TESTING.md) says which.
 
 ## new-project

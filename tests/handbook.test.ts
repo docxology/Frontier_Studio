@@ -30,7 +30,7 @@ import { kindAt } from '../src/world/map.ts';
 const ROOT = new URL('../', import.meta.url).pathname;
 const HANDBOOK = join(ROOT, 'docs', 'handbook');
 const TEMPLATE = join(ROOT, 'templates', 'first-route');
-const PAGES = ['README.md', 'tutorial.md', 'playtest.md', 'maps.md', 'regions.md', 'creatures.md', 'moves.md', 'story.md', 'encounters.md', 'art.md', 'settings.md', 'designing-for-the-reveal.md'];
+const PAGES = ['README.md', 'tutorial.md', 'playtest.md', 'maps.md', 'regions.md', 'creatures.md', 'moves.md', 'story.md', 'encounters.md', 'art.md', 'settings.md', 'designing-for-the-reveal.md', 'starter-game.md'];
 const read = (...parts: string[]): string => readFileSync(join(...parts), 'utf8');
 const page = (name: string): string => read(HANDBOOK, name);
 const temp = (): string => mkdtempSync(join(tmpdir(), 'frontier-handbook-'));

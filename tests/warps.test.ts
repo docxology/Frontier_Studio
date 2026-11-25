@@ -24,7 +24,7 @@ import { generatorNames } from '../src/world/generators/index.ts';
 import type { ExplorationField } from '../src/world/exploration.ts';
 import { kindAt, solidAt } from '../src/world/map.ts';
 import { isWalkStep, warpAt } from '../src/world/warps.ts';
-import { bootFromDisk, readProject } from './support/project.ts';
+import { bootFromDisk, coreStarter, readProject } from './support/project.ts';
 import { migrateSave } from '../src/runtime/storage.ts';
 
 const DT = 1 / 60;
@@ -52,13 +52,14 @@ const atMeadowDoor = (): GameState => {
   return state;
 };
 
-test('the starter has a meadow and a hut, and the game begins on the meadow', () => {
+test('the starter has a meadow and a hut, then the maps of the rest of the game, and the game begins on the meadow', () => {
   const { state, project } = bootFromDisk();
-  assert.deepEqual(project.world, { maps: ['meadow', 'hut'], start: { map: 'meadow', x: 10, y: 18 } });
-  assert.deepEqual(Object.keys(state.world.maps), ['meadow', 'hut']);
+  const maps = ['meadow', 'hut', 'reedway', 'lanternford', 'cinderstair', 'glasswell'];
+  assert.deepEqual(project.world, { maps, start: { map: 'meadow', x: 10, y: 18 } });
+  assert.deepEqual(Object.keys(state.world.maps), maps);
   assert.equal(state.world.current, 'meadow');
   assert.equal(state.world.start, 'meadow');
-  assert.deepEqual(mapsOf(state.map).map(m => m.name), ['meadow', 'hut']);
+  assert.deepEqual(mapsOf(state.map).map(m => m.name), maps);
   // The top-level fields are the current map's own objects, so everything that reads them keeps working.
   const slot = state.world.maps.meadow!;
   assert.ok(slot.map === state.map && slot.field === state.field && slot.entities === state.entities && slot.watch === state.watch && slot.litBeacons === state.litBeacons && slot.story === state.story);
@@ -343,7 +344,7 @@ test('the digest is as it was for a game that stays on its start map, and differ
 });
 
 test('a project of one map is unchanged: one slot, no new save fields, no extra digest', () => {
-  const { stored, maps } = readProject();
+  const { stored, maps } = coreStarter();
   const project = structuredClone(stored) as Record<string, any>;
   project.world.maps = ['meadow'];
   const meadow = structuredClone(maps.meadow) as Record<string, any>;

@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readProject } from './support/project.ts';
+import { coreStarter, readProject } from './support/project.ts';
 import { createFrame } from '../src/render/frame.ts';
 import { drawSprite } from '../src/render/sprite.ts';
 import { derivedStats } from '../src/rules/creature.ts';
@@ -19,8 +19,8 @@ import { WORKSHOPS } from '../src/studio/workshops.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 
 const open = () => {
-  // The starter without what refers to its species (encounter tables, the starting party), so they can be deleted here.
-  const { stored: { encounters: _encounters, start: _start, ...stored }, maps } = readProject();
+  // The starter's hand-made core without what refers to its species (encounter tables, the starting party), so they can be deleted here.
+  const { stored: { encounters: _encounters, start: _start, ...stored }, maps } = coreStarter();
   return createProjectStore(structuredClone(stored), generatorNames(), structuredClone(maps));
 };
 const ids = (store: ReturnType<typeof open>) => readRoster(store.value).map(s => s.id);

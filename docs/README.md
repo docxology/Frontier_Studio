@@ -51,6 +51,7 @@ This page indexes every document under `docs/` and `docs/handbook/`, and says wh
 | [handbook/README.md](handbook/README.md) | The handbook's index and how to read its pages. |
 | [handbook/tutorial.md](handbook/tutorial.md) | A first hour: a blank project to a small exported game, in the studio and by hand. |
 | [handbook/designing-for-the-reveal.md](handbook/designing-for-the-reveal.md) | Making art, regions and pacing that work across the stages. |
+| [handbook/starter-game.md](handbook/starter-game.md) | The starter game: its maps, creatures, people, tasks and ending, how it is built from a description, and how its whole-game recordings are made. |
 | [handbook/playtest.md](handbook/playtest.md) | The Playtest workshop: walking, saves, the Tools panel and the console hooks. |
 | [handbook/maps.md](handbook/maps.md) | The Maps workshop. |
 | [handbook/regions.md](handbook/regions.md) | The Regions and reveal workshop: region hues, colour order, mist tint and the reveal curves. |
