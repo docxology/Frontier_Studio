@@ -1,0 +1,68 @@
+# Manuscript configuration for The Frontier Handbook.
+#
+# The docxology/template renderer loads this file with yaml.safe_load for the title page and the
+# publication metadata. The version is the one token the build resolves here, from package.json, in
+# the copy the renderer reads; tools/manuscripts/hydrate.py writes it. Every other value is literal.
+# `node tools/manuscripts/facts.mjs --check handbook` enforces the rest: release_status stays
+# unreleased until a release has a record.
+
+paper:
+  title: "The Frontier Handbook"
+  subtitle: "A Storybook for Playing the Reveal"
+  version: "{{VERSION}}"
+  date: ""  # left empty: the renderer stamps the build date
+
+rendering:
+  section_breaks: true
+  include_date: true
+  figure_height_fraction: 0.46
+
+authors:
+  - name: "Daniel Ari Friedman"
+    orcid: "0000-0001-6232-9096"
+    corresponding: true
+
+publication:
+  release_status: "unreleased"
+  intended_version: "{{VERSION}}"
+  last_published_version: ""
+  doi: ""
+  version_doi: ""
+  version_record: ""
+  github_repository: "docxology/Frontier_Studio"
+  repository_url: "https://github.com/docxology/Frontier_Studio"
+  journal: ""
+  volume: ""
+  pages: ""
+  year: "2026"
+  transmission_bookends:
+    enabled: false
+
+keywords:
+  - "player guide"
+  - "creature-collecting games"
+  - "exploration"
+  - "colour"
+  - "storybook"
+
+metadata:
+  license: "MIT"
+  language: "en"
+  tagged_pdf: true
+
+render:
+  formats:
+    pdf: true
+    html: false
+    slides: false
+    docx: false
+    epub: false
+
+llm:
+  reviews:
+    enabled: false
+  translations:
+    enabled: false
+
+steganography:
+  enabled: false

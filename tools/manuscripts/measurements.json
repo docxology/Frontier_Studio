@@ -1,0 +1,75 @@
+{
+  "note": "Written by tools/manuscripts/measure.mjs. Each figure is the lowest or highest of three medians, in milliseconds per frame, from the benchmark (every tile fully explored) and from the gradient scene (exploration rising across the map).",
+  "measuredOn": "2026-11-25",
+  "machine": "Apple M4 Pro, darwin 27.2.0",
+  "node": "v26.13.1",
+  "runs": 3,
+  "warmup": 20,
+  "frames": 100,
+  "budgetMs": 8,
+  "failFactor": 1.5,
+  "benchmark": [
+    {
+      "view": "top-down",
+      "size": "240x160",
+      "low": 3.3,
+      "high": 3.4,
+      "budget": 8
+    },
+    {
+      "view": "top-down",
+      "size": "480x320",
+      "low": 16.9,
+      "high": 17,
+      "budget": 32
+    },
+    {
+      "view": "first-person",
+      "size": "320x200",
+      "low": 4.8,
+      "high": 4.9,
+      "budget": 8
+    },
+    {
+      "view": "first-person",
+      "size": "640x400",
+      "low": 18.3,
+      "high": 18.4,
+      "budget": 32
+    },
+    {
+      "view": "chase",
+      "size": "320x200",
+      "low": 5,
+      "high": 5,
+      "budget": 8
+    },
+    {
+      "view": "chase",
+      "size": "640x400",
+      "low": 18.9,
+      "high": 19,
+      "budget": 32
+    }
+  ],
+  "gradient": [
+    {
+      "view": "top-down",
+      "size": "240x160",
+      "low": 9.4,
+      "high": 9.4
+    },
+    {
+      "view": "first-person",
+      "size": "320x200",
+      "low": 10.1,
+      "high": 10.2
+    },
+    {
+      "view": "chase",
+      "size": "320x200",
+      "low": 10.6,
+      "high": 10.6
+    }
+  ]
+}

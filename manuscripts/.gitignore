@@ -1,0 +1,12 @@
+# The build writes everything under <name>/output/ and the template's cache; only each rendered PDF
+# and the record binding it to its sources are tracked.
+*/output/*
+!*/output/pdf/
+*/output/pdf/*
+!architecture/output/pdf/architecture.pdf
+!architecture/output/pdf/architecture.json
+!handbook/output/pdf/handbook.pdf
+!handbook/output/pdf/handbook.json
+.cache/
+__pycache__/
+*.pyc
