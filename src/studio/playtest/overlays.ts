@@ -6,6 +6,7 @@
 // a top-down picture, with the overlays, next to the first-person one.
 
 import { GLYPHS } from '../../render/font.ts';
+import { cameraOrigin } from '../../render/camera.ts';
 import type { Frame } from '../../render/frame.ts';
 import { TILE_PX } from '../../render/topdown.ts';
 import { drawText, fillRect, lineWidth } from '../../render/text.ts';
@@ -45,8 +46,7 @@ interface Geometry {
 }
 
 const geometry = (state: GameState, frame: Frame, tilePx: number): Geometry => ({
-  left: state.player.x - frame.width / (2 * tilePx),
-  top: state.player.y - frame.height / (2 * tilePx),
+  ...cameraOrigin(state, frame.width, frame.height, tilePx),
   tilePx,
 });
 

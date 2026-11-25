@@ -17,6 +17,7 @@ import { hueAt } from '../world/regions.ts';
 import { TILES } from '../world/tiles.ts';
 import type { GameState } from '../sim/state.ts';
 import { drawEntitiesTopDown } from './entities.ts';
+import { cameraOrigin } from './camera.ts';
 import type { Frame } from './frame.ts';
 import { type Sprite, createSprite, drawSprite } from './sprite.ts';
 
@@ -78,8 +79,7 @@ export function drawFiguresTopDown(state: GameState, frame: Frame, tilePx = 16):
     return false;
   }
   const { player, map } = state;
-  const left = player.x - frame.width / (2 * tilePx);
-  const top = player.y - frame.height / (2 * tilePx);
+  const { left, top } = cameraOrigin(state, frame.width, frame.height, tilePx);
 
   // Entities with no figure keep their marker, drawn first.
   const figured = state.entities.filter(e => art.sprites.has(e.sprite));

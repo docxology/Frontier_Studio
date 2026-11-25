@@ -6,6 +6,7 @@ import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
 import { kindAt } from '../world/map.ts';
 import { hueAt, steadyHue } from '../world/regions.ts';
+import { cameraOrigin } from './camera.ts';
 import { drawFiguresTopDown } from './figures.ts';
 import { type View, put } from './frame.ts';
 import { tileColorInto } from './textures.ts';
@@ -29,8 +30,7 @@ export const drawTopDown: View = (state, frame, options = {}) => {
   const { map, field, player, time, tuning } = state;
   const revealAt = revealCache(tuning);
   const data = frame.data;
-  const left = player.x - frame.width / (2 * TILE_PX);
-  const top = player.y - frame.height / (2 * TILE_PX);
+  const { left, top } = cameraOrigin(state, frame.width, frame.height, TILE_PX);
   for (let py = 0; py < frame.height; py++) {
     const wy = top + (py + 0.5) / TILE_PX;
     const ty = Math.floor(wy);
@@ -62,8 +62,8 @@ export const drawTopDown: View = (state, frame, options = {}) => {
   // Entities and, when art is bound, the player as figures; otherwise the markers and the dot below.
   if (drawFiguresTopDown(state, frame, TILE_PX)) return;
   // The player is always drawn sharp, in ink and paper.
-  const cx = Math.floor(frame.width / 2);
-  const cy = Math.floor(frame.height / 2);
+  const cx = Math.floor((player.x - left) * TILE_PX);
+  const cy = Math.floor((player.y - top) * TILE_PX);
   for (let dy = -5; dy <= 5; dy++) {
     for (let dx = -5; dx <= 5; dx++) {
       const d = Math.hypot(dx, dy);

@@ -10,6 +10,7 @@ import type { GameState } from '../sim/state.ts';
 import type { Entity } from '../world/entities.ts';
 import { valueAt } from '../world/exploration.ts';
 import { hueAt } from '../world/regions.ts';
+import { cameraOrigin } from './camera.ts';
 import { type Frame, put } from './frame.ts';
 
 const INK: Rgb = [0.08, 0.08, 0.08];
@@ -36,8 +37,7 @@ function revealed(state: GameState, e: Entity): (c: Rgb) => Rgb {
 /** Top-down: a square marker in the entity's tile, outlined, with a tick toward where it faces. Faced entities get a paper outline. Pixels per tile come from the view. */
 export function drawEntitiesTopDown(state: GameState, frame: Frame, tilePx = 16): void {
   const { player } = state;
-  const left = player.x - frame.width / (2 * tilePx);
-  const top = player.y - frame.height / (2 * tilePx);
+  const { left, top } = cameraOrigin(state, frame.width, frame.height, tilePx);
   const faced = facedEntity(state);
   const half = Math.max(2, Math.floor(tilePx / 3));
   for (const e of state.entities) {

@@ -237,7 +237,9 @@ test('clicks map to tiles: the frame middle is the player, and the mapping match
   // Off the map is null.
   state.player.x = 0.5;
   state.player.y = 0.5;
-  assert.equal(framePixelToTile(state, frame, 0, 0), null);
+  assert.deepEqual(framePixelToTile(state, frame, 0, 0), { x: 0, y: 0 }, 'at the map corner the camera stops, so the corner is the frame corner');
+  const small = { ...state, map: { ...state.map, width: 4, height: 4 } };
+  assert.equal(framePixelToTile(small, frame, 0, 0), null, 'a map smaller than the view is centred, and the area around it is off the map');
 });
 
 test('teleport lands in the middle of a walkable tile and refuses the rest', () => {

@@ -1,6 +1,7 @@
 // Figures: the sprites of the things on the map and of the player, seen from above. Facing, walk frame,
 // the reveal, sorting by the feet, and tall tiles, each checked on real frames.
 
+import { cameraOrigin } from '../src/render/camera.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { validateProject } from '../src/content/project.ts';
@@ -158,8 +159,7 @@ test('sprites pass through the reveal with the exploration of their tile: unexpl
   const lit = explored(bootFromDisk().state, 0);
   lit.field.values[17 * lit.map.width + 11] = 1;
   const f = render(lit);
-  const left = lit.player.x - W / (2 * TILE_PX);
-  const top = lit.player.y - H / (2 * TILE_PX);
+  const { left, top } = cameraOrigin(lit, W, H, TILE_PX);
   const x0 = Math.round((11 - left) * TILE_PX);
   const y0 = Math.round((17 - top) * TILE_PX);
   let inside = 0;
@@ -232,8 +232,9 @@ test('an entity without a figure keeps its marker while the others are sprites',
 /** A tree with room above and below it, away from the sign, and the free-standing frame where the player stands at (x, y). */
 function treeSpot(): { tx: number; ty: number } {
   const { state } = bootFromDisk();
-  for (let ty = 3; ty < state.map.height - 3; ty++) {
-    for (let tx = 3; tx < state.map.width - 3; tx++) {
+  // Far enough from every edge that the camera follows the player (T-03 stops it at the edges), so the player is mid-frame.
+  for (let ty = 7; ty < state.map.height - 7; ty++) {
+    for (let tx = 9; tx < state.map.width - 9; tx++) {
       if (kindAt(state.map, tx, ty).key === 'tree' && Math.abs(tx - 11) > 4 && Math.abs(ty - 17) > 4) return { tx, ty };
     }
   }
@@ -278,8 +279,7 @@ test('sorted by the feet: the lower figure overlaps the higher, whichever the ki
     const art = spritesFor(state.map)!.sprites;
     const hero = figureSprite(art.get('traveler')!, 'south', 0);
     const sign = figureSprite(art.get('signpost')!, 'south', 0);
-    const left = state.player.x - W / (2 * TILE_PX);
-    const top = state.player.y - H / (2 * TILE_PX);
+    const { left, top } = cameraOrigin(state, W, H, TILE_PX);
     const [sx, sy] = [Math.round((SIGN.x - left) * TILE_PX - 8), Math.round((SIGN.y - top) * TILE_PX - 8)];
     const [px, py] = [Math.round((state.player.x - left) * TILE_PX - 8), Math.round((state.player.y - top) * TILE_PX - 8)];
     for (let y = Math.max(sy, py); y < Math.min(sy, py) + 16; y++) {

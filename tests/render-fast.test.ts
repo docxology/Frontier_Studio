@@ -2,6 +2,7 @@
 // the pictures must not change by one byte. These tests keep the slow, obvious versions alive
 // as references (copies of the code the fast paths replaced) and compare on random inputs, exactly.
 
+import { cameraOrigin } from '../src/render/camera.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Rgb, type Hsl, hueDelta, hslToRgb, rgbToHsl, wrap360 } from '../src/core/color.ts';
@@ -215,9 +216,8 @@ const bytes = (f: Frame): Buffer => Buffer.from(f.data.buffer, f.data.byteOffset
 
 /** The original top-down per-pixel loop, over the reference colour code. */
 function refTopDown(state: ReturnType<typeof variedState>, frame: Frame): void {
-  const { map, field, player, time, tuning } = state;
-  const left = player.x - frame.width / (2 * TILE_PX);
-  const top = player.y - frame.height / (2 * TILE_PX);
+  const { map, field, time, tuning } = state;
+  const { left, top } = cameraOrigin(state, frame.width, frame.height, TILE_PX);
   for (let py = 0; py < frame.height; py++) {
     const wy = top + (py + 0.5) / TILE_PX;
     const ty = Math.floor(wy);

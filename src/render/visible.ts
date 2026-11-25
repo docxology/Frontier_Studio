@@ -12,6 +12,7 @@ import { valueAt } from '../world/exploration.ts';
 import { inBounds, kindAt } from '../world/map.ts';
 import { PLANE } from './firstperson.ts';
 import { BOARD_SIZE } from './billboard.ts';
+import { cameraOrigin } from './camera.ts';
 import { TILE_PX } from './topdown.ts';
 
 /** The most grid cells a first-person ray crosses before it gives up; keep equal to MAX_STEPS in firstperson.ts. */
@@ -85,8 +86,7 @@ const push = (into: Map<number, Pixel[]>, key: number, p: Pixel, perTile: number
  */
 export function visibleTopDown(state: GameState, frameWidth: number, frameHeight: number, tilePx = TILE_PX, perTile = 4): TopDownSeen {
   const { map, player } = state;
-  const left = player.x - frameWidth / (2 * tilePx);
-  const top = player.y - frameHeight / (2 * tilePx);
+  const { left, top } = cameraOrigin(state, frameWidth, frameHeight, tilePx);
   const x0 = Math.max(0, Math.floor(left));
   const y0 = Math.max(0, Math.floor(top));
   const x1 = Math.min(map.width - 1, Math.ceil(left + frameWidth / tilePx) - 1);

@@ -7,6 +7,7 @@
 
 import type { Project } from '../../content/project.ts';
 import { bootProject } from '../../runtime/boot.ts';
+import { cameraOrigin } from '../../render/camera.ts';
 import { TILE_PX } from '../../render/topdown.ts';
 import { REVEAL_STAGES, stageOf } from '../../reveal/reveal.ts';
 import { type Recording, ReplayError, checkRecording, replay, stepCount } from '../../sim/replay.ts';
@@ -97,8 +98,9 @@ export function clientToFrame(rect: { left: number; top: number; width: number; 
 
 /** The tile drawn at a pixel of the top-down frame (the view's own arithmetic). Null when it lies outside the map. */
 export function framePixelToTile(state: GameState, frame: { width: number; height: number }, px: number, py: number, tilePx = TILE_PX): { x: number; y: number } | null {
-  const wx = state.player.x - frame.width / (2 * tilePx) + (px + 0.5) / tilePx;
-  const wy = state.player.y - frame.height / (2 * tilePx) + (py + 0.5) / tilePx;
+  const cam = cameraOrigin(state, frame.width, frame.height, tilePx);
+  const wx = cam.left + (px + 0.5) / tilePx;
+  const wy = cam.top + (py + 0.5) / tilePx;
   const x = Math.floor(wx);
   const y = Math.floor(wy);
   return inBounds(state.map, x, y) ? { x, y } : null;
