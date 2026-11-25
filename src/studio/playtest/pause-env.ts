@@ -2,7 +2,7 @@
 // The ui layer may not import rules or content, so the studio hands it these.
 
 import type { Project } from '../../content/project.ts';
-import { moveNameKey, speciesNameKey } from '../../core/textkeys.ts';
+import { itemDescriptionKey, itemNameKey, moveNameKey, speciesNameKey } from '../../core/textkeys.ts';
 import { moveDetails, statsOf, type MoveData } from '../../rules/creature.ts';
 import { useItem, usableInField, type ItemData } from '../../rules/items.ts';
 import { changeItem } from '../../sim/flags.ts';
@@ -61,7 +61,7 @@ export function pauseEnv(project: Project, state: () => GameState): PauseEnv {
     bag: {
       state,
       card,
-      entries: () => bagEntries(project.items ?? [], state().progress.inventory),
+      entries: () => bagEntries((project.items ?? []).map(i => ({ ...i, name: tr(itemNameKey(i.id), i.name), ...(i.description === undefined ? {} : { description: tr(itemDescriptionKey(i.id), i.description) }) })), state().progress.inventory),
       use: (id, at) => {
         const s = state();
         const item = project.items?.find(i => i.id === id);

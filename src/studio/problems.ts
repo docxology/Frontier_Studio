@@ -59,6 +59,12 @@ export function classify(problem: Problem): Placement {
       if (t[1] === 'maps') return { workshop: 'map', label: t[2] ? `World: map ${num(t[2])}` : 'World: map list' };
       if (t[1] === 'regions') return { workshop: 'palette', label: t[2] ? `World region ${num(t[2])}${t[3] ? `: ${t[3]}` : ''}` : 'World regions' };
       return { workshop: 'map', label: t.length > 1 ? `World: ${t.slice(1).join('.')}` : 'World' };
+    case 'flags':
+      return { workshop: 'story', label: t.length < 2 ? 'Flags' : t.length < 3 ? `Flag ${num(t[1])}` : `Flag ${num(t[1])}: ${rest.join('.')}` };
+    case 'tasks':
+      return { workshop: 'story', label: t.length < 2 ? 'Tasks' : t.length < 3 ? `Task ${num(t[1])}` : `Task ${num(t[1])}: ${rest.join('.')}` };
+    case 'events':
+      return { workshop: 'story', label: t.length < 2 ? 'Events' : t.length < 3 ? `Event ${num(t[1])}` : `Event ${num(t[1])}: ${rest.join('.')}` };
     case 'reveal':
       return { workshop: 'palette', label: t.length > 1 ? `Reveal: ${t.slice(1).join('.')}` : 'Reveal' };
     default:

@@ -42,7 +42,9 @@ export interface ProjectStore {
   /** The map files the project names, by name, as loaded. An authored project is only valid with them. */
   readonly maps: Readonly<Record<string, unknown>>;
   /** Open another project, with its map files if it has any. Older formats are migrated. The store is clean afterwards. */
-  replace(value: unknown, maps?: Readonly<Record<string, unknown>>): void;
+  replace(value: unknown, maps?: Readonly<Record<string, unknown>>, strings?: Readonly<Record<string, unknown>>): void;
+  /** The project's string tables by language code (`strings/<code>.json`, parsed), carried so Save writes them back; replaced with the project. */
+  readonly strings: Readonly<Record<string, unknown>>;
   /** Change the project: `fn` gets the current value and returns the next one (never edit in place). */
   update(fn: (current: unknown) => unknown): void;
   /** Change the map files: `fn` gets the current record and returns the next one (never edit in place). The project is revalidated against it. */
@@ -68,6 +70,7 @@ export interface ProjectStore {
 
 export function createProjectStore(initial: unknown, generators?: readonly string[], initialMaps: Readonly<Record<string, unknown>> = {}): ProjectStore {
   let maps = initialMaps;
+  let strings: Readonly<Record<string, unknown>> = {};
   let art: ArtImages = {};
   let provenance: ProvenanceRecords = {};
   let artBaseline = { art, provenance };
@@ -121,8 +124,10 @@ export function createProjectStore(initial: unknown, generators?: readonly strin
     get name() { return projectName(value); },
     project: () => (problems.length === 0 ? (value as Project) : null),
     get maps() { return maps; },
-    replace(next, nextMaps = {}) {
+    get strings() { return strings; },
+    replace(next, nextMaps = {}, nextStrings = {}) {
       maps = nextMaps;
+      strings = nextStrings;
       art = {};
       provenance = {};
       artBaseline = { art, provenance };

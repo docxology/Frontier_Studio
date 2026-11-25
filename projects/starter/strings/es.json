@@ -24,5 +24,15 @@
   "maps.hut.regions[0].name": "Hogar",
   "maps.hut.entities.hearth-note.text": "Clavado en una viga del techo: \"Corta la mecha y una lámpara de junco arde toda la noche. Echa el cerrojo al salir.\"",
   "maps.hut.entities.hearth-note.script[0].steps[0].pages[0]": "Clavado en una viga del techo: \"Corta la mecha y una lámpara de junco arde toda la noche. Echa el cerrojo al salir.\"",
-  "maps.hut.entities.hearth-note.script[0].steps[2].pages[0]": "Cortas la mecha y te sientas un rato junto a la lámpara. Tu grupo está entero otra vez, y aquí despertarás si una batalla sale mal."
+  "maps.hut.entities.hearth-note.script[0].steps[2].pages[0]": "Cortas la mecha y te sientas un rato junto a la lámpara. Tu grupo está entero otra vez, y aquí despertarás si una batalla sale mal.",
+  "items.mist-tonic.name": "Tónico de bruma",
+  "items.mist-tonic.description": "Agua fresca de helecho en un frasco de caña. Restaura 20 de vigor.",
+  "items.burr-stone.name": "Piedra de abrojo",
+  "items.burr-stone.description": "Frótala en una garra antes de pelear: la fuerza sube un escalón durante el combate.",
+  "items.clear-pane.name": "Cristal claro",
+  "items.clear-pane.description": "Una esquirla de vidrio de lámpara. Las criaturas salvajes se calman un poco más bajo ella.",
+  "items.reed-lamp.name": "Lámpara de caña",
+  "items.reed-lamp.description": "La lámpara del guardián. Las cañas arden despacio.",
+  "maps.meadow.entities.tarn-angler.challenger.before": "Caminas por la orilla como si nadie te hubiera vencido nunca. Que el lago lo juzgue.",
+  "maps.meadow.entities.tarn-angler.challenger.after": "Buena pesca. El lago guarda sus colores para quien los gana."
 }

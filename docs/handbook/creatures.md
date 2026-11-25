@@ -34,8 +34,7 @@ When the workshop is opened from a problem in the validation panel, the field na
 ## What it does not do yet
 
 - There is no sprite slot. Creature art waits on the art workshop (see [art.md](art.md), which says what that workshop can and cannot save).
-- The encounter tables that decide where a species is met, and the starting party, are in `project.json`. The workshop does not edit them, but it reads them, so a species they name cannot be deleted by accident. The tutorial's step 5 shows both.
-- The page says meeting a new species in the tall grass needs encounter tables that are not built. That is out of date: tables are in the format and the game rolls them (the tutorial's step 5 does it). What is missing is a workshop for them.
+- The encounter tables that decide where a species is met are edited in the Encounters workshop; the starting party is in `project.json`. This workshop reads both, and the challengers' parties in the map files, so a species any of them names cannot be deleted by accident. The tutorial's step 5 shows the tables and the party.
 
 ## By hand
 

@@ -2,6 +2,7 @@
 // map files from the texts read out of a folder, and which files a Save has to write. Headless on
 // purpose (no browser globals); src/studio/folder.ts does the reading and writing.
 
+import { languageNames } from '../content/strings.ts';
 import { atlasNames, mapNames } from '../runtime/boot.ts';
 import type { AtlasImage } from '../world/art.ts';
 import { type ProvenanceRecords, PROVENANCE_FIELDS, artFilesToSave } from './art/files.ts';
@@ -16,6 +17,27 @@ export interface FileText {
 export const PROJECT_FILE = 'project.json';
 export const mapFilePath = (name: string): string => `maps/${name}.json`;
 export const artFilePath = (file: string): string => `art/${file}`;
+export const stringFilePath = (code: string): string => `strings/${code}.json`;
+
+/** The string tables a stored project lists (`languages.others`), as the files to read beside `project.json`. */
+export const neededStringPaths = (stored: unknown): string[] => languageNames(stored).map(stringFilePath);
+
+/** The string tables of a folder by language code, parsed, from the texts read: a listed table that was not found is left out (validation says so); one that is not JSON throws a sentence. */
+export function assembleStrings(stored: unknown, files: readonly FileText[]): Record<string, unknown> {
+  const byPath = new Map(files.map(f => [f.path, f.text]));
+  const tables: Record<string, unknown> = {};
+  for (const code of languageNames(stored)) {
+    const path = stringFilePath(code);
+    const text = byPath.get(path);
+    if (text === undefined) continue;
+    try {
+      tables[code] = JSON.parse(text);
+    } catch (error) {
+      throw new Error(`${path} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return tables;
+}
 
 /** A directory input names every file with the folder first (`my-game/project.json`); this drops that first part. */
 export function stripRoot(path: string): string {
@@ -70,10 +92,13 @@ export function assembleProject(files: readonly FileText[]): Assembled {
 export interface Snapshot {
   readonly project: string;
   readonly maps: Readonly<Record<string, string>>;
+  /** The string tables by language code, in the same text form; absent means none. */
+  readonly strings?: Readonly<Record<string, string>>;
 }
 
-export function snapshotOf(value: unknown, maps: Readonly<Record<string, unknown>>): Snapshot {
-  return { project: serialiseProject(value), maps: Object.fromEntries(Object.entries(maps).map(([name, file]) => [name, serialiseProject(file)])) };
+export function snapshotOf(value: unknown, maps: Readonly<Record<string, unknown>>, strings: Readonly<Record<string, unknown>> = {}): Snapshot {
+  const text = (files: Readonly<Record<string, unknown>>) => Object.fromEntries(Object.entries(files).map(([name, file]) => [name, serialiseProject(file)]));
+  return { project: serialiseProject(value), maps: text(maps), strings: text(strings) };
 }
 
 export interface SavePlan {
@@ -84,13 +109,18 @@ export interface SavePlan {
 }
 
 /** Which files a Save has to write: only those that differ from what was opened or last saved. Formatting alone never counts. */
-export function planSave(base: Snapshot, value: unknown, maps: Readonly<Record<string, unknown>>): SavePlan {
+export function planSave(base: Snapshot, value: unknown, maps: Readonly<Record<string, unknown>>, strings: Readonly<Record<string, unknown>> = {}): SavePlan {
   const listed = mapNames(value);
   const writes: FileText[] = [];
   for (const name of listed) {
     if (!Object.hasOwn(maps, name)) continue;
     const text = serialiseProject(maps[name]);
     if (base.maps[name] !== text) writes.push({ path: mapFilePath(name), text });
+  }
+  // A string table the project carries is written back as it is; it only differs from the snapshot when something changed it.
+  for (const code of Object.keys(strings)) {
+    const text = serialiseProject(strings[code]);
+    if (base.strings?.[code] !== text) writes.push({ path: stringFilePath(code), text });
   }
   const project = serialiseProject(value);
   if (project !== base.project) writes.push({ path: PROJECT_FILE, text: project });

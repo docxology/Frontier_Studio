@@ -112,7 +112,7 @@ export function mountSettingsPanel(root: HTMLElement, store: SettingsStore, targ
       check('High contrast', () => s.highContrast, (v) => store.update({ highContrast: v })),
       volumeRow,
       check('Mute', () => s.muted, (v) => store.update({ muted: v })),
-      el('p', 'Sound is not in the game yet; volume and mute are kept for when it is.'),
+      el('p', 'Volume and mute apply to the sound of the game, which starts on the first key or pointer input.'),
     );
   };
 

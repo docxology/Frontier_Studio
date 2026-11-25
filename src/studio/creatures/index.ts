@@ -192,7 +192,7 @@ export const creatures: Workshop = {
         button('Delete', () => {
           if (!selected) return;
           const before = roster[selected.index - 1] ?? roster[selected.index + 1];
-          const edit = deleteSpecies(store.value, selected.id);
+          const edit = deleteSpecies(store.value, selected.id, store.maps);
           if (edit.ok) ui.selected = before?.id ?? null;
           apply(edit);
         }),
@@ -490,7 +490,7 @@ export const creatures: Workshop = {
       headingEl = el('h2', '', s.name || '(unnamed)');
       viewsEl = el('div', 'cr-views');
       fillViews(viewsEl, roster, s);
-      detail.append(headingEl, renderForm(s), viewsEl, el('p', 'dim', 'Changes reach the Playtest as soon as they are made. Meeting a new species in the tall grass needs encounter tables (W-08 and S-07), which are not built yet.'));
+      detail.append(headingEl, renderForm(s), viewsEl, el('p', 'dim', 'Changes reach the Playtest as soon as they are made. Where a species is met in the tall grass is set by the encounter tables, which the Encounters workshop edits.'));
     }
 
     function applyFocus(): void {

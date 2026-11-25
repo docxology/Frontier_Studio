@@ -11,7 +11,8 @@ import { createFrame, type Frame, type View } from '../render/frame.ts';
 import { createMomentsOverlay } from '../render/moments.ts';
 import { drawTopDown } from '../render/topdown.ts';
 import { createTransitionController, drawTransition } from '../render/transition.ts';
-import { type Languages, languageNames, resolveLanguage } from '../content/strings.ts';
+import { languageNames } from '../content/strings.ts';
+import { PLAYER_LANGUAGE_KEY, SETTINGS_KEY, chooseLanguage, languageFromSettings } from './language.ts';
 import { bootProject, mapNames } from '../runtime/boot.ts';
 import { loadAtlases } from '../web/atlasLoader.ts';
 import { createEventBus } from '../sim/events.ts';
@@ -40,6 +41,29 @@ async function fetchJson(url: string, what: string): Promise<unknown> {
   return response.json();
 }
 
+/** The language to start in: `?lang=` (remembered when the project has it), else a stored choice, else the browser's languages, else the default. */
+function startLanguage(stored: unknown): string {
+  const read = (key: string): string | null => {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (error) {
+      console.warn('Stored settings could not be read:', error);
+      return null;
+    }
+  };
+  const query = new URLSearchParams(window.location.search).get('lang');
+  const project = stored as Parameters<typeof chooseLanguage>[1];
+  const chosen = chooseLanguage({ query, stored: read(PLAYER_LANGUAGE_KEY) ?? languageFromSettings(read(SETTINGS_KEY)), preferred: navigator.languages ?? [] }, project);
+  if (query !== null && query.trim().toLowerCase() === chosen.toLowerCase()) {
+    try {
+      window.localStorage.setItem(PLAYER_LANGUAGE_KEY, chosen);
+    } catch (error) {
+      console.warn('The language choice could not be remembered:', error);
+    }
+  }
+  return chosen;
+}
+
 async function main(): Promise<void> {
   const stored = await fetchJson('./project.json', 'The game (project.json)');
   const maps: Record<string, unknown> = {};
@@ -49,7 +73,7 @@ async function main(): Promise<void> {
   const { state } = bootProject(stored, { maps, atlases: await loadAtlases(stored, './'), strings });
   // The language is the project's default unless the page address asks for another it has: index.html?lang=es
   setProjectStrings(strings);
-  setLanguage(resolveLanguage(new URLSearchParams(window.location.search).get('lang'), stored as { languages?: Languages }));
+  setLanguage(startLanguage(stored));
 
   const canvas = document.getElementById('view');
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error("The page has no canvas with the id 'view'.");
