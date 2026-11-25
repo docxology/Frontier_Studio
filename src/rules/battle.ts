@@ -7,6 +7,8 @@
 import { createRng } from '../core/rng.ts';
 import { effectiveness } from './elements.ts';
 import { attemptCapture } from './capture.ts';
+import { itemRefusal, useBattleItem } from './battle-items.ts';
+import type { ItemData } from './items.ts';
 // One line: the export tool follows single-line imports only.
 import { gainExperience, experienceAward, DEFAULT_YIELD, moveDetails, statsOf, type Creature, type MoveData, type MoveDetails, type SpeciesData } from './creature.ts';
 
@@ -36,6 +38,8 @@ export interface BattleData {
   /** Optional, for capture: knowledge value (0 to 1) by species id, and the hue the lens is set to. Absent means unmet and no hue. */
   readonly knowledge?: Readonly<Record<string, number>>;
   readonly lensHue?: number | null;
+  /** Optional, for the `item` action: the project's items in order; an action names one by its position. Absent means the bag is empty. */
+  readonly items?: readonly ItemData[];
 }
 
 export interface BattleSide {
@@ -62,6 +66,8 @@ export interface Battle {
   readonly fought: readonly number[];
   /** The seeded generator as data: its seed and how many draws it has made. */
   readonly rng: { readonly seed: number; readonly draws: number };
+  /** Percentage points an item has added to the next capture attempt of this battle (1 to 50). Absent means none. */
+  readonly lensShift?: number;
 }
 
 export type Action =
@@ -69,12 +75,14 @@ export type Action =
   | { readonly kind: 'scramble' }
   | { readonly kind: 'switch'; readonly to: number }
   | { readonly kind: 'run' }
-  | { readonly kind: 'capture' };
+  | { readonly kind: 'capture' }
+  | { readonly kind: 'item'; readonly index: number };
 
 export type BattleEvent =
   | { readonly type: 'turn'; readonly turn: number }
   | { readonly type: 'switch'; readonly side: SideId; readonly from: number; readonly to: number; readonly species: string; readonly forced: boolean }
   | { readonly type: 'run'; readonly side: SideId; readonly chance: number; readonly roll: number; readonly success: boolean }
+  | { readonly type: 'item'; readonly side: SideId; readonly item: string; readonly effect: 'heal' | 'lens' | 'whetstone'; readonly lensShift: number }
   | { readonly type: 'capture-attempt'; readonly species: string; readonly odds: number; readonly roll: number; readonly success: boolean }
   | { readonly type: 'move'; readonly side: SideId; readonly index: number; readonly species: string; readonly move: string; readonly usesLeft: number | null }
   | { readonly type: 'miss'; readonly side: SideId; readonly move: string; readonly accuracy: number; readonly roll: number }
@@ -192,8 +200,22 @@ export function legalActions(state: Battle, side: SideId): Action[] {
 /** True when `side` may attune the lens now: the player, in a wild battle, choosing a turn. Kept apart from `legalActions`, whose lists existing callers compare exactly. */
 export const canCapture = (state: Battle, side: SideId): boolean => side === 0 && state.kind === 'wild' && state.phase === 'choose';
 
-function check(state: Battle, side: SideId, action: Action | null | undefined): Action {
+/** Why the item at `index` of the project's items cannot be used by `side` now, or null when it can. See src/rules/battle-items.ts. */
+export function itemProblem(state: Battle, side: SideId, index: number, data: BattleData): string | null {
+  const creature = state.sides[side].party[state.sides[side].active]!;
+  const species = data.species[creature.species];
+  if (!species) return `no species has the id '${creature.species}'`;
+  const item = Number.isInteger(index) && index >= 0 ? data.items?.[index] : undefined;
+  return itemRefusal(item, { side, phase: state.phase, kind: state.kind, creature, species, lensShift: state.lensShift ?? 0 });
+}
+
+function check(state: Battle, side: SideId, action: Action | null | undefined, data: BattleData): Action {
   if (!action) throw new Error(`battle: side ${side} submitted no action`);
+  if (action.kind === 'item') {
+    const why = itemProblem(state, side, action.index, data);
+    if (why !== null) throw new Error(`battle: side ${side} may not use item ${action.index} now: ${why}`);
+    return action;
+  }
   const ok = legalActions(state, side).some(a => a.kind === action.kind
     && (a.kind !== 'move' || (action.kind === 'move' && a.slot === action.slot))
     && (a.kind !== 'switch' || (action.kind === 'switch' && a.to === action.to)));
@@ -205,11 +227,13 @@ function check(state: Battle, side: SideId, action: Action | null | undefined): 
 interface Work {
   readonly data: BattleData;
   readonly events: BattleEvent[];
+  readonly kind: BattleKind;
   readonly parties: Creature[][];
   readonly active: [number, number];
   readonly stages: [Stages, Stages];
   readonly attempts: [number, number];
   fought: number[];
+  lensShift: number;
   outcome: Outcome | null;
   readonly reported: Set<string>;
   readonly next: () => number;
@@ -226,16 +250,19 @@ function work(state: Battle, data: BattleData): Work {
   const next = createRng(state.rng.seed);
   for (let i = 0; i < state.rng.draws; i++) next();
   return {
-    data, events: [], parties: state.sides.map(s => s.party.map(c => c)), active: [state.sides[0].active, state.sides[1].active],
+    data, events: [], kind: state.kind, parties: state.sides.map(s => s.party.map(c => c)), active: [state.sides[0].active, state.sides[1].active],
     stages: [state.sides[0].stages, state.sides[1].stages], attempts: [state.sides[0].runAttempts, state.sides[1].runAttempts],
-    fought: [...state.fought], outcome: null, reported: new Set(), next, draws: state.rng.draws,
+    fought: [...state.fought], lensShift: state.lensShift ?? 0, outcome: null, reported: new Set(), next, draws: state.rng.draws,
   };
 }
 
 function finish(state: Battle, w: Work, phase: Battle['phase'], pending: readonly SideId[], turn: number): Result {
   const side = (i: SideId): BattleSide => ({ party: w.parties[i]!, active: w.active[i], stages: w.stages[i], runAttempts: w.attempts[i] });
+  // The lens shift is saved only while it is above none, so a battle that never uses a bag item stays as it always was.
+  const base: { -readonly [K in keyof Battle]: Battle[K] } = { ...state };
+  delete base.lensShift;
   return {
-    state: { ...state, turn, phase, pending, outcome: w.outcome, sides: [side(0), side(1)], fought: w.fought, rng: { seed: state.rng.seed, draws: w.draws } },
+    state: { ...base, turn, phase, pending, outcome: w.outcome, sides: [side(0), side(1)], fought: w.fought, rng: { seed: state.rng.seed, draws: w.draws }, ...(w.lensShift > 0 ? { lensShift: w.lensShift } : {}) },
     events: w.events,
   };
 }
@@ -306,13 +333,29 @@ function tryCapture(w: Work): void {
   const foe = creatureOf(w, 1);
   const species = speciesOf(w.data, foe.species);
   const a = attemptCapture({
-    vigor: foe.vigor, maxVigor: maxVigor(w, 1), creatureHue: species.hue, lensHue: w.data.lensHue ?? null, familiarity: w.data.knowledge?.[foe.species] ?? 0,
+    vigor: foe.vigor, maxVigor: maxVigor(w, 1), creatureHue: species.hue, lensHue: w.data.lensHue ?? null, familiarity: w.data.knowledge?.[foe.species] ?? 0, shift: w.lensShift,
   }, () => roll(w));
+  w.lensShift = 0;
   w.events.push({ type: 'capture-attempt', species: foe.species, odds: a.odds, roll: a.roll, success: a.success });
   if (a.success) {
     w.outcome = 'captured';
     w.events.push({ type: 'end', outcome: 'captured' });
   }
+}
+
+/** The player's bag item: heals the creature in play, steadies the lens for the next attempt, or raises a stage. The caller has already checked it with `itemProblem`. */
+function useBagItem(w: Work, index: number): void {
+  const item = w.data.items![index]!;
+  const creature = creatureOf(w, 0);
+  const used = useBattleItem(item, { side: 0, phase: 'choose', kind: w.kind, creature, species: speciesOf(w.data, creature.species), lensShift: w.lensShift });
+  if (!used.ok) throw new Error(`battle: ${used.reason}`);
+  w.lensShift = used.lensShift;
+  w.events.push({ type: 'item', side: 0, item: item.id, effect: used.effect, lensShift: used.lensShift });
+  if (used.healed > 0) {
+    setCreature(w, 0, used.creature);
+    w.events.push({ type: 'mend', side: 0, amount: used.healed, vigor: used.creature.vigor, maxVigor: maxVigor(w, 0) });
+  }
+  if (used.boost) applyStage(w, 0, used.boost.stat, used.boost.steps);
 }
 
 function useMove(w: Work, side: SideId, action: Action): void {
@@ -386,15 +429,15 @@ export function choose(state: Battle, actions: readonly [Action | null, Action |
 
   if (state.phase === 'replace') {
     for (const side of state.pending) {
-      const action = check(state, side, actions[side]);
+      const action = check(state, side, actions[side], data);
       if (action.kind === 'switch') bring(w, side, action.to, true);
     }
     return finish(state, w, 'choose', [], state.turn);
   }
 
-  const chosen = [check(state, 0, actions[0]), check(state, 1, actions[1])] as const;
+  const chosen = [check(state, 0, actions[0], data), check(state, 1, actions[1], data)] as const;
   w.events.push({ type: 'turn', turn: state.turn });
-  const prio = (a: Action): number => (a.kind === 'switch' || a.kind === 'run' || a.kind === 'capture' ? 1 : 0);
+  const prio = (a: Action): number => (a.kind === 'switch' || a.kind === 'run' || a.kind === 'capture' || a.kind === 'item' ? 1 : 0);
   const paces = [paceOf(w, 0), paceOf(w, 1)] as const;
   const first: SideId = prio(chosen[0]) !== prio(chosen[1]) ? (prio(chosen[0]) > prio(chosen[1]) ? 0 : 1)
     : paces[0] !== paces[1] ? (paces[0] > paces[1] ? 0 : 1)
@@ -407,6 +450,7 @@ export function choose(state: Battle, actions: readonly [Action | null, Action |
     if (action.kind === 'switch') bring(w, side, action.to, false);
     else if (action.kind === 'run') attemptRun(w);
     else if (action.kind === 'capture') tryCapture(w);
+    else if (action.kind === 'item') useBagItem(w, action.index);
     else useMove(w, side, action);
   }
 

@@ -5,9 +5,19 @@
 // From above: the left half is a floating directional pad centred where the thumb landed.
 // On the ground: the left half is the move stick (forward/back, strafe), the right half is
 // look (drag to turn), and pushing the stick to its edge sprints. A button switches views.
+// Three more buttons, OK, Back and Menu, make the interface actions (src/input/interface.ts) that drive
+// battles, dialogue and the pause menu; the same stick gives the four directions there.
 
 import { IDLE, type Intent, type ViewMode } from '../sim/state.ts';
 import { MAX_LOOK, applyStickDeadZone } from './merge.ts';
+import { NO_DIRECTIONS, NO_UI, UI_ACTIONS, createUiPulses, stickDirections, type UiAction, type UiHeld } from './interface.ts';
+
+/** The on-screen buttons that make interface actions, with their labels. */
+export const TOUCH_UI_BUTTONS: readonly { readonly action: UiAction; readonly label: string }[] = [
+  { action: 'accept', label: 'OK' },
+  { action: 'back', label: 'Back' },
+  { action: 'menu', label: 'Menu' },
+];
 
 export type TouchZone = 'move' | 'look';
 
@@ -72,6 +82,11 @@ export interface TouchState {
   up(id: number): void;
   /** The view button was tapped; the next read carries one toggleView. */
   tapToggle(): void;
+  /** An interface button went down or up (a tap shorter than one read still counts once). */
+  pressUi(action: UiAction): void;
+  releaseUi(action: UiAction): void;
+  /** The interface actions for one step of `dt` seconds, as pulses: the buttons, and the move stick as the four directions. */
+  readUi(dt: number): UiHeld;
   /** The intent for this step. Consumes the look drag and the pending toggle. */
   read(view: ViewMode): Intent;
   /** Fingers currently down, for drawing. */
@@ -81,6 +96,10 @@ export interface TouchState {
 export function createTouchState(options: TouchOptions = TOUCH_DEFAULTS): TouchState {
   const touches = new Map<number, TouchPoint>();
   let toggle = false;
+  const down = new Set<UiAction>();
+  const tapped = new Set<UiAction>();
+  const pulses = createUiPulses();
+  let leaning = NO_DIRECTIONS;
   return {
     get touches() { return [...touches.values()]; },
     down(id, x, y, width) {
@@ -95,6 +114,16 @@ export function createTouchState(options: TouchOptions = TOUCH_DEFAULTS): TouchS
     },
     up(id) { touches.delete(id); },
     tapToggle() { toggle = true; },
+    pressUi(action) { down.add(action); tapped.add(action); },
+    releaseUi(action) { down.delete(action); },
+    readUi(dt) {
+      const stick = touchIntent([...touches.values()], 'topdown', options);
+      leaning = stickDirections(stick.axisX, stick.axisY, leaning);
+      const level: Record<UiAction, boolean> = { ...NO_UI, ...leaning };
+      for (const a of UI_ACTIONS) if (down.has(a) || tapped.has(a)) level[a] = true;
+      tapped.clear();
+      return pulses.step(level, dt);
+    },
     read(view) {
       const intent = touchIntent([...touches.values()], view, options);
       for (const t of touches.values()) t.prevX = t.x;
@@ -107,6 +136,8 @@ export function createTouchState(options: TouchOptions = TOUCH_DEFAULTS): TouchS
 
 export interface TouchControls {
   read(view: ViewMode): Intent;
+  /** The interface actions for one step; see `TouchState.readUi`. */
+  readUi(dt: number): UiHeld;
   dispose(): void;
 }
 
@@ -133,6 +164,15 @@ export function createTouchControls(surface: HTMLElement, mount: HTMLElement, op
   button.type = 'button';
   button.textContent = 'Switch view';
   overlay.append(ring, knob, button);
+  // The interface buttons are styled here, so the page's stylesheet needs no change.
+  const uiButtons = TOUCH_UI_BUTTONS.map(({ action, label }, i) => {
+    const b = node('button', `touch-ui touch-${action}`);
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = `position:absolute;right:24px;bottom:${96 + i * 72}px;min-width:56px;min-height:56px;padding:8px 14px;border-radius:28px;pointer-events:auto;touch-action:none;`;
+    overlay.append(b);
+    return { action, b };
+  });
   mount.append(overlay);
 
   const local = (e: PointerEvent) => {
@@ -180,6 +220,20 @@ export function createTouchControls(surface: HTMLElement, mount: HTMLElement, op
     e.preventDefault();
     state.tapToggle();
   };
+  const uiDown = (action: UiAction) => (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') return;
+    e.preventDefault();
+    state.pressUi(action);
+  };
+  const uiUp = (action: UiAction) => (e: PointerEvent) => {
+    if (e.pointerType === 'touch') state.releaseUi(action);
+  };
+  const uiHandlers = uiButtons.map(({ action, b }) => ({ b, down: uiDown(action), up: uiUp(action) }));
+  for (const h of uiHandlers) {
+    h.b.addEventListener('pointerdown', h.down);
+    h.b.addEventListener('pointerup', h.up);
+    h.b.addEventListener('pointercancel', h.up);
+  }
   surface.addEventListener('pointerdown', onDown);
   surface.addEventListener('pointermove', onMove);
   surface.addEventListener('pointerup', onEnd);
@@ -187,12 +241,18 @@ export function createTouchControls(surface: HTMLElement, mount: HTMLElement, op
   button.addEventListener('pointerdown', onButton);
   return {
     read: view => state.read(view),
+    readUi: dt => state.readUi(dt),
     dispose() {
       surface.removeEventListener('pointerdown', onDown);
       surface.removeEventListener('pointermove', onMove);
       surface.removeEventListener('pointerup', onEnd);
       surface.removeEventListener('pointercancel', onEnd);
       button.removeEventListener('pointerdown', onButton);
+      for (const h of uiHandlers) {
+        h.b.removeEventListener('pointerdown', h.down);
+        h.b.removeEventListener('pointerup', h.up);
+        h.b.removeEventListener('pointercancel', h.up);
+      }
       overlay.remove();
     },
   };

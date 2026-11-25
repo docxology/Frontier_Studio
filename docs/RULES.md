@@ -103,9 +103,20 @@ A project may declare an optional top-level `items` list: `{ id, name, kind, des
 | `key` | none | Has no use of its own; scripts test for it with `item:<id>`. Always refused with a sentence. |
 | `lens-filter` | `amount` 1 to 50 | Not used on a creature. It shifts capture odds by `amount` percentage points; `captureShift(item)` returns the number for the capture rule to read. |
 
-`useItem(item, target, { where, species, name? })` returns `{ ok: true, creature, message, boost? }` or `{ ok: false, reason }`, and never changes its input. *Why:* a tonic restores a flat amount rather than a share so that a stronger tonic stays worth carrying as creatures grow; a whetstone is a stage step rather than a stat change because the battle already has stages that reset when a creature leaves play, which is the "temporary" the item promises; keys and lens filters are plain data so that stories and the capture rule can read them without this file knowing about either. Using an item in battle as a turn action is not part of these rules yet.
+`useItem(item, target, { where, species, name? })` returns `{ ok: true, creature, message, boost? }` or `{ ok: false, reason }`, and never changes its input. *Why:* a tonic restores a flat amount rather than a share so that a stronger tonic stays worth carrying as creatures grow; a whetstone is a stage step rather than a stat change because the battle already has stages that reset when a creature leaves play, which is the "temporary" the item promises; keys and lens filters are plain data so that stories and the capture rule can read them without this file knowing about either. Using an item in battle as a turn action is the next section.
 
 The pause menu's Bag (`src/ui/screens/bag.ts`) lists what is held with counts, shows an item's description, and uses a tonic on a chosen party member, spending one when it works.
+
+### Items in battle
+
+`src/rules/battle-items.ts`, pinned by `tests/battle-items.test.ts`. The player's turn action `{ kind: 'item', index }` uses one item from the bag. `index` is the item's position in the project's `items` list (so only the first `MAX_BATTLE_ITEMS` = 40 can be used in battle); the opponent never uses one, and `legalActions` does not list it, as with capture. It is legal only for the player's side while a turn is being chosen. The simulation spends one of the item from the inventory when the action resolves, and refuses it without spending anything when none is held.
+
+- A `tonic` restores its `amount` of vigor to the creature in play, capped at its maximum, with the same refusals as outside battle (fainted, already full). The events are `item` (`effect: 'heal'`) and then `mend` with the amount.
+- A `lens-filter` raises the odds of the *next* capture attempt of this battle by `captureShift(item)` percentage points. The shift is held in the battle (`Battle.lensShift`, present only while above none), several filters add up to at most `MAX_LENS_SHIFT` = 50, a filter that would add nothing is refused, and the next attempt spends the whole shift whether it succeeds or not. It is refused in a trainer battle. In `captureOdds` the shift is added after the three ingredients and the sum still stops at `CAPTURE_CEILING`.
+- A `whetstone` raises its stat by its steps for the creature in play (an `item` event, then the `stage` event); the stage resets when the creature leaves, as every stage does.
+- A `key` is refused with a sentence.
+
+Using an item costs the turn. It comes before moves, like a switch, a run or a capture, so the opponent's action follows it in the same turn. *Why:* an item that cost nothing would make the bag a free second action every turn; ranking it with the other non-move actions keeps one rule for "things that are not an attack", and letting the lens filter carry over to the next attempt makes it a plan (spend a turn now, win the attempt later) instead of a coin flip with extra steps. *Why a position, not an id:* a recording stores one whole number per choice (code `20 + index`, 20 to 59, beside the existing 1 to 7 and 11 to 16, which do not change), and a project's own item list is the one place that gives a position a meaning.
 
 ## Knowledge of species
 

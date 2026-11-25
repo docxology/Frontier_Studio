@@ -13,6 +13,8 @@ export interface CaptureInput {
   readonly lensHue: number | null;
   /** How well the species is known, from 0 (unmet) to 1 (mastered): the knowledge book's value. */
   readonly familiarity: number;
+  /** Percentage points a lens filter adds to the odds (0 to 50); absent means none. The odds still stop at CAPTURE_CEILING. */
+  readonly shift?: number;
 }
 
 export interface CaptureAttempt {
@@ -50,7 +52,8 @@ export function captureOdds(input: CaptureInput): number {
   const pull = WEAKNESS_WEIGHT * weakness(input.vigor, input.maxVigor)
     + ACCORD_WEIGHT * hueAccord(input.lensHue, input.creatureHue)
     + FAMILIARITY_WEIGHT * unit(input.familiarity);
-  return Math.round((CAPTURE_FLOOR + (CAPTURE_CEILING - CAPTURE_FLOOR) * unit(pull)) * 100) / 100;
+  const lifted = CAPTURE_FLOOR + (CAPTURE_CEILING - CAPTURE_FLOOR) * unit(pull) + unit((input.shift ?? 0) / 100);
+  return Math.round(Math.min(CAPTURE_CEILING, lifted) * 100) / 100;
 }
 
 /** One attempt: draws once from `next` (a seeded generator, as `createRng` makes) and succeeds when the draw is below the odds. */

@@ -3,6 +3,7 @@
 
 import { fitFrame } from '../render/camera.ts';
 import { createGamepad } from '../input/gamepad.ts';
+import { routeUi } from '../input/interface.ts';
 import { createKeyboard } from '../input/keyboard.ts';
 import { mergeIntents } from '../input/merge.ts';
 import { createPointerLook } from '../input/pointer.ts';
@@ -19,7 +20,7 @@ import { createEventBus } from '../sim/events.ts';
 import { createBattleSession } from '../ui/battle-session.ts';
 import { createSpeaker } from '../ui/speech.ts';
 import { localizeSpeech, setLanguage, setProjectStrings, t } from '../ui/strings.ts';
-import type { ViewMode } from '../sim/state.ts';
+import { IDLE, type ViewMode } from '../sim/state.ts';
 import { step } from '../sim/step.ts';
 
 const STEP = 1 / 60;
@@ -142,10 +143,12 @@ async function main(): Promise<void> {
       last = now;
       while (owed >= STEP) {
         const view = state.view;
-        const intent = mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read());
+        const ui = routeUi(gamepad.readUi(STEP), { battle: battle.active, menu: false, dialogue: speaker.open });
+        battle.device(ui.battle);
+        const intent = mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), { ...IDLE, interact: ui.interact });
         if (view === 'topdown') pointer.release();
         step(state, battle.shape(speaker.takeConfirm() ? { ...intent, confirm: true } : intent, STEP), STEP);
-        speaker.step(advanceHeld, STEP);
+        speaker.step(advanceHeld || ui.advance, STEP);
         owed -= STEP;
       }
       draw();

@@ -13,6 +13,7 @@ import { createKeyboard } from '../../input/keyboard.ts';
 import { mergeIntents } from '../../input/merge.ts';
 import { createPointerLook } from '../../input/pointer.ts';
 import { createTouchControls } from '../../input/touch.ts';
+import { mergeUi, routeUi, type MenuLevels } from '../../input/interface.ts';
 import { drawFirstPerson } from '../../render/firstperson.ts';
 import { createFrame, type Frame, type View } from '../../render/frame.ts';
 import { fitCanvas } from './fit.ts';
@@ -241,9 +242,9 @@ function createSession(ctx: WorkshopContext): Session {
   window.addEventListener('keyup', e => { menuHeld.delete(e.code); battle.key(e.code, false); });
   window.addEventListener('keydown', e => { if (attached && !e.repeat && battle.key(e.code, true)) e.preventDefault(); });
   /** Step the menu; true while the world should wait. */
-  const menuTick = (dt: number): boolean => {
+  const menuTick = (dt: number, device: MenuLevels): boolean => {
     if (!menu) return false;
-    const held = { ...NO_MENU_INPUT } as Record<MenuButton, boolean>;
+    const held = { ...device } as Record<MenuButton, boolean>; // the pad's and touch's buttons count with the keys
     for (const code of menuHeld) held[MENU_KEYS[code]!] = true;
     stepMenu(menu, held as MenuInput, dt);
     if (!menuOpen(menu)) { menu = null; menuHeld.clear(); return false; }
@@ -356,13 +357,16 @@ function createSession(ctx: WorkshopContext): Session {
     while (owed >= STEP) {
       const view = game?.state.view ?? 'topdown';
       // Always read, so a toggle or tap made while hidden is not replayed later.
-      const intent = scaleTurn(mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), touch.read(view)), settings.get()); // P-07
-      if (menuTick(STEP)) { owed -= STEP; continue; }
+      const ui = routeUi(mergeUi(gamepad.readUi(STEP), touch.readUi(STEP)), { battle: battle.active, menu: menu !== null, dialogue: dialogue !== null });
+      if (ui.openMenu && attached && game && !recorder) openPause();
+      battle.device(ui.battle);
+      const intent = scaleTurn(mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), touch.read(view), { ...IDLE, interact: ui.interact }), settings.get()); // P-07
+      if (menuTick(STEP, ui.menu)) { owed -= STEP; continue; }
       if (game) {
         if (view === 'topdown' || !attached) pointer.release();
         advance(battle.shape(attached ? intent : IDLE, STEP));
         if (attached) autosave.tick(game, STEP);
-        stepBox(attached && advanceHeld, STEP);
+        stepBox(attached && (advanceHeld || ui.advance), STEP);
       }
       owed -= STEP;
     }
