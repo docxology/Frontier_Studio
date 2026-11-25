@@ -33,6 +33,9 @@ export function cueForEvent(event: SimEvent): string | null {
     case 'map-entered':
       // A new place is announced with the same cue as crossing into a new region.
       return 'region-enter';
+    case 'party-recovered':
+      // Silent: the map-entered cue of the return to the rest point already sounds.
+      return null;
     case 'map-left':
       // The cue is the arrival's; leaving is silent so the two do not sound together.
       return null;

@@ -50,6 +50,7 @@ export type Step =
   | (StepBase & { readonly do: 'face'; readonly entity: string; readonly facing: StepFacing | 'player' })
   | (StepBase & { readonly do: 'show' | 'hide'; readonly entity: string })
   | (StepBase & { readonly do: 'warp'; readonly x: number; readonly y: number; readonly map?: string; readonly facing?: StepFacing })
+  | (StepBase & { readonly do: 'rest' })
   | (StepBase & { readonly do: 'battle'; readonly opponent: { readonly species: string; readonly level: number }; readonly wait?: boolean })
   | (StepBase & { readonly do: 'deed'; readonly kind: string; readonly place: { readonly x: number; readonly y: number }; readonly radius: number; readonly amount: number })
   | (StepBase & { readonly do: 'wait'; readonly seconds: number })
@@ -129,7 +130,7 @@ const MAX_STEPS = 64;
 /** Fields a step of each kind may carry, besides `do` and `when`. */
 const STEP_FIELDS: Readonly<Record<string, readonly string[]>> = {
   say: ['pages', 'speaker'], set: ['flag', 'value'], add: ['flag', 'amount'], give: ['item', 'count'], take: ['item', 'count'],
-  move: ['entity', 'x', 'y'], face: ['entity', 'facing'], show: ['entity'], hide: ['entity'], warp: ['x', 'y', 'map', 'facing'],
+  move: ['entity', 'x', 'y'], face: ['entity', 'facing'], show: ['entity'], hide: ['entity'], warp: ['x', 'y', 'map', 'facing'], rest: [],
   battle: ['opponent', 'wait'], deed: ['kind', 'place', 'radius', 'amount'], wait: ['seconds'], end: [],
 };
 
@@ -265,6 +266,8 @@ export function createChecker(sink: Sink, refs?: ScriptRefs) {
         tile(v, path, isText(v.map) ? v.map : refs?.here);
         if (v.map !== undefined) mapRef(v.map, `${path}.map`, false);
         if (v.facing !== undefined && !FACINGS.includes(v.facing as string)) shape(`${path}.facing`, `one of ${FACINGS.join(', ')}`);
+        return;
+      case 'rest':
         return;
       case 'battle': {
         const o = v.opponent;
@@ -502,6 +505,7 @@ export const STORY_DEFS: Json = {
       stepOf('show', { entity: id }, ['entity']),
       stepOf('hide', { entity: id }, ['entity']),
       stepOf('warp', { x: nat, y: nat, map: id, facing }, ['x', 'y']),
+      stepOf('rest', {}, []),
       stepOf('battle', { opponent: obj({ species: id, level: { type: 'integer', minimum: 1, maximum: 100 } }, ['species', 'level']), wait: { type: 'boolean' } }, ['opponent']),
       stepOf('deed', { kind: id, place: obj({ x: nat, y: nat }, ['x', 'y']), radius: { type: 'number', minimum: 0.5, maximum: 64 }, amount: { type: 'number', minimum: 0, maximum: 1 } }, ['kind', 'place', 'radius', 'amount']),
       stepOf('wait', { seconds: { type: 'number', minimum: 0, maximum: 60 } }, ['seconds']),

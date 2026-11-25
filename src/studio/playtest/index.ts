@@ -158,6 +158,9 @@ function createSession(ctx: WorkshopContext): Session {
     scripted = true;
   });
 
+  // A lost battle brought the player back to the rest point (src/sim/rest.ts): one line in the box, no confirm owed.
+  bus.on('party-recovered', () => { if (!game) return; remake = () => openDialogue(words('rest.recovered'), VIEWS[need().state.view].frame.width); dialogue = remake(); });
+
   // Something stirring in the grass: a line of dialogue, at most once every 8 seconds of play.
   let lastStir = -Infinity;
   bus.on('encounter', e => {

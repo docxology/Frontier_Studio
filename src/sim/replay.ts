@@ -7,6 +7,7 @@ import { encounterSetup } from './encounters.ts';
 import { generatorNames } from '../world/generators/index.ts';
 import { type MapFiles, loadWorld } from './load.ts';
 import { resetOthers, rewind } from './maps.ts';
+import { resetRest } from './rest.ts';
 import { storyDigest } from './script.ts';
 import { applyStart } from './start.ts';
 import type { GameState, Intent } from './state.ts';
@@ -82,6 +83,7 @@ export function restart(state: GameState, project?: Project): void {
   Object.assign(state.watch, fresh.watch);
   state.encounters.rng = state.encounters.seed;
   state.battle = null;
+  resetRest(state);
   Object.assign(state.progress, fresh.progress);
   resetOthers(state, fresh);
   // The creatures carried go back to what the project starts with (nothing, when no project is given).

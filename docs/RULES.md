@@ -145,6 +145,18 @@ where `attack` is the user's staged force (`strike`) or staged pace (`surge`), `
 
 **Fainting and ending.** A creature at 0 vigor faints. When the opponent's creature faints, the experience award (see above) is split evenly, at least 1 each, among the standing creatures of side 0 that have been in play since that opponent's creature appeared, and each gain is reported with any level-ups and moves learned. If a side still has standing creatures, it must send one in before the next turn (a `replace` step in which only that side submits a switch); the stages of the new creature start at 0. When a side has none left the battle ends: `won` if the opponent's party is out, `lost` if the player's is, `fled` after a successful run. If one blow empties both parties through recoil, the side that struck wins. *Why:* sharing keeps a substitute's brief appearance from earning a full award, and the tie rule gives mutual knockouts a single answer.
 
+## Resting and recovering
+
+The game remembers one **rest point**: a map and a tile. A new game's rest point is the tile the start map begins the player on, so a game that has never rested still has somewhere to come back to (`src/sim/rest.ts`, pinned by `tests/rest.test.ts`).
+
+**Resting.** The script step `rest` (docs/SCRIPTS.md) heals every creature in the party to full vigor and full uses of each move, and makes the map and tile the player stands on the rest point. A later rest replaces the earlier one. Creatures in storage are not carried and are not healed. The starter's `hearth-note` in the hut rests the party (its script says the note, rests, then says so).
+
+**A lost battle.** When the player leaves a battle that was `lost`, the party is healed in the same way, the player is put on the rest point (on another map if that is where it is; `map-left` and `map-entered` are raised as for a warp), and a `party-recovered` event is raised with the place. The presentation says one line (the interface string `rest.recovered`). Nothing else changes: flags, items, exploration, captures, what was learned of the species met, and the rest point itself stay as they were. *Why:* losing should cost the walk back and the fight, not the game, and a rule with no penalty beyond that is simple to tell the player.
+
+**No battle without a fighter.** A battle begins only if some creature in the party has vigor above 0; `beginBattle` returns false and changes nothing otherwise, whether an encounter, a script or a challenger asked. With recovery after a loss this is a guard, not a state the game can stay in.
+
+*Saves.* The rest point is saved only once one has been set (`rest: { map, x, y }`); a save without it loads with the start as the rest point. It is not part of the replay digest: what it moves, the player, is.
+
 ## Capture
 
 Capture is *attuning* the lantern-lens to a creature in a wild battle (`src/rules/capture.ts`, pinned by `tests/capture.test.ts`). It is a battle action, `{ kind: 'capture' }`, legal only for the player's side and only in a wild battle (`canCapture(battle, side)`; `legalActions` does not list it, so callers that compare its lists are unaffected). It comes before moves in the turn, like a switch or a run, so a failed attempt costs the turn: the opponent then acts. One draw is made from the battle's own generator.

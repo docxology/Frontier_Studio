@@ -112,7 +112,16 @@
       "facing": "south",
       "interact": {
         "text": "Pinned to a roof beam: \"Trim the wick short and a reed lamp burns the whole night. Latch the door when you leave.\""
-      }
+      },
+      "script": [
+        {
+          "steps": [
+            { "do": "say", "pages": ["Pinned to a roof beam: \"Trim the wick short and a reed lamp burns the whole night. Latch the door when you leave.\""] },
+            { "do": "rest" },
+            { "do": "say", "pages": ["You trim the wick and sit by the lamp a while. Your party is whole again, and this is where you will wake if a battle goes badly."] }
+          ]
+        }
+      ]
     }
   ],
   "warps": [

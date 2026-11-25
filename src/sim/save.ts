@@ -12,7 +12,8 @@ import type { WorldMap } from '../world/map.ts';
 import { battleKitOf, battleProblems } from './battles.ts';
 import { encounterSetup } from './encounters.ts';
 import { createWatch } from './events.ts';
-import { createWorld } from './maps.ts';
+import { createWorld, mapsOf } from './maps.ts';
+import { restOf, restProblems } from './rest.ts';
 import { type SavedStory, loadStory, reannounce, saveStory, storyOf } from './script.ts';
 import { applyStart } from './start.ts';
 import type { GameState, Player, ViewMode } from './state.ts';
@@ -42,6 +43,8 @@ export interface SaveData extends SavedWorld {
   readonly knowledge?: GameState['knowledge'];
   /** The battle in progress, plain data (src/rules/battle.ts). Absent when there is none, and in saves made before battles. */
   readonly battle?: GameState['battle'];
+  /** Where the player last rested (src/sim/rest.ts). Absent in saves made before resting and when the player has not rested; the start is the rest point then. */
+  readonly rest?: { readonly map: string; readonly x: number; readonly y: number };
   /** Flags, inventory, tasks done and the running script. Absent in saves made before stories; the game then has its story's start. */
   readonly story?: SavedStory;
   /** One byte per tile, row-major, base64: exploration * 255, rounded down so a reloaded tile never reads as a later stage than it had reached. */
@@ -118,6 +121,7 @@ export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveDa
     ],
     ...(state.encounters.tables.length > 0 || state.encounters.rng !== state.encounters.seed ? { encounterRng: state.encounters.rng } : {}),
     ...(state.battle === null ? {} : { battle: structuredClone(state.battle) }),
+    ...(state.rest === undefined ? {} : { rest: restOf(state.rest) }),
     party: state.party,
     storage: state.storage,
     knowledge: state.knowledge,
@@ -187,6 +191,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
   }
   if (data.encounterRng !== undefined && !(isNum(data.encounterRng) && Number.isInteger(data.encounterRng) && data.encounterRng >= 0 && data.encounterRng < 2 ** 32)) why.push('encounterRng must be a whole number from 0 to 4294967295');
   why.push(...rosterProblems(data));
+  if (data.rest !== undefined) why.push(...restProblems(data.rest, Object.fromEntries(mapsOf(map).map(m => [m.name, m.map]))));
   const whole = project as Partial<Project>;
   const kit = whole.species !== undefined && whole.moves !== undefined ? battleKitOf(whole as Project) : null;
   if (data.battle !== undefined) why.push(...battleProblems(data.battle, kit));
@@ -227,6 +232,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
     world: createWorld(map, story, { field, entities, watch, litBeacons }, tuning),
     battle: data.battle === undefined ? null : (structuredClone(data.battle) as GameState['battle']),
     battleData: kit,
+    ...(data.rest === undefined ? {} : { rest: restOf(data.rest as { map: string; x: number; y: number }) }),
   };
   adoptOtherMaps(state, others);
   // A game saved while a script waited on the box asks for it again, so the presentation can show it.

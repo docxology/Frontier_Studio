@@ -306,6 +306,7 @@ export const STEP_KINDS: Readonly<Record<StepName, StepKindSpec>> = {
     { key: 'facing', label: 'Facing', type: 'choice', choices: FACING_CHOICES, optional: true },
     { key: 'map', label: 'Map', type: 'map', optional: true, hint: 'the current map only, for now' },
   ] },
+  rest: { kind: 'rest', label: 'Rest here', blurb: 'Heal the whole party and make this tile the place the player comes back to after a lost battle.', fields: [] },
   battle: { kind: 'battle', label: 'Start a battle', blurb: 'Ask for a battle against a creature.', fields: [
     { key: 'opponent.species', label: 'Species', type: 'species' },
     { key: 'opponent.level', label: 'Level', type: 'integer', hint: '1 to 100' },
@@ -322,7 +323,7 @@ export const STEP_KINDS: Readonly<Record<StepName, StepKindSpec>> = {
 };
 
 /** The order kinds are offered in. */
-export const STEP_ORDER: readonly StepName[] = ['say', 'set', 'add', 'give', 'take', 'move', 'face', 'show', 'hide', 'warp', 'battle', 'deed', 'wait', 'end'];
+export const STEP_ORDER: readonly StepName[] = ['say', 'set', 'add', 'give', 'take', 'move', 'face', 'show', 'hide', 'warp', 'rest', 'battle', 'deed', 'wait', 'end'];
 
 export type TriggerName = Trigger['kind'];
 export interface TriggerKindSpec {
@@ -371,6 +372,7 @@ export function defaultStep(kind: StepName, ctx: StoryContext): Step {
     case 'show': return { do: 'show', entity };
     case 'hide': return { do: 'hide', entity };
     case 'warp': return { do: 'warp', x: 0, y: 0 };
+    case 'rest': return { do: 'rest' };
     case 'battle': return { do: 'battle', opponent: { species: ctx.species[0] ?? '', level: 5 } };
     case 'deed': return { do: 'deed', kind: 'task', place: { x: 0, y: 0 }, radius: 8, amount: 0.5 };
     case 'wait': return { do: 'wait', seconds: 1 };

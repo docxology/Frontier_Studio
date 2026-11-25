@@ -75,6 +75,7 @@ const EN: InterfaceTable = {
   'verb.use': 'Use',
   'playtest.stirs': 'Something stirs in the grass: {name}',
   'playtest.unknownShape': 'an unknown shape',
+  'rest.recovered': 'You come to at the last place you rested. Your party is whole again.',
 };
 
 const ES: InterfaceTable = {
@@ -134,6 +135,7 @@ const ES: InterfaceTable = {
   'verb.use': 'Usar',
   'playtest.stirs': 'Algo se mueve en la hierba: {name}',
   'playtest.unknownShape': 'una forma desconocida',
+  'rest.recovered': 'Despiertas en el último lugar donde descansaste. Tu grupo está entero otra vez.',
 };
 
 /** The languages the engine's own interface is written in. Any other shows English. */

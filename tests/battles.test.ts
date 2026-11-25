@@ -160,15 +160,15 @@ test('a battle won: the party comes back with its experience, the foe is seen, t
   assert.ok(state.player.x > x);
 });
 
-test('a battle lost: the fainted party comes back and is not asked for again', () => {
+test('a battle lost: the player is sent to the rest point and the party is healed (src/sim/rest.ts)', () => {
   const state = bootFromDisk().state;
   withParty(state, 'mistling', 1);
   assert.ok(beginBattle(state, { species: 'cindrel', level: 30 }));
   playOut(state);
   assert.equal(state.battle!.outcome, 'lost');
-  assert.deepEqual(leave(state), [{ type: 'battle-ended', outcome: 'lost' }]);
-  assert.equal(state.party[0]!.vigor, 0);
-  assert.equal(beginBattle(state, { species: 'mistling', level: 2 }), false, 'a party that cannot act starts no battle');
+  assert.deepEqual(leave(state).map(e => e.type), ['battle-ended', 'map-left', 'map-entered', 'party-recovered']);
+  assert.ok(state.party[0]!.vigor > 0, 'the party is healed');
+  assert.ok(beginBattle(state, { species: 'mistling', level: 2 }), 'the game goes on into another battle');
   assert.equal(state.knowledge.cindrel!.level, 'seen');
 });
 

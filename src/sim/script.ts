@@ -15,6 +15,7 @@ import { compileChallengers } from './challenge-scripts.ts';
 import { requestDeed } from './deeds.ts';
 import { type FlagInfo, type Progress, type Waiting, changeItem, getFlag, holds, idleRunner, setFlag } from './flags.ts';
 import { switchMap } from './maps.ts';
+import { rest } from './rest.ts';
 import type { GameState, Intent } from './state.ts';
 
 /** One script: steps, and the condition checked when a trigger would start it. */
@@ -285,6 +286,9 @@ function exec(state: GameState, step: Step): 'next' | 'wait' | 'end' {
       state.player.x = step.x + 0.5;
       state.player.y = step.y + 0.5;
       if (step.facing) state.player.angle = FACING[step.facing];
+      return 'next';
+    case 'rest':
+      rest(state);
       return 'next';
     case 'battle':
       state.events.push({ type: 'battle-requested', opponent: { species: step.opponent.species, level: step.opponent.level } });
