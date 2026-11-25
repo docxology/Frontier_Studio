@@ -81,12 +81,42 @@ function classifyMapFile(file: string, t: string[]): Placement {
   return { workshop: 'map', label: t.length > 0 ? `${head}: ${t.join('.')}` : head };
 }
 
-/** The format has no encounter tables yet, so "species nobody can meet" cannot be checked. Said once, in the panel. */
-export const ENCOUNTERS_NOTE = 'Encounter tables are not in the project format yet, so species that can never be met are not checked.';
+/**
+ * Every species a player can meet or hold: in an encounter table, in the starting party, in a challenger's
+ * party or a script's `battle` step (found anywhere in the project's events and tasks and in the map files),
+ * and whatever any of those grows into.
+ */
+export function meetableSpecies(project: Project, maps: Readonly<Record<string, unknown>> = {}): Set<string> {
+  const met = new Set<string>();
+  for (const t of project.encounters ?? []) for (const e of t.entries) met.add(e.species);
+  for (const c of project.start?.party ?? []) met.add(c.species);
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) { for (const x of v) walk(x); return; }
+    if (v === null || typeof v !== 'object') return;
+    const o = v as Record<string, unknown>;
+    const opponent = o.opponent as { species?: unknown } | undefined;
+    if (o.do === 'battle' && opponent && typeof opponent.species === 'string') met.add(opponent.species);
+    const challenger = o.challenger as { party?: unknown } | undefined;
+    if (challenger && Array.isArray(challenger.party)) for (const m of challenger.party) if (m && typeof (m as { species?: unknown }).species === 'string') met.add((m as { species: string }).species);
+    for (const x of Object.values(o)) walk(x);
+  };
+  walk(project.events);
+  walk(project.tasks);
+  for (const name of Object.keys(maps)) walk(maps[name]);
+  const grows = new Map(project.species.map(sp => [sp.id, sp.becomes?.species]));
+  for (const id of [...met]) {
+    let next = grows.get(id);
+    for (let n = 0; next !== undefined && !met.has(next) && n < project.species.length; n++) {
+      met.add(next);
+      next = grows.get(next);
+    }
+  }
+  return met;
+}
 
 /**
  * Things that are legal but probably not meant. Only what the current format can show:
- * moves no species knows, species with no move of their own hue, maps no one can reach
+ * moves no species knows, species with no move of their own hue, species no one can meet, maps no one can reach
  * (no warp or warp step leads to them from the start map), tilesets no map uses, and
  * regions no tile belongs to. Paths follow the same rules as problems.
  */
@@ -101,6 +131,10 @@ export function warnings(project: Project, maps: Readonly<Record<string, unknown
   const hueOf = new Map(project.moves.map(m => [m.id, m.hue]));
   project.species.forEach((s, i) => {
     if (s.hue !== null && !s.moves.some(id => hueOf.get(id) === s.hue)) warn(`species[${i}].moves`, `${s.name} has no move of its own hue (${s.hue}).`);
+  });
+  const met = meetableSpecies(project, maps);
+  project.species.forEach((s, i) => {
+    if (!met.has(s.id)) warn(`species[${i}]`, `No one can meet ${s.name}: no encounter table, party, challenger or battle step names it, and nothing grows into it.`);
   });
 
   if (isGenerated(project.world)) return out;
@@ -192,5 +226,4 @@ export function renderProblems(host: HTMLElement, options: PanelOptions): void {
     }
     host.append(title, list);
   }
-  host.append(el('p', ENCOUNTERS_NOTE));
 }

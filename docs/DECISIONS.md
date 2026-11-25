@@ -48,7 +48,7 @@ Creatures and moves carry a hue, or none. Advantage is the function in `src/rule
 
 ### Static web export first (D-06)
 
-A game is exported as a folder of static files that any web server can host and that plays offline once loaded. That is the only supported target. A desktop wrapper is not planned; X-06 stays open as the place to revisit it if a game needs one.
+A game is exported as a folder of static files that any web server can host and that plays offline once loaded. That is the only supported target. No browser engine is bundled: `tools/package/` (X-06) turns an export into a folder that opens by double-click in the browser already installed, and `docs/EXPORT.md` says how a creator wraps the same folder in a third-party shell.
 
 ### Deeds (D-07)
 

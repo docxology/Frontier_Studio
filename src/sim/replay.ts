@@ -197,7 +197,7 @@ export function checkRecording(value: unknown): string[] {
       else if (run[4] !== 0 && run[4] !== 1) bad.push(`runs[${n}]: toggleView must be 0 or 1`);
       else if (run.length >= 7 && run[6] !== 0 && run[6] !== 1) bad.push(`runs[${n}]: sprint must be 0 or 1`);
       else if (run.length >= 9 && ((run[7] !== 0 && run[7] !== 1) || (run[8] !== 0 && run[8] !== 1))) bad.push(`runs[${n}]: interact and confirm must be 0 or 1`);
-      else if (run.length === 10 && !isBattleCode(run[9] as number)) bad.push(`runs[${n}]: the battle choice ${String(run[9])} is not one of 0, 1 to 4, 5, 6 or 11 to 16`);
+      else if (run.length === 10 && !isBattleCode(run[9] as number)) bad.push(`runs[${n}]: the battle choice ${String(run[9])} is not one of 0, 1 to 4, 5, 6, 7, 11 to 16 or 20 to 59`);
     });
   }
   return bad;

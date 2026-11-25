@@ -102,7 +102,7 @@ Everything past the cap is a deed. A deed raises exploration, up to 1. Nothing l
 | Deed | Raises | Is it in the game today |
 |---|---|---|
 | Lighting a beacon | A circle around the beacon, to full at its middle, for as long as the player stands on it | Yes, and automatic: stepping on a beacon tile does it. The radius and the rate are `beaconRadius` and `beaconRate` in `TUNING` (`src/sim/step.ts`). |
-| First capture of a species | A small circle where it happened, by a fixed amount, once | The deed exists (`CAPTURE_RADIUS` and `CAPTURE_AMOUNT` in `src/world/deeds.ts`), but nothing calls it when a creature is captured, because battles are not built. A script's `deed` step can ask for it. |
+| First capture of a species | A small circle where it happened, by a fixed amount, once | The deed exists (`CAPTURE_RADIUS` and `CAPTURE_AMOUNT` in `src/world/deeds.ts`) and is raised where a species is first captured (`src/sim/capture.ts`). A script's `deed` step can ask for it too. |
 | Finishing a region's task | Every tile of the region, to 1 | Yes, through a task's `done` steps in a project; see [SCRIPTS.md](../SCRIPTS.md). There is no workshop for tasks yet. |
 
 In the tutorial's project, five seconds of standing on the beacon leave its own tile and the tile three steps away at full exploration, and the tile six steps away at three quarters. Five seconds of standing at the start leave the tiles around the player exactly at the sight cap. `tests/handbook.test.ts` checks both.

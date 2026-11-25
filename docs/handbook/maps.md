@@ -56,9 +56,9 @@ Save writes the files that changed, `project.json` and the map files ([the tutor
 ## What it does not do yet
 
 - It does not edit entities (people, signs, items), only shows them. Edit them in the map file; the field is described in PROJECT_FORMAT.md and the scripts they run in [SCRIPTS.md](../SCRIPTS.md).
-- It does not add, rename or recolour regions. The regions layer indexes the `regions` list of the map file, which you change by hand until the regions workshop ("Regions and reveal") exists. Each region's `hue` is its signature colour; see [designing for the reveal](designing-for-the-reveal.md).
-- Encounter zones are painted here, but the tables that say what lives in each zone are in `project.json`. The tutorial's step 5 shows one.
-- Maps cannot be connected to each other yet; warps are not built.
+- It does not add, rename or recolour regions. The regions layer indexes the `regions` list of the map file, which the **Regions and reveal** workshop edits. Each region's `hue` is its signature colour; see [designing for the reveal](designing-for-the-reveal.md).
+- Encounter zones are painted here; the tables that say what lives in each zone are edited in the **Encounters** workshop.
+- It does not place warps or heights. A map file's `warps` join maps and its `heights` block gives walls and ledges their height; both are written by hand (PROJECT_FORMAT.md).
 
 ## By hand
 
