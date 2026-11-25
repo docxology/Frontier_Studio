@@ -7,6 +7,7 @@
 
 import { clamp, smoothstep } from '../core/math.ts';
 import { type Rgb, hslToRgbInto, hueDelta, rgbToHslInto } from '../core/color.ts';
+import { type PalettePlan, snapHue } from './order.ts';
 
 /** A smoothstep ramp: the parameter is 0 at or below `from` and 1 at or above `to`. */
 export interface Ramp {
@@ -75,6 +76,8 @@ export interface RevealParams {
   readonly hueSpan: number;
   /** 0 is matte, 1 is full sheen. */
   readonly metallic: number;
+  /** The region's order and mist tint (R-04, `withPalette` in order.ts); absent means the symmetric window and the plain mist. */
+  readonly palette?: PalettePlan;
 }
 
 export const MIST_COLOR: Rgb = [0.79, 0.79, 0.79];
@@ -206,7 +209,8 @@ export function applyRevealInto(out: { [i: number]: number }, sr: number, sg: nu
   const s = HSL[1]!;
   const l = HSL[2]!;
   const half = p.hueSpan / 2;
-  const hue = signatureHue + clamp(hueDelta(h, signatureHue), -half, half);
+  const pal = p.palette;
+  const hue = pal !== undefined && pal.pieces !== undefined ? snapHue(pal, h, signatureHue, p.hueSpan) : signatureHue + clamp(hueDelta(h, signatureHue), -half, half);
   // While only one hue is open, grays are tinted with it so the single colour reads everywhere.
   const tintFloor = 0.3 * (1 - p.hueSpan / 360);
   const sat = Math.max(s, tintFloor) * p.saturation;
@@ -214,9 +218,18 @@ export function applyRevealInto(out: { [i: number]: number }, sr: number, sg: nu
   const light = clamp(contrast + 0.22 * p.metallic * spec * spec, 0, 1);
   hslToRgbInto(out, hue, clamp(sat, 0, 1), light);
   const t = clamp(0.82 * p.mist + extraMist, 0, 1);
-  out[0] = out[0]! + (MIST_COLOR[0] - out[0]!) * t;
-  out[1] = out[1]! + (MIST_COLOR[1] - out[1]!) * t;
-  out[2] = out[2]! + (MIST_COLOR[2] - out[2]!) * t;
+  let m0 = MIST_COLOR[0];
+  let m1 = MIST_COLOR[1];
+  let m2 = MIST_COLOR[2];
+  if (pal !== undefined && pal.tint !== undefined) {
+    const k = pal.tintStrength * p.saturation;
+    m0 += (pal.tint[0] - m0) * k;
+    m1 += (pal.tint[1] - m1) * k;
+    m2 += (pal.tint[2] - m2) * k;
+  }
+  out[0] = out[0]! + (m0 - out[0]!) * t;
+  out[1] = out[1]! + (m1 - out[1]!) * t;
+  out[2] = out[2]! + (m2 - out[2]!) * t;
 }
 
 /**

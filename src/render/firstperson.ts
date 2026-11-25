@@ -3,9 +3,10 @@
 
 import { lerp } from '../core/math.ts';
 import { mistBody, mistExtra, mistExtraWith } from '../reveal/mist.ts';
+import { withPalette } from '../reveal/order.ts';
 import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
-import { kindAt } from '../world/map.ts';
+import { kindAt, regionAt } from '../world/map.ts';
 import { hueAt, steadyHue } from '../world/regions.ts';
 import { ceilingPixel, haze, hazeRampAt, hasRoofs, skyAt, skyColor } from './atmosphere.ts';
 import { drawBoards } from './billboard.ts';
@@ -41,7 +42,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
   const camHeight = h / 2;
   const horizon = camHeight + (options.horizonShift ?? 0);
   const wallDepth = options.wallDepth ?? new Float32Array(w);
-  const here = revealAt(valueAt(field, Math.floor(player.x), Math.floor(player.y)));
+  const here = withPalette(revealAt(valueAt(field, Math.floor(player.x), Math.floor(player.y))), regionAt(map, Math.floor(player.x), Math.floor(player.y)));
   const hereHue = hueAt(map, player.x, player.y);
   const sky = skyAt(map, Math.floor(player.x), Math.floor(player.y));
   const roofs = hasRoofs(map);
@@ -104,7 +105,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
     // The wall's own numbers are only needed when some pixel of this column is a wall pixel.
     const wallKind = kindAt(map, mapX, mapY);
     const wallE = valueAt(field, mapX, mapY);
-    const wallP = revealAt(wallE);
+    const wallP = withPalette(revealAt(wallE), regionAt(map, mapX, mapY));
     const wallHue = hueAt(map, player.x + wallDist * rayX, player.y + wallDist * rayY);
     const along = side === 0 ? player.y + wallDist * rayY : player.x + wallDist * rayX;
     const wallU = quantize(along - Math.floor(along), wallP.texels);
@@ -157,7 +158,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
           gy = ty;
           gKind = kindAt(map, tx, ty);
           gE = valueAt(field, tx, ty);
-          gP = revealAt(gE);
+          gP = withPalette(revealAt(gE), regionAt(map, tx, ty));
           gHazeLerp = lerp(0.9, 0.3, gE);
           gSteady = steadyHue(map, tx, ty);
         }
