@@ -20,6 +20,15 @@ export const NO_OBJECT = 255;
 /** A collision-layer value: the tile kind decides, or the cell is forced blocked or open. */
 export const COLLISION = { byTile: 0, blocked: 1, open: 2 } as const;
 
+/** The most a map file may give: a wall height in quarter tiles and a ground level. The world layer's `HEIGHTS` (src/world/heights.ts) holds the same numbers; tests/heights.test.ts keeps them equal, since content may not import world. */
+export const HEIGHT_LIMITS = { maxWall: 40, maxLevel: 8 } as const;
+
+/** The optional heights of a map: run-length rows like a layer. `walls` is wall height in quarter tiles (0 follows the tile kind); `ground` is the ground level in steps of half a tile. Either may be left out. */
+export interface MapHeights {
+  readonly walls?: readonly string[];
+  readonly ground?: readonly string[];
+}
+
 export interface MapRegion {
   readonly name: string;
   /** Signature hue in degrees, [0, 360). */
@@ -69,6 +78,8 @@ export interface MapFile {
   readonly entities?: readonly MapEntity[];
   /** The tiles that lead to other maps (src/content/warps.ts). Absent means none, so maps made before warps stay valid. */
   readonly warps?: readonly MapWarp[];
+  /** Wall heights and ground levels (docs/PROJECT_FORMAT.md). Absent means a flat map whose walls are one tile tall, so maps made before heights stay valid. */
+  readonly heights?: MapHeights;
 }
 
 /** A map file decoded to one byte per cell, row-major. */
@@ -88,6 +99,10 @@ export interface DecodedMap {
   readonly entities?: readonly MapEntity[];
   /** Absent when the file lists none. */
   readonly warps?: readonly MapWarp[];
+  /** Wall height per cell in quarter tiles. Absent when the file lists none. */
+  readonly wallHeights?: Uint8Array;
+  /** Ground level per cell. Absent when the file lists none. */
+  readonly groundLevels?: Uint8Array;
 }
 
 export interface MapProblem {
@@ -214,7 +229,31 @@ export function validateMap(value: unknown, options: MapCheckOptions = {}): MapP
   }
   if (value.entities !== undefined) checkEntities(value.entities, width, height, bad);
   if (value.warps !== undefined) checkWarpShapes(value.warps, width, height, bad);
+  if (value.heights !== undefined) checkHeights(value.heights, width, height, bad);
   return problems;
+}
+
+function checkHeights(heights: unknown, width: number, height: number, bad: (path: string, message: string) => void): void {
+  if (!isObject(heights)) return bad('heights', 'expected { "walls": rows, "ground": rows }, each part optional');
+  const parts = { walls: { max: HEIGHT_LIMITS.maxWall, what: `a wall height in quarter tiles from 0 to ${HEIGHT_LIMITS.maxWall}` }, ground: { max: HEIGHT_LIMITS.maxLevel, what: `a ground level from 0 to ${HEIGHT_LIMITS.maxLevel}` } };
+  for (const key of Object.keys(heights)) if (!Object.hasOwn(parts, key)) bad(`heights.${key}`, 'not a part of the heights; the parts are walls and ground');
+  for (const key of ['walls', 'ground'] as const) {
+    const rows = heights[key];
+    if (rows === undefined) continue;
+    const path = `heights.${key}`;
+    if (!Array.isArray(rows)) {
+      bad(path, 'a list of rows is required');
+      continue;
+    }
+    if (height >= 0 && rows.length !== height) bad(path, `${rows.length} rows, expected ${height}`);
+    if (width < 0) continue;
+    rows.forEach((row, y) => {
+      const cells = parseRow(row, width);
+      if (typeof cells === 'string') return bad(`${path}[${y}]`, cells);
+      const x = cells.findIndex(v => v > parts[key].max);
+      if (x >= 0) bad(`${path}[${y}]`, `cell ${x} holds ${cells[x]}; expected ${parts[key].what}`);
+    });
+  }
 }
 
 const isColour = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && n >= 0 && n <= 1);
@@ -257,6 +296,12 @@ function checkEntities(list: unknown, width: number, height: number, bad: (path:
 
 // ---- Decoding and encoding --------------------------------------------------
 
+function rowsToCells(rows: readonly string[], width: number, height: number): Uint8Array {
+  const out = new Uint8Array(width * height);
+  rows.forEach((row, y) => out.set(parseRow(row, width) as number[], y * width));
+  return out;
+}
+
 /** A map file as arrays. Throws a `MapError` listing every problem when the file is not valid. */
 export function decodeMap(value: unknown, options: MapCheckOptions = {}): DecodedMap {
   const problems = validateMap(value, options);
@@ -279,6 +324,8 @@ export function decodeMap(value: unknown, options: MapCheckOptions = {}): Decode
     collision: layer('collision'),
     regionIds: layer('regions'),
     encounters: layer('encounters'),
+    ...(file.heights?.walls ? { wallHeights: rowsToCells(file.heights.walls, file.width, file.height) } : {}),
+    ...(file.heights?.ground ? { groundLevels: rowsToCells(file.heights.ground, file.width, file.height) } : {}),
     ...(file.entities ? { entities: file.entities.map(e => structuredClone(e)) } : {}),
     ...(file.warps ? { warps: file.warps.map(w => structuredClone(w)) } : {}),
   };
@@ -298,6 +345,7 @@ export function encodeMap(map: DecodedMap): MapFile {
     layers: { ground: rows(map.ground), objects: rows(map.objects), collision: rows(map.collision), regions: rows(map.regionIds), encounters: rows(map.encounters) },
     ...(map.entities && map.entities.length > 0 ? { entities: map.entities.map(e => structuredClone(e)) } : {}),
     ...(map.warps && map.warps.length > 0 ? { warps: map.warps.map(w => structuredClone(w)) } : {}),
+    ...(map.wallHeights || map.groundLevels ? { heights: { ...(map.wallHeights ? { walls: rows(map.wallHeights) } : {}), ...(map.groundLevels ? { ground: rows(map.groundLevels) } : {}) } } : {}),
   };
 }
 

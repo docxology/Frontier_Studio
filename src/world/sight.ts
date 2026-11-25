@@ -3,7 +3,8 @@
 // exactly when B sees A. Walls are seen but stop the view behind them. Slopes
 // are exact rationals, so there is no floating-point drift in the edges.
 
-import { inBounds, kindAt, type WorldMap } from './map.ts';
+import { eyeZ, stopsSight } from './heights.ts';
+import { inBounds, type WorldMap } from './map.ts';
 
 /** The last visible set computed for one observer tile; it lives on the exploration field. */
 export interface SightCache {
@@ -14,8 +15,6 @@ export interface SightCache {
   /** Row-major cell indices of the visible tiles, in a fixed order. */
   readonly cells: Int32Array;
 }
-
-const isWall = (map: WorldMap, x: number, y: number): boolean => kindAt(map, x, y).wall;
 
 // A slope n/d with d > 0.
 interface Slope {
@@ -35,6 +34,8 @@ const roundTiesDown = (depth: number, s: Slope): number => Math.ceil((2 * depth 
  */
 export function visibleTiles(map: WorldMap, ox: number, oy: number, depth: number): Int32Array {
   const seen = new Set<number>();
+  const eye = eyeZ(map, ox, oy);
+  const isWall = (x: number, y: number): boolean => stopsSight(map, x, y, eye);
   if (inBounds(map, ox, oy)) seen.add(oy * map.width + ox);
 
   for (let q = 0; q < 4; q++) {
@@ -48,7 +49,7 @@ export function visibleTiles(map: WorldMap, ox: number, oy: number, depth: numbe
       let prevWall: boolean | null = null;
       for (let col = roundTiesUp(row, from); col <= roundTiesDown(row, end); col++) {
         const [x, y] = at(row, col);
-        const wall = isWall(map, x, y);
+        const wall = isWall(x, y);
         // Floor tiles are seen only when their centre lies inside the cone (the symmetric rule).
         const symmetric = col * from.d >= row * from.n && col * end.d <= row * end.n;
         if ((wall || symmetric) && inBounds(map, x, y)) seen.add(y * map.width + x);

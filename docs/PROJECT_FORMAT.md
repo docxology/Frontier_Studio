@@ -88,6 +88,7 @@ One authored map, plain JSON, at `projects/<id>/maps/<name>.json`. The types, th
 | `layers` | All five layers, each with exactly `height` rows and no others. |
 | `entities` | Optional, so older map files stay valid. The things standing on the map; see below. |
 | `warps` | Optional. The tiles that lead to other maps; see below. |
+| `heights` | Optional, so older map files stay valid. `{ "walls": rows, "ground": rows }`, either part optional, each with exactly `height` rows of runs like a layer. `walls` is how tall a wall stands, in quarter tiles from 0 to 40 (`0` follows the tile kind: a wall kind is one tile tall, anything else has no wall); a low fence is a blocked cell of `2`, a tall tree a wall cell of `8`. `ground` is the ground level in steps of half a tile, 0 to 8. The eye is half a tile above the ground: a tile whose top is higher stops the view, a lower one is seen over (and drawn as a strip in first person). A step to a higher level cannot be walked; a step down of up to two levels can, a longer one is a cliff. Height never makes a tile blocked: use `collision` or a solid kind. Rules in `src/world/heights.ts`. |
 
 Each layer is a list of rows, top row first, and a row is a string of runs separated by spaces. A run `7` is one cell with the value 7; `7x12` is twelve cells with the value 7. A row must cover exactly `width` cells. Runs keep files small, and with one row to a line a changed tile is a changed line in a diff.
 

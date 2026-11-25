@@ -7,10 +7,12 @@ import { mistBody, mistExtra, mistExtraWith } from '../reveal/mist.ts';
 import { withPalette } from '../reveal/order.ts';
 import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
 import { valueAt } from '../world/exploration.ts';
+import { createRayHeights, hasHeights } from '../world/heights.ts';
 import { kindAt, regionAt } from '../world/map.ts';
 import { hueAt, steadyHue } from '../world/regions.ts';
 import { ceilingPixel, haze, hazeRampAt, hasRoofs, skyAt, skyColor } from './atmosphere.ts';
 import { drawBoards } from './billboard.ts';
+import { drawLowStrip } from './lowwall.ts';
 import type { View } from './frame.ts';
 import { tileColorInto } from './textures.ts';
 
@@ -48,6 +50,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
   const hereHue = hueAt(map, player.x, player.y);
   const sky = skyAt(map, Math.floor(player.x), Math.floor(player.y));
   const roofs = hasRoofs(map);
+  const heights = hasHeights(map) ? createRayHeights(map, player.x, player.y) : null;
 
   // Per screen row, the same for every column: the sky colour (as frame floats) above the horizon, and below it the ground distance, its haze ramp and its mist body.
   const skyRow = new Float64Array(h * 3);
@@ -86,6 +89,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
     let sideY = (rayY < 0 ? player.y - mapY : mapY + 1 - player.y) * deltaY;
     let side = 0;
     let hit = false;
+    if (heights) heights.reset();
     for (let i = 0; i < MAX_STEPS && !hit; i++) {
       if (sideX < sideY) {
         sideX += deltaX;
@@ -96,13 +100,14 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         mapY += stepY;
         side = 1;
       }
-      hit = kindAt(map, mapX, mapY).wall;
+      hit = heights ? heights.enter(mapX, mapY, side === 0 ? sideX - deltaX : sideY - deltaY, side) : kindAt(map, mapX, mapY).wall;
     }
     const wallDist = hit ? Math.max(0.05, side === 0 ? sideX - deltaX : sideY - deltaY) : Infinity;
     wallDepth[x] = wallDist;
     const wallHalf = hit ? h / (2 * wallDist) : 0;
-    const wallTop = horizon - wallHalf;
-    const wallBottom = horizon + wallHalf;
+    const span = heights && hit ? heights.span(mapX, mapY) : null;
+    const wallTop = span ? horizon - (span.top * h) / wallDist : horizon - wallHalf;
+    const wallBottom = span ? horizon - (span.bottom * h) / wallDist : horizon + wallHalf;
 
     // The wall's own numbers are only needed when some pixel of this column is a wall pixel.
     const wallKind = kindAt(map, mapX, mapY);
@@ -177,6 +182,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         data[o + 3] = 255;
       }
     }
+    if (heights && heights.lowDist < Infinity) drawLowStrip(state, frame, x, rayX, rayY, heights, revealAt, options);
   }
   drawBoards(state, frame, wallDepth, options);
 };

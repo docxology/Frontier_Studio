@@ -42,6 +42,10 @@ export interface WorldMap {
   readonly entities?: readonly EntityDef[];
   /** The tiles that lead to other maps (src/world/warps.ts). Absent means none. */
   readonly warps?: readonly Warp[];
+  /** Wall height per cell in quarter tiles; 0 follows the kind (src/world/heights.ts). Absent means all 0. */
+  readonly heights?: Uint8Array;
+  /** Ground level per cell in steps of half a tile (src/world/heights.ts). Absent means all 0. */
+  readonly levels?: Uint8Array;
 }
 
 export const inBounds = (map: WorldMap, x: number, y: number): boolean => x >= 0 && y >= 0 && x < map.width && y < map.height;

@@ -5,6 +5,7 @@ import { DEFAULT_TUNING, type RevealTuning, sightCap } from '../reveal/reveal.ts
 import { beaconDeed } from '../world/deeds.ts';
 import { entityBlocks, createEntities } from '../world/entities.ts';
 import { createField, observeSight } from '../world/exploration.ts';
+import { canStepTo } from '../world/heights.ts';
 import { kindAt, solidAt, type WorldMap } from '../world/map.ts';
 import { startBattleFromEvents, stepBattle } from './battles.ts';
 import { type EncounterSetup, rollEncounters } from './encounters.ts';
@@ -105,9 +106,9 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   const fromX = player.x;
   const fromY = player.y;
   const nx = player.x + dx * speed * dt;
-  if (!blocked(map, nx, player.y, TUNING.bodyRadius) && !entityBlocks(state.entities, nx, player.y, TUNING.bodyRadius)) player.x = nx;
+  if (!blocked(map, nx, player.y, TUNING.bodyRadius) && !entityBlocks(state.entities, nx, player.y, TUNING.bodyRadius) && canStepTo(map, player.x, player.y, nx, player.y)) player.x = nx;
   const ny = player.y + dy * speed * dt;
-  if (!blocked(map, player.x, ny, TUNING.bodyRadius) && !entityBlocks(state.entities, player.x, ny, TUNING.bodyRadius)) player.y = ny;
+  if (!blocked(map, player.x, ny, TUNING.bodyRadius) && !entityBlocks(state.entities, player.x, ny, TUNING.bodyRadius) && canStepTo(map, player.x, player.y, player.x, ny)) player.y = ny;
 
   // Distance walked drives the walk cycle. A player who has not moved keeps the field as it was (absent before the first step).
   const walked = Math.hypot(player.x - fromX, player.y - fromY);

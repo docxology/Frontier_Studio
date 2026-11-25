@@ -17,7 +17,7 @@ import { stageOf } from '../reveal/reveal.ts';
 import type { EventBus } from '../sim/events.ts';
 import type { GameState } from '../sim/state.ts';
 import { valueAt } from '../world/exploration.ts';
-import { kindAt } from '../world/map.ts';
+import { eyeZ, stopsSight } from '../world/heights.ts';
 import { hueAt } from '../world/regions.ts';
 import { PLANE } from './firstperson.ts';
 import { cameraOrigin } from './camera.ts';
@@ -87,6 +87,7 @@ function drawTopDownMoments(state: GameState, frame: Frame, pulses: readonly Pul
 /** Perpendicular distance to the first wall along a ray, or Infinity. Must stay equal to the wall search in drawFirstPerson (src/render/firstperson.ts). */
 function wallDistance(state: GameState, rayX: number, rayY: number): number {
   const { map, player } = state;
+  const eye = eyeZ(map, Math.floor(player.x), Math.floor(player.y));
   let mapX = Math.floor(player.x);
   let mapY = Math.floor(player.y);
   const deltaX = Math.abs(1 / rayX);
@@ -106,7 +107,7 @@ function wallDistance(state: GameState, rayX: number, rayY: number): number {
       mapY += stepY;
       side = 1;
     }
-    if (kindAt(map, mapX, mapY).wall) return Math.max(0.05, side === 0 ? sideX - deltaX : sideY - deltaY);
+    if (stopsSight(map, mapX, mapY, eye)) return Math.max(0.05, side === 0 ? sideX - deltaX : sideY - deltaY);
   }
   return Infinity;
 }

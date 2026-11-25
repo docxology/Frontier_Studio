@@ -1,0 +1,124 @@
+// Heights: how tall a wall stands and how high the ground lies (backlog W-09).
+//
+// Two optional layers on a map (`WorldMap.heights`, `WorldMap.levels`). A map without them behaves
+// exactly as before: every wall kind stands one tile tall, every other tile is flat, and every
+// function here takes the old answer on its first line.
+//
+//  - Wall height, per cell, in quarter tiles. 0 follows the tile kind (a wall kind is one tile tall,
+//    anything else has no wall); 1 and up is a wall of that many quarters. A low fence is a blocked
+//    cell of height 2, a tall tree a wall cell of height 8.
+//  - Ground level, per cell, in steps of half a tile. The base is 0.
+//
+// Sight: a tile stops the view when its top lies above the observer's eye, which is half a tile above
+// the ground the observer stands on. A fence of half a tile is seen over; a wall one tile tall is not,
+// unless the observer stands a step higher; a rise of two steps is a cliff and stops the view too.
+//
+// Walking: a step to a tile one or more levels higher is refused (it cannot be climbed); a step down by up
+// to `maxDrop` levels is allowed (a ledge can be jumped); a longer drop is a cliff and is refused.
+// Whether a tile is blocked at all stays `solidAt`: height does not make a tile solid.
+
+import { inBounds, kindAt, type WorldMap } from './map.ts';
+
+export const HEIGHTS = {
+  /** A wall height of 1 is this many tiles. */
+  quarter: 0.25,
+  /** One ground level, in tiles. */
+  step: 0.5,
+  /** The eye above the ground it stands on, in tiles; first person draws a one-tile wall as the eye sees it. */
+  eye: 0.5,
+  /** The most levels a walker can step down. */
+  maxDrop: 2,
+  /** The highest wall height a map file may give, in quarters (ten tiles). */
+  maxWall: 40,
+  /** The highest ground level a map file may give. */
+  maxLevel: 8,
+} as const;
+
+/** Whether the map carries either layer. */
+export const hasHeights = (map: WorldMap): boolean => map.heights !== undefined || map.levels !== undefined;
+
+/** The ground level of a cell; outside the map is the base. */
+export const levelAt = (map: WorldMap, x: number, y: number): number => (map.levels !== undefined && inBounds(map, x, y) ? map.levels[y * map.width + x]! : 0);
+
+/** The ground height of a cell, in tiles. */
+export const groundZ = (map: WorldMap, x: number, y: number): number => levelAt(map, x, y) * HEIGHTS.step;
+
+/** How tall the wall on a cell stands above its ground, in tiles: 0 when there is none. */
+export function wallHeightAt(map: WorldMap, x: number, y: number): number {
+  const v = map.heights !== undefined && inBounds(map, x, y) ? map.heights[y * map.width + x]! : 0;
+  return v > 0 ? v * HEIGHTS.quarter : kindAt(map, x, y).wall ? 1 : 0;
+}
+
+/** The top of a cell, in tiles above the base: its ground plus its wall. */
+export const topZ = (map: WorldMap, x: number, y: number): number => groundZ(map, x, y) + wallHeightAt(map, x, y);
+
+/** The height of the eye of someone standing on a tile, in tiles above the base. */
+export const eyeZ = (map: WorldMap, x: number, y: number): number => groundZ(map, x, y) + HEIGHTS.eye;
+
+/** Whether a tile stops the view of an eye at height `eye`. Maps without heights: exactly the wall kinds. */
+export function stopsSight(map: WorldMap, x: number, y: number, eye: number): boolean {
+  if (!hasHeights(map)) return kindAt(map, x, y).wall;
+  return !inBounds(map, x, y) || topZ(map, x, y) > eye;
+}
+
+/** Whether a walker on the tile containing (fx, fy) may step onto the tile containing (tx, ty). Solidity is not asked here. */
+export function canStepTo(map: WorldMap, fx: number, fy: number, tx: number, ty: number): boolean {
+  if (map.levels === undefined) return true;
+  const drop = levelAt(map, Math.floor(fx), Math.floor(fy)) - levelAt(map, Math.floor(tx), Math.floor(ty));
+  return drop >= 0 && drop <= HEIGHTS.maxDrop;
+}
+
+/** What a ray of the first-person view meets, in tiles relative to the eye (up is positive). */
+export interface Span {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/**
+ * Per-column state for first person: feed it each tile a ray enters, nearest first. It says when the
+ * ray stops, and remembers the nearest low obstacle passed on the way (one the eye sees over), which
+ * the view draws as a strip in front of what lies beyond.
+ */
+export interface RayHeights {
+  /** Forget the previous column. */
+  reset(): void;
+  /** The ray enters tile (x, y) at `dist`: true when it stops here. */
+  enter(x: number, y: number, dist: number, side: number): boolean;
+  /** Distance of the nearest low obstacle, Infinity when none. */
+  lowDist: number;
+  lowX: number;
+  lowY: number;
+  lowSide: number;
+  /** Where a tile's face reaches, relative to the eye: its top, and its foot (down to the lower of its ground and the viewer's). */
+  span(x: number, y: number): Span;
+}
+
+export function createRayHeights(map: WorldMap, px: number, py: number): RayHeights {
+  const tx = Math.floor(px);
+  const ty = Math.floor(py);
+  const eye = eyeZ(map, tx, ty);
+  const base = groundZ(map, tx, ty);
+  const r: RayHeights = {
+    lowDist: Infinity,
+    lowX: 0,
+    lowY: 0,
+    lowSide: 0,
+    reset() {
+      r.lowDist = Infinity;
+    },
+    enter(x, y, dist, side) {
+      if (stopsSight(map, x, y, eye)) return true;
+      if (r.lowDist === Infinity && wallHeightAt(map, x, y) > 0) {
+        r.lowDist = dist;
+        r.lowX = x;
+        r.lowY = y;
+        r.lowSide = side;
+      }
+      return false;
+    },
+    span(x, y) {
+      return { top: topZ(map, x, y) - eye, bottom: Math.min(groundZ(map, x, y), base) - eye };
+    },
+  };
+  return r;
+}
