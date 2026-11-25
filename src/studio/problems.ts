@@ -5,6 +5,7 @@
 import { decodeMap, validateMap } from '../content/map.ts';
 import { type Problem, type Project, isGenerated } from '../content/project.ts';
 import { reachableMaps } from '../content/warp-targets.ts';
+import { adjacentHueClashes, clashMessage } from '../reveal/access.ts';
 
 /** Where a problem lives: the workshop that owns it (null when none does) and a name a person can read. */
 export interface Placement {
@@ -118,6 +119,7 @@ export function warnings(project: Project, maps: Readonly<Record<string, unknown
     map.regions.forEach((r, i) => {
       if (!seen.has(i)) warn(`maps/${name}.json#regions[${i}]`, `No tile of '${name}' belongs to the region '${r.name}'.`);
     });
+    for (const c of adjacentHueClashes(map.regionIds, map.width, map.regions.map(r => r.hue))) warn(`maps/${name}.json#regions[${c.b}]`, clashMessage(name, map.regions[c.a]!.name, map.regions[c.b]!.name, c)); // R-09
   }
   project.tilesets.forEach((t, i) => {
     if (!usedTilesets.has(t.id)) warn(`tilesets[${i}]`, `No map uses the tileset '${t.id}'.`);

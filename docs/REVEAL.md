@@ -108,3 +108,25 @@ A region is a name and a signature hue, plus two optional fields, in a generated
 The top-down view, the first-person view and the roofs use the plan; sprites, the prompt and the studio previews still draw with the symmetric window and the plain mist.
 
 **Soft borders.** `hueAt(map, wx, wy)` in `src/world/regions.ts` gives the signature hue at a continuous position. A region's own hue shows exactly from `BLEND_TILES` (2) tiles away from any other region; closer in, it moves toward each neighbouring region's hue by a smoothstep of the distance to that region, reaching the halfway point on the border itself, so the hue is continuous across it. Blending always takes the short way round the wheel, and where several regions meet the result is a running weighted mean of them. A per-tile "near a border" flag is computed once per map, so the interior costs a lookup. Both views draw with `hueAt`; the world map and heads-up display keep per-tile hues. `region-entered` still follows the tile's region, unblended.
+
+## Reveal without colour vision
+
+Colour is the main signal of the reveal, so `src/reveal/access.ts` gives it a second channel that works in gray. It is off by default; with it off every view draws exactly what it drew before (the golden frames, the replay digest and the reveal table do not move).
+
+**Stage marks.** A pattern is laid over each tile (and each wall face in first person) on an 8 by 8 grid of cells across the tile, a different one per stage, so a player who cannot tell hues apart still reads how well a place is known:
+
+| Stage | Mark | Share of cells |
+|-------|------|----------------|
+| Unseen | none | 0 |
+| Sketch | sparse dots | 1/8 |
+| Mono | horizontal bars | 1/4 |
+| Spectrum | diagonal lines | about 1/3 |
+| Metallic | crosshatch | 3/8 |
+
+Detail (`texels`) and mist still do their work; the marks add to them and take nothing away. A marked pixel moves 92 percent of the way to ink on light ground or to paper on dark ground, so it ends below 0.1 or above 0.88 in luminance whatever lay under it, and the marks are luminance, not hue: simulating protanopia, deuteranopia or tritanopia on the drawn frame leaves them readable. `readStage` reads a tile's stage back from its marks alone; the test and `node tools/access-check.mjs` use it on frames in gray and under each simulated deficiency. The reading assumes the ground itself keeps clear of the extremes, as the starter's tiles do (a project with pure white or black ground weakens it).
+
+**Thinner mist.** The high-contrast setting multiplies the mist by `THIN_MIST` (0.45) for every stage, in both views: the same ramps, a thinner veil. Detail and saturation are untouched.
+
+**Options.** Both ride on the existing view options as `options.access = { cues, thinMist }` (`AccessOptions`, `src/render/frame.ts`). The settings screen has "High contrast" (thin mist) and "Stage marks" (the cues); `accessOptions(settings)` turns the settings into the options and gives `undefined` when neither is on. The studio's playtest passes it to the main view; the small side preview does not carry it.
+
+**Region hues.** `hueSeparation(a, b)` shows two signature hues as a mid-light, strong colour each, passes both through the simulation (full-severity matrices on linear light) and gives the least CIE76 distance over normal vision, protanopia, deuteranopia and tritanopia. The validator's warnings (`warnings` in `src/studio/problems.ts`) flag every pair of regions that touch in a map file whose least distance is under `MIN_HUE_DELTA_E` (25), naming both regions and the way of seeing, and the path of the second region. The simulation and the distance are used only by the validator, tests and the check tool, never by a view. The starter's touching regions stay clear (Fernreach and Tarnwater at 31 under tritanopia).

@@ -1,4 +1,5 @@
 import type { Rgb } from '../core/color.ts';
+import type { AccessOptions } from '../reveal/access.ts';
 import type { MistOptions } from '../reveal/mist.ts';
 import type { GameState } from '../sim/state.ts';
 
@@ -28,6 +29,8 @@ export type ViewOptions = MistOptions & {
   readonly plane?: number;
   /** First person only: rows the horizon moves down (head bob). Absent means 0. */
   readonly horizonShift?: number;
+  /** Colour-independent stage cues and thinner mist (src/reveal/access.ts); absent means the plain picture. */
+  readonly access?: AccessOptions;
 };
 
 /** The options are presentation only; a view without them draws with the defaults. */

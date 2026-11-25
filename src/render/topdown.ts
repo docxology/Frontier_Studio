@@ -1,6 +1,7 @@
 // The top-down view: the world from above, sixteen pixels to a tile.
 
 import type { Rgb } from '../core/color.ts';
+import { accessInto, accessReveal } from '../reveal/access.ts';
 import { mistExtra } from '../reveal/mist.ts';
 import { withPalette } from '../reveal/order.ts';
 import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
@@ -29,7 +30,8 @@ const PIXEL = new Float64Array(3);
  */
 export const drawTopDown: View = (state, frame, options = {}) => {
   const { map, field, player, time, tuning } = state;
-  const revealAt = revealCache(tuning);
+  const revealAt = accessReveal(revealCache(tuning), options.access); // R-09: the lookup itself unless mist is thinned
+  const cues = options.access?.cues === true;
   const data = frame.data;
   const { left, top } = cameraOrigin(state, frame.width, frame.height, TILE_PX);
   for (let py = 0; py < frame.height; py++) {
@@ -54,6 +56,7 @@ export const drawTopDown: View = (state, frame, options = {}) => {
       const spec = p.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
       tileColorInto(PIXEL, kind, u, v, tx, ty);
       applyRevealInto(PIXEL, PIXEL[0]!, PIXEL[1]!, PIXEL[2]!, p, steady === steady ? steady : hueAt(map, wx, wy), spec, mistExtra(p, wx, wy, time, options));
+      if (cues) accessInto(PIXEL, p, wx - tx, wy - ty);
       data[o] = PIXEL[0]! * 255;
       data[o + 1] = PIXEL[1]! * 255;
       data[o + 2] = PIXEL[2]! * 255;

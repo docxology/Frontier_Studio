@@ -2,6 +2,7 @@
 // A grid raycaster on the CPU. It is the reference any faster renderer must match.
 
 import { lerp } from '../core/math.ts';
+import { accessInto, accessReveal } from '../reveal/access.ts';
 import { mistBody, mistExtra, mistExtraWith } from '../reveal/mist.ts';
 import { withPalette } from '../reveal/order.ts';
 import { applyRevealInto, quantize, revealCache } from '../reveal/reveal.ts';
@@ -33,7 +34,8 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
   const { map, field, player, time, tuning } = state;
   const { width: w, height: h } = frame;
   const data = frame.data;
-  const revealAt = revealCache(tuning);
+  const revealAt = accessReveal(revealCache(tuning), options.access); // R-09: the lookup itself unless mist is thinned
+  const cues = options.access?.cues === true;
   const dirX = Math.cos(player.angle);
   const dirY = Math.sin(player.angle);
   const plane = options.plane ?? PLANE;
@@ -130,6 +132,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         tileColorInto(SRC, wallKind, wallU, v, mapX, mapY, true);
         const spec = wallP.metallic > 0 ? 0.5 + 0.5 * Math.sin((along + v) * 5 - time * 2.2) : 0;
         applyRevealInto(PIXEL, SRC[0]! * shade, SRC[1]! * shade, SRC[2]! * shade, wallP, wallHue, spec, wallHaze + mistExtra(wallP, wallHx, wallHy, time, options, wallDist, 0));
+        if (cues) accessInto(PIXEL, wallP, along - Math.floor(along), (y - wallTop) / (wallBottom - wallTop));
         data[o] = PIXEL[0]! * 255;
         data[o + 1] = PIXEL[1]! * 255;
         data[o + 2] = PIXEL[2]! * 255;
@@ -167,6 +170,7 @@ export const drawFirstPerson: View = (state, frame, options = {}) => {
         const spec = gP.metallic > 0 ? 0.5 + 0.5 * Math.sin((tx + u + ty + v) * 1.7 - time * 2.2) : 0;
         tileColorInto(SRC, gKind, u, v, tx, ty);
         applyRevealInto(PIXEL, SRC[0]!, SRC[1]!, SRC[2]!, gP, gSteady === gSteady ? gSteady : hueAt(map, fx, fy), spec, hazeRamp[y]! * gHazeLerp + mistExtraWith(gP, fx, fy, time, options, bodies[y]!));
+        if (cues) accessInto(PIXEL, gP, fx - tx, fy - ty);
         data[o] = PIXEL[0]! * 255;
         data[o + 1] = PIXEL[1]! * 255;
         data[o + 2] = PIXEL[2]! * 255;

@@ -10,6 +10,8 @@ export interface Settings {
   readonly bindings: Bindings;
   readonly reducedMotion: boolean;
   readonly highContrast: boolean;
+  /** Marks that show how well a place is known without colour (src/reveal/access.ts). */
+  readonly stageCues: boolean;
   /** 0 to 1. Stored only; there is no audio yet. */
   readonly volume: number;
   readonly muted: boolean;
@@ -69,6 +71,7 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
     bindings: DEFAULT_BINDINGS,
     reducedMotion: asked(REDUCED_MOTION_QUERY),
     highContrast: asked(HIGH_CONTRAST_QUERY),
+    stageCues: false,
     volume: 1,
     muted: false,
     language: null,
@@ -152,7 +155,7 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     return base;
   }
   const r = raw as Record<string, unknown>;
-  const flag = (name: 'reducedMotion' | 'highContrast' | 'muted' | 'headBob' | 'fixedHorizon', fallback: boolean): boolean => {
+  const flag = (name: 'reducedMotion' | 'highContrast' | 'stageCues' | 'muted' | 'headBob' | 'fixedHorizon', fallback: boolean): boolean => {
     if (r[name] === undefined) return fallback;
     if (typeof r[name] === 'boolean') return r[name] as boolean;
     notes.push(`Saved '${name}' was not true or false; using the default.`);
@@ -181,6 +184,7 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     bindings: parsed.bindings,
     reducedMotion: flag('reducedMotion', base.reducedMotion),
     highContrast: flag('highContrast', base.highContrast),
+    stageCues: flag('stageCues', base.stageCues),
     volume,
     muted: flag('muted', base.muted),
     language,

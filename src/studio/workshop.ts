@@ -7,7 +7,7 @@ import type { ProjectStore } from './store.ts';
 
 /** The part of the settings store the studio reads. The app passes in the real store. */
 export interface StudioSettings {
-  get(): { readonly bindings: Bindings; readonly reducedMotion: boolean } & Partial<Comfort>;
+  get(): { readonly bindings: Bindings; readonly reducedMotion: boolean; readonly highContrast?: boolean; readonly stageCues?: boolean } & Partial<Comfort>;
   notes(): readonly string[];
   onChange(listener: () => void): void;
 }
