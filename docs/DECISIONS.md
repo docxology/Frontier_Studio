@@ -64,8 +64,6 @@ A game is exported as a folder of static files that any web server can host and 
 
 Three deeds raise exploration past the sight cap. Standing on a beacon raises a wide circle around it toward full for as long as the player stays. The first capture of a species opens a small circle where it happened by a quarter. Finishing a region's task sets the whole region to full. So a region gleams around its beacons early, and gleams everywhere only when its task is done. The radii and amounts are in [REVEAL.md](REVEAL.md).
 
-## Open
+### One permissive licence for everything (D-01)
 
-| Key | Question | Recommended default |
-|---|---|---|
-| D-01 | Which licence, and is the engine licensed apart from games made with it? | Owner's call. Until then, all rights reserved. |
+The whole repository is under the Apache License 2.0: the studio, the engine, the tools, the documents, and the games, art, text and data under `games/` and `templates/` ([LICENSE](../LICENSE), [NOTICE](../NOTICE)). The owner asked for the terms that best allow forks, including proprietary ones. A permissive licence does that; this one also grants patent rights explicitly and asks only that the licence and notice travel with what is passed on and that changes are stated. One licence for code and content means a forked game has no second set of terms to reconcile. A game made with the studio belongs to its maker: only the engine files it ships carry these terms, and the exporter writes them into the game's credits.

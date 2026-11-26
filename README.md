@@ -121,4 +121,4 @@ The documents that matter first:
 
 ## Licence
 
-No licence has been chosen; the repository is private and all rights are reserved until decision D-01 is made ([docs/DECISIONS.md](docs/DECISIONS.md)).
+Everything here is under the [Apache License 2.0](LICENSE): the studio, the engine, the tools, the documents, and the games, art, text and data under `games/` and `templates/`. You may use, change, fork and sell it, including in closed-source and commercial games, provided you keep the licence and the [NOTICE](NOTICE) with what you pass on and say what you changed. A game you make with the studio is yours: only the engine files it ships carry these terms. Decision D-01 in [docs/DECISIONS.md](docs/DECISIONS.md) gives the reasons.
