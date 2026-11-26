@@ -19,7 +19,7 @@ This page indexes every document under `docs/` and `docs/handbook/`, and says wh
 |---|---|
 | [VISION.md](VISION.md) | The feeling of a finished game and the three pillars: one world in two views, exploration as art direction, a studio rather than one game. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The layers of `src/` and what each holds, the three seams, the simulation step and its events, the views, the studio's structure, the player, and the tools. |
-| [DECISIONS.md](DECISIONS.md) | Each settled decision with its reason and consequences, and the one still open (the licence). |
+| [DECISIONS.md](DECISIONS.md) | Each settled decision with its reason and consequences. |
 | [ORIGINALITY.md](ORIGINALITY.md) | The rule that nothing comes from an existing game, and how provenance records enforce it. |
 
 ## Reference
