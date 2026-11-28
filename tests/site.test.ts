@@ -177,7 +177,7 @@ describe('the landing page', () => {
     const c = controls();
     const rows = Object.fromEntries(c.rows.map((r: { what: string; groups: string[][] }) => [r.what, r.groups.map(g => g.join(' '))]));
     assert.deepEqual(rows['Walk, seen from above'], ['W A S D', '↑ ← ↓ →']);
-    assert.deepEqual(rows['Pause or resume'], ['Tab', 'P']);
+    assert.deepEqual(rows['Pause menu and settings'], ['Tab', 'P']);
     assert.deepEqual(rows['Switch view'], ['V']);
     assert.deepEqual(rows['Go to the chase view'], ['2']);
     assert.deepEqual(c.touchButtons, ['OK', 'Back', 'Menu']);
@@ -277,11 +277,12 @@ describe('publishing, which this tool only describes', () => {
     }
   });
 
-  it('prints the commands of a clean temporary clone, an orphan branch, one commit and a push, and the Pages settings', () => {
+  it('prints the commands of a clean temporary clone, the gh-pages branch, one commit and an ordinary push, and the Pages settings', () => {
     const text: string = (publishInstructions('/tmp/tree', REPO) as string[]).join('\n');
-    for (const part of ['git clone --no-checkout', 'git switch --orphan gh-pages', 'cp -R "$site"/. .', 'git add --all', 'git commit', 'git push --force-with-lease=gh-pages origin gh-pages', 'Deploy from a branch', 'gh-pages', 'public', 'private']) assert.ok(text.includes(part), part);
+    for (const part of ['git clone --no-checkout', 'git switch gh-pages 2>/dev/null || git switch --orphan gh-pages', 'git rm -r -q --ignore-unmatch .', 'cp -R "$site"/. .', 'git add --all', 'git commit', 'git push origin gh-pages', 'Deploy from a branch', 'gh-pages', 'public', 'private']) assert.ok(text.includes(part), part);
     assert.ok(text.includes(`${REPO}.git`));
     assert.doesNotMatch(text, /\bgh (?:repo|api|pr)\b/);
+    assert.doesNotMatch(text, /--force|\+gh-pages/, 'publishing never forces a push');
   });
 
   it('`frontier site --branch-tree <dir>` builds the tree there and prints the commands, without contacting anything', () => {

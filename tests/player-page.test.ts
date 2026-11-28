@@ -166,7 +166,24 @@ describe('the exported player in a page', () => {
       menu.dispatch('pointerup', { pointerType: 'touch' });
       page.run(3);
       assert.equal(page.start.hidden, true);
-      assert.notEqual(page.canvas.drawn.at(-1)!.hash, before, 'the menu is drawn over the view');
+      const open = page.canvas.drawn.at(-1)!.hash;
+      assert.notEqual(open, before, 'the menu is drawn over the view');
+      // A finger can leave the menu again: OK on its first row opens Settings, Back twice closes both screens.
+      const tap = (name: string) => {
+        const button = page.stage.find(e => e.className === `touch-ui touch-${name}`)[0]!;
+        button.dispatch('pointerdown', { pointerType: 'touch' });
+        button.dispatch('pointerup', { pointerType: 'touch' });
+        page.run(3);
+        return page.canvas.drawn.at(-1)!.hash;
+      };
+      const settings = tap('accept');
+      assert.notEqual(settings, open, 'OK opened the Settings screen');
+      assert.equal(tap('back'), open, 'Back returned to the pause menu');
+      tap('back');
+      page.run(60);
+      const closed = page.canvas.drawn.at(-1)!.hash;
+      assert.notEqual(closed, open, 'Back closed the menu');
+      assert.notEqual(closed, settings);
     });
   });
 
