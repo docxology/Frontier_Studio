@@ -126,10 +126,10 @@ This gate renders nothing and fails for a missing or stale PDF. The manuscript t
 
 ## The figures
 
-All six are drawn by `tools/manuscripts/figures.mjs` with no dependencies, and both manuscripts get all six in their
+All six are drawn by `tools/manuscripts/figures.mjs` and encoded by the [shared PNG helper](../TESTING.md). Both manuscripts get all six in their
 own `output/figures/`; the architecture paper places `fig_triple.png` where the handbook places `fig_views.png`. The real views draw the pictures of the game from the starter project; the chart is computed from
 `reveal()`; the layer diagram is read from `tools/boundaries.mjs`; the wheel is read from the starter project's data. The
-same code gives the same bytes on a run of the same Node (`tests/manuscripts.test.ts` runs it twice and compares).
+same code gives the same figure bytes (`tests/manuscripts.test.ts` runs it twice and compares).
 
 | File | Shows |
 |---|---|

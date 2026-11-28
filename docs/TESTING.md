@@ -52,7 +52,7 @@ A few tests hold a document to the code, so a change to one needs the other: `au
 | File | Holds |
 |------|-------|
 | `project.ts` | The one place the tests learn where games live: `FIXTURE_GAME` (`starter`, the game the studio's own tests use as their fixture, whatever `studio.json` names as the default); `projectDir(id)` and `gameFile(path, id)`, which give a game folder and a file in it; `readProject(id)`, which reads `project.json`, its maps, atlas images and string tables from `games/<id>/`; `bootFromDisk(id)`, which boots that game; and `generatedStarter()`, the starter with its authored world swapped for the generated world it was baked from (`STARTER_GENERATOR`). Headless code cannot read files, so every test that boots a project from disk goes through here. |
-| `png.ts` | PNG reading and writing with `node:zlib` alone. `tools/png.mjs` re-exports it, so the tools and the tests share one implementation. |
+| `png.ts` | PNG decoding uses `node:zlib`. Encoding uses the locked Pako DEFLATE implementation so golden PNG bytes stay stable across supported Node builds. `tools/png.mjs` re-exports the shared helper. |
 | `fakedom.ts` | Just enough of a page for a workshop's mount function to run in Node: elements that keep their children, text and listeners, a canvas context that accepts every call, and the globals a workshop reads. It is not a browser. |
 | `starter-v1.json` | A project in format version 1, for the tests of migration. |
 

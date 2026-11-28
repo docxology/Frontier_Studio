@@ -98,7 +98,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `golden/digests.json`, `golden/*.png` | The digests and PNGs of the fixed golden frames of both views. |
 | `golden/scenes.ts`, `golden/reveal-table.ts` | The fixed scenes and how a frame becomes a digest and PNG; the table behind `reveal.golden.json`. |
 | `support/project.ts` | Where games live, for the tests: reading and booting a game from disk, and the fixture game the studio's own tests use. |
-| `support/png.ts` | PNG reading and writing with `node:zlib` alone. |
+| `support/png.ts` | Shared PNG reader and reproducible writer. [Testing guide](../docs/TESTING.md) |
 | `support/fakedom.ts` | Just enough of a page for a workshop's `mount` to run in Node. |
 | `support/starter-v1.json` | A stored version-1 starter project, for the migration tests. |
 
