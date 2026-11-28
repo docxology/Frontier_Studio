@@ -4,6 +4,8 @@ A workshop for building creature-collecting adventure games in which the world i
 
 Frontier Studio is a studio and an engine, in plain TypeScript with no build step. A **game** is a folder of plain data under `games/`: maps, regions, creatures, moves, dialogue, text in more than one language and art. The studio opens any game, lets you edit it beside a live playtest and exports it as a standalone game; one command line does the same from a shell. Every game is drawn three ways from one simulation: from above, from a camera behind the player (chase), and from the player's own eyes (first person). **Play** one from a link by building the public site, which puts every game on a page that runs on a phone too (`node tools/frontier.mjs site`, [docs/EXPORT.md](docs/EXPORT.md)), or run the studio on your machine. **Start a game of your own** with `node tools/frontier.mjs new blank my-game`, then follow the [tutorial](docs/handbook/tutorial.md). Everything here is under the [Apache License 2.0](#licence).
 
+**Play the games in a browser, with nothing to install:** <https://docxology.github.io/Frontier_Studio/>. The page lists every game under `games/`, and each plays from its link on a computer or a phone.
+
 This page is the front door: what the repository is, how to run the studio, play, make a game, export it and test the code, and where every document lives. It does not explain the design or the formats; each section links to the document that does.
 
 Three ideas define every game made here:
