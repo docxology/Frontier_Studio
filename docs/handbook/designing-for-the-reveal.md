@@ -4,7 +4,7 @@ In this studio a place is not drawn the way you made it until the player has ear
 
 ## What you make and what the player sees
 
-You make tiles, sprites, interface and regions at full colour: how a thing looks when it is mastered. Every one of them passes through `reveal()` and `applyReveal()` in `src/reveal/reveal.ts`, with the exploration of the place it stands on, and comes out as the picture the player sees. The views never have a second set of rules, so a picture that works in the Art workshop's strip works on the map and in first person.
+You make tiles, sprites, interface and regions at full colour: how a thing looks when it is mastered. Every one of them passes through `reveal()` and `applyReveal()` in `src/reveal/reveal.ts`, with the exploration of the place it stands on, and comes out as the picture the player sees. The views never have a second set of rules, so a picture that works in the Art workshop's strip works on the map and in all three views.
 
 The stages are named for what the player sees. Where each starts is in the `stages` of `DEFAULT_TUNING`, and a project can change them, so this page uses the names:
 
@@ -79,12 +79,12 @@ Pick the lightness of every kind that must be told apart from its neighbours at 
 
 When Spectrum begins the wheel opens a little at a time, centred on the signature hue. A colour inside the open arc is drawn as it is; a colour outside it is pulled to the edge of the arc. By default colours nearest the signature hue arrive first and the far side of the wheel last. In a green region, yellow-greens and blue-greens arrive before red or violet. A blue pool in a green region is cyan for a while before it is blue.
 
-A region can choose the order instead: **clockwise** opens the hues above the signature first and runs round upward, **counter** the same downward, and **bands** opens arcs of the wheel you name, one after another, so the hues your art leans on arrive first. The signature hue is always open and the whole wheel is open at the end. Set it in the [Regions and reveal workshop](regions.md); it applies to tiles and roofs in both views, and not to sprites, figures or the studio's previews.
+A region can choose the order instead: **clockwise** opens the hues above the signature first and runs round upward, **counter** the same downward, and **bands** opens arcs of the wheel you name, one after another, so the hues your art leans on arrive first. The signature hue is always open and the whole wheel is open at the end. Set it in the [Regions and reveal workshop](regions.md); it applies to tiles and roofs in all three views, and not to sprites, figures or the studio's previews.
 
 - **Do not make a distinction that only hue can carry.** Two things that differ only in hue, such as a red berry and a green one, are the same thing until the wheel is wide open, and some players cannot tell hues apart at all. Give them different shapes or lightness first, and let hue add to the difference.
 - **Leave room at the ends.** The Metallic stage raises contrast and adds a highlight supplied by the view. A tile whose darks and lights are already at the extremes has nowhere to go; keep them a little in.
 - **Colour is a reward.** If a tile is already pleasing in Mono, the spectrum is a bonus and not a repair.
-- **Metal is a sheen, not a repaint.** At Metallic the ground catches light: a glint sweeps across it from above, and in first person a sheen follows the view. A highlight only adds light. How much each kind takes depends on its `key`: water, beacons and rock take most, paths and sand less, grass least, and a kind of your own a middling amount, so name your own kinds with that in mind.
+- **Metal is a sheen, not a repaint.** At Metallic the ground catches light: a glint sweeps across it from above, and in the chase view and first person a sheen follows the view. A highlight only adds light. How much each kind takes depends on its `key`: water, beacons and rock take most, paths and sand less, grass least, and a kind of your own a middling amount, so name your own kinds with that in mind.
 
 ## When the player turns on the accessibility settings
 

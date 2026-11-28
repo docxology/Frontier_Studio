@@ -29,6 +29,15 @@ replays and a live game stepped by hand agree at every checkpoint, and that a re
 format is refused. A deliberate change to the simulation makes the recordings fail, and a tool re-stamps their digests
 while keeping their inputs.
 
+A recording of a whole game is made differently. A scripted player plays a game from a plan that the game supplies, a list of
+goals such as talking to a person, beating a challenger, resting and walking to a tile, and it can play in any of the three
+views; a test plays a small plan in each and requires the recording to replay to its digest in the view it was made in. The
+repository holds {{PLAYTHROUGH_RECORDINGS}} such recordings across its {{GAME_COUNT}} games: {{PLAYTHROUGH_TOPDOWN}} from
+above, {{PLAYTHROUGH_CHASE}} in the chase view and {{PLAYTHROUGH_FIRSTPERSON}} on the ground, and
+{{GAMES_IN_THREE_VIEWS}} of the games have one in each view. The gate's check of a game replays every recording of it and
+plays the plan again to require the stored recordings byte for byte, so a rule change that makes the recorded choices stop
+winning fails there and the recordings are regenerated, not re-stamped.
+
 ## Golden frames and the reveal table {#sec:golden}
 
 Stored frames catch what property tests cannot: a wall in the wrong place, a changed texture, a moved curve. There are
@@ -53,9 +62,12 @@ checks itself: for each invariant a test supplies a tuning that breaks it and re
 
 ## The gate and local continuous integration {#sec:gate}
 
-One command runs the gate and prints one line for each check, from the toolchain files and the layer rule through the
-provenance of assets, the string tables, the manuscripts, the test suite and the export to the type check. A check that
-cannot run prints a skip, and a skip is never a pass.
+One command runs the gate, {{GATE_CHECKS}} checks, and prints one line for each: the toolchain files, the layer rule, the
+provenance of assets and of each game's art, the backlog, the project schema, the string tables, the manuscripts, the
+links between documents, the skeletons, every game, the test suite, the static build, the export and the type check. The
+check of the games runs the command-line test on each folder under `games/`, and the export check exports every game and
+every skeleton twice and requires the two to be identical and to hold no studio code. A check that cannot run prints a
+skip, and a skip is never a pass.
 The suite declares {{TEST_CASES}} tests in {{TEST_FILES}} files, a static count of declarations; the runner's count is
 higher.
 

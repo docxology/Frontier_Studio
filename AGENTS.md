@@ -14,7 +14,7 @@ This file owns how to work in the repository: the rules every change follows, th
 - **The reveal is one contract.** Anything drawn (tiles, creatures, menus, the heads-up display, and sound) reads the exploration value and goes through `reveal()` and `applyReveal()` in `src/reveal/reveal.ts`. Do not write a second ramp. To change how the reveal looks, change that file, its tests and `docs/REVEAL.md` together.
 - **The studio names no game.** A game is a folder under `games/`; nothing under `src/` names a game, a map, a species or a region of one, and nothing in `tools/` defaults to one. A tool takes the game on the command line (an id or a folder, `resolveGame` in `tools/games.mjs`); the one default is `defaultGame` in `studio.json`. `tests/games.test.ts` holds both. How to use the engine without the studio, and where a new view, tile kind, step, generator or workshop goes, is [docs/COMPOSING.md](docs/COMPOSING.md).
 - **Layers.** `tools/boundaries.mjs` lists which folder of `src/` may import which. The gate enforces it. Layers marked headless must not touch `document`, `window` or any other browser global, so they can be tested in Node. A new folder under `src/` must be added to that table, and to [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), in the same change.
-- **No outside dependencies in `src/`.** The engine ships as plain files. Development tools may be added as `devDependencies` when an issue calls for it.
+- **No outside dependencies in `src/`.** The engine ships as plain files. Development tools may be added as `devDependencies` when an issue calls for it; the ones there are listed in `package.json` and the reason for each in [docs/DECISIONS.md](docs/DECISIONS.md), "TypeScript with no build step".
 - **Types Node can strip.** Source runs through Node's own type stripping, so use only erasable TypeScript: no `enum`, no `namespace`, no constructor parameter properties. Imports name their file with the `.ts` ending.
 - **Seeded randomness.** Game outcomes use `createRng` from `src/core/rng.ts`. `hash` is for textures and noise only. Never call `Math.random` in `src/`.
 - **Presentation is not state.** Comfort, access and language choices change what is drawn or shown, never the state, a save or a replay digest. The one exception is turn speed, which scales the turn in the intent before the step (`scaleTurn` in `src/render/comfort.ts`), so a recording made at another speed stores the scaled turns. Text is translated when it is shown, not in the simulation.
@@ -27,6 +27,7 @@ This file owns how to work in the repository: the rules every change follows, th
 - Each fact lives in one document. Others link to it instead of repeating it. [docs/README.md](docs/README.md) says what each document owns; look there before adding a statement, and change the owner when a fact changes.
 - Documents are Markdown only, in the present tense, with no history of how the code got there. Each opens by saying what it covers and what it does not, with links.
 - Do not copy numbers that live in code into a document; name the file and constant. A number shown as a worked example says so.
+- The two manuscripts under `docs/manuscript/` ([docs/manuscript/README.md](docs/manuscript/README.md)) state every number the code computes as a token from `tools/manuscripts/facts.mjs`, never as a typed digit; the gate's `manuscripts` check fails otherwise. `docs/manuscript/historical-review-pdfs/` is an archive and is never edited.
 - `node tools/doc-links.mjs` fails on any relative link that does not resolve; the gate runs it. `docs/project.schema.json` is generated from `src/content/schema.ts` by `node tools/schema.mjs`.
 
 ## The gate
@@ -38,7 +39,7 @@ This file owns how to work in the repository: the rules every change follows, th
 - The golden frames guard the three views (the count is derived from `tests/golden/scenes.ts`) and `tests/reveal.golden.json` guards the reveal curves ([docs/TESTING.md](docs/TESTING.md)). After a change to a view, texture or the reveal that you intend, re-record the frames with `node tools/golden.mjs --record` and commit the new PNGs. After a change to the reveal curves that you intend, re-record the table with `node tools/reveal-golden.mjs --record` (without `--record` each tool only compares).
 - `npm run bench` times the three views against their budget. It is not part of the gate, because timing depends on the machine.
 - The starter's maps, creatures, tasks, events and Spanish are written by `node games/starter/build/build.mjs` from the description beside it in `games/starter/build/`; change those files and run it (`node tools/frontier.mjs build starter`), which `tests/starter.test.ts` holds to the files on disk. `tests/support/project.ts` is the one place tests learn where games live; tests that need a small known project use `coreStarter()` there.
-- The starter's two whole-game recordings (`playthrough.json`, `playthrough-firstperson.json`) are not re-stamped: after a change to the rules or the starter, regenerate them with `node tools/frontier.mjs playthrough starter`, because the recorded choices may no longer win. A game supplies only the plan of that playthrough, `games/<id>/playthrough.mjs`; the player is studio tooling in `tools/playthrough/`.
+- A game's whole-game recordings (the starter has `playthrough.json` and `playthrough-firstperson.json`; a plan may list one for each of the three views) are not re-stamped: after a change to the rules or the game, regenerate them with `node tools/frontier.mjs playthrough <game>`, because the recorded choices may no longer win. A game supplies only the plan of that playthrough, `games/<id>/playthrough.mjs`; the player is studio tooling in `tools/playthrough/`.
 - Do not add a GitHub Actions workflow. Nothing here depends on hosted runners.
 
 ## Testing in a browser
@@ -55,7 +56,7 @@ The rest of the hooks (saves, recording, menus, battles, language, sound checks)
 
 A hidden tab stops `requestAnimationFrame`, so drive time with `step()` and read `info()` instead of trusting a screenshot of a hidden page.
 
-Without a browser, `node tools/frontier.mjs` validates, tests, renders, replays and describes any game folder ([docs/CLI.md](docs/CLI.md)).
+Without a browser, `node tools/frontier.mjs` validates, tests, renders (any of the three views), replays, plays through, describes, exports and packages any game folder, and builds the public site of every game (`site`) ([docs/CLI.md](docs/CLI.md)).
 
 ## The backlog and the issues
 

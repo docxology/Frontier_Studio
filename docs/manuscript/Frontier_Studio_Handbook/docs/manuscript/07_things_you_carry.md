@@ -13,11 +13,11 @@ You carry what you have been given or found. The bag holds it, and it does not h
 
 ## Using what you carry
 
-Outside a battle, open the pause menu with **Tab** or **P** and choose **Bag**. It lists everything you hold with a count, and the help line describes each item. Choose one, and, if it can be used here, you are shown your party, one row each, and you choose whom to use it on. If it cannot be used, the page says so. A tonic that will not work, on a fainted creature or a full one, tells you why in a notice and keeps the item.
+Outside a battle, in the Playtest window, open the pause menu with **Tab** or **P** and choose **Bag**. It lists everything you hold with a count, and the help line describes each item. Choose one, and, if it can be used here, you are shown your party, one row each, and you choose whom to use it on. If it cannot be used, the page says so. A tonic that will not work, on a fainted creature or a full one, tells you why in a notice and keeps the item.
 
 In a battle, the **Bag** row of the battle menu lists only what a battle could use, each with its count at the right. An item that cannot be used right now is greyed out and the help line says why. Using an item costs your turn, and the foe acts after it.
 
-Where do items come from? They are found lying about, to be looked at and taken, or they are handed to you by people, and a game's maker decides which. Remember that the pause menu belongs to the Playtest window; the chapter on reading the screen says what a game exported on its own page has.
+Where do items come from? They are found lying about, to be looked at and taken, or they are handed to you by people, and a game's maker decides which. Remember that the bag screen belongs to the Playtest's pause menu. A game played from a link has the bag of a battle but no bag screen outside one, as the chapter on reading the screen says.
 
 ## Tasks
 
@@ -25,4 +25,4 @@ A **task** is a thing a region asks of you, such as lighting a basin or returnin
 
 This book can only promise what this version does. There is no list of tasks on any screen: a task is complete when its condition is met, silently, and you find out by what it changes. It might be a line of speech, a pulse of light across the ground, or a region that has been gray all along suddenly becoming a place with colour. That is the game's own way of telling you, and a good one: in a game that rewards its tasks with colour, finishing one is one of the ways to full colour.
 
-The colour a task gives fills the one region its deed names, and no other. That is why a finished region can look so different from the one beside it, and why it is worth finishing one before you go on.
+A task can also be about one place in particular. It then watches that place, for instance a beacon lit there, and gives its colour to that place, even if you are standing on another map when the condition comes true. The colour a task gives fills the one region its deed names, and no other. That is why a finished region can look so different from the one beside it, and why it is worth finishing one before you go on.

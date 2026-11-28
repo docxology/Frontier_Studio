@@ -1,6 +1,14 @@
 # Tickwood
 
-Tickwood is a creature-collecting adventure in a forest that grew over a machine: its trees are pylons and geartrees, its moss is the only living thing, and a great wheel in the east, the Escapement, has stopped. It is the feature showcase of Frontier Studio: the game to fork when you want every capability of the studio already wired and demonstrated. Five maps, twelve species, three challengers, three shrines, seven tasks, an ending, a Spanish and a French translation, its own tileset art, and a whole-game recording in each of the three views. Everything in it is original. How to operate the folder is below; the table of every format feature it uses and where is further down.
+Tickwood is a creature-collecting adventure in a forest that grew over a machine: its trees are pylons and geartrees, its moss is the only living thing, and a great wheel in the east, the Escapement, has stopped. You are a winder's apprentice with a tuning lens, and you wake the machine by bringing colour back to seven regions on five maps and winning three seals from three shrines, each of which keeps its answer in a different view. It is the showcase game of Frontier Studio, with twelve creatures, Spanish and French translations, its own tile art and a recording of the whole game in each of the three views.
+
+## What it demonstrates
+
+Tickwood is the game to fork when you want every capability of the studio already wired and demonstrated. It has five maps, twelve species, three challengers, three shrines, seven tasks and an ending, and everything in it is original. The theme is the three views: each shrine reads in one of them and hides its answer from the other two. The table of every format feature it uses, and where, is [further down](#the-feature-table); `checks.mjs` holds that table to the data. The starter ([`games/starter/`](../starter/README.md)) is the long example and [`saltwrack`](../saltwrack/README.md) the short, hand-written one; [games/README.md](../README.md) compares the three.
+
+## How to play it
+
+Start it with `node tools/frontier.mjs serve tickwood`, or add `?view=chase` or `?view=firstperson` to the address to start in another view. Walk with W, A, S, D or the arrow keys, interact with F (a dial turns one number on, a gong says how many are right), step through the views with V (or choose one with 1, 2 or 3) and open the pause menu with Tab or P ([the settings page](../../docs/handbook/settings.md) lists every key). Speak to the elder in Mossgear, light the lamps, win your fights and open the three shrines, then take the seals to the gate in the east. The shrines below say which view reads which.
 
 ## The game
 
@@ -20,7 +28,7 @@ The player starts on the hollow's road at (6, 24). Every region has mist tinted 
 
 ### Creatures
 
-Twelve species round the hue wheel, one with no hue, each with a move of its own hue. Cogsprout grows into Cogbloom and Cogbloom into Cogcrown (a line of three forms), Oilskink into Tidevane and Pyloncap into Plumdyne ([RULES.md](../../docs/RULES.md) says growth is validated and not yet applied in play).
+Twelve species round the hue wheel, one with no hue, each with a move of its own hue. Cogsprout grows into Cogbloom and Cogbloom into Cogcrown (a line of three forms), Oilskink into Tidevane and Pyloncap into Plumdyne (growth is applied in play: [RULES.md](../../docs/RULES.md#change-of-form)).
 
 | Species | Hue | Where it is met |
 |---|---|---|
@@ -88,7 +96,7 @@ A shrine is completable in any single view: the recordings show it. In `playthro
 
 ## Commands
 
-Run these from the repository root. Every one takes `--json`.
+Run these from the repository root. Every one takes `--json`. To play it, use `serve`; to test it, `test`, which is the check to run before you commit a change; to fork it, `new --from`.
 
 Check the project:
 
@@ -219,3 +227,7 @@ Every feature of the format this game uses, found by `node tools/frontier.mjs co
 | `reveal.detail-blend` | It is the other choice for `reveal.detail`; this game dithers. |
 
 Region music is not in the format: the sound of crossing into a region is one cue of the engine's own (`src/audio/mapping.ts`), played for every region, so there is nothing for a game to author.
+
+## Licence
+
+Apache License 2.0, as the whole repository ([LICENSE](../../LICENSE), [NOTICE](../../NOTICE)). Every name, creature, map, line of text, number and tile is original, and the atlas is drawn by `build/draw-tiles.mjs` with its origin, author and terms recorded in `art/PROVENANCE.json` ([ORIGINALITY.md](../../docs/ORIGINALITY.md)). An export or a desktop folder carries the licence, the notice and the credits.

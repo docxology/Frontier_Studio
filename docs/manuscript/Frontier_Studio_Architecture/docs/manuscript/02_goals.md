@@ -10,7 +10,8 @@ through a whole game. **Determinism.** Given a project, a seed and a list of int
 **No build step and no runtime dependency.** Source is TypeScript restricted to syntax that Node can strip, the engine
 imports nothing from outside, and the minimum Node major version is {{NODE_MINIMUM}}. **Originality.** The genre is the
 starting point and everything else is made here, enforced by an allow-list of provenance records and not a scan for names.
-**Agents are authors.** Everything the studio does to a project, a command-line tool can do too. **Fail loudly.** No empty
+**The studio names no game.** A game is a folder; nothing under `src/` names a game, a map or a species, and no tool
+defaults to one except through a single setting. **Agents are authors.** Everything the studio does to a project, a command-line tool can do too. **Fail loudly.** No empty
 handler and no silent fallback; the validator reports every problem with a path.
 
 | Goal | Mechanism | Noticed by |
@@ -21,11 +22,12 @@ handler and no silent fallback; the validator reports every problem with a path.
 | Determinism | fixed step, seeded generators | `tests/replay.test.ts`, recordings |
 | No build step | erasable TypeScript, `.ts` imports | the gate's layers and types checks |
 | Originality | provenance records | the gate's provenance checks |
+| The studio names no game | `resolveGame` and `studio.json` in `tools/games.mjs` | `tests/games.test.ts` |
 | Agents as authors | commands and a CLI over one project value | `tests/cli.test.ts`, `tests/commands.test.ts` |
 | Fail loudly | the validator reports every problem | `tests/project.test.ts` |
 
 : The goals, the mechanism that holds each, and what notices a break. {#tbl:goals}
 
 Three constraints shape the work: the CPU renderers are the reference, which keeps pictures testable in Node and caps frame
-size ([@sec:performance]); export is a static folder that plays offline ([@sec:export]); and continuous integration is
+size ([@sec:performance]); export is a static folder that plays offline, and a public site is a static folder too ([@sec:export]); and continuous integration is
 local ([@sec:verification]).

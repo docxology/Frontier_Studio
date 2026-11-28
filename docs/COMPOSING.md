@@ -19,6 +19,8 @@ The studio is one program built on the engine, and so is the exported player and
 | Worlds | `generateWorld`, `generatorNames` |
 | Seeded randomness | `createRng` |
 
+`state.view` is one of three names, topdown, chase and firstperson. The third view, `drawChase`, lives in `src/render/chase.ts` and is not among these exports; a program in this repository imports it from there, and draws it with the same `createFrame` and state ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)).
+
 Reading files is not part of the engine, because headless code cannot read them: `tools/project.mjs` (`readProjectFolder`) reads a game folder in Node, `tools/games.mjs` (`resolveGame`) turns an id or a folder into one, and a browser fetches the same files (`src/app/main.ts`). Exporting is a tool too: `tools/export.mjs`.
 
 ## Examples
@@ -164,10 +166,10 @@ Each is a real place in the repository where one new thing is added by writing a
 
 A view is a `View` from `src/render/frame.ts`: `(state, frame, options?) => void`. It reads the state and never changes it, and everything it draws goes through `reveal()` and `applyReveal()` ([REVEAL.md](REVEAL.md)).
 
-1. Write `src/render/<name>.ts` exporting the draw function, beside `topdown.ts` and `firstperson.ts`.
-2. Add the mode to `ViewMode` in `src/sim/state.ts` and let `step` in `src/sim/step.ts` move the player in it. A fact about the world (what blocks, what can be interacted with) belongs in `src/sim`, never in the view; `tests/parity.test.ts` checks that views agree.
+1. Write `src/render/<name>.ts` exporting the draw function, beside `topdown.ts`, `chase.ts` and `firstperson.ts`.
+2. Add the mode to `ViewMode` and `VIEW_ORDER` in `src/sim/state.ts` (the cycle and `viewNamed` follow from them; its key is in `VIEW_KEYS` in `src/input/keyboard.ts`), give it a number in `viewBit` and `VIEW_CODE` in `src/sim/replay.ts`, and let `step` in `src/sim/step.ts` move the player in it. A fact about the world (what blocks, what can be interacted with) belongs in `src/sim`, never in the view; `tests/parity.test.ts` checks that views agree.
 3. Register the drawer and its frame size where views are chosen: the `VIEWS` table in `src/player/main.ts` and the `VIEWS` table in `src/studio/playtest/index.ts`. A program of your own creates a frame with `createFrame` and calls the function on it, as above.
-4. Add scenes to `tests/golden/scenes.ts` and record them ([TESTING.md](TESTING.md)); re-export the function from `src/engine/index.ts`.
+4. Add the view to `VIEWS` in `tests/golden/scenes.ts` and record the frames ([TESTING.md](TESTING.md)); teach `src/render/transition.ts` the moves to and from it; re-export the function from `src/engine/index.ts`.
 
 ### A new tile kind
 

@@ -1,39 +1,40 @@
 # Settings
 
-The Settings drawer holds the choices that belong to the person using the studio and to the player of a game, not to the project: keys, comfort in first person, accessibility, the language of the game's text, and sound. This page covers each control, what it changes, where it is kept and which parts of the studio and of an exported game it reaches. It does not cover the project's own text and string tables ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md)), what the reveal does at each stage ([REVEAL.md](../REVEAL.md)) or how to play the Playtest ([playtest.md](playtest.md)).
+The Settings drawer holds the choices that belong to the person using the studio and to the player of a game, not to the project: keys, the view a new game starts in, comfort in the chase and first-person views, accessibility, the language of the game's text, and sound. This page covers each control, what it changes, where it is kept and which parts of the studio and of an exported game it reaches. It does not cover the project's own text and string tables ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md)), what the reveal does at each stage ([REVEAL.md](../REVEAL.md)) or how to play the Playtest ([playtest.md](playtest.md)).
 
-Settings are not a workshop. The **Settings** button at the right of the header opens a drawer over the page, so opening it moves nothing. **Close** at the top of the drawer, or Escape, shuts it. The drawer opens by itself at start-up when the store has something to tell you (see "Where settings are kept"). The code is `src/settings/store.ts` (the store, shared with the exported player) and `src/app/settingsPanel.ts` (the drawer); the key table is `src/input/bindings.ts`; the first-person comfort numbers are in `src/render/comfort.ts`.
+Settings are not a workshop. The **Settings** button at the right of the header opens a drawer over the page, so opening it moves nothing. **Close** at the top of the drawer, or Escape, shuts it. The drawer opens by itself at start-up when the store has something to tell you (see "Where settings are kept"). The code is `src/settings/store.ts` (the store, shared with the exported player) and `src/app/settingsPanel.ts` (the drawer); the key table is `src/input/bindings.ts`; the comfort numbers are in `src/render/comfort.ts`.
 
 ## Keys
 
-Two lists, **Top-down keys** and **First person keys**, one row per action. Each row shows the action's name and a button with its keys.
+Two lists, **Top-down keys** and **Chase and first person keys**, one row per action. The game has three views but two ways of steering: top-down is steered by tile steps, and the chase view and first person share one scheme (turn and walk), so one set of keys serves both. Each row shows the action's name and a button with its keys.
 
-| View | Actions |
-|---|---|
-| Top-down | Walk north, Walk south, Walk west, Walk east, Interact |
-| First person | Walk forward, Walk back, Strafe left, Strafe right, Turn left, Turn right, Interact |
+| Steering | Used in | Actions |
+|---|---|---|
+| Top-down | the top-down view | Walk north, Walk south, Walk west, Walk east, Interact |
+| Chase and first person | the chase view, first person | Walk forward, Walk back, Strafe left, Strafe right, Turn left, Turn right, Interact |
 
-The defaults are `DEFAULT_BINDINGS` in `src/input/bindings.ts`: W, A, S, D and the arrow keys from above; W and S (and Up and Down) to walk, A and D to strafe, the Left and Right arrows or Q and E to turn in first person; F to interact in both.
+The defaults are `DEFAULT_BINDINGS` in `src/input/bindings.ts`: W, A, S, D and the arrow keys from above; W and S (and Up and Down) to walk, A and D to strafe, the Left and Right arrows or Q and E to turn in the chase view and first person; F to interact in both.
 
 To change a key, click the action's button. It reads **Press a key (Esc to cancel)**; press the key you want. The new key replaces all of that action's keys. A line at the top of the drawer reports what happened:
 
 - A key another action of the same view already uses is taken from it, and the line says so. If that would leave the other action with no key, nothing changes and the line says to bind the other action elsewhere first.
-- V (switch view) and Escape are reserved and cannot be bound.
+- The keys that switch view and Escape are reserved and cannot be bound: V, the digits 1, 2 and 3 on the number row and the keypad, and Escape (`RESERVED_KEYS` in `src/input/bindings.ts`). Saved bindings that used one of them fall back to their defaults, with a note.
 
-**Restore default keys** puts every binding back. Two views can use the same key for different actions, because only one view is on screen at a time.
+**Restore default keys** puts every binding back. The two steering schemes can use the same key for different actions, because only one is in use at a time.
 
 Some keys are fixed:
 
 | Keys | Do |
 |---|---|
-| V | Switch between the two views. |
+| V | Step through the views: top-down, chase, first person, and back to top-down. |
+| 1, 2, 3 | Choose top-down, chase or first person directly. |
 | Shift (left or right) | Sprint. |
 | Tab or P | Open the pause menu, and go back one screen inside it. |
 | Arrow keys or W, A, S, D | Move in the pause menu and in a battle. |
 | Enter, Space or E | Confirm in a menu or a battle, and turn the page of a dialogue box. |
 | Escape or Backspace | Go back in a menu or a battle. |
 
-A gamepad and touch controls work without any setting and cannot be remapped. On a standard-mapping pad the left stick and the d-pad walk, the right stick's horizontal axis turns in first person, pressing the left stick or the left bumper sprints, the top face button switches view, A confirms or interacts, B goes back and Start opens the pause menu. The touch controls are a floating pad on the left half of the picture, a look area on the right half in first person (pushing the pad to its edge sprints), a button that switches view, and the buttons **OK**, **Back** and **Menu**. Their code is `src/input/gamepad.ts`, `src/input/touch.ts` and `src/input/interface.ts`.
+A gamepad and touch controls work without any setting and cannot be remapped. On a standard-mapping pad the left stick and the d-pad walk, the right stick's horizontal axis turns in the chase view and first person, pressing the left stick or the left bumper sprints, the top face button steps through the views, A confirms or interacts, B goes back and Start opens the pause menu. The touch controls are a floating pad on the left half of the picture, a look area on the right half in the chase view and first person (pushing the pad to its edge sprints), a button that steps through the views, and the buttons **OK**, **Back** and **Menu**. Their code is `src/input/gamepad.ts`, `src/input/touch.ts` and `src/input/interface.ts`.
 
 ## Language
 
@@ -43,24 +44,28 @@ The choice is the game's text, not the studio's: the studio's workshops, buttons
 
 An exported game has no settings drawer; it has a **Settings** screen in its pause menu (Tab or P), described in [EXPORT.md](../EXPORT.md). It chooses its language when it starts, in this order: the `lang` value of the page address (`index.html?lang=es`; kept in the game's settings for later visits when the project has that language), then the language chosen in the game's Settings screen, then one an earlier version remembered, then the studio's saved **Game language** when the page shares the studio's browser storage, then the first of the browser's preferred languages that the project has (`es-MX` matches `es`), then the project's default. The code is `src/player/language.ts`. [PROJECT_FORMAT.md](../PROJECT_FORMAT.md) says how string tables are written and which characters the font can draw.
 
-## First-person comfort
+## The view
 
-These apply to the first-person view only, and change how it is drawn and how fast the player turns; they never enter the simulation, a recording's digest or a saved game's state.
+**Starting view** is a list of the three views, named in the game's language. A game that has not begun starts in it in the Playtest; a game that is resumed keeps its own view. An exported game starts in the view its address names (`?view=`), else the one in its own Settings screen, else the studio's saved choice when the page shares its storage ([EXPORT.md](../EXPORT.md)). It is a preference of the person playing and has no field in the project. Under it the drawer reminds you that V steps through the views and 1, 2 and 3 choose one ([playtest.md](playtest.md)).
+
+## Chase and first-person comfort
+
+These apply to the chase view and first person, the two views that look the way the player faces, and change how they are drawn and how fast the player turns; they never enter the simulation, a recording's digest or a saved game's state. Top-down is not affected.
 
 | Control | Range and default | What it does |
 |---|---|---|
-| **Field of view** | `FOV_MIN` to `FOV_MAX` degrees (50 to 100), in steps of 1. The default is `DEFAULT_FOV`, about 66.8 degrees, which gives the original picture exactly. | How wide the view is. |
+| **Field of view** | `FOV_MIN` to `FOV_MAX` degrees (50 to 100), in steps of 1. The default is `DEFAULT_FOV`, about 66.8 degrees, which gives the original picture exactly. | How wide the view is, in both. |
 | **Turn speed** | `TURN_MIN` to `TURN_MAX` times (0.25 to 2), in steps of 0.05. Default 1. | Multiplies turning by keys, gamepad and mouse look. A recording stores the turns as they were scaled. |
-| **Head bob while walking** | Off. | Lifts and drops the horizon a little with each step, by at most `BOB_HEIGHT` of the frame's height. |
-| **Fixed horizon (no bob)** | Off, except that it starts on when the system asks for reduced motion. | Keeps the horizon still, and wins over head bob. |
+| **Head bob while walking (first person only)** | Off. | Lifts and drops the horizon a little with each step, by at most `BOB_HEIGHT` of the frame's height. The chase camera never bobs. |
+| **Fixed horizon** | Off, except that it starts on when the system asks for reduced motion. | Keeps the horizon still, and wins over head bob. In the chase view it keeps the camera's tilt from easing as the boom shortens ([TRIPLE_VIEW.md](../TRIPLE_VIEW.md)). |
 
 ## Comfort, accessibility and sound
 
 | Control | Default | What it does |
 |---|---|---|
 | **Reduce motion** | The system's `prefers-reduced-motion`. | The mist keeps its shape but stops drifting, the metallic glint holds still, the move between views is a short cross-fade instead of a tilt, and the pulse that marks a place changing stage becomes a gentle change of brightness. It also stops the studio page's own animations and transitions. |
-| **High contrast** | The system's `prefers-contrast: more`. | Thins the mist to 0.45 of its strength at every stage in both views (`THIN_MIST` in `src/reveal/access.ts`), and gives the studio's panels black grounds with white lines. |
-| **Stage marks (a pattern for each stage, readable without colour)** | Off. | Lays a pattern over each tile, and each wall face in first person, that differs by stage, so how well a place is known can be read without telling hues apart. The patterns and the way they are checked are in [REVEAL.md](../REVEAL.md). |
+| **High contrast** | The system's `prefers-contrast: more`. | Thins the mist to 0.45 of its strength at every stage in every view (`THIN_MIST` in `src/reveal/access.ts`), and gives the studio's panels black grounds with white lines. |
+| **Stage marks (a pattern for each stage, readable without colour)** | Off. | Lays a pattern over each tile, and each wall face in the chase and first-person views, that differs by stage, so how well a place is known can be read without telling hues apart. The patterns and the way they are checked are in [REVEAL.md](../REVEAL.md). |
 | **Master volume** | 1, from 0 to 1 in steps of 0.05. | Volume of the game's sound in the Playtest. |
 | **Mute** | Off. | Silences it. |
 
@@ -78,6 +83,6 @@ The store never fails silently. When storage cannot be opened, saved settings ar
 
 - **The exported game.** It keeps its own settings, one record for each game, apart from the studio's: the view at start, comfort, stage marks, language and sound, changed in the Settings screen of its pause menu (Tab or P). It does not read the studio's key bindings, and it has no settings drawer and no saved games (`src/player/main.ts`).
 - **The studio's pause menu's Settings entry** (in the Playtest) opens a placeholder. The drawer in the header is the place to change the studio's settings; the exported game's screen is its own.
-- **Pictures other than the Playtest's main view.** The Playtest's second view (**Both views side by side**), the Maps workshop's preview, the Regions workshop's scrubber and the Art workshop's strip do not carry comfort or accessibility options, so they show the plain look.
+- **Pictures other than the Playtest's main view.** The Playtest's second view (**Two views side by side**), the Maps workshop's preview, the Regions workshop's scrubber and the Art workshop's strip do not carry comfort or accessibility options, so they show the plain look.
 
 For how the settings are used while playing, see [playtest.md](playtest.md).

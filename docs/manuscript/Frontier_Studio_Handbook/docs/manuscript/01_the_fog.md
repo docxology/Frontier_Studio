@@ -4,7 +4,7 @@
 
 You begin on a small patch of known ground, and everything past it is fog: blocky, pale, colourless shapes that might be trees and might be water. Walk toward one and it resolves. The edges sharpen, the mist thins, and the place turns out to be a meadow. Stay a while and it takes on one colour, the colour of that region.
 
-That is the first and most important thing to understand about a Frontier game. **The look of a place tells you how well you know it.** There is no separate map you must consult to see where you have been. The world itself is the map, and it is drawn the same way from above and from the ground.
+That is the first and most important thing to understand about a Frontier game. **The look of a place tells you how well you know it.** There is no separate map you must consult to see where you have been. The world itself is the map, and it is drawn the same way from above, from behind and from your own eyes.
 
 ## One number for every tile
 
@@ -21,6 +21,6 @@ You do not have to remember any of these numbers. They are given here so that yo
 
 ## Everything follows the same rule
 
-It is not only the ground. Creatures are drawn through the same rule, as well as you know them. The little display of the first-person view, its lens, its compass, its corner map and its region name, is drawn through it too, so that in unknown ground the display is sparse and exactly gray and in well-known ground it is full colour. The prompt that names what you are facing follows it. So does the sound: in fog the music is muffled and thin, and it opens up as the place wakes.
+It is not only the ground. Creatures are drawn through the same rule, as well as you know them. The little display of the views on the ground, its compass, its corner map and its region name (and, in first person, its lens), is drawn through it too, so that in unknown ground the display is sparse and exactly gray and in well-known ground it is full colour. The prompt that names what you are facing follows it. So does the sound: in fog the music is muffled and thin, and it opens up as the place wakes.
 
 The effect is a game with no seams between what you know and what you see. If a place looks gray, the game is telling you the truth about yourself: you have not been here, or not properly. If it is full of colour, you have.

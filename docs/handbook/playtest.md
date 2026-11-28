@@ -6,7 +6,7 @@ If the open project has problems, the stage says so and shows no game; the list 
 
 ## What is on the screen
 
-The stage on the left holds a notice line, a button that switches the view ("Switch to first person (V)" or "Switch to top-down (V)"), the picture, and a line naming the view and its keys. The picture is 240 by 160 pixels from above and 320 by 200 on the ground, drawn at the largest whole-number scale that fits the stage, so pixels stay square.
+The stage on the left holds a notice line, a button that switches the view (it names the next view in the cycle, as in "Switch to chase (V)"), the picture, and a line naming the view and its keys. Each view has its own picture size (`VIEWS` in `src/studio/playtest/index.ts`), drawn at the largest whole-number scale that fits the stage, so pixels stay square.
 
 The inspector on the right holds, from the top:
 
@@ -17,15 +17,15 @@ The inspector on the right holds, from the top:
 
 ## Playing it
 
-**Moving.** The keys are in [settings.md](settings.md); the defaults are `DEFAULT_BINDINGS` in `src/input/bindings.ts`. From above, the player walks tile to tile: a press toward a direction the player is not facing turns to face it and does not move, holding it a moment then starts walking, a tap only turns, a held key walks on without stopping between tiles, and releasing finishes the tile. A blocked tile (a wall, a blocking entity, a step up a ledge) is faced and not entered. From the ground the player moves freely, strafes and turns; clicking the picture asks the browser to capture the mouse for looking around, and Escape gives it back. Shift sprints. A gamepad and touch controls work too. The top-down camera follows the player, stops at the map's edges, and shows a smaller map centred.
+**Moving.** The keys are in [settings.md](settings.md); the defaults are `DEFAULT_BINDINGS` in `src/input/bindings.ts`. The game has three views and two ways of steering: from above, the player walks tile to tile: a press toward a direction the player is not facing turns to face it and does not move, holding it a moment then starts walking, a tap only turns, a held key walks on without stopping between tiles, and releasing finishes the tile. A blocked tile (a wall, a blocking entity, a step up a ledge) is faced and not entered. In the chase view (the camera behind and above the player) and in first person the player moves freely, strafes and turns, with the same keys in both; clicking the picture asks the browser to capture the mouse for looking around, and Escape gives it back. Shift sprints. A gamepad and touch controls work too. The top-down camera follows the player, stops at the map's edges, and shows a smaller map centred.
 
-**Switching view.** V or the button. The move between views is a short tilt, or a cross-fade with **Reduce motion** on. Both views show the same game.
+**Switching view.** There are three views: top-down, chase and first person ([TRIPLE_VIEW.md](../TRIPLE_VIEW.md) draws the difference). V or the button steps through them in that order and back to the start; the number keys 1, 2 and 3 choose top-down, chase and first person directly. A gamepad's switch button and the touch Switch view button step through them. A game that has not begun starts in the view chosen as **Starting view** in the Settings drawer ([settings.md](settings.md)); a game that is resumed keeps the view it was saved in. The move between views is a short tilt, or a cross-fade with **Reduce motion** on. All three views show the same game, and a view never changes the game: a recording made in one view replays the same wherever it is watched. Which view reads a puzzle best is a design choice, and the three games that ship each use it on purpose ([games/README.md](../../games/README.md)).
 
 **Talking and reading.** F (or **OK** on a pad or touch) interacts with what the player faces within about a tile and a half. A person's or sign's words, or what a script says, appear in a dialogue box over the view; Enter, Space or E (or **OK**) closes it, or moves on a page. In the top-down view a prompt names the verb for what is faced.
 
 **Meeting creatures.** Entering a tile of an encounter zone rolls that zone's table once ([encounters.md](encounters.md)). A meeting starts a wild battle when some creature in the party can fight. When none can (a project with no starting party, say) no battle starts, and the game shows the line "Something stirs in the grass" followed by the species instead, at most once every 8 seconds of play. The species is named once its tile is known to the Mono stage, and is "an unknown shape" before. A challenger, a person who battles on sight, starts a battle when the player steps into their line of sight.
 
-**Battles.** A battle is part of the simulation and is the same in both views. From above it is a flat screen; in first person it is staged on the ground in front of you. V switches view during one. The player chooses **Fight** (one of the creature's moves, or **Scramble** when it has no uses left), **Switch**, **Run** (wild battles only), **Attune** (try to attune the lens to the creature, wild battles only) or **Bag** (use an item). The menu shows four rows at a time, so Bag is reached by scrolling down. The keys are the menu keys: arrows or W, A, S, D move, Enter, Space or E confirm, and Escape, Backspace, Tab or P go back; a gamepad's d-pad, A and B and touch's **OK** and **Back** do the same. Winning earns experience, possibly growth; a lost battle heals the party and puts the player on the last place rested, with the line "You come to at the last place you rested. Your party is whole again." ([RULES.md](../RULES.md)).
+**Battles.** A battle is part of the simulation and is the same in all three views. From above it is a flat screen; in the chase view and in first person it is staged on the ground in front of you, seen from behind the player or from their eyes. V and the number keys switch view during one. The player chooses **Fight** (one of the creature's moves, or **Scramble** when it has no uses left), **Switch**, **Run** (wild battles only), **Attune** (try to attune the lens to the creature, wild battles only) or **Bag** (use an item). The menu shows four rows at a time, so Bag is reached by scrolling down. The keys are the menu keys: arrows or W, A, S, D move, Enter, Space or E confirm, and Escape, Backspace, Tab or P go back; a gamepad's d-pad, A and B and touch's **OK** and **Back** do the same. Winning earns experience, possibly growth; a lost battle heals the party and puts the player on the last place rested, with the line "You come to at the last place you rested. Your party is whole again." ([RULES.md](../RULES.md)).
 
 **The pause menu.** Tab or P (Start on a pad, **Menu** on touch) opens it, and a blocking screen stops the world. It is not available during a battle or while recording. Its entries:
 
@@ -34,7 +34,7 @@ The inspector on the right holds, from the top:
 | Party | The creatures held, with level, vigor and stats; **Move up**, **Move down**, **To storage** and **Release** (which asks again). |
 | Bag | The items held with counts and descriptions; a usable one is used on a chosen party member. |
 | Index | Each species with how well it is known: unmet, seen, captured or mastered, and the percentage. |
-| World map, Save, Settings | Open a placeholder that names the work still to do. Settings are in the header ([settings.md](settings.md)); saves are below. |
+| World map, Save, Settings | Open a placeholder that names the work still to do. Settings are in the header ([settings.md](settings.md)); saves are below. The exported game's pause menu has a real Settings screen ([EXPORT.md](../EXPORT.md)). |
 | Resume | Back to the game. |
 
 The pause menu's words, like the dialogue box's and the battle's, are in the game's language ([settings.md](settings.md)).
@@ -66,7 +66,7 @@ There is no on-screen list of saves, and the pause menu's Save is a placeholder.
 
 The Tools panel is for testing, and what it does is not part of the game. Every tool but the overlays and the second view changes the game in a way a recording could not repeat, so while a recording is in progress those tools are switched off, with a sentence saying why.
 
-- **Overlays (top-down only).** Tick any of the names in `OVERLAY_NAMES` in `src/studio/playtest/overlays.ts`. Overlays are drawn after the view, are never part of a saved picture and draw nothing in first person. Tile numbers appear on tiles 16 pixels wide or more.
+- **Overlays (top-down only).** Tick any of the names in `OVERLAY_NAMES` in `src/studio/playtest/overlays.ts`. Overlays are drawn after the view, are never part of a saved picture and draw nothing in the chase view or in first person. Tile numbers appear on tiles 16 pixels wide or more.
   - *Collision* tints tiles the player cannot enter red, more strongly where the collision layer forces it, and green where the layer opens a tile whose kind would block.
   - *Regions* draws a border in the region's hue where one region meets another and writes each region's name.
   - *Exploration* writes each tile's exploration value as two digits, coloured from blue to red.
@@ -75,11 +75,11 @@ The Tools panel is for testing, and what it does is not part of the game. Every 
   - *Encounters* tints each zone and writes its number.
 - **Click on the top-down view to.** What a click on the picture does: nothing; **Teleport there** (refused on a tile the player cannot stand on); **Paint exploration**, with a **Value** from 0 to 1 and a **Radius** from 0 to 12 tiles, which you can drag; **Light a beacon**; or **Clear a beacon** (only a beacon tile can be lit or cleared).
 - **Whole map.** **Known everywhere** and **Unknown everywhere** set every tile's exploration to 1 or 0. **Light all beacons** and **Clear all beacons** say how many they changed.
-- **Views.** **Both views side by side** draws the other view beside the main one; keys go to the left one. The second picture carries the overlays when it is the top-down one and the **Reduce motion** setting, and none of the other comfort and accessibility settings.
+- **Views.** **Two views side by side** draws a second view of the same game beside the main one; keys go to the left one. **Second view** chooses which: the next in the cycle (the default) or any of the three, and choosing the one already in the main picture shows the next instead. The second picture carries the overlays when it is the top-down one, and the **Reduce motion** setting, and none of the other comfort and accessibility settings.
 - **Time.** **Pause**, **1x**, **2x**, **4x** (from `TIME_SCALES` in `src/studio/playtest/tools.ts`) and **Step**, which runs one fixed step of a sixtieth of a second while paused. A scale changes how many steps run per frame, never the size of a step. A recording runs at 1x.
 - **Recording.** **Record** restarts the game from its start and records every step; **Stop** ends it; **Download recording** saves it as `<project id>-recording.json`; **Load and replay** takes a recording file, runs it in the open project and says whether it ended in the digest the file stores, then leaves the game where the replay ended. A recording holds movement, interactions, confirms and battle choices. It does not hold menu input or anything done with the tools, which is why the tools are refused while one runs and the pause menu does not open. Turning is stored as it was scaled by the turn-speed setting. `node tools/frontier.mjs play <project> <recording.json>` replays a downloaded recording without the studio ([CLI.md](../CLI.md)).
-- **Story.** Every flag and counter the project declares, with its value in the running game, as a checkbox or a number. Changing one sets it as a script's `set` step would: events and tasks waiting on it react at once ([story.md](story.md)). A project with none says so.
-- **Battle.** Pick a species and a **Level** (1 to 50) and **Start a battle** begins a wild battle at once. It is refused with a sentence when a battle is already on or no creature in the party can fight.
+- **Story.** Every flag and counter the project declares, with its value in the running game, as a checkbox or a number. Changing one sets it as a script's `set` step would: events and tasks waiting on it react at once ([story.md](story.md)). A project with none says so. To test a task, set the flags it waits on and watch it finish and its region fill; to test an event, set the flag it is triggered by.
+- **Battle.** Pick a species and a **Level** (1 to `MAX_LEVEL` in `src/rules/creature.ts`) and **Start a battle** begins a wild battle at once. It is refused with a sentence when a battle is already on or no creature in the party can fight.
 
 ## The console hooks
 
@@ -87,14 +87,14 @@ The Playtest installs `window.__frontier` so the game can be driven without a vi
 
 | Hooks | Do |
 |---|---|
-| `state`, `info()`, `step(seconds, intent)`, `toggle()`, `teleport(x, y, angle)` | The live state, a summary, and driving the game. |
+| `state`, `info()`, `step(seconds, intent)`, `toggle()`, `setView(name)`, `teleport(x, y, angle)` | The live state, a summary, and driving the game. `toggle()` is the V key; `setView('topdown' \| 'chase' \| 'firstperson')` is a number key and throws a sentence for any other name. While recording, a view change is one recorded step. |
 | `say(text)`, `advance()` | Open the dialogue box with text, and turn its page. |
 | `menu(name)` | Drive the pause menu: `open`, `close`, or one press of `up`, `down`, `left`, `right`, `confirm`, `cancel`. |
 | `battle()`, `battleAction(action)` | The battle on as a summary (phase, outcome, turn, both creatures, the open choices), and a choice in it: `{ kind: 'move', slot: 0 }`, `{ kind: 'scramble' }`, `{ kind: 'switch', to: 1 }`, `{ kind: 'run' }`, or `'leave'` to leave a finished battle. |
 | `runEvent(id)`, `runEntityScript(entityId)` | Start an event, or what talking to an entity does. |
 | `startRecording()`, `stopRecording()` | Record, and get the recording as JSON text. |
 | `save`, `load`, `saves`, `deleteSave`, `exportSave`, `importSave` | The save slots (above). |
-| `overlay(name, on)`, `brush(x, y, radius, value)`, `timeScale(n)`, `singleStep()`, `sideBySide(on)`, `beacon(x, y, lit)`, `known(known)`, `flag(id, value)`, `startBattle(species, level)` | The tools, each refused while recording. |
+| `overlay(name, on)`, `brush(x, y, radius, value)`, `timeScale(n)`, `singleStep()`, `sideBySide(on, view)`, `beacon(x, y, lit)`, `known(known)`, `flag(id, value)`, `startBattle(species, level)` | The tools, each refused while recording. |
 | `language(code)` | Show the game in another language for this session ([settings.md](settings.md)). |
 | `errors()`, `transition()`, `moments()`, `audioCheck(cue)`, `audioState()` | What went wrong; the view move or the stage pulses now alive; and the sound. |
 

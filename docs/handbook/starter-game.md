@@ -1,8 +1,8 @@
 # The starter game
 
-`games/starter/` ([its README](../../games/starter/README.md) has the commands that operate it) is a short, complete game, and the example every creator opens first. It can be played from its start to its ending in either view; a recording of a whole game from above and another on the ground are kept beside it and replay to their digests. Everything in it is made here: names, creatures, maps, text and numbers.
+`games/starter/` ([its README](../../games/starter/README.md) has the commands that operate it) is a short, complete game, and the example every creator opens first. It can be played from its start to its ending in any of the three views; a recording of a whole game from above and another in first person are kept beside it and replay to their digests. It is one of three games that ship, and [games/README.md](../../games/README.md) says how they differ. Everything in it is made here: names, creatures, maps, text and numbers.
 
-This page says what is in it, how it is built, and how to change it. It was written from the files and the tests; nothing here was walked through in a browser.
+This page says what is in it, how it is built, and how to change it.
 
 ## The game
 
@@ -23,7 +23,7 @@ The player starts where the project always did, on the meadow's road at (10, 18)
 
 ### Creatures
 
-Twelve species, spread round the hue wheel, each with a move of its own hue. Two grow: Fernwick into Canopant and Reedling into Waderon, at level 16 once the player has come to know a region of their hue (the `becomes` field, [RULES.md](../RULES.md)).
+Twelve species, spread round the hue wheel, each with a move of its own hue. Two grow: Fernwick into Canopant and Reedling into Waderon, at level 16 once the player has come to know a region of their hue (the `becomes` field). The change happens in play, with a line in the dialogue box, as soon as a battle is left or a tile reaches a new stage and the creature is ready ([RULES.md](../RULES.md), "Change of form").
 
 | Species | Hue | Where it is met |
 |---|---|---|
@@ -61,10 +61,10 @@ The east gate keeps its warden in the way until Lanternford's lamps burn, so the
 
 Rest points on the way: the hut's hearth, a bench in the Reedway, the inn at Lanternford, a bench on the Cinderstair. A lost battle wakes the player at the last of them, healed. Items are given (the lamp and two tonics by the keeper, a burr stone by the heron keeper, a lens filter by the lamplighter), found (a tonic in the reeds, another in a garden) and won (the drawer of Lamp Row).
 
-### Both views, on purpose
+### Different views, on purpose
 
-- **Easier from above: the hedge maze.** The Hedgeknot is a perfect maze of hedges one and a half tiles tall. From above its walls throw a shadow and its shape, its way in and its heart (a beacon) can be read at once; on the ground every corridor looks like every other. The route is one way, with a gardener to battle in a side passage and tall grass in some dead ends.
-- **Only on the ground: Lamp Row.** Three pillars of the same stone stand in a walled courtyard, none taller than a tile (so none casts a shadow from above), at three heights: half a tile, three quarters and one. From the ground the lowest is seen over and the other two are not. The sign says to step on the stone at the foot of the lowest, then the next, then the highest. The worn stones are the same from above, so a player there can only try the six orders; a wrong stone starts the count again. It is optional, and its drawer holds two tonics and a thorn stone.
+- **Easier from above: the hedge maze.** The Hedgeknot is a perfect maze of hedges one and a half tiles tall. From above its walls throw a shadow and its shape, its way in and its heart (a beacon) can be read at once; from the ground, in the chase view or first person, every corridor looks like every other. The route is one way, with a gardener to battle in a side passage and tall grass in some dead ends.
+- **Only at eye level: Lamp Row.** Three pillars of the same stone stand in a walled courtyard, none taller than a tile (so none casts a shadow from above), at three heights: half a tile, three quarters and one. From first person the lowest is seen over and the other two are not; the chase camera stands higher than the eye and sees over more, so the courtyard reads differently there ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md), "Heights"), and the puzzle stays solvable by trying in any view. The sign says to step on the stone at the foot of the lowest, then the next, then the highest. The worn stones are the same from above, so a player there can only try the six orders; a wrong stone starts the count again. It is optional, and its drawer holds two tonics and a thorn stone.
 
 ## How it is built
 
@@ -76,11 +76,11 @@ Most of the new content is written by a tool, so it can be made again exactly.
 
 ## The recorded games
 
-`node tools/frontier.mjs playthrough starter` plays the whole game with the studio's scripted player (`tools/playthrough/driver.mjs`), following the plan the game supplies, `games/starter/playthrough.mjs`: the goals in order (talk to this person, light that beacon, beat that challenger) and where to rest. The player it reads the state each step, walks tile to tile from above or freely on the ground along paths found with the engine's own walking rules, talks, answers dialogue, fights with the opponent policy of `src/rules/opponent.ts`, catches what it needs, rests when the party is weak and trains in tall grass before a hard battle. It records through the real recorder, so the file replays to its digest by construction. `--view firstperson` plays the same story on the ground, and `--check` writes nothing and says whether the stored recordings match a fresh playthrough. The recordings are `recordings/playthrough.json` and `recordings/playthrough-firstperson.json`; `node tools/frontier.mjs play starter playthrough` replays one.
+`node tools/frontier.mjs playthrough starter` plays the whole game with the studio's scripted player (`tools/playthrough/driver.mjs`), following the plan the game supplies, `games/starter/playthrough.mjs`: the goals in order (talk to this person, light that beacon, beat that challenger) and where to rest. The player it reads the state each step, walks tile to tile from above or freely along paths found with the engine's own walking rules, talks, answers dialogue, fights with the opponent policy of `src/rules/opponent.ts`, catches what it needs, rests when the party is weak and trains in tall grass before a hard battle. It records through the real recorder, so the file replays to its digest by construction. `--view firstperson` plays the same story in first person (the plan lists a recording for those two views only; a game whose plan lists `chase` too, as `saltwrack` and `tickwood` do, is played from behind as well), and `--check` writes nothing and says whether the stored recordings match a fresh playthrough. The recordings are `recordings/playthrough.json` and `recordings/playthrough-firstperson.json`; `node tools/frontier.mjs play starter playthrough` replays one.
 
 If the simulation changes on purpose, regenerate them with the playthrough command rather than re-stamping them with `node tools/rerecord.mjs`: re-stamping keeps the player's old choices, which may no longer win. `tests/playthrough.test.ts` holds both to their digests and to the end of the game (every task done, the ending set, every beacon lit, every map at the metallic stage).
 
-The two views move the player differently (a tile step from above, free movement on the ground), so one recording cannot be replayed in the other view. The test instead switches the view of the recording from above wherever the player stands still (in dialogue, in battle, at rest) and shows the game ends in the same state, and the recording on the ground shows it can be finished there.
+The views are steered differently (a tile step from above, free movement in the chase view and first person), so a recording made in one steering cannot be replayed in the other. The test instead switches the view of the recording from above wherever the player stands still (in dialogue, in battle, at rest) and shows the game ends in the same state, and the recording in first person shows it can be finished there.
 
 ## Changing it
 

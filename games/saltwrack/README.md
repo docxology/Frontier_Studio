@@ -1,8 +1,16 @@
 # Saltwrack
 
-Saltwrack is a small creature-collecting game on a tidal coast, written entirely by hand, and the one to fork first. It has three maps, six creatures, two people to battle, three tasks and an ending, and every file in it is plain JSON that a person can read and edit with no build step. It touches each core system of the engine once, simply, and says here where. The starter ([`games/starter/`](../starter/README.md)) is the long, generated example; this is the short, hand-made one. This page says what is in the folder, where each system lives in it and how to operate it. It does not explain the engine's rules (see [RULES.md](../../docs/RULES.md)), the file format ([PROJECT_FORMAT.md](../../docs/PROJECT_FORMAT.md)), the story steps ([SCRIPTS.md](../../docs/SCRIPTS.md)) or the reveal ([REVEAL.md](../../docs/REVEAL.md)).
+Saltwrack is a small creature-collecting game on a tidal coast: three places, six creatures, two people who will battle you, and a bell that rings once colour has come back to all of them. You wake on a dull strand, score three tally marks for the tide-clerk, earn the key to the sluice, and follow the coast east through the saltpans to a headland. It is written entirely by hand, and each place has a small puzzle that reads best in a different view.
+
+## What it demonstrates
+
+Saltwrack is the one to fork first. It has three maps, six creatures, two people to battle, three tasks and an ending, and every file in it is plain JSON that a person can read and edit with no build step. It touches each core system of the engine once, simply, and says where (the table below), and it shows what each of the three views is good for. The starter ([`games/starter/`](../starter/README.md)) is the long, generated example and [`tickwood`](../tickwood/README.md) the showcase of the whole format; [games/README.md](../README.md) compares the three. Beside this page the engine's rules are in [RULES.md](../../docs/RULES.md), the file format in [PROJECT_FORMAT.md](../../docs/PROJECT_FORMAT.md), the story steps in [SCRIPTS.md](../../docs/SCRIPTS.md) and the reveal in [REVEAL.md](../../docs/REVEAL.md).
+
+## How to play it
 
 You wake on a strand where the sea has gone dull. Marl, the tide-clerk, wants three tally marks scored on the stakes along the boardwalk, and Ketta the net-mender wants a bout. Then the sluice opens on the saltpans, where Orrin rakes and a marker waits in the north pan. Beyond the pans is Heron's Reach, with a sea-mark at the end of its boards and the Heron Bell at the top of its switchbacks. The bell rings for someone who has brought colour back to all three places.
+
+Start it with `node tools/frontier.mjs serve saltwrack`, or add `?view=chase` or `?view=firstperson` to the address to start in another view. Walk with W, A, S, D or the arrow keys, interact with F, step through the views with V (or choose one with 1, 2 or 3) and open the pause menu with Tab or P ([the settings page](../../docs/handbook/settings.md) lists every key). Stand on a beacon to open a region's full colour.
 
 ## What is here
 
@@ -61,7 +69,7 @@ Wrackline and the Saltpans are filled when their tasks finish (a `deed` of kind 
 
 ### Growth
 
-Skerrel declares `becomes`, and validation checks it, but the simulation does not yet make a creature change form in play ([RULES.md](../../docs/RULES.md#change-of-form)). The game keeps the declaration so that it works the day the rule is applied, and `checks.mjs` asks the rules whether a level-16 Skerrel would be ready at the end of the game.
+Skerrel declares `becomes`, and the simulation applies it in play ([RULES.md](../../docs/RULES.md#change-of-form)): a Skerrel at level 16 changes into Skerrion, keeping its level, experience and moves, once the player has come to know 60 percent of a region of its hue to the Mono stage, and the game says so in the dialogue box. The strand is a region of its hue, so the change is within reach of a player who fights and explores. `checks.mjs` asks the rules whether a level-16 Skerrel would be ready at the end of the game.
 
 ## Three views, on purpose
 
@@ -75,7 +83,7 @@ Each is one small thing, and the game finishes in any single view ([TRIPLE_VIEW.
 
 ## Commands
 
-Run these from the repository root. Every one takes `--json`.
+Run these from the repository root. Every one takes `--json`. To play it, use `serve`; to test it, `test`, which is the check to run before you commit a change; to fork it, `new --from`.
 
 Check the project:
 
@@ -143,3 +151,7 @@ Each is a few lines of one file, and each leaves the game valid and finishable b
 3. **A shorter tally.** In `maps/strand.json` change the `"value": 3` in the condition of `marl`'s third case to 2, and the same number in the task `tally-the-strand` in `project.json`. Marl now gives the key after two marks.
 4. **A tougher second battle.** In `maps/saltpans.json`, entity `orrin`, raise the `level` of each creature in `challenger.party`. The scripted player trains until it is ready.
 5. **Move the rest point.** In `maps/strand.json` change the `y` of `bench` from 12 to 13 (keep it beside the boardwalk). A lost battle now wakes you there.
+
+## Licence
+
+Apache License 2.0, as the whole repository ([LICENSE](../../LICENSE), [NOTICE](../../NOTICE)). Every name, creature, map, line of text and number is original ([ORIGINALITY.md](../../docs/ORIGINALITY.md)). The game ships no art files of its own, so it has no provenance records to keep; an export or a desktop folder carries the licence, the notice and the credits.

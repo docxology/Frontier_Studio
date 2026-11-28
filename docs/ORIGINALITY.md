@@ -12,16 +12,18 @@ Describe the work in genre terms. Docs, issues, commit messages and code say "cr
 
 ## How it is enforced
 
-The gate does not keep a list of forbidden names. It keeps a list of what is allowed in.
+For assets the gate does not keep a list of forbidden names. It keeps a list of what is allowed in.
 
 - Every file under `assets/` must have an entry in `assets/PROVENANCE.json` with three fields: `origin` (how it was made, or where it came from), `author`, and `terms` (the licence or grant it is used under). Each must be non-empty.
 - Every file under `games/<id>/art/` must have an entry in that folder's own `PROVENANCE.json`, with the same three fields.
 - `tools/check.mjs` fails on any file without a complete entry and on any entry without a file. The check is `checkProvenance` in `tools/provenance.mjs`, the one function the gate and the exporter share.
-The gate checks that each field is present and not empty; it cannot read what a field says. Two rules rest on the author and the reviewer:
+The gate checks that each field is present and not empty; it cannot read what a field says. Three rules rest on the author and the reviewer:
 
 - Art made by a generative model is recorded as such in `origin`, with the model named.
 - Third-party material is admitted only under terms that allow it to be redistributed in a game, and its entry links to those terms.
 - A record for something made for this repository names its licence in `terms`: `Apache License 2.0`, the licence of the whole repository ([LICENSE](../LICENSE), [NOTICE](../NOTICE)). It does not say "the same as the repository", because a record is copied into every export and fork, where that phrase would point at nothing.
+
+The manuscripts' text is held to the rule differently, because prose has no records to check: the gate's `manuscripts` check hashes every phrase of one to three words in them and looks each up in `tools/manuscripts/franchise.sha256`, a list of digests of other people's game names, so the repository holds no such name to refuse one ([CLI.md](CLI.md), "The manuscripts").
 
 ## What an exported game carries
 

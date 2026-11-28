@@ -8,7 +8,7 @@ A species is an entry of `species` in `project.json`; [PROJECT_FORMAT.md](../PRO
 
 The hue decides how the species fares in a fight: attacks on and by a creature with no hue are always even, and otherwise the attack's hue against the defender's hue is looked up in the hue chart ([moves.md](moves.md)). A species' hue is its own and is not a region's ([designing-for-the-reveal.md](designing-for-the-reveal.md)).
 
-A species can also name a form it changes into (`becomes`) once it has reached a level and the player knows a region of its hue well enough ([RULES.md](../RULES.md)). The form has no editor; it is written by hand in the project file.
+A species can also name a form it changes into (`becomes`) once it has reached a level and the player knows a region of its hue well enough ([RULES.md](../RULES.md)). The form has no editor; it is written by hand in the project file. Growth is applied in play: when a battle is left, a tile reaches a new stage or a deed is applied, the game asks the rule, and a ready creature changes in place, keeping its level, experience and moves, with a line in the game's language that waits until nothing else is being said (`src/sim/growth.ts`, `src/ui/notices.ts`; the rule and its timing are in [RULES.md](../RULES.md), "Change of form"). To try it in the studio, give the species a low `level` and use the Playtest's **Known everywhere** tool, then win a battle with it from the **Battle** tool; the games that ship have species that grow ([games/README.md](../../games/README.md)).
 
 ## The screen
 

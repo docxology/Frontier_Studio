@@ -232,7 +232,7 @@ A challenger's battle is a `trainer` battle with the whole party in the order gi
 
 ### In the simulation
 
-`src/sim/battles.ts` holds a battle in the game state, feeds it the player's choice and the opponent's, and carries the result back to the party. Because the battle is part of the state, both views, saves and replays agree on it, and while one is on the world stands still: the player cannot move, no script advances and no time passes. Both views draw the battle from the same state ([ARCHITECTURE.md](ARCHITECTURE.md)).
+`src/sim/battles.ts` holds a battle in the game state, feeds it the player's choice and the opponent's, and carries the result back to the party. Because the battle is part of the state, every view, saves and replays agree on it, and while one is on the world stands still: the player cannot move, no script advances and no time passes. Every view draws the battle from the same state ([ARCHITECTURE.md](ARCHITECTURE.md), [TRIPLE_VIEW.md](TRIPLE_VIEW.md)).
 
 - **Begin.** An `encounter` event, or a `battle-requested` event from a script or a challenger, starts a battle in the same step, if no battle is on, some creature in the party has vigor above 0, and the opponent's species and level (1 to 50) exist. Otherwise `beginBattle` returns false and changes nothing. The first opponent that can begin does. A script that waits for a battle that cannot begin is released.
 - **Play.** Each step takes the `battle` choice of the intent, asks the opponent's policy for the other side, resolves the turn, and queues a `battle-turn` event with the events of what happened. A replacement owed only by the opponent is made at once.

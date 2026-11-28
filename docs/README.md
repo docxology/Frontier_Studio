@@ -1,6 +1,6 @@
 # Documents
 
-This page indexes every document under `docs/` and `docs/handbook/`, and says what each one owns. Each fact is told once, in its owner; every other document links to the owner instead of repeating it. It does not hold any of those facts itself. The repository's front door is [../README.md](../README.md), and the rules for working in it are [../AGENTS.md](../AGENTS.md).
+This page indexes every document under `docs/`, the handbook in `docs/handbook/` and the manuscripts in `docs/manuscript/`, and says what each one owns. Each fact is told once, in its owner; every other document links to the owner instead of repeating it. It does not hold any of those facts itself. The repository's front door is [../README.md](../README.md), and the rules for working in it are [../AGENTS.md](../AGENTS.md).
 
 ## Where to start
 
@@ -10,7 +10,9 @@ This page indexes every document under `docs/` and `docs/handbook/`, and says wh
 | Feel what a finished game is like | [VISION.md](VISION.md) |
 | Make a game | [handbook/tutorial.md](handbook/tutorial.md), then [handbook/README.md](handbook/README.md) |
 | Understand the code | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| Read the research paper or player handbook | [Manuscripts](manuscript/README.md) |
+| Understand the three views | [TRIPLE_VIEW.md](TRIPLE_VIEW.md) |
+| Put the games on a public site | [EXPORT.md](EXPORT.md), "A public site" |
+| Read the technical paper or the player's handbook | [Manuscripts](manuscript/README.md) |
 | Use the engine from your own program, or extend it | [COMPOSING.md](COMPOSING.md) |
 | Change the code | [../AGENTS.md](../AGENTS.md), then [TESTING.md](TESTING.md) |
 
@@ -18,9 +20,10 @@ This page indexes every document under `docs/` and `docs/handbook/`, and says wh
 
 | Document | Owns |
 |---|---|
-| [VISION.md](VISION.md) | The feeling of a finished game and the three pillars: one world in two views, exploration as art direction, a studio rather than one game. |
+| [VISION.md](VISION.md) | The feeling of a finished game and the three pillars: one world in three views, exploration as art direction, a studio rather than one game. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The layers of `src/` and what each holds, the three seams, the simulation step and its events, the views, the studio's structure, the player, and the tools. |
-| [DECISIONS.md](DECISIONS.md) | Each settled decision with its reason and consequences. |
+| [TRIPLE_VIEW.md](TRIPLE_VIEW.md) | The three views (top-down, chase, first person): how the player switches between them, the chase camera and its constants, what each view draws and shows, transitions, how recordings, saves and digests carry the view, and the tests that hold it. |
+| [DECISIONS.md](DECISIONS.md) | Each settled decision with its reason and consequences, the licence (D-01) among them. |
 | [ORIGINALITY.md](ORIGINALITY.md) | The rule that nothing comes from an existing game, and how provenance records enforce it. |
 
 ## Reference
@@ -32,11 +35,11 @@ This page indexes every document under `docs/` and `docs/handbook/`, and says wh
 | [SCRIPTS.md](SCRIPTS.md) | Flags, counters, conditions, script steps, tasks and events, and how scripts run and are validated. |
 | [PROJECT_FORMAT.md](PROJECT_FORMAT.md) | Every field of a project and of a map file, text in more than one language, skeletons and new games, and migrations. |
 | [project.schema.json](project.schema.json) | The project format as a JSON Schema, generated from `src/content/schema.ts` by `tools/schema.mjs`. |
-| [CLI.md](CLI.md) | The `frontier` command line that operates any game folder: each command, its options and its exit status. |
+| [CLI.md](CLI.md) | Every program under `tools/` and every npm script: the `frontier` command line that operates any game folder (each command, its options and its exit status), the gate and each of its checks, local CI and the pre-push hook, the tools that re-record, the manuscript tools. |
 | [COMPOSING.md](COMPOSING.md) | The supported surface for using the engine without the studio, with examples a test runs, and the extension points: a new view, tile kind, script step, world generator, workshop or generated game. |
-| [EXPORT.md](EXPORT.md) | What an export writes, the provenance it requires, the desktop folder made from it, and the public site. |
-| [PERFORMANCE.md](PERFORMANCE.md) | The frame budget, how it is measured, what was measured, and why the renderers are fast. |
-| [TESTING.md](TESTING.md) | How the tests are organised and run, their shared support code, and the stored references: the golden frames, the reveal table, the recordings and the parity references. |
+| [EXPORT.md](EXPORT.md) | What an export writes and what the exported player does, the provenance and credits it carries, the desktop folder made from it, and the public static site and how it is published. |
+| [PERFORMANCE.md](PERFORMANCE.md) | The frame budget, how it is measured, what was measured for the three views, and why the renderers are fast. |
+| [TESTING.md](TESTING.md) | How the tests are organised and run (every test file, by area), their shared support code, and the stored references: the golden frames, the reveal table, the recordings and the parity references. |
 
 ## Plans
 
@@ -60,8 +63,21 @@ This page indexes every document under `docs/` and `docs/handbook/`, and says wh
 | [handbook/regions.md](handbook/regions.md) | The Regions and reveal workshop: region hues, colour order, mist tint and the reveal curves. |
 | [handbook/creatures.md](handbook/creatures.md) | The Creatures workshop. |
 | [handbook/moves.md](handbook/moves.md) | The Moves workshop and the hue chart. |
+| [handbook/story.md](handbook/story.md) | The Dialogue and events workshop: flags, events, tasks and entity scripts as the studio edits them. |
+| [handbook/encounters.md](handbook/encounters.md) | The Encounters workshop: zones, tables and the seeded walk that checks them. |
 | [handbook/art.md](handbook/art.md) | The Art workshop and provenance for art. |
 | [handbook/settings.md](handbook/settings.md) | The Settings drawer: keys, comfort, accessibility, language and sound. |
+
+## The manuscripts
+
+[manuscript/README.md](manuscript/README.md) is the manuscripts' own guide. Two manuscripts render to PDF through docxology/template; their numbers, figures and PDFs are bound to the code by `tools/manuscripts/` ([CLI.md](CLI.md), "The manuscripts"), so they say nothing that the code does not.
+
+| Document | Owns |
+|---|---|
+| [manuscript/README.md](manuscript/README.md) | What the manuscripts are, their layout, the commands that check and render them, and the rules their text follows. |
+| [manuscript/Frontier_Studio_Architecture/README.md](manuscript/Frontier_Studio_Architecture/README.md) | The technical paper: one simulation and three views, the reveal contract, the layers, rules as data, the studio and how it is verified. |
+| [manuscript/Frontier_Studio_Handbook/README.md](manuscript/Frontier_Studio_Handbook/README.md) | The storybook player's guide to the paradigm and its games. |
+| [manuscript/historical-review-pdfs/README.md](manuscript/historical-review-pdfs/README.md) | An archive of the two original review PDFs and their fingerprints. It is never edited. |
 
 ## Guides outside `docs/`
 
@@ -87,4 +103,9 @@ When a fact changes, change its owner and check the documents that link to it.
 | Why a choice was made | [DECISIONS.md](DECISIONS.md) |
 | Commands and options of the tools | [CLI.md](CLI.md), [EXPORT.md](EXPORT.md) |
 | Frame budgets | [PERFORMANCE.md](PERFORMANCE.md) |
+| The three views, the chase camera, how the player switches views | [TRIPLE_VIEW.md](TRIPLE_VIEW.md) |
+| Which language and view an exported game starts in | [PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Text in more than one language" |
+| The public site and how it is published | [EXPORT.md](EXPORT.md) |
+| The licence | [DECISIONS.md](DECISIONS.md) (D-01), [../LICENSE](../LICENSE) |
+| Every test file and what its area covers | [TESTING.md](TESTING.md) |
 | What each workshop's screen offers | the workshop's page in the [handbook](handbook/README.md) |
