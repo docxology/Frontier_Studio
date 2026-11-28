@@ -124,6 +124,8 @@ record beside the PDF. The fingerprint covers the manuscript sources, their hydr
 This gate renders nothing and fails for a missing or stale PDF. The manuscript test in `npm run check` checks source text.
 `npm run ci` runs that source gate in a clean export. Run the PDF fingerprint gate separately.
 
+The current review PDFs and records live in each lane's `output/pdf/`. Earlier review PDFs and their paired records are in the [historical archive](historical-review-pdfs/README.md).
+
 ## The figures
 
 All six are drawn by `tools/manuscripts/figures.mjs` and encoded by the [shared PNG helper](../TESTING.md). Both manuscripts get all six in their
