@@ -17,6 +17,12 @@ import { checkProvenance, readEntries } from './provenance.mjs';
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
 
 export const ENTRY = 'src/player/main.ts';
+
+/**
+ * The licence the repository is under (docs/DECISIONS.md, D-01), as the exporter names it: `files` are the repository's own files
+ * of its text and its notice, which travel with every export and every desktop folder.
+ */
+export const LICENCE = { name: 'Apache License 2.0', identifier: 'Apache-2.0', files: ['LICENSE', 'NOTICE'] };
 const IMPORT = /(?:^|\n)\s*(?:import|export)\b[^'"\n]*?from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
 
 const strip = text => nodeModule.stripTypeScriptTypes(text, { mode: 'strip' });
@@ -81,6 +87,7 @@ export function exportProblems(projectDir) {
   const dir = resolve(projectDir);
   const stored = JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8'));
   return [
+    ...LICENCE.files.filter(f => !existsSync(join(ROOT, f))).map(f => `${f} is missing from the repository root, so the export could not carry the licence`),
     ...assetFolders(dir, exportFolders(dir, stored)).flatMap(f => checkProvenance(join(dir, f), { label: f })),
     ...checkProvenance(join(ROOT, 'assets'), { label: 'assets' }),
   ];
@@ -94,6 +101,7 @@ export function credits(projectDir) {
     game: String(stored.name ?? ''),
     folders: assetFolders(dir, exportFolders(dir, stored)).sort().map(folder => ({ folder, files: readEntries(join(dir, folder)) })),
     engine: readEntries(join(ROOT, 'assets')),
+    licence: { name: LICENCE.name, identifier: LICENCE.identifier, files: [...LICENCE.files] },
   };
 }
 
@@ -111,6 +119,10 @@ export function creditsMarkdown(c) {
     'Bundled with the Frontier Studio engine (`assets/`).',
     '',
     ...c.engine.flatMap(entry),
+    '',
+    '## Licence',
+    '',
+    `The engine files this game ships (the modules under \`src/\` and the bundled assets above) are under the ${c.licence.name}. The licence text is in \`${c.licence.files[0]}\` and the notice in \`${c.licence.files[1]}\`, beside this file; keep both with the game. The terms of the game's own assets are the ones its records state above.`,
     '',
   ].join('\n');
 }
@@ -137,6 +149,7 @@ export function exportGame(projectDir, outDir) {
   const c = credits(dir);
   write('CREDITS.md', creditsMarkdown(c));
   write('credits.json', JSON.stringify(c, null, 2) + '\n');
+  for (const f of LICENCE.files) write(f, readFileSync(join(ROOT, f)));
   // Atlases are named by file only and always live in art/, so that folder is carried whenever one is named.
   for (const folder of exportFolders(dir, stored)) {
     for (const rel of walk(join(dir, folder))) write(`${folder}/${rel}`, readFileSync(join(dir, folder, rel)));
@@ -167,8 +180,14 @@ export function checkExport(projectDir) {
       }
     }
     const shipped = files.filter(f => /^[^/]+\//.test(f) && !/^(src|maps)\//.test(f) && !f.endsWith('.json') && !f.endsWith('/PROVENANCE.json'));
+    for (const f of LICENCE.files) {
+      if (!files.includes(f)) problems.push(`the export has no ${f}`);
+      else if (!readFileSync(join(a, f)).equals(readFileSync(join(ROOT, f)))) problems.push(`the export's ${f} is not the repository's`);
+    }
     if (!files.includes('CREDITS.md') || !files.includes('credits.json')) problems.push('the export has no CREDITS.md or credits.json');
     else {
+      if (JSON.parse(readFileSync(join(a, 'credits.json'), 'utf8')).licence?.name !== LICENCE.name) problems.push(`credits.json does not name the licence (${LICENCE.name})`);
+      if (!readFileSync(join(a, 'CREDITS.md'), 'utf8').includes(LICENCE.name)) problems.push(`CREDITS.md does not name the licence (${LICENCE.name})`);
       const listed = new Set(JSON.parse(readFileSync(join(a, 'credits.json'), 'utf8')).folders.flatMap(f => f.files.map(e => `${f.folder}/${e.file}`)));
       for (const f of shipped) if (!listed.has(f)) problems.push(`credits.json does not list ${f}`);
       if (!JSON.parse(readFileSync(join(a, 'credits.json'), 'utf8')).engine.some(e => e.file === 'fonts/frontier-5x8.json')) problems.push("credits.json does not credit the engine's bundled font");

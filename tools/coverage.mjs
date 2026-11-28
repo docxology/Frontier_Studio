@@ -5,8 +5,8 @@
 // (src/content/script.ts), the condition operators from the same place, item kinds, move categories, effect
 // kinds, stats and targets, attunement stages and the reveal's `detail` from the patterns of the project schema
 // (src/content/schema.ts), the challenger skills (src/content/challenger.ts), the region order modes
-// (src/core/palette.ts), the collision modes (src/content/map.ts) and the deed kinds (the `DeedKind` type of
-// src/world/deeds.ts, read from its text, so a change to it is noticed or fails loudly). What is not an
+// (src/core/palette.ts), the collision modes (src/content/map.ts), the deed kinds (`DEED_KINDS` of
+// src/world/deeds.ts) and the entity kinds (`ENTITY_KINDS` of src/world/entities.ts). What is not an
 // enumeration (heights, warps, regions with a mist or a sky, art with edges and sprites, a growth line, a party of
 // several, a language besides the default and so on) is a structural feature, listed once below, each with the
 // test that says where the game uses it.
@@ -16,7 +16,7 @@
 //
 // Both take --json. Nothing here names a game: a game is a folder, named on the command line.
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHALLENGER_SKILLS } from '../src/content/challenger.ts';
 import { COLLISION, LAYER_NAMES, decodeMap } from '../src/content/map.ts';
@@ -25,6 +25,8 @@ import { PROJECT_FORMAT } from '../src/content/project.ts';
 import { jsonSchema } from '../src/content/schema.ts';
 import { BUILTIN_FLAG, STORY_DEFS } from '../src/content/script.ts';
 import { ORDER_MODES } from '../src/core/palette.ts';
+import { DEED_KINDS } from '../src/world/deeds.ts';
+import { ENTITY_KINDS } from '../src/world/entities.ts';
 import { HEIGHTS } from '../src/world/heights.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 import { ROOT } from './lib.mjs';
@@ -54,14 +56,6 @@ function alternatives(pattern, what) {
 
 const words = path => alternatives(schemaAt(path), path);
 
-/** The deed kinds the simulation knows, from the `DeedKind` type; any other id a `deed` step names is a deed of its own. */
-function deedKinds() {
-  const text = readFileSync(join(ROOT, 'src', 'world', 'deeds.ts'), 'utf8');
-  const m = /export type DeedKind = ([^;]+);/.exec(text);
-  if (!m) throw new Error("coverage: src/world/deeds.ts no longer exports `type DeedKind = 'a' | 'b'`");
-  return [...m[1].matchAll(/'([a-z-]+)'/g)].map(x => x[1]);
-}
-
 /** The prefixes of the names the game provides for conditions (beacon:, task:, item:), from the BUILTIN_FLAG pattern. */
 function builtinPrefixes() {
   const m = /^\^\(\?:(.+)\)\$$/.exec(BUILTIN_FLAG.source);
@@ -74,8 +68,6 @@ const triggerKinds = () => STORY_DEFS.trigger.oneOf.map(t => t.properties.kind.c
 const compareOps = () => STORY_DEFS.condition.oneOf.find(c => c.properties.op).properties.op.enum;
 const conditionForms = () => STORY_DEFS.condition.oneOf.map(c => Object.keys(c.properties).find(k => k !== 'op' && k !== 'value'));
 
-/** The kinds of thing that stand on a map, as docs/PROJECT_FORMAT.md lists them; any other lowercase name is an entity kind of the game's own. */
-const ENTITY_KINDS = ['sign', 'person', 'item', 'creature', 'door'];
 const FACINGS = STORY_DEFS.step.oneOf.find(s => s.properties.do.const === 'face').properties.facing.enum.filter(f => f !== 'player');
 
 // ---- Reading a game --------------------------------------------------------------------------------
@@ -155,7 +147,7 @@ const where = (list, test) => list.filter(test).map(x => x.path);
  */
 export function catalog() {
   const list = [];
-  const deeds = deedKinds();
+  const deeds = DEED_KINDS;
   const add = (group, id, label, find) => list.push({ group, id: `${group}.${id}`, label, find });
 
   // Story: what the scripts are made of.

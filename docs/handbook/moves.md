@@ -48,7 +48,7 @@ The multipliers are `effectiveness` in `src/rules/elements.ts`: an attack is str
 
 ## Warnings
 
-A move that no species knows or learns appears in the validation panel as "No species knows 'name'". It is legal, and usually means a species is missing the move. The matching warning for species with no move of their own hue is in [creatures.md](creatures.md).
+A move that no species knows or learns appears in the validation panel as "No species knows or learns 'name'". It is legal, and usually means a species is missing the move. The matching warning for species with no move of their own hue is in [creatures.md](creatures.md).
 
 ## By hand
 

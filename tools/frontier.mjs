@@ -10,7 +10,7 @@
 //   play <game> <recording>             replay one recording (a file, or a name in the game's recordings/)
 //   playthrough <game> [--view topdown|chase|firstperson] [--check] [--verbose]
 //                                       regenerate the game's recordings from its plan (playthrough.mjs)
-//   render <game> --view topdown|chase|firstperson [--x N --y N --angle RADIANS]
+//   render <game> --view topdown|chase|firstperson [--map NAME] [--x N --y N --angle RADIANS]
 //          [--explore 0..1 | --explore sight [--steps N]] [--time HOURS] [--size WxH] --out file.png
 //   serve <game> [--port N]             serve the exported player of the game
 //   studio <game> [--port N]            serve the studio opened on the game
@@ -41,7 +41,7 @@ class CliError extends Error {
   }
 }
 
-const VALUE_FLAGS = new Set(['view', 'x', 'y', 'angle', 'explore', 'size', 'out', 'steps', 'time', 'port', 'from', 'name']);
+const VALUE_FLAGS = new Set(['view', 'x', 'y', 'angle', 'explore', 'size', 'out', 'steps', 'time', 'port', 'from', 'name', 'map']);
 const SWITCHES = new Set(['json', 'check', 'verbose']);
 
 /** `{ positional, flags }`; the switches (`--json`, `--check`, `--verbose`) take no value, every other flag takes one. */
@@ -125,6 +125,22 @@ async function render({ positional, flags }) {
   if (level !== null && !(level >= 0 && level <= 1)) throw new CliError(`--explore must be a number from 0 to 1, or 'sight', not '${explore}'`);
 
   const { state } = await boot(dir);
+  // --map draws another map of the game: the player starts where a warp into it arrives (else on its spawn tile), and --x and --y place them on it.
+  const mapName = flags.map;
+  if (mapName !== undefined) {
+    const names = Object.keys(state.world.maps);
+    if (!names.includes(mapName)) throw new CliError({ path: 'map', message: `--map '${mapName}' is not a map of this game; the maps are ${names.join(', ')}` });
+    const target = state.world.maps[mapName].map;
+    const arrival = Object.values(state.world.maps).flatMap(slot => slot.map.warps ?? []).find(w => w.to.map === mapName);
+    const [sx, sy] = arrival ? [arrival.to.x, arrival.to.y] : [Math.floor(target.spawn.x), Math.floor(target.spawn.y)];
+    const { switchMap } = await import('../src/sim/maps.ts');
+    if (mapName !== state.world.current) switchMap(state, mapName, sx, sy);
+    else Object.assign(state.player, { x: sx + 0.5, y: sy + 0.5 });
+  }
+  const here = state.map;
+  for (const [name, v, size] of [['x', x, here.width], ['y', y, here.height]]) {
+    if (v !== undefined && !(v >= 0 && v < size)) throw new CliError({ path: name, message: `--${name} ${v} is outside the map '${state.world.current}', which is ${here.width} by ${here.height} tiles` });
+  }
   const { createFrame } = await import('../src/render/frame.ts');
   const { drawTopDown } = await import('../src/render/topdown.ts');
   const { drawFirstPerson } = await import('../src/render/firstperson.ts');
@@ -154,13 +170,14 @@ async function render({ positional, flags }) {
   return {
     ok: true,
     view,
+    map: state.world.current,
     out,
     width,
     height,
     bytes: png.length,
     player: { x: player.x, y: player.y, angle: player.angle },
     explore: level === null ? { mode: 'sight', steps } : { mode: 'fill', level },
-    text: `wrote ${flags.out} (${view}, ${width}x${height}, player at ${player.x}, ${player.y}, angle ${player.angle}, explore ${explore})`,
+    text: `wrote ${flags.out} (${view}${mapName === undefined ? '' : `, map ${mapName}`}, ${width}x${height}, player at ${player.x}, ${player.y}, angle ${player.angle}, explore ${explore})`,
   };
 }
 

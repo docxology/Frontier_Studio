@@ -11,8 +11,11 @@ The in-game interface, drawn over a finished frame and the same in both views: t
 | `menu.ts` | The menu framework: a stack of screens, each a titled list with a cursor, `stepMenu`, `drawMenu`, held-key repeat. |
 | `battle.ts` | The battle screen as a presentation state machine: plays the `battle-turn` events back one at a time, opens the menus for the next choice, builds the `BattleScene` that `render/battle.ts` draws. |
 | `battle-session.ts` | The glue between a page's keys and loop and that machine: key handling, device buttons, `shape` (replaces the intent while a battle is on) and `draw` (flat, or staged on the ground in first person). |
+| `notices.ts` | What the game says on its own account (a creature changed form, a lost battle's return) waits in a queue and is shown one box at a time, only when nothing else is being said. |
+| `growth.ts` | The lines told when a creature changes form (`growthLines`). |
 | `strings.ts` | The interface's own words: built-in English and Spanish tables, `t(key)`, the active language, project string tables, `tr` and `localizeSpeech`, which translate text as it is about to be shown. |
 | `screens/pause.ts` | The pause menu (`PAUSE_DESTINATIONS`). Party, Bag and Index open their screens when given a `PauseEnv` and a placeholder naming the backlog issue otherwise; World map, Save and Settings always open the placeholder. |
+| `screens/settings.ts` | The settings screen of the pause menu: view at start, comfort, stage marks, language and sound, read and written through a `SettingsEnv`; the step rules for its stepped rows. |
 | `screens/party.ts` | The party screen: one row each with a vigor bar and hue swatch, and a page of stats, moves and party actions. |
 | `screens/bag.ts` | The bag: held items with counts, an item page, and use on a party member outside battle. |
 | `screens/index.ts` | The index of every species of the project, gray until met, through the reveal. |

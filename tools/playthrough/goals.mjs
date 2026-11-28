@@ -42,8 +42,9 @@ export function talk(map, id, until) {
 /**
  * Walk onto the tile a challenger watches, which starts the battle; done once the defeat flag is set. The player first
  * trains in the map's tall grass until the best creature reaches `minLevel`, two levels more for every defeat so far.
+ * `zone` names the encounter zone to train in (see `level`); absent means the nearest tall grass of any zone.
  */
-export function challenge(map, id, ctx, minLevel) {
+export function challenge(map, id, ctx, minLevel, zone = null) {
   const def = ctx.maps[map].entities.find(e => e.id === id);
   const c = def.challenger;
   const way = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }[def.facing ?? 'south'];
@@ -59,7 +60,7 @@ export function challenge(map, id, ctx, minLevel) {
       lost0 ??= d.stats.lostToPeople;
       const need = minLevel + 2 * (d.stats.lostToPeople - lost0);
       if (d.bestLevel() < need) {
-        trainer = trainer?.need === need ? trainer : { need, goal: level(need, map) };
+        trainer = trainer?.need === need ? trainer : { need, goal: level(need, map, zone) };
         return void trainer.goal.act(d);
       }
       if (d.towards(map)) d.walkTo(tile, { zone: true, sight: false });
@@ -67,7 +68,7 @@ export function challenge(map, id, ctx, minLevel) {
   };
 }
 
-/** Fight wild creatures in the nearest patch of tall grass of a map until the party's best creature reaches `n`. */
+/** Fight wild creatures in the nearest patch of tall grass of a map (of the encounter zone `zone`, when one is named) until the party's best creature reaches `n`. */
 export function level(n, map, zone = null) {
   let pair = null;
   let turn = 0;

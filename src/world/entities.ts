@@ -35,11 +35,15 @@ export interface ChallengerDef {
   readonly flag: string;
 }
 
+/** The kinds of thing the engine knows how to draw and place by default, as a runtime list; an author may use any other lowercase name as a kind of their own. */
+export const ENTITY_KINDS = ['sign', 'person', 'item', 'creature', 'door'] as const;
+export type EntityKind = (typeof ENTITY_KINDS)[number];
+
 /** The stored form of an entity, as the map file lists it. */
 export interface EntityDef {
   /** Unique within the map. */
   readonly id: string;
-  /** What sort of thing it is: 'sign', 'person', 'item', 'creature', 'door' or a name of the author's own. */
+  /** What sort of thing it is: one of `ENTITY_KINDS` or a name of the author's own. */
   readonly kind: string;
   /** The tile it stands on. */
   readonly x: number;

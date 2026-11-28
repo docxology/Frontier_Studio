@@ -7,7 +7,7 @@ import { allLanguages, resolveLanguage } from '../content/strings.ts';
 import { VIEW_ORDER, viewNamed } from '../sim/state.ts';
 import { languageLabel, viewLabel } from '../ui/strings.ts';
 import { FOV_MAX, FOV_MIN, TURN_MAX, TURN_MIN } from '../render/comfort.ts';
-import type { SettingsStore } from './settings.ts';
+import type { SettingsStore } from '../settings/store.ts';
 
 const VIEW_TITLES: Record<ControlScheme, string> = { topdown: 'Top-down keys', firstperson: 'Chase and first person keys' };
 

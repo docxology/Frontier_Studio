@@ -1,10 +1,12 @@
 // The pause menu. Destinations that do not exist yet open a placeholder that
-// names the backlog issue which builds them; each is replaced by its owner.
+// names the backlog issue which builds them; each is replaced by its owner. A page with only some
+// of them (`PauseEnv.onlyReal`) shows just those.
 
 import { CLOSE, createScreen, POP, push, type MenuItem, type MenuScreen } from '../menu.ts';
 import { createBagScreen, type BagEnv } from './bag.ts';
 import { createIndexScreen, type IndexEnv } from './index.ts';
 import { createPartyScreen, type PartyEnv } from './party.ts';
+import { createSettingsScreen, type SettingsEnv } from './settings.ts';
 import { hasInterfaceString, t } from '../strings.ts';
 
 /** A screen that says what is missing and which backlog key builds it. */
@@ -31,12 +33,16 @@ export interface PauseEnv {
   readonly party?: PartyEnv;
   readonly index?: IndexEnv;
   readonly bag?: BagEnv;
+  /** The settings screen (src/ui/screens/settings.ts). Without it Settings opens its placeholder. */
+  readonly settings?: SettingsEnv;
+  /** True for a page that has only some destinations (the exported player): those with no real screen are left out of the menu instead of opening a placeholder. */
+  readonly onlyReal?: boolean;
 }
 
 export function createPauseMenu(env: PauseEnv = {}): MenuScreen {
   const real = (label: string): (() => MenuScreen) | null =>
-    label === 'Party' && env.party ? () => createPartyScreen(env.party!) : label === 'Index' && env.index ? () => createIndexScreen(env.index!) : label === 'Bag' && env.bag ? () => createBagScreen(env.bag!) : null;
-  const items: MenuItem[] = PAUSE_DESTINATIONS.map(([label, key, what]) => {
+    label === 'Party' && env.party ? () => createPartyScreen(env.party!) : label === 'Index' && env.index ? () => createIndexScreen(env.index!) : label === 'Bag' && env.bag ? () => createBagScreen(env.bag!) : label === 'Settings' && env.settings ? () => createSettingsScreen(env.settings!) : null;
+  const items: MenuItem[] = PAUSE_DESTINATIONS.filter(([label]) => !env.onlyReal || real(label) !== null).map(([label, key, what]) => {
     const open = real(label);
     const shown = hasInterfaceString(`pause.${label}`) ? t(`pause.${label}`) : label; // a destination added without words shows its own label
     return {

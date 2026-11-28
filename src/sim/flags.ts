@@ -3,7 +3,7 @@
 // compared in a digest and rebuilt. Reading it (this file) never changes it except through
 // `setFlag`; what a change sets off (triggers, tasks) is in script.ts.
 
-import type { Compare, Condition, FlagKind } from '../content/script.ts';
+import { parseBeacon, type Compare, type Condition, type FlagKind } from '../content/script.ts';
 import type { Entity } from '../world/entities.ts';
 import type { GameState } from './state.ts';
 
@@ -48,15 +48,18 @@ export function createProgress(flags: Readonly<Record<string, FlagInfo>>): Progr
   return { flags: Object.fromEntries(Object.entries(flags).map(([name, f]) => [name, f.initial])), inventory: {}, done: [], hidden: [], runner: idleRunner() };
 }
 
-const BEACON = /^beacon:(\d+),(\d+)$/;
-
-/** A flag's value: a declared one from the state, or a built-in (`beacon:<x>,<y>`, `task:<id>`, `item:<id>`) from the game. Anything else is 0. */
-export function getFlag(state: GameState, name: string): number {
-  const beacon = BEACON.exec(name);
+/**
+ * A flag's value: a declared one from the state, or a built-in (`beacon:<x>,<y>`, `task:<id>`, `item:<id>`) from the game. Anything else is 0.
+ * A beacon name that names a map (`beacon:<x>,<y>@<map>`) reads that map, wherever the player is. A bare one reads `home`, the map the
+ * condition speaks of (a task's own map), and the map being played when no `home` is given.
+ */
+export function getFlag(state: GameState, name: string, home?: string): number {
+  const beacon = parseBeacon(name);
   if (beacon) {
-    const x = Number(beacon[1]);
-    const y = Number(beacon[2]);
-    return x < state.map.width && y < state.map.height && state.litBeacons.has(y * state.map.width + x) ? 1 : 0;
+    const at = beacon.map ?? home ?? state.world.current;
+    const slot = Object.hasOwn(state.world.maps, at) ? state.world.maps[at] : undefined;
+    if (!slot) return 0;
+    return beacon.x < slot.map.width && beacon.y < slot.map.height && slot.litBeacons.has(beacon.y * slot.map.width + beacon.x) ? 1 : 0;
   }
   if (name.startsWith('task:')) return state.progress.done.includes(name.slice(5)) ? 1 : 0;
   if (name.startsWith('item:')) return state.progress.inventory[name.slice(5)] ?? 0;
@@ -76,12 +79,12 @@ function compare(a: number, op: Compare, b: number): boolean {
   }
 }
 
-/** Whether a condition holds now. */
-export function holds(state: GameState, c: Condition): boolean {
-  if ('all' in c) return c.all.every(x => holds(state, x));
-  if ('any' in c) return c.any.some(x => holds(state, x));
-  if ('not' in c) return !holds(state, c.not);
-  return compare(getFlag(state, c.flag), c.op ?? '==', c.value === undefined ? 1 : numeric(c.value));
+/** Whether a condition holds now. `home` is the map a bare beacon name in it speaks of (see `getFlag`). */
+export function holds(state: GameState, c: Condition, home?: string): boolean {
+  if ('all' in c) return c.all.every(x => holds(state, x, home));
+  if ('any' in c) return c.any.some(x => holds(state, x, home));
+  if ('not' in c) return !holds(state, c.not, home);
+  return compare(getFlag(state, c.flag, home), c.op ?? '==', c.value === undefined ? 1 : numeric(c.value));
 }
 
 /** Give a declared flag or counter a value; true when it changed. Throws a sentence for a name the project did not declare. */

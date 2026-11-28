@@ -11,18 +11,14 @@ import { setLanguage, setProjectStrings } from '../ui/strings.ts';
 import { generatorNames } from '../world/generators/index.ts';
 import { loadAtlases } from '../web/atlasLoader.ts';
 import { createDiagnostics, installGlobalHandlers, mountDiagnosticsPanel } from './diagnostics.ts';
-import { createSettingsStore } from './settings.ts';
+import { type GameIndex, type GameLink, chooseGame, gameHref, gameLabel } from './games.ts';
+import { createSettingsStore } from '../settings/store.ts';
 import { mountSettingsPanel } from './settingsPanel.ts';
 
 const diagnostics = createDiagnostics();
 installGlobalHandlers(window, diagnostics, (entry) => showFailure(entry.message));
 (window as unknown as { __frontierErrors: () => unknown[] }).__frontierErrors = () => [...diagnostics.list()];
 
-/** What the server lists under games/: the index tools/games.mjs makes, served live by the development server and written by the static build. */
-interface GameIndex {
-  readonly default: string;
-  readonly games: readonly { readonly id: string; readonly name: string; readonly path: string }[];
-}
 
 async function fetchChecked(url: string, what: string): Promise<Response> {
   const response = await fetch(url);
@@ -36,29 +32,64 @@ async function loadIndex(): Promise<GameIndex> {
   return index as GameIndex;
 }
 
-/** Fills the picker in the header with the games the server knows; choosing one reloads the page on that game (?game=<id>). */
-function mountGamePicker(index: GameIndex, current: string): void {
+/** Fills the picker in the header with the games the server knows; choosing one reloads the page on that game (?game=<id>). `current` is null when the address names no game there is, and the picker then asks to choose one. */
+function mountGamePicker(index: GameIndex, current: string | null): void {
   const select = document.getElementById('game-picker');
   if (!(select instanceof HTMLSelectElement)) throw new Error("index.html has no select with the id 'game-picker'");
+  if (current === null) {
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = 'Choose…';
+    none.disabled = true;
+    select.append(none);
+  }
   for (const game of index.games) {
     const option = document.createElement('option');
     option.value = game.id;
-    option.textContent = game.name === game.id ? game.id : `${game.name} (${game.id})`;
+    option.textContent = gameLabel(game);
     select.append(option);
   }
-  select.value = current;
+  select.value = current ?? '';
   select.addEventListener('change', () => {
-    window.location.search = `?game=${encodeURIComponent(select.value)}`;
+    window.location.href = gameHref(select.value);
   });
+}
+
+/** The address names a game that is not here: say so, plainly, in the main area, with the games there are as links. Nothing else of the studio is started. */
+function showUnknownGame(message: string, links: readonly GameLink[]): void {
+  const area = document.getElementById('workshop');
+  if (!area) throw new Error("index.html has no element with the id 'workshop'");
+  document.getElementById('workshops')?.replaceChildren();
+  const box = document.createElement('div');
+  box.className = 'unknown-game';
+  const title = document.createElement('h2');
+  title.textContent = 'No such game';
+  const text = document.createElement('p');
+  text.textContent = message;
+  const list = document.createElement('ul');
+  for (const link of links) {
+    const item = document.createElement('li');
+    const anchor = document.createElement('a');
+    anchor.href = link.href;
+    anchor.textContent = link.label;
+    item.append(anchor);
+    list.append(item);
+  }
+  box.append(title, text, list);
+  area.replaceChildren(box);
+  document.body.classList.add('no-game'); // the rail and the project's buttons have nothing to act on
 }
 
 async function main(): Promise<void> {
   const index = await loadIndex();
-  const id = new URLSearchParams(window.location.search).get('game') ?? index.default;
-  const entry = index.games.find((g) => g.id === id);
-  if (!entry) throw new Error(`There is no game '${id}'. The games here are: ${index.games.map((g) => g.id).join(', ') || 'none'}.`);
-  mountGamePicker(index, entry.id);
-  const base = `./${entry.path}`;
+  const choice = chooseGame(window.location.search, index);
+  if (choice.kind === 'unknown') {
+    mountGamePicker(index, null);
+    return showUnknownGame(choice.message, choice.links);
+  }
+  const id = choice.id;
+  mountGamePicker(index, id);
+  const base = `./${choice.path}`;
   const stored: unknown = await (await fetchChecked(`${base}project.json`, `The project of the game '${id}'`)).json();
   const maps: Record<string, unknown> = {};
   for (const name of mapNames(stored)) maps[name] = await (await fetchChecked(`${base}maps/${name}.json`, `The map file maps/${name}.json`)).json();

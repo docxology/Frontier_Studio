@@ -20,16 +20,43 @@
   code { font: 12px ui-monospace, monospace; color: var(--text); }
   .dim { color: var(--dim); }
 
-  header { display: flex; align-items: center; gap: 10px 14px; padding: 10px 16px 12px; flex-wrap: wrap; position: relative; }
+  /* One row from 720px up. Nothing in the bar breaks onto a second line there: the title, the picker and the buttons keep their size, and
+     what can be long (the project's name, the note after a save) gives way with an ellipsis; the validation count never does. Below 1000px the
+     bar tightens (smaller title and buttons, no "Game" word before the picker, a narrower picker) so that it still fits at 720px (below 800px it tightens once more, so that a dirty mark, "12 problems" and a long note still leave the row whole).
+     Below 720px it wraps on purpose: the spacer takes a whole line, so the title, picker, name and validation are one row and the
+     buttons a row of their own. */
+  header { display: flex; align-items: center; gap: 10px 10px; padding: 10px 16px 12px; flex-wrap: nowrap; position: relative; }
   header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--rule); }
-  header h1 { font-size: 15px; margin: 0; letter-spacing: 0.08em; text-transform: uppercase; }
+  header > * { flex: 0 0 auto; }
+  header h1 { font-size: 15px; margin: 0; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+  header button { white-space: nowrap; }
+  #project-name, #file-note { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #project-name { color: var(--dim); }
-  #game-picker-label { font-size: 12px; }
-  #game-picker { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
+  #game-picker-label { font-size: 12px; white-space: nowrap; }
+  #game-picker { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; max-width: 12em; vertical-align: middle; }
+  @media (max-width: 1000px) {
+    header { gap: 8px 6px; }
+    header h1 { font-size: 13px; letter-spacing: 0.06em; }
+    header button { padding: 5px 7px; font-size: 13px; }
+    #game-picker-label .label-text { display: none; }
+    #game-picker { max-width: 9em; }
+  }
+  @media (max-width: 800px) {
+    header { gap: 8px 5px; }
+    header h1 { font-size: 12px; letter-spacing: 0.04em; }
+    header button { padding: 5px 5px; font-size: 12px; }
+    #game-picker { max-width: 7em; }
+  }
+  @media (max-width: 719px) {
+    header { flex-wrap: wrap; }
+    header .spacer { flex: 1 0 100%; height: 0; }
+    #project-name { flex: 1 1 8em; }
+    #game-picker-label .label-text { display: inline; }
+  }
   #dirty { color: var(--accent); }
   #validation { padding: 3px 10px; font-size: 12px; color: var(--dim); }
   #validation.bad { color: #f0b4a8; border-color: #8a4a40; }
-  .spacer { flex: 1; }
+  .spacer { flex: 1 1 0; min-width: 0; }
   #open-project, #save-project { color: var(--ink); background: var(--text); border-color: var(--text); }
   #open-project:hover, #save-project:hover { background: #fff; }
 
@@ -55,6 +82,12 @@
   #workshop { min-width: 0; min-height: 0; }
   #workshop .planned { padding: 24px 20px; max-width: 60ch; }
   #workshop .planned h2 { margin: 0 0 8px; font-size: 18px; }
+
+  .unknown-game { padding: 24px 20px; max-width: 60ch; }
+  .unknown-game h2 { margin: 0 0 8px; font-size: 18px; }
+  .unknown-game a { color: var(--text); }
+  body.no-game main { grid-template-columns: minmax(0, 1fr); }
+  body.no-game nav.rail, body.no-game #validation, body.no-game #undo, body.no-game #redo, body.no-game #open-project, body.no-game #save-project, body.no-game #open-settings { display: none; }
 
   .playtest { display: grid; grid-template-columns: minmax(0, 1fr) 250px; min-height: 100%; }
   .playtest.idle canvas, .playtest.idle .stage > :not(.notice), .playtest.idle .inspector { display: none; }
@@ -354,7 +387,7 @@
 <body>
 <header id="studio-bar">
   <h1>Frontier Studio</h1>
-  <label id="game-picker-label" class="dim">Game <select id="game-picker" aria-label="Game"></select></label>
+  <label id="game-picker-label" class="dim"><span class="label-text">Game</span> <select id="game-picker" aria-label="Game"></select></label>
   <span id="project-name"></span>
   <span id="dirty" hidden title="Unsaved changes" aria-label="Unsaved changes">&#9679;</span>
   <button id="validation" type="button" aria-expanded="false" aria-controls="problems">Valid</button>

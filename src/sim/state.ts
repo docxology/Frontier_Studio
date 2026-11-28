@@ -112,7 +112,7 @@ export type SimEvent =
   /** The player dismissed a finished battle: the party is back in `state.party`. */
   | { readonly type: 'battle-ended'; readonly outcome: Outcome }
   /** A script asks for a deed at a place (the deed system answers). */
-  | { readonly type: 'deed-requested'; readonly kind: string; readonly place: { readonly x: number; readonly y: number }; readonly radius: number; readonly amount: number }
+  | { readonly type: 'deed-requested'; readonly kind: string; readonly place: { readonly x: number; readonly y: number }; readonly radius: number; readonly amount: number; readonly map?: string }
   /** A task's condition came true. `region` is the region it belongs to, or null. */
   | { readonly type: 'task-completed'; readonly id: string; readonly name: string; readonly region: string | null }
   /** The player is leaving map `map` for map `to` (a warp). Raised before the maps are switched. */
@@ -120,7 +120,9 @@ export type SimEvent =
   /** The player arrived on map `map` at tile `x`, `y`, in region `region` of that map, having come from map `from`. Raised after the maps are switched. */
   | { readonly type: 'map-entered'; readonly map: string; readonly from: string; readonly x: number; readonly y: number; readonly region: number }
   /** A lost battle sent the player back to the rest point `map`, `x`, `y` and healed the party. Raised after the maps are switched. */
-  | { readonly type: 'party-recovered'; readonly map: string; readonly x: number; readonly y: number };
+  | { readonly type: 'party-recovered'; readonly map: string; readonly x: number; readonly y: number }
+  /** A creature changed form (src/sim/growth.ts): `from` and `into` are species ids, `level` the level it had, `where` the list it is in and `index` its position there. `learned` and `pending` are the moves the new form taught at once and those it had no room for. */
+  | { readonly type: 'creature-changed'; readonly from: string; readonly into: string; readonly level: number; readonly where: 'party' | 'storage'; readonly index: number; readonly learned: readonly string[]; readonly pending: readonly string[] };
 
 /** What the step remembers so it can tell when something is crossed rather than merely held. */
 export interface Watch {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HEIGHT_LIMITS, MapError, decodeMap, encodeMap, validateMap, type MapFile } from '../src/content/map.ts';
+import { drawChase } from '../src/render/chase.ts';
 import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { createFrame, type Frame } from '../src/render/frame.ts';
 import { ledgeShadowPx, wallShadowPx } from '../src/render/relief.ts';
@@ -285,6 +286,98 @@ test('the ray helper reports the nearest low obstacle and stops at a tall one', 
   assert.deepEqual(ray.span(8, 8), { top: 1, bottom: -0.5 });
   ray.reset();
   assert.equal(ray.lowDist, Infinity);
+});
+
+test('the ray helper remembers every low obstacle, nearest first, and the first is the one it always reported', () => {
+  const map = build((_set, block, wall) => {
+    block(4, 8);
+    wall(4, 8, 1);
+    block(6, 8);
+    wall(6, 8, 2);
+    block(9, 8);
+    wall(9, 8, 2);
+    block(11, 8);
+    wall(11, 8, 8);
+  });
+  const ray = createRayHeights(map, 2.5, 8.5);
+  ray.reset();
+  assert.equal(ray.lowCount, 0);
+  for (const [x, dist] of [[3, 0.5], [4, 1.5], [5, 2.5], [6, 3.5], [9, 6.5]] as const) assert.equal(ray.enter(x, 8, dist, 0), false);
+  assert.equal(ray.lowCount, 3);
+  assert.deepEqual([...ray.lowDists.slice(0, 3)], [1.5, 3.5, 6.5]);
+  assert.deepEqual([...ray.lowXs.slice(0, 3)], [4, 6, 9]);
+  assert.deepEqual([ray.lowDist, ray.lowX, ray.lowY], [1.5, 4, 8], 'the nearest is still reported on its own');
+  assert.equal(ray.enter(11, 8, 8.5, 0), true);
+  ray.reset();
+  assert.equal(ray.lowCount, 0);
+  assert.equal(ray.lowDist, Infinity);
+});
+
+for (const [name, draw] of [['first person', drawFirstPerson], ['chase', drawChase]] as const) {
+  test(`${name}: a low wall behind a lower one shows above it, and every strip is drawn in depth order`, () => {
+    // Quarters 1 and 2 are half-tile-or-less walls, seen over by either eye (the chase eye is higher than the player's).
+    const render = (near: number, far: number, tall = false): Frame => {
+      const map = build((set, block, wall) => {
+        if (tall) set(13, 8, TILE.tree!);
+        for (let y = 0; y < H; y++) {
+          if (near > 0) { block(7, y); wall(7, y, near); }
+          if (far > 0) { block(10, y); wall(10, y, far); }
+        }
+      });
+      const state = gameOn(map);
+      state.field.values.fill(1);
+      place(state, 4, 8);
+      const frame = createFrame(100, 80);
+      draw(state, frame);
+      return frame;
+    };
+    const px = (f: Frame, x: number, y: number): string => [...f.data.slice((y * f.width + x) * 4, (y * f.width + x) * 4 + 3)].join(',');
+    const mid = 22; // away from the middle, where the chase view draws the player
+    const none = render(0, 0, true);
+    const nearOnly = render(1, 0, true);
+    const farOnly = render(0, 2, true);
+    const both = render(1, 2, true);
+    let nearRows = 0;
+    let farAbove = 0;
+    for (let y = 0; y < 80; y++) {
+      const hidesFar = px(nearOnly, mid, y) !== px(none, mid, y);
+      if (hidesFar) {
+        nearRows++;
+        assert.equal(px(both, mid, y), px(nearOnly, mid, y), `row ${y}: the nearer wall covers what is behind it`);
+      } else {
+        assert.equal(px(both, mid, y), px(farOnly, mid, y), `row ${y}: outside the nearer wall the taller one behind shows`);
+        if (px(farOnly, mid, y) !== px(none, mid, y)) farAbove++;
+      }
+    }
+    assert.ok(nearRows > 0, 'the nearer wall is drawn');
+    assert.ok(farAbove > 0, 'the wall behind shows above the nearer one, which the view used to leave out');
+  });
+}
+
+test('a wall seen over in front of a tall wall is drawn over it, in every column that has one', () => {
+  const base = build((set) => set(9, 8, TILE.tree!));
+  const fenced = build((set, block, wall) => {
+    set(9, 8, TILE.tree!);
+    block(5, 8);
+    wall(5, 8, 2);
+    block(7, 8);
+    wall(7, 8, 1);
+  });
+  const draw = (map: WorldMap): Frame => {
+    const state = gameOn(map);
+    state.field.values.fill(1);
+    place(state, 2, 8);
+    const frame = createFrame(100, 80);
+    drawFirstPerson(state, frame);
+    return frame;
+  };
+  const a = draw(base);
+  const b = draw(fenced);
+  // Both fences are inside the frame's middle columns; the picture differs there and the sky above the fences does not.
+  let differs = 0;
+  for (let y = 0; y < 80; y++) if (a.data[(y * 100 + 50) * 4] !== b.data[(y * 100 + 50) * 4]) differs++;
+  assert.ok(differs > 3);
+  for (let y = 0; y < 30; y++) assert.deepEqual([...b.data.slice((y * 100 + 50) * 4, (y * 100 + 50) * 4 + 3)], [...a.data.slice((y * 100 + 50) * 4, (y * 100 + 50) * 4 + 3)], `sky row ${y}`);
 });
 
 test('a map file may carry heights: validated, decoded, encoded, and absent in old files', () => {

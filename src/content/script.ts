@@ -52,7 +52,8 @@ export type Step =
   | (StepBase & { readonly do: 'warp'; readonly x: number; readonly y: number; readonly map?: string; readonly facing?: StepFacing })
   | (StepBase & { readonly do: 'rest' })
   | (StepBase & { readonly do: 'battle'; readonly opponent: { readonly species: string; readonly level: number }; readonly wait?: boolean })
-  | (StepBase & { readonly do: 'deed'; readonly kind: string; readonly place: { readonly x: number; readonly y: number }; readonly radius: number; readonly amount: number })
+  /** `map` is the map the place is on and the deed opens, even when the player is elsewhere. Absent means the map the script acts on. */
+  | (StepBase & { readonly do: 'deed'; readonly kind: string; readonly place: { readonly x: number; readonly y: number }; readonly radius: number; readonly amount: number; readonly map?: string })
   | (StepBase & { readonly do: 'wait'; readonly seconds: number })
   | (StepBase & { readonly do: 'end' });
 
@@ -78,14 +79,28 @@ export interface TaskDef {
   readonly name: string;
   /** The region the task belongs to, by name, or null. */
   readonly region: string | null;
+  /**
+   * The map the task speaks of: a bare `beacon:<x>,<y>` in its `when` is a beacon of this map, and its `done` steps act on this
+   * map (its entities, its exploration) whichever map the player is on when it completes. Absent means the task acts on the map being played.
+   */
+  readonly map?: string;
   readonly when: Condition;
   readonly done?: readonly Step[];
 }
 
 // ---- Built-in names -----------------------------------------------------------
 
-/** Names the game provides, read-only: `beacon:<x>,<y>` (1 once that beacon is lit), `task:<id>` (1 once done), `item:<id>` (the count held). */
-export const BUILTIN_FLAG = /^(?:beacon:\d+,\d+|task:[a-z][a-z0-9-]*|item:[a-z][a-z0-9-]*)$/;
+/**
+ * Names the game provides, read-only: `beacon:<x>,<y>` (1 once that beacon is lit, on the map the name is read for) and
+ * `beacon:<x>,<y>@<map>` (the same, on that map), `task:<id>` (1 once done), `item:<id>` (the count held).
+ */
+export const BUILTIN_FLAG = /^(?:beacon:\d+,\d+(?:@[a-z][a-z0-9-]*)?|task:[a-z][a-z0-9-]*|item:[a-z][a-z0-9-]*)$/;
+
+/** The parts of a beacon name: its tile and the map it names, or null for a bare name. Null when `name` is not a beacon name. */
+export function parseBeacon(name: string): { readonly x: number; readonly y: number; readonly map: string | null } | null {
+  const m = /^beacon:(\d+),(\d+)(?:@([a-z][a-z0-9-]*))?$/.exec(name);
+  return m ? { x: Number(m[1]), y: Number(m[2]), map: m[3] ?? null } : null;
+}
 
 export const isBuiltinFlag = (name: string): boolean => BUILTIN_FLAG.test(name);
 
@@ -131,7 +146,7 @@ const MAX_STEPS = 64;
 const STEP_FIELDS: Readonly<Record<string, readonly string[]>> = {
   say: ['pages', 'speaker'], set: ['flag', 'value'], add: ['flag', 'amount'], give: ['item', 'count'], take: ['item', 'count'],
   move: ['entity', 'x', 'y'], face: ['entity', 'facing'], show: ['entity'], hide: ['entity'], warp: ['x', 'y', 'map', 'facing'], rest: [],
-  battle: ['opponent', 'wait'], deed: ['kind', 'place', 'radius', 'amount'], wait: ['seconds'], end: [],
+  battle: ['opponent', 'wait'], deed: ['kind', 'place', 'radius', 'amount', 'map'], wait: ['seconds'], end: [],
 };
 
 export function createChecker(sink: Sink, refs?: ScriptRefs) {
@@ -148,6 +163,15 @@ export function createChecker(sink: Sink, refs?: ScriptRefs) {
     if (!isText(v)) return shape(path, 'the name of a flag or counter is required');
     if (isBuiltinFlag(v)) {
       if (write !== 'read') return shape(path, `'${v}' is provided by the game and can only be read`);
+      const beacon = parseBeacon(v);
+      if (beacon?.map && refs) {
+        if (refs.maps === null) ref(path, `'${v}' names a map, but a generated world has none`);
+        else if (!refs.maps.includes(beacon.map)) ref(path, `no map named '${beacon.map}' is listed in world.maps`);
+        else {
+          const size = refs.sizes.get(beacon.map);
+          if (size && (beacon.x >= size.width || beacon.y >= size.height)) ref(path, `the tile (${beacon.x}, ${beacon.y}) is outside map '${beacon.map}', which is ${size.width} by ${size.height}`);
+        }
+      }
       if (v.startsWith('task:') && refs && !refs.tasks.has(v.slice(5))) ref(path, `no task has the id '${v.slice(5)}'`);
       if (v.startsWith('item:') && refs?.items && !refs.items.has(v.slice(5))) ref(path, `no item has the id '${v.slice(5)}'`);
       return;
@@ -281,10 +305,11 @@ export function createChecker(sink: Sink, refs?: ScriptRefs) {
       }
       case 'deed': {
         if (!isText(v.kind) || !ID.test(v.kind)) shape(`${path}.kind`, 'a lowercase deed kind is required');
+        if (v.map !== undefined) mapRef(v.map, `${path}.map`, false);
         if (!isObject(v.place)) shape(`${path}.place`, 'expected { "x": a tile column, "y": a tile row }');
         else {
           onlyFields(v.place, ['x', 'y'], `${path}.place`, 'a place');
-          tile(v.place, `${path}.place`);
+          tile(v.place, `${path}.place`, isText(v.map) ? v.map : refs?.here);
         }
         if (!isNum(v.radius, 0.5, 64)) shape(`${path}.radius`, 'a radius in tiles from 0.5 to 64 is required');
         if (!isNum(v.amount, 0, 1)) shape(`${path}.amount`, 'an amount from 0 to 1 is required');
@@ -344,12 +369,16 @@ export function createChecker(sink: Sink, refs?: ScriptRefs) {
       if (!isText(v.id) || !ID.test(v.id)) shape(`${path}.id`, 'a lowercase id is required');
       if (v.map !== undefined) mapRef(v.map, `${path}.map`, false);
       trigger(v.trigger, `${path}.trigger`);
+      // An event runs only while its own map is played, and a beacon is lit while its map is: a trigger on another map's beacon never fires.
+      const watched = isObject(v.trigger) && v.trigger.kind === 'flag' && isText(v.trigger.flag) ? parseBeacon(v.trigger.flag) : null;
+      if (watched?.map && refs && watched.map !== refs.here) ref(`${path}.trigger.flag`, `the event runs only on map '${refs.here ?? ''}', so it cannot be set off by a beacon of map '${watched.map}'; read that beacon in its "when" instead`);
       if (v.when !== undefined) condition(v.when, `${path}.when`);
       steps(v.steps, `${path}.steps`);
     },
     task(v: unknown, path: string, regions: ReadonlySet<string> | null): void {
       if (!isObject(v)) return shape(path, 'a task is an object');
-      onlyFields(v, ['id', 'name', 'region', 'when', 'done'], path, 'a task');
+      onlyFields(v, ['id', 'name', 'region', 'map', 'when', 'done'], path, 'a task');
+      if (v.map !== undefined) mapRef(v.map, `${path}.map`, false);
       if (!isText(v.id) || !ID.test(v.id)) shape(`${path}.id`, 'a lowercase id is required');
       if (!isText(v.name)) shape(`${path}.name`, 'a non-empty name is required');
       if (v.region !== null && !isText(v.region)) shape(`${path}.region`, 'the name of a region, or null');
@@ -432,12 +461,12 @@ export function checkStory(project: Record<string, unknown>, maps: Readonly<Reco
     }
   }
   if (project.tasks !== undefined) {
-    const check = createChecker(both, { ...base, here: start });
     if (!Array.isArray(project.tasks)) bad('tasks', 'a list of tasks is required when the field is present');
     else {
       const seen = new Set<string>();
       project.tasks.forEach((t, i) => {
-        check.task(t, `tasks[${i}]`, regionNames);
+        // A task speaks of its own map; one that names none is checked against the start map.
+        createChecker(both, { ...base, here: isObject(t) && isText(t.map) ? t.map : start }).task(t, `tasks[${i}]`, regionNames);
         if (isObject(t) && isText(t.id)) {
           if (seen.has(t.id)) bad(`tasks[${i}].id`, `'${t.id}' is used twice`);
           seen.add(t.id);
@@ -484,7 +513,7 @@ const stepOf = (name: string, properties: Json, required: string[]): Json =>
 /** The shared definitions the project's story fields refer to; added to the root of the JSON Schema. */
 export const STORY_DEFS: Json = {
   condition: {
-    description: 'all/any/not over comparisons of a flag, counter or built-in name (beacon:<x>,<y>, task:<id>, item:<id>) with a value',
+    description: 'all/any/not over comparisons of a flag, counter or built-in name (beacon:<x>,<y>, beacon:<x>,<y>@<map>, task:<id>, item:<id>) with a value',
     oneOf: [
       obj({ all: { type: 'array', minItems: 1, items: ref('condition') } }, ['all']),
       obj({ any: { type: 'array', minItems: 1, items: ref('condition') } }, ['any']),
@@ -507,7 +536,7 @@ export const STORY_DEFS: Json = {
       stepOf('warp', { x: nat, y: nat, map: id, facing }, ['x', 'y']),
       stepOf('rest', {}, []),
       stepOf('battle', { opponent: obj({ species: id, level: { type: 'integer', minimum: 1, maximum: 100 } }, ['species', 'level']), wait: { type: 'boolean' } }, ['opponent']),
-      stepOf('deed', { kind: id, place: obj({ x: nat, y: nat }, ['x', 'y']), radius: { type: 'number', minimum: 0.5, maximum: 64 }, amount: { type: 'number', minimum: 0, maximum: 1 } }, ['kind', 'place', 'radius', 'amount']),
+      stepOf('deed', { kind: id, place: obj({ x: nat, y: nat }, ['x', 'y']), radius: { type: 'number', minimum: 0.5, maximum: 64 }, amount: { type: 'number', minimum: 0, maximum: 1 }, map: id }, ['kind', 'place', 'radius', 'amount']),
       stepOf('wait', { seconds: { type: 'number', minimum: 0, maximum: 60 } }, ['seconds']),
       stepOf('end', {}, []),
     ],
@@ -533,8 +562,8 @@ export const STORY_FIELDS: Readonly<Record<'flags' | 'tasks' | 'events', Json>> 
   },
   tasks: {
     type: 'array',
-    description: "named goals over flags; 'id' is unique; when its condition first holds the task is done and 'done' runs",
-    items: obj({ id, name: { type: 'string', minLength: 1 }, region: { oneOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] }, when: ref('condition'), done: ref('steps') }, ['id', 'name', 'region', 'when']),
+    description: "named goals over flags; 'id' is unique; when its condition first holds the task is done and 'done' runs; 'map' is the map it acts on, wherever the player is when it completes (default: the map being played)",
+    items: obj({ id, name: { type: 'string', minLength: 1 }, region: { oneOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] }, map: id, when: ref('condition'), done: ref('steps') }, ['id', 'name', 'region', 'when']),
   },
   events: {
     type: 'array',

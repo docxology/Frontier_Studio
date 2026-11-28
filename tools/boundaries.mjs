@@ -16,17 +16,18 @@ export const LAYERS = {
   render: ['core', 'reveal', 'world', 'sim'],
   ui: ['core', 'reveal', 'sim', 'render'],
   input: ['sim'],
+  settings: ['core', 'content', 'sim', 'render', 'input'],
   audio: ['core', 'reveal', 'world', 'sim'],
   web: ['core', 'world', 'content', 'runtime'],
   runtime: ['core', 'reveal', 'world', 'rules', 'content', 'sim'],
   engine: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'runtime'],
-  player: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'audio', 'runtime', 'web'],
-  studio: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'audio', 'runtime', 'web'],
-  app: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'audio', 'runtime', 'web', 'studio'],
+  player: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'settings', 'audio', 'runtime', 'web'],
+  studio: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'settings', 'audio', 'runtime', 'web'],
+  app: ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'input', 'settings', 'audio', 'runtime', 'web', 'studio'],
 };
 
 /** Layers that must run without a browser, so they can be tested and reused headless. */
-export const HEADLESS = ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'runtime', 'engine'];
+export const HEADLESS = ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'settings', 'runtime', 'engine'];
 
 const BROWSER_ONLY = /\b(document|window|navigator|localStorage|requestAnimationFrame|HTML[A-Za-z]*Element)\b/;
 const IMPORT = /(?:^|\n)\s*(?:import|export)\b[^'"\n]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;

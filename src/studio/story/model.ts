@@ -317,6 +317,7 @@ export const STEP_KINDS: Readonly<Record<StepName, StepKindSpec>> = {
     ...tile('place.'),
     { key: 'radius', label: 'Radius', type: 'number', hint: '0.5 to 64 tiles' },
     { key: 'amount', label: 'Amount', type: 'number', hint: '0 to 1' },
+    { key: 'map', label: 'Map', type: 'map', optional: true, hint: 'the map the place is on and the deed opens, even when the player is elsewhere; absent means the map the script acts on' },
   ] },
   wait: { kind: 'wait', label: 'Wait', blurb: 'Pause the script for some seconds.', fields: [{ key: 'seconds', label: 'Seconds', type: 'number', hint: '0 to 60' }] },
   end: { kind: 'end', label: 'End', blurb: 'Stop the script here (with a condition, an early exit).', fields: [] },

@@ -227,7 +227,7 @@ test('first person: the marks appear on walls and ground once a place is known, 
 });
 
 test('the settings carry the option, off by default, and it reaches the view options', async () => {
-  const { createSettingsStore } = await import('../src/app/settings.ts');
+  const { createSettingsStore } = await import('../src/settings/store.ts');
   const mem = new Map<string, string>();
   const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
   const store = createSettingsStore(() => storage, () => false);

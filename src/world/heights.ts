@@ -74,16 +74,27 @@ export interface Span {
   readonly bottom: number;
 }
 
+/** The most low obstacles one ray remembers: a ray crosses at most this many tiles (`MAX_STEPS` in src/render/firstperson.ts). */
+export const MAX_LOWS = 64;
+
 /**
  * Per-column state for first person: feed it each tile a ray enters, nearest first. It says when the
- * ray stops, and remembers the nearest low obstacle passed on the way (one the eye sees over), which
- * the view draws as a strip in front of what lies beyond.
+ * ray stops, and remembers every low obstacle passed on the way (one the eye sees over), nearest first,
+ * which the view draws as strips in front of what lies beyond, the farthest first so that a nearer one
+ * covers what it hides and a taller one behind a lower one shows above it.
  */
 export interface RayHeights {
   /** Forget the previous column. */
   reset(): void;
   /** The ray enters tile (x, y) at `dist`: true when it stops here. */
   enter(x: number, y: number, dist: number, side: number): boolean;
+  /** How many low obstacles the ray has passed since `reset`. */
+  lowCount: number;
+  /** Per low obstacle, nearest first (index 0 to `lowCount - 1`): its distance along the ray, its tile and the side of it the ray crossed. */
+  readonly lowDists: Float64Array;
+  readonly lowXs: Int16Array;
+  readonly lowYs: Int16Array;
+  readonly lowSides: Uint8Array;
   /** Distance of the nearest low obstacle, Infinity when none. */
   lowDist: number;
   lowX: number;
@@ -99,20 +110,33 @@ export function createRayHeights(map: WorldMap, px: number, py: number, eyeHeigh
   const eye = eyeHeight === undefined ? eyeZ(map, tx, ty) : groundZ(map, tx, ty) + eyeHeight;
   const base = groundZ(map, tx, ty);
   const r: RayHeights = {
+    lowCount: 0,
+    lowDists: new Float64Array(MAX_LOWS),
+    lowXs: new Int16Array(MAX_LOWS),
+    lowYs: new Int16Array(MAX_LOWS),
+    lowSides: new Uint8Array(MAX_LOWS),
     lowDist: Infinity,
     lowX: 0,
     lowY: 0,
     lowSide: 0,
     reset() {
+      r.lowCount = 0;
       r.lowDist = Infinity;
     },
     enter(x, y, dist, side) {
       if (stopsSight(map, x, y, eye)) return true;
-      if (r.lowDist === Infinity && wallHeightAt(map, x, y) > 0) {
-        r.lowDist = dist;
-        r.lowX = x;
-        r.lowY = y;
-        r.lowSide = side;
+      if (r.lowCount < MAX_LOWS && wallHeightAt(map, x, y) > 0) {
+        const i = r.lowCount++;
+        r.lowDists[i] = dist;
+        r.lowXs[i] = x;
+        r.lowYs[i] = y;
+        r.lowSides[i] = side;
+        if (i === 0) {
+          r.lowDist = dist;
+          r.lowX = x;
+          r.lowY = y;
+          r.lowSide = side;
+        }
       }
       return false;
     },

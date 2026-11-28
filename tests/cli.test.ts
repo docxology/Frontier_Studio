@@ -102,6 +102,29 @@ describe('frontier render', () => {
     assert.ok(!bytes('0').equals(bytes('sight')));
   });
 
+  it('draws another map with --map, from its spawn tile or from --x and --y', () => {
+    const draw = (...args: string[]) => {
+      const out = join(scratch, `map-${args.join('-')}.png`);
+      const r = json('render', STARTER, '--view', 'topdown', '--explore', '1', ...args, '--out', out);
+      assert.equal(r.code, 0, JSON.stringify(r.body));
+      return { body: r.body, bytes: readFileSync(out) };
+    };
+    const start = draw();
+    const hut = draw('--map', 'hut');
+    const reed = draw('--map', 'reedway', '--x', '4.5', '--y', '5.5');
+    assert.equal(start.body.map, 'meadow');
+    assert.equal(hut.body.map, 'hut');
+    assert.deepEqual([hut.body.player.x, hut.body.player.y], [7.5, 9.5], 'the player is where the door into the hut arrives, not at a corner');
+    assert.deepEqual([reed.body.map, reed.body.player.x, reed.body.player.y], ['reedway', 4.5, 5.5]);
+    assert.ok(!hut.bytes.equals(start.bytes) && !reed.bytes.equals(hut.bytes), 'each map draws differently');
+    const bad = json('render', STARTER, '--view', 'topdown', '--map', 'nowhere', '--out', join(scratch, 'bad.png'));
+    assert.equal(bad.code, 1);
+    assert.match(JSON.stringify(bad.body), /not a map of this game; the maps are meadow, hut, reedway/);
+    const off = json('render', STARTER, '--view', 'topdown', '--map', 'hut', '--x', '40', '--out', join(scratch, 'bad.png'));
+    assert.equal(off.code, 1);
+    assert.match(JSON.stringify(off.body), /outside the map 'hut', which is 16 by 16/);
+  });
+
   it('rejects bad arguments', () => {
     const out = join(scratch, 'x.png');
     assert.equal(json('render', STARTER, '--view', 'sideways', '--out', out).code, 1);

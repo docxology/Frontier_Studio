@@ -13,6 +13,11 @@
 // blocking entity other than the candidate itself. A blocking entity that is interactable
 // is a candidate and, being nearer, is the target; one that is not simply hides what is behind it.
 //
+// An entity that does not block can be stood on (an item lying in the path), and the player's own tile is then
+// where it is, which no facing points at. When nothing is pointed at, the interactable entity that does not block
+// on the player's own tile is the target (the nearest, if several): the thing faced comes first, so standing on an item never
+// takes the press away from a sign the player has turned to.
+//
 // The facing is the player's angle in either view and is not snapped: from above a diagonal
 // facing is allowed, and the half-tile width absorbs the difference to the tile it nearly faces.
 //
@@ -89,7 +94,22 @@ export function target(state: GameState, reach = TARGET_REACH): Target | null {
     }
   }
   found.sort((a, b) => a.distance - b.distance);
-  return found.find(t => clearTo(state, player.x, player.y, t.x, t.y)) ?? null;
+  const faced = found.find(t => clearTo(state, player.x, player.y, t.x, t.y));
+  return faced ?? underfoot(state);
+}
+
+/** The nearest interactable entity that does not block, on the player's own tile (the only kind that can be stood on), as a target, or null. */
+function underfoot(state: GameState): Target | null {
+  const { player, entities } = state;
+  const tx = Math.floor(player.x);
+  const ty = Math.floor(player.y);
+  let best: Target | null = null;
+  for (const e of entities) {
+    if (e.blocks || !isInteractable(e) || Math.floor(e.x) !== tx || Math.floor(e.y) !== ty) continue;
+    const distance = Math.hypot(e.x - player.x, e.y - player.y);
+    if (best === null || distance < best.distance) best = { type: 'entity', x: tx, y: ty, distance, lit: false, entity: e, kind: e.kind };
+  }
+  return best;
 }
 
 /** The entity the player would interact with now, or null. Views use this to mark it. */

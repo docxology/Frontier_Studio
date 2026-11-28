@@ -116,7 +116,7 @@ export function meetableSpecies(project: Project, maps: Readonly<Record<string, 
 
 /**
  * Things that are legal but probably not meant. Only what the current format can show:
- * moves no species knows, species with no move of their own hue, species no one can meet, maps no one can reach
+ * moves no species knows or learns, species with no move of their own hue, species no one can meet, maps no one can reach
  * (no warp or warp step leads to them from the start map), tilesets no map uses, and
  * regions no tile belongs to. Paths follow the same rules as problems.
  */
@@ -124,9 +124,10 @@ export function warnings(project: Project, maps: Readonly<Record<string, unknown
   const out: Problem[] = [];
   const warn = (path: string, message: string): void => void out.push({ path, message });
 
-  const known = new Set(project.species.flatMap(s => s.moves));
+  // A move counts as known when a species starts with it or learns it at some level.
+  const known = new Set(project.species.flatMap(s => [...s.moves, ...(s.learnset ?? []).map(l => l.move)]));
   project.moves.forEach((m, i) => {
-    if (!known.has(m.id)) warn(`moves[${i}]`, `No species knows '${m.name}'.`);
+    if (!known.has(m.id)) warn(`moves[${i}]`, `No species knows or learns '${m.name}'.`);
   });
   const hueOf = new Map(project.moves.map(m => [m.id, m.hue]));
   project.species.forEach((s, i) => {

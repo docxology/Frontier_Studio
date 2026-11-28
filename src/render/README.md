@@ -17,7 +17,7 @@ Frames and everything drawn into them: the top-down view, the first-person view,
 | `entities.ts` | Plain markers for things: `drawEntitiesTopDown`, which `figures.ts` uses for a thing whose sprite the atlas does not supply, and `drawEntitiesFirstPerson`, a flat board on the ground. |
 | `billboard.ts` | First person: each entity as a board on the ground, drawn far to near and clipped against the wall depths. |
 | `atmosphere.ts` | What fills first person where there is no wall: the distance haze, the region's sky, the ceiling over a roofed tile. |
-| `lowwall.ts` | First person on maps with heights: a wall the eye sees over (a low fence) drawn as a strip in front of what lies beyond. |
+| `lowwall.ts` | First person on maps with heights: every wall the eye sees over (a low fence) on a ray drawn as a strip, the farthest first, in front of what lies beyond. |
 | `relief.ts` | Top-down on maps with heights: the lip on a step up, the shadow below it, the shadow south of a tall wall. |
 | `visible.ts` | What each view should show for a state, worked out without drawing; `tests/parity.test.ts` holds the real frames to it. |
 | `transition.ts` | The switch between views drawn as one move; presentation time only, never touches the simulation. |

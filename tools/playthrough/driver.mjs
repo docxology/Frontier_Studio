@@ -19,6 +19,11 @@ import { getFlag } from '../../src/sim/flags.ts';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const key = (x, y) => y * 4096 + x;
+/** A search node for standing on a tile one has just been carried to by a warp, which is not the node of walking onto it. */
+const ARRIVED = 1 << 28;
+const tileOf = node => [(node & 0xffffff) % 4096, Math.floor((node & 0xffffff) / 4096)];
+/** True when two tiles are not neighbours: the step between them in a walk's path is a warp's jump. */
+const jumps = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1;
 
 /** A tiny binary heap of [cost, value] pairs, for the path search. */
 class Heap {
@@ -231,26 +236,39 @@ export class Driver {
   /**
    * The cheapest walk from (sx, sy) to the tile `to`, as a list of tiles from the start to it, or null when there is none.
    * `zone: true` allows walking through tall grass freely; otherwise it costs. `avoid` is a set of tile keys to stay off.
+   * A warp to a tile of the same map is followed: the path steps onto the warp's tile and goes on from the tile it leads to
+   * (a step of the path between tiles that are not neighbours). It costs as much as any warp, so it is used only when the
+   * walk has no cheaper way, and a warp to another map is never followed: only a goal on its tile reaches it.
    */
   search(sx, sy, goal, { zone = false, avoid = new Set(), sight = true } = {}) {
     const s = this.state;
     const warps = new Set((s.map.warps ?? []).map(w => key(w.x, w.y)));
+    const carries = new Map((s.map.warps ?? []).filter(w => w.to.map === this.map).map(w => [key(w.x, w.y), [w.to.x, w.to.y]]));
     const seen = sight ? this.sightTiles() : new Set();
     const best = new Map([[key(sx, sy), 0]]);
     const from = new Map();
     const heap = new Heap();
-    heap.push(0, [sx, sy]);
+    heap.push(0, [sx, sy, false]);
     const accept = typeof goal === 'function' ? goal : (x, y) => x === goal[0] && y === goal[1];
     while (heap.size > 0) {
-      const [cost, [x, y]] = heap.pop();
-      if (cost > (best.get(key(x, y)) ?? Infinity)) continue;
+      const [cost, [x, y, arrived]] = heap.pop();
+      const here = key(x, y) + (arrived ? ARRIVED : 0);
+      if (cost > (best.get(here) ?? Infinity)) continue;
       if (accept(x, y)) {
         const path = [[x, y]];
-        for (let k = key(x, y); from.has(k); k = from.get(k)) {
-          const prev = from.get(k);
-          path.unshift([prev % 4096, Math.floor(prev / 4096)]);
-        }
+        for (let k = here; from.has(k); k = from.get(k)) path.unshift(tileOf(from.get(k)));
         return path;
+      }
+      // Standing on a warp's tile is not possible: the walk is carried to where the warp leads (not set off again on arriving).
+      const carried = arrived ? undefined : carries.get(key(x, y));
+      if (carried) {
+        const to = key(carried[0], carried[1]) + ARRIVED;
+        if (cost + 1 < (best.get(to) ?? Infinity)) {
+          best.set(to, cost + 1);
+          from.set(to, here);
+          heap.push(cost + 1, [carried[0], carried[1], true]);
+        }
+        continue;
       }
       for (const [dx, dy] of DIRS) {
         const nx = x + dx;
@@ -268,8 +286,8 @@ export class Driver {
         const total = cost + step;
         if (total < (best.get(k) ?? Infinity)) {
           best.set(k, total);
-          from.set(k, key(x, y));
-          heap.push(total, [nx, ny]);
+          from.set(k, here);
+          heap.push(total, [nx, ny, false]);
         }
       }
     }
@@ -282,7 +300,8 @@ export class Driver {
     const id = `${this.map}|${to}|${options.zone ? 1 : 0}|${[...(options.avoid ?? [])].join()}`;
     let plan = this.plan;
     let at = plan && plan.id === id ? plan.path.findIndex(([x, y]) => x === ax && y === ay) : -1;
-    if (at < 0 || !this.open(plan.path[at][0], plan.path[at][1], plan.path[at + 1]?.[0] ?? plan.path[at][0], plan.path[at + 1]?.[1] ?? plan.path[at][1])) {
+    // The step from a warp's tile to where it leads is not a step on the ground: it is not asked whether it is open.
+    if (at < 0 || (!jumps(plan.path[at], plan.path[at + 1] ?? plan.path[at]) && !this.open(plan.path[at][0], plan.path[at][1], plan.path[at + 1]?.[0] ?? plan.path[at][0], plan.path[at + 1]?.[1] ?? plan.path[at][1]))) {
       const path = this.search(ax, ay, to, options);
       if (path === null) throw new StuckError(`there is no way from (${ax}, ${ay}) to (${to}) on ${this.map} ${this.label()}`);
       plan = this.plan = { id, path };
@@ -290,6 +309,8 @@ export class Driver {
     }
     const next = plan.path[at + 1];
     if (!next) return void this.settle(ax, ay);
+    // On a warp's tile: the walk onto it finishes by itself, and the warp carries the player on.
+    if (jumps([ax, ay], next)) return void this.tick();
     this.move(next[0] - ax, next[1] - ay, next);
   }
 

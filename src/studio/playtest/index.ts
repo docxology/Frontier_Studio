@@ -30,13 +30,14 @@ import { bootProject } from '../../runtime/boot.ts';
 import { SaveStorageError, SLOTS, type SlotId, createAutosave, createSaveStore } from '../../runtime/storage.ts';
 import { summarizeBattle } from '../../sim/battles.ts';
 import { loadGame } from '../../sim/save.ts';
-import { runEntityScript, startScript } from '../../sim/script.ts'; // S-06
+import { isBusy, runEntityScript, startScript } from '../../sim/script.ts'; // S-06
 import { createEventBus } from '../../sim/events.ts';
 import { record, restart, type Recorder } from '../../sim/replay.ts';
 import { IDLE, nextView, viewNamed, walksOnGround, VIEW_ORDER, type BattleAction, type GameState, type Intent, type ViewMode } from '../../sim/state.ts';
 import { step } from '../../sim/step.ts';
 import { createBattleSession } from '../../ui/battle-session.ts';
 import { type Dialogue, drawDialogue, openDialogue, stepDialogue } from '../../ui/dialogue.ts';
+import { createNotices } from '../../ui/notices.ts';
 import { openSpeech } from '../../ui/speech.ts';
 import { localizeSpeech, onLanguage, reopenDialogue, setLanguage, t as words, tr } from '../../ui/strings.ts';
 import { drawMenu, MENU_BUTTONS, MENU_KEYS, MENU_OPEN_KEYS, menuOpen, type MenuButton, type MenuInput, type MenuStack, NO_MENU_INPUT, openMenu, pausesWorld, stepMenu, topScreen } from '../../ui/menu.ts';
@@ -165,6 +166,9 @@ function createSession(ctx: WorkshopContext): Session {
 
   // A lost battle brought the player back to the rest point (src/sim/rest.ts): one line in the box, no confirm owed.
   bus.on('party-recovered', () => { if (!game) return; remake = () => openDialogue(words('rest.recovered'), VIEWS[need().state.view].frame.width); dialogue = remake(); });
+
+  // A creature changed form (src/sim/growth.ts): what it became, said once nothing else is being said (src/ui/notices.ts), so it never covers a script's page.
+  const notices = createNotices(bus, () => need().state);
 
   // Something stirring in the grass: a line of dialogue, at most once every 8 seconds of play.
   let lastStir = -Infinity;
@@ -374,6 +378,7 @@ function createSession(ctx: WorkshopContext): Session {
         advance(battle.shape(attached ? intent : IDLE, STEP));
         if (attached) autosave.tick(game, STEP);
         stepBox(attached && (advanceHeld || ui.advance), STEP);
+        notices.release(attached && !dialogue && !menu && !isBusy(game.state) && game.state.battle === null, lines => { remake = () => openDialogue(lines, VIEWS[need().state.view].frame.width); dialogue = remake(); });
       }
       owed -= STEP;
     }

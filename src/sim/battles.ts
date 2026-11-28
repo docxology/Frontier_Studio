@@ -24,6 +24,7 @@ import { applyCapture } from './capture.ts';
 import { changeItem } from './flags.ts';
 import { chooseOpponentAction as chooseSkilledAction } from '../rules/opponent.ts';
 import { challengeOf, challengerLost, challengerWon } from './challengers.ts';
+import { applyGrowth } from './growth.ts';
 import { recoverFromDefeat } from './rest.ts';
 import type { GameState, Intent } from './state.ts';
 import { switchView } from './view.ts';
@@ -156,6 +157,8 @@ export function endBattle(state: GameState): void {
   }
   releaseScript(state);
   state.events.push({ type: 'battle-ended', outcome: battle.outcome });
+  // Levels gained in the battle may have made a creature ready to change form (src/sim/growth.ts).
+  applyGrowth(state);
   // A lost battle sends the player back to the last place rested and heals the party (src/sim/rest.ts).
   if (battle.outcome === 'lost') recoverFromDefeat(state);
 }

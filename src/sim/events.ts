@@ -149,7 +149,7 @@ export function describeEvent(event: SimEvent): string {
     case 'battle-ended':
       return `battle ${event.outcome}`;
     case 'deed-requested':
-      return `deed '${event.kind}' at ${event.place.x},${event.place.y}, radius ${event.radius}, amount ${event.amount}`;
+      return `deed '${event.kind}' at ${event.place.x},${event.place.y}${event.map === undefined ? '' : ` of map '${event.map}'`}, radius ${event.radius}, amount ${event.amount}`;
     case 'task-completed':
       return `task '${event.id}' done`;
     case 'map-left':
@@ -158,6 +158,8 @@ export function describeEvent(event: SimEvent): string {
       return `entered map '${event.map}' from '${event.from}' at ${event.x},${event.y} in region ${event.region}`;
     case 'party-recovered':
       return `party recovered at map '${event.map}', ${event.x},${event.y}`;
+    case 'creature-changed':
+      return `${event.from} at level ${event.level} became ${event.into} (${event.where} ${event.index})`;
     default:
       return assertNever(event);
   }

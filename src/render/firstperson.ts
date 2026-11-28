@@ -15,7 +15,7 @@ import { kindAt, regionAt } from '../world/map.ts';
 import { hueAt, steadyHue } from '../world/regions.ts';
 import { ceilingPixel, haze, hazeRampAt, hasRoofs, skyAt, skyColor } from './atmosphere.ts';
 import { type BoardFigure, drawBoards } from './billboard.ts';
-import { drawLowStrip } from './lowwall.ts';
+import { drawLowStrips } from './lowwall.ts';
 import { type Eye, eyeAt, isOwnHeight } from './eye.ts';
 import type { Frame, View, ViewOptions } from './frame.ts';
 import { tileColorInto } from './textures.ts';
@@ -217,7 +217,7 @@ export function drawFromEye(state: GameState, frame: Frame, options: ViewOptions
         data[o + 3] = 255;
       }
     }
-    if (heights && heights.lowDist < Infinity) drawLowStrip(state, frame, x, rayX, rayY, heights, revealAt, options, eye, own ? undefined : horizon);
+    if (heights && heights.lowCount > 0) drawLowStrips(state, frame, x, rayX, rayY, heights, revealAt, options, eye, own ? undefined : horizon);
   }
   drawBoards(state, frame, wallDepth, { ...options, eye, figures });
 }

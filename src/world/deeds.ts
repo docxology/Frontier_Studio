@@ -5,7 +5,9 @@ import { bloom, type ExplorationField } from './exploration.ts';
 import { regionTiles } from './attunement.ts';
 import type { WorldMap } from './map.ts';
 
-export type DeedKind = 'beacon' | 'capture' | 'task';
+/** The kinds of deed the simulation applies, as a runtime list: a tool or a check that needs them reads this and never a copy. */
+export const DEED_KINDS = ['beacon', 'capture', 'task'] as const;
+export type DeedKind = (typeof DEED_KINDS)[number];
 
 export interface Deed {
   readonly kind: DeedKind;
@@ -21,6 +23,8 @@ export interface Deed {
   readonly rises: boolean;
   /** True: every tile of `region` is set to 1. */
   readonly fill: boolean;
+  /** The map the deed opens, by name, when that is not the map being played (a script's `deed` step that names one). Absent means the map being played. */
+  readonly map?: string;
 }
 
 /** First capture of a species: a small circle opened by a quarter, once. */
@@ -43,13 +47,19 @@ export function applyDeed(field: ExplorationField, map: WorldMap, deed: Deed, dt
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** Why a value read back from a save is not a deed; null when it is one. */
-export function deedProblem(v: unknown, regions: number): string | null {
+export function deedProblem(v: unknown, regions: number, regionsOfMap?: (name: string) => number | undefined): string | null {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return 'must be an object';
   const d = v as Record<string, unknown>;
-  if (d.kind !== 'beacon' && d.kind !== 'capture' && d.kind !== 'task') return `kind '${String(d.kind)}' is not a known deed`;
+  if (!DEED_KINDS.some(k => k === d.kind)) return `kind '${String(d.kind)}' is not a known deed`;
   if (![d.x, d.y, d.radius, d.amount].every(isNum)) return 'x, y, radius and amount must be numbers';
   if ((d.radius as number) < 0 || (d.amount as number) < 0) return 'radius and amount must not be negative';
   if (typeof d.rises !== 'boolean' || typeof d.fill !== 'boolean') return 'rises and fill must be true or false';
-  if (!Number.isInteger(d.region) || (d.region as number) < 0 || (d.region as number) >= regions) return 'region must name a region of this world';
+  let count = regions;
+  if (d.map !== undefined) {
+    const known = typeof d.map === 'string' ? regionsOfMap?.(d.map) : undefined;
+    if (known === undefined) return 'map must name a map of this game';
+    count = known;
+  }
+  if (!Number.isInteger(d.region) || (d.region as number) < 0 || (d.region as number) >= count) return 'region must name a region of this world';
   return null;
 }
