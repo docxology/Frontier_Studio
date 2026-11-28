@@ -19,7 +19,7 @@ Three ideas define every game made here:
 - **The reveal**, the one function that turns how well a place is known into how it looks: detail, mist, saturation, open hues and metallic sheen, with a colour order and tinted mist for each region, blending between levels of detail (or an ordered dither), smoothing between tiles, and stage marks and thinner mist for players who cannot rely on colour. It is [docs/REVEAL.md](docs/REVEAL.md).
 - **Comfort and access settings**: field of view, turn speed, head bob, a fixed horizon, reduced motion, high contrast, stage marks, volume, language and rebindable keys, with keyboard, mouse, gamepad and touch controls.
 - **One command line** that operates any game folder without a browser, so an agent can author, test, play, render and export a game from a shell ([docs/CLI.md](docs/CLI.md)), and a small supported surface for using the engine without the studio ([docs/COMPOSING.md](docs/COMPOSING.md)).
-- **Export**, a standalone game of static files, and a desktop folder that opens by double-click ([docs/EXPORT.md](docs/EXPORT.md)).
+- **Export**, a standalone game of static files, a desktop folder that opens by double-click, and a public static site that lists every game and plays from a link, on a phone too ([docs/EXPORT.md](docs/EXPORT.md)).
 - **Games**, each a complete folder under `games/` ([games/README.md](games/README.md)), among them the starter game, `games/starter/`; and two skeletons to start from, `templates/blank/` and `templates/first-route/`.
 
 ## Run the studio

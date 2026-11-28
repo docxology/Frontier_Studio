@@ -111,6 +111,8 @@ const EN: InterfaceTable = {
   'settings.off': 'off',
   'growth.changed': 'Your {from} has grown attuned to its land. It becomes {into}!',
   'growth.learned': '{name} now knows {moves}.',
+  'player.start': 'Tap or press any key to start',
+  'player.continue': 'Tap or press any key to continue',
 };
 
 const ES: InterfaceTable = {
@@ -205,6 +207,8 @@ const ES: InterfaceTable = {
   'settings.off': 'no',
   'growth.changed': 'Tu {from} se ha sintonizado con su tierra. ¡Ahora es {into}!',
   'growth.learned': '{name} ahora conoce {moves}.',
+  'player.start': 'Toca o pulsa una tecla para empezar',
+  'player.continue': 'Toca o pulsa una tecla para continuar',
 };
 
 /** The languages the engine's own interface is written in. Any other shows English. */

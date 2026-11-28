@@ -26,7 +26,7 @@ The game is drawn three ways from one simulation: **top-down**, **chase** and **
 | Gamepad | the toggle button (button 3, `PAD.toggle`) | none |
 | Touch | the on-screen "Switch view" button | none |
 | Console in the playtest | `__frontier.toggle()` | `__frontier.setView('chase')` (also `'topdown'`, `'firstperson'`; throws a sentence for any other name) |
-| Exported player | `V` and the pad's toggle button (the player has no touch controls, as before) | the number keys; `?view=chase` in the address starts there |
+| Exported player | `V`, the pad's toggle button and the Switch view touch button | the number keys; `?view=chase` in the address starts there |
 
 `1`, `2`, `3` (and the keypad digits) and `V` are reserved: they cannot be bound to an action in the settings. Saved key bindings that used a digit were valid before and are not now: `parseBindings` replaces such an action's keys with its default and says so in a note (none of the default bindings uses a digit).
 

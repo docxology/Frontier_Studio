@@ -138,6 +138,8 @@ export interface TouchControls {
   read(view: ViewMode): Intent;
   /** The interface actions for one step; see `TouchState.readUi`. */
   readUi(dt: number): UiHeld;
+  /** Show the controls now, for a page that knows it runs on a touch screen; otherwise they appear with the first touch. */
+  show(): void;
   dispose(): void;
 }
 
@@ -242,6 +244,7 @@ export function createTouchControls(surface: HTMLElement, mount: HTMLElement, op
   return {
     read: view => state.read(view),
     readUi: dt => state.readUi(dt),
+    show() { overlay.hidden = false; },
     dispose() {
       surface.removeEventListener('pointerdown', onDown);
       surface.removeEventListener('pointermove', onMove);

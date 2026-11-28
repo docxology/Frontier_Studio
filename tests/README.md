@@ -66,6 +66,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `new-game.test.ts` | `tools/new-game.mjs`: a game made from each skeleton and forked by id and by folder, what a fork leaves behind, its README, refusals. |
 | `opponent.test.ts` | The opponent policy: never illegal, every skill pairing finishes, each skill's habits. |
 | `package.test.ts` | The desktop folder: the bundler and the single-file game run in Node against a stand-in for the browser. |
+| `player-page.test.ts` | The exported player on a phone and a desktop, run against stand-ins for the browser: the page decisions (start, pause, pointer lock, whole-pixel fit), a first frame behind "tap to start", nothing moving until the start, pause by key, Menu button and a hidden page, touch controls on a touch screen, the canvas after a turn of the phone. |
 | `parity.test.ts` | The two views show one world: sight set, reveal stages, pixels, collision, targeting, digest, over seeded random states. |
 | `party.test.ts` | Party, storage, species knowledge, their screens, saving, the starting party. |
 | `playthrough.test.ts` | The starter's whole-game recordings: well-formed, replay to their digests, the game finished in both views, and the playthrough tool makes them again from the game's plan byte for byte. |
@@ -83,6 +84,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `reveal-project.test.ts` | The optional `reveal` field of a project. |
 | `reveal-workshop.test.ts` | The Regions and reveal workshop: edits, refused tunings, curves, the scrubber's game. |
 | `reveal.test.ts` | The reveal contract's invariants: monotone ramps, fixed ends. |
+| `site.test.ts` | The public site: the output folder's refusals, a one-game build (static, relative, deterministic, with the licence, a picture and the back link), the landing page listing every game, the check finding each kind of fault, and the publishing commands. |
 | `save.test.ts` | Saving and loading a game as plain values. |
 | `script.test.ts` | Conditions, steps, triggers and the running of scripts. |
 | `settings.test.ts` | Key bindings and the settings store with a fake storage. |
@@ -106,6 +108,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `golden/scenes.ts`, `golden/reveal-table.ts` | The fixed scenes and how a frame becomes a digest and PNG; the table behind `reveal.golden.json`. |
 | `support/project.ts` | Where games live, for the tests: reading and booting a game from disk, and the fixture game the studio's own tests use. |
 | `support/png.ts` | Shared PNG reader and reproducible writer. [Testing guide](../docs/TESTING.md) |
+| `support/player-page.ts` | A page for the exported player: stand-ins for the browser calls it makes, serving a folder at a sub-path address. |
 | `support/fakedom.ts` | Just enough of a page for a workshop's `mount` to run in Node. |
 | `support/starter-v1.json` | A stored version-1 starter project, for the migration tests. |
 
