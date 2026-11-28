@@ -1,0 +1,64 @@
+\babel@toc {english}{}\relax
+\contentsline {section}{Before You Begin}{3}{section*.3}%
+\contentsline {subsection}{\numberline {0.1}How the chapters work}{3}{subsection.0.1}%
+\contentsline {subsection}{\numberline {0.2}Where you play}{3}{subsection.0.2}%
+\contentsline {subsection}{\numberline {0.3}What a game made here shares}{4}{subsection.0.3}%
+\contentsline {section}{\numberline {1}The World Before You Know It}{5}{section.1}%
+\contentsline {subsection}{\numberline {1.1}One number for every tile}{5}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Everything follows the same rule}{5}{subsection.1.2}%
+\contentsline {section}{\numberline {2}Your Two Ways of Seeing}{7}{section.2}%
+\contentsline {subsection}{\numberline {2.1}The key to switch}{7}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}From above}{7}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}On the ground}{8}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}What the views share}{8}{subsection.2.4}%
+\contentsline {section}{\numberline {3}How Places Wake}{9}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Sight: how far looking takes you}{9}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Deeds: how colour is earned}{10}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Watching a place change}{10}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}When colour is hard to see}{10}{subsection.3.4}%
+\contentsline {section}{\numberline {4}Creatures of the Hue Wheel}{12}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Meeting them}{12}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Why an unknown creature is a gray shape}{13}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}What a creature is}{13}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}The hue chart}{13}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Your party and the store}{13}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}Growing}{14}{subsection.4.6}%
+\contentsline {section}{\numberline {5}A Battle, Turn by Turn}{15}{section.5}%
+\contentsline {subsection}{\numberline {5.1}What is on the screen}{15}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Your five choices}{15}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Attuning the lens}{16}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}The order of a turn}{16}{subsection.5.4}%
+\contentsline {subsection}{\numberline {5.5}When a creature faints}{16}{subsection.5.5}%
+\contentsline {subsection}{\numberline {5.6}Opponents}{17}{subsection.5.6}%
+\contentsline {section}{\numberline {6}People on the Road}{18}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Facing, and the interact key}{18}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Challengers}{18}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Losing, and the hearth}{19}{subsection.6.3}%
+\contentsline {section}{\numberline {7}Things You Carry and Tasks You Take Up}{20}{section.7}%
+\contentsline {subsection}{\numberline {7.1}The kinds of item}{20}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}Using what you carry}{20}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Tasks}{21}{subsection.7.3}%
+\contentsline {section}{\numberline {8}Reading the Screen}{22}{section.8}%
+\contentsline {subsection}{\numberline {8.1}From above}{22}{subsection.8.1}%
+\contentsline {subsection}{\numberline {8.2}On the ground: the heads-up display}{22}{subsection.8.2}%
+\contentsline {subsection}{\numberline {8.3}The window around the game}{22}{subsection.8.3}%
+\contentsline {subsection}{\numberline {8.4}The pause menu}{23}{subsection.8.4}%
+\contentsline {subsection}{\numberline {8.5}Which of this you have}{24}{subsection.8.5}%
+\contentsline {section}{\numberline {9}Controls}{25}{section.9}%
+\contentsline {subsection}{\numberline {9.1}A few things the table does not say}{26}{subsection.9.1}%
+\contentsline {section}{\numberline {10}Playing Comfortably}{27}{section.10}%
+\contentsline {subsection}{\numberline {10.1}Keys}{27}{subsection.10.1}%
+\contentsline {subsection}{\numberline {10.2}First-person comfort}{27}{subsection.10.2}%
+\contentsline {subsection}{\numberline {10.3}Comfort, accessibility and sound}{27}{subsection.10.3}%
+\contentsline {subsection}{\numberline {10.4}Language}{28}{subsection.10.4}%
+\contentsline {subsection}{\numberline {10.5}Where your choices are kept}{28}{subsection.10.5}%
+\contentsline {section}{\numberline {11}Saving and Coming Back}{29}{section.11}%
+\contentsline {subsection}{\numberline {11.1}What the game saves}{29}{subsection.11.1}%
+\contentsline {subsection}{\numberline {11.2}Coming back}{29}{subsection.11.2}%
+\contentsline {subsection}{\numberline {11.3}What is not there yet}{29}{subsection.11.3}%
+\contentsline {subsection}{\numberline {11.4}Losing is not the same as starting over}{30}{subsection.11.4}%
+\contentsline {section}{\numberline {12}Making Your Own Frontier}{31}{section.12}%
+\contentsline {subsection}{\numberline {12.1}Page one: what a game is made of}{31}{subsection.12.1}%
+\contentsline {subsection}{\numberline {12.2}Page two: the studio}{31}{subsection.12.2}%
+\contentsline {subsection}{\numberline {12.3}Your first game}{32}{subsection.12.3}%
+\contentsline {section}{\numberline {13}Glossary}{33}{section.13}%

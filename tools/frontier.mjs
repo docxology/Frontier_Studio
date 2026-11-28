@@ -8,7 +8,7 @@
 //   test <game>                         validate, strings, art provenance, every recording replayed against
 //                                       its digest, and the checks the folder declares (games/<id>/checks.mjs)
 //   play <game> <recording>             replay one recording (a file, or a name in the game's recordings/)
-//   playthrough <game> [--view V] [--check] [--verbose]
+//   playthrough <game> [--view topdown|chase|firstperson] [--check] [--verbose]
 //                                       regenerate the game's recordings from its plan (playthrough.mjs)
 //   render <game> --view topdown|chase|firstperson [--x N --y N --angle RADIANS]
 //          [--explore 0..1 | --explore sight [--steps N]] [--time HOURS] [--size WxH] --out file.png

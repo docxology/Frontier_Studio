@@ -67,7 +67,7 @@ class Heap {
 export class StuckError extends Error {}
 
 export class Driver {
-  /** `view` is 'topdown', 'chase' or 'firstperson': the view the whole game is played in. `maxSteps` bounds the whole session. */
+  /** `view` is 'topdown', 'chase' or 'firstperson': the view the whole game is played in (chase and first person walk freely on the ground). `maxSteps` bounds the whole session. */
   constructor(project, maps, { view = 'topdown', maxSteps = 400000, label = () => '' } = {}) {
     this.project = project;
     this.state = newGame(project, maps);

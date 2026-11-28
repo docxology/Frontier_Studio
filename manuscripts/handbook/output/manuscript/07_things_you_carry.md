@@ -1,0 +1,28 @@
+# Things You Carry and Tasks You Take Up {#sec:carry}
+
+*At the foot of the Lantern Stair, Teasel presses two things into your hands. The first is a flask of reed water, cool through the wicker. The second is a sliver of lamp glass, thin as a leaf. "That one makes a frightened creature settle," she says, "if you hold it up first. And there is a thing the Stair wants, which is its light back. I will not tell you how. You will know it when you are standing in it."*
+
+You carry what you have been given or found. The bag holds it, and it does not hold much besides. There are 4 kinds of item, and what each one is for is fixed by its kind, however a game's maker names it.
+
+## The kinds of item
+
+- **Tonic.** Restores a set amount of vigor to a creature, never past its fullest. It works in battle and out of it, but not on a creature that has fainted or is already at full.
+- **Whetstone.** Raises one stat of the creature in play by a few steps for the rest of the battle. It works only in battle, and the creature is unchanged afterwards, because the steps reset when a creature leaves the field.
+- **Lens filter.** Improves the odds of your next attempt to attune a creature. Several filters add up, to at most 50 points, and the next attempt spends the whole bonus whether it succeeds or not. A filter is for planning: spend a turn now to win the attempt later. It cannot be used against a person's creature.
+- **Key.** Has no use of its own. A key is a thing the story looks for, like a lamp that a keeper expects you to be carrying. The Bag shows it as something that cannot be used here, and a battle's bag leaves it out.
+
+## Using what you carry
+
+Outside a battle, open the pause menu with **Tab** or **P** and choose **Bag**. It lists everything you hold with a count, and the help line describes each item. Choose one, and, if it can be used here, you are shown your party, one row each, and you choose whom to use it on. If it cannot be used, the page says so. A tonic that will not work, on a fainted creature or a full one, tells you why in a notice and keeps the item.
+
+In a battle, the **Bag** row of the battle menu lists only what a battle could use, each with its count at the right. An item that cannot be used right now is greyed out and the help line says why. Using an item costs your turn, and the foe acts after it.
+
+Where do items come from? They are found lying about, to be looked at and taken, or they are handed to you by people, and a game's maker decides which. Remember that the pause menu belongs to the Playtest window; the chapter on reading the screen says what a game exported on its own page has.
+
+## Tasks
+
+A **task** is a thing a region asks of you, such as lighting a basin or returning something to someone. Each task has a condition that the game watches for, and the moment it holds, the task is done, once. Doing it may make someone say something, hand you an item, or fill a whole region with colour.
+
+This book can only promise what this version does. There is no list of tasks on any screen: a task is complete when its condition is met, silently, and you find out by what it changes. It might be a line of speech, a pulse of light across the ground, or a region that has been gray all along suddenly becoming a place with colour. That is the game's own way of telling you, and a good one: in a game that rewards its tasks with colour, finishing one is one of the ways to full colour.
+
+The colour a task gives fills the one region its deed names, and no other. That is why a finished region can look so different from the one beside it, and why it is worth finishing one before you go on.
