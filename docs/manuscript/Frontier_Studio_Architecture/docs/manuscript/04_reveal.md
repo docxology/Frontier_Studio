@@ -90,6 +90,8 @@ M(e) &= \psi_{M}(e) &&\text{metallic strength}
 with the ends in [@tbl:ramps]. The texel count takes the powers of two from {{TEXELS_MIN}} to {{TEXELS_MAX}},
 stepping where $1 + 3 \psi_\tau$ crosses a half. The curves are drawn from `reveal()` itself ([@fig:curves]).
 
+![The reveal curves, drawn from `reveal()` itself. Each parameter is scaled to run from zero to one and the stage starts are marked. The texel count steps because it is a power of two. Note that the other curves are smooth, and that hue span and metallic strength start only after saturation has finished rising.](../../output/figures/fig_curves.png){#fig:curves width=85%}
+
 | Parameter | Runs from | Ramp starts at | Ramp ends at |
 |--------------------|-------------------------|---------------------------|----------------------------|
 | detail | {{TEXELS_MIN}} texels | {{TEXELS_FROM}} | {{TEXELS_TO}} |
@@ -99,8 +101,6 @@ stepping where $1 + 3 \psi_\tau$ crosses a half. The curves are drawn from `reve
 | metallic | matte | {{METALLIC_FROM}} | {{METALLIC_TO}} |
 
 : The five ramps of the default tuning. A parameter is at its first value at and below the start and at its last value at and above the end. {#tbl:ramps}
-
-![The reveal curves, drawn from `reveal()` itself. Each parameter is scaled to run from zero to one and the stage starts are marked. The texel count steps because it is a power of two. Note that the other curves are smooth, and that hue span and metallic strength start only after saturation has finished rising.](../../output/figures/fig_curves.png){#fig:curves width=85%}
 
 The ramps are ordered on purpose, and the order is checked ([@sec:invariants]).
 

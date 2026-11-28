@@ -18,7 +18,8 @@ its own lane. For each one named, in order:
    with the template's own writer, then a parity check against ``facts.mjs --hydrate`` (the tested
    implementation) that fails if the two differ by a byte;
 5. the template's ``scripts/pipeline/stage_03_render.py --skip-manuscript-hydration``;
-6. copy the combined PDF to ``output/pdf/<name>.pdf``. Check the template's working tree
+6. fail if LaTeX's log reports a page taller than the page (its foot would be cut off); copy the combined PDF
+   to ``output/pdf/<name>.pdf``. Check the template's working tree
    reads the same as before;
 7. ``node tools/manuscripts/facts.mjs --stamp <name>``: record the PDF's digest beside the digest of
    every source it was rendered from.
@@ -135,6 +136,14 @@ def find_pdf(project: Path, name: str) -> Path:
     raise BuildError(f"the render reported success but {expected} does not exist" + (f" and {len(found)} other *_combined.pdf files do" if found else ""))
 
 
+def page_overflows(log: Path) -> list[str]:
+    """The log's 'Overfull \\vbox ... while \\output is active' lines: pages LaTeX could not break, whose foot is cut off."""
+    if not log.exists():
+        return []
+    lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    return sorted({line.strip() for line in lines if line.startswith("Overfull \\vbox") and "output is active" in line})
+
+
 def same_tree(expected: Path, actual: Path) -> list[str]:
     """Differences between two folders of hydrated text files, by name and by byte."""
     problems = []
@@ -170,6 +179,9 @@ def build(name: str, template: Path, env: dict[str, str], before: str, commit: s
     if after != before:
         raise BuildError(f"the render changed the template's working tree:\nbefore:\n{before}\nafter:\n{after}")
     final = produced.with_name(f"{name}.pdf")
+    overfull = page_overflows(produced.parent / "_combined_manuscript.log")
+    if overfull:
+        raise BuildError(f"{name}: LaTeX reports {len(overfull)} page(s) taller than the page, so text runs off the bottom: " + "; ".join(overfull[:3]) + ". A figure placed directly after a table is the usual cause; move it.")
     shutil.copyfile(produced, final)
     run(f"5. stamp ({name})", [node(), str(TOOLS / "facts.mjs"), "--stamp", name, commit], cwd=REPOSITORY)
     count = pages(final)

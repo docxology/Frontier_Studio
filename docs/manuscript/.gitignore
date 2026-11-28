@@ -1,14 +1,12 @@
-# The build writes everything under <name>/output/ and the template's cache; only each rendered PDF
-# and the record binding it to its sources are tracked. Template also validates the stable combined PDF.
-*/output/*
-!*/output/pdf/
-*/output/pdf/*
-!Frontier_Studio_Architecture/output/pdf/architecture.pdf
-!Frontier_Studio_Architecture/output/pdf/architecture.json
-!Frontier_Studio_Architecture/output/pdf/Frontier_Studio_Architecture_combined.pdf
-!Frontier_Studio_Handbook/output/pdf/handbook.pdf
-!Frontier_Studio_Handbook/output/pdf/handbook.json
-!Frontier_Studio_Handbook/output/pdf/Frontier_Studio_Handbook_combined.pdf
+# Everything the build writes under <lane>/output/ is tracked, so a clone holds the figures, the hydrated
+# sections, the token values and the PDFs that belong together. LaTeX's own log and auxiliary files are not:
+# they name folders of the machine that rendered and differ on every run.
+*/output/pdf/*.log
+*/output/pdf/*.aux
+*/output/pdf/*.blg
+*/output/pdf/*.bbl
+*/output/pdf/*.toc
+*/output/pdf/*.out
 .cache/
 __pycache__/
 *.pyc

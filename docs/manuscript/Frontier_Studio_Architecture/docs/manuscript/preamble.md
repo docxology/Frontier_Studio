@@ -28,9 +28,11 @@ xcolor, hyperref, cleveref, natbib).
 \usepackage{longtable}
 \usepackage{array}
 
-% Typography. No lone first or last lines of a paragraph at a page edge, and slack for lines with long code names.
-\widowpenalty=10000
-\clubpenalty=10000
+% Typography. Lone first or last lines of a paragraph at a page edge are discouraged (not forbidden: a page of
+% short paragraphs, headings and a figure must still be able to break), and lines with long code names get slack.
+\widowpenalty=3000
+\clubpenalty=3000
+\raggedbottom
 \setlength{\emergencystretch}{3em}
 \usepackage{microtype}
 \usepackage{xcolor}

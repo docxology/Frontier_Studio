@@ -1,0 +1,44 @@
+[
+  {
+    "label": "fig:stages",
+    "filename": "fig_stages.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The five reveal stages, left to right, each drawn by the real top-down view (upper row) and the real first-person view (lower row) at the same place in the starter project."
+  },
+  {
+    "label": "fig:views",
+    "filename": "fig_views.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "One scene in both views: the top-down view and the first-person view of the same place, drawn from the same game state."
+  },
+  {
+    "label": "fig:triple",
+    "filename": "fig_triple.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "One scene in the three views: the top-down view, the chase view from behind the player and the first-person view, drawn from the same game state."
+  },
+  {
+    "label": "fig:curves",
+    "filename": "fig_curves.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The reveal curves: texel count, mist, saturation, hue span and metallic strength against exploration, drawn from reveal() itself, with the stage starts marked."
+  },
+  {
+    "label": "fig:layers",
+    "filename": "fig_layers.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The layers of src/ and the imports each may make, drawn from tools/boundaries.mjs as a diagram with the redundant arrows removed."
+  },
+  {
+    "label": "fig:frame",
+    "filename": "fig_frame.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The path of a frame and a step: input becomes an intent, the step is the only writer of the game state, a view reads the state into a frame, and the project, the reveal, recordings, events and frame digests meet that path."
+  },
+  {
+    "label": "fig:hues",
+    "filename": "fig_hues.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The hue wheel with the starter project's species and region signature hues placed on it; achromatic species sit in the centre."
+  }
+]

@@ -1,8 +1,8 @@
 {
   "name": "architecture",
   "version": "0.1.0",
-  "pdf": "336d4d3d83a488992ffd009415bb395255ea61a699009ac35d249b511d8a0e44",
-  "sources": "90987eb9f36467dee3b215330476aac96842ecc4cde4d78196bb064c9b30deb7",
+  "pdf": "8a8cd4213f5f6ddcfa082c7a4934a05379e9c64b9dcac0dafec1d6cba5943e83",
+  "sources": "7e8ced6c68cf84ef0309df70c19a782c89b756c74b0453d38518584ee8ebb3e1",
   "template_commit": "87704feae0a4490ef7dad9c931d268e8c30273c2",
-  "pages": 32
+  "pages": 29
 }

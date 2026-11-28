@@ -1,0 +1,39 @@
+# Controls {#sec:controls}
+
+*Teasel keeps a card pinned inside the door of the lamp-hut, and she unpins it for you. It is soft with handling. On one side, a hand with its fingers marked for walking; on the other, a hand with a thumb on a glass. "Every traveller learns it in an afternoon," she says. "It is not many things. It is the same few things in three languages: hand, hand and thumb."*
+
+There are three ways to play: a keyboard (with a mouse, if you like), a gamepad, and a touch screen. You can use them at the same time, and the game adds them together, so a hand on the keyboard and a thumb on the screen do not fight. The card in [@tbl:controls] is the whole list, one action to a row. Keep a finger on it the first time through.
+
+: The controls on keyboard, gamepad and touch, one action to a row. Notice that the gamepad and touch columns say "none" for choosing a view: they can only step through the three. {#tbl:controls}
+
+| To do this | Keyboard and mouse | Gamepad | Touch |
+|--------------------|------------------------------|----------------------|------------------------|
+| Walk from above | W, A, S, D or the arrow keys | left stick or d-pad | drag on the left half |
+| Walk in the chase view or on the ground | W and S or Up and Down, forward and back; A and D, sidestep | left stick or d-pad | drag on the left half |
+| Turn, in those two views | Left and Right, Q and E, or the mouse | right stick, sideways | drag on the right half |
+| Sprint | Shift | press the left stick, or the left bumper | push the left pad to its edge |
+| Step through the views | V | the top of the four buttons | Switch view |
+| Choose a view | `1` above, `2` chase, `3` first person | none | none |
+| Interact: read, talk, take, open, look | F | the bottom button | OK |
+| Confirm, and turn a dialogue page | Enter, Space or E | the bottom button | OK |
+| Move in a menu, a battle or a list | W, A, S, D or the arrow keys | d-pad or left stick | the left pad |
+| Go back, or close the pause menu | Escape, Backspace, Tab or P | the right button | Back |
+| Open the pause menu | Tab or P | Start | Menu |
+
+## A few things the card does not say
+
+**The mouse.** On a computer, click the picture to let the mouse do the looking in the chase view and on the ground, and press Escape to give the mouse back.
+
+**One key, two jobs.** In the chase view and on the ground, **E** turns you to the right. In a box, a menu or a battle it confirms. **Tab** and **P** open the pause menu and, once it is open, take you back a step.
+
+**Three views, two ways of steering.** From above you step from tile to tile. The chase view and first person are steered the same way as each other, so one set of keys, one stick and one touch layout serve both.
+
+**Held directions repeat.** Hold a direction in a menu or a battle and the cursor repeats after a short wait.
+
+**The touch controls.** On a phone or a tablet, a game played from a link shows them from the first picture. In the studio's Playtest they stay out of the way until the first touch, so someone with a keyboard never meets them. The left half of the picture is a pad that floats, centred wherever your thumb lands; the right half looks, in the chase view and on the ground only. These two answer a finger. The 4 buttons are stacked up the right edge: **Switch view** at the bottom, then **OK**, **Back** and **Menu**. A button answers whatever presses it, whether a finger, a pen or a mouse, so a touch-screen laptop works with any of them.
+
+**A gamepad.** Any standard gamepad your browser reports works with no setting. The page notices it when you press a button, so press one if the game does not seem to see it.
+
+**Rebinding.** In the studio's Playtest, the keyboard's movement and interact keys can be changed in the settings drawer, one list for walking from above and one for the chase view and first person together. V, `1`, `2`, `3` and Escape cannot be bound, the gamepad and touch controls cannot be changed, and the keys for menus and battles are fixed. A game played from a link has no key rebinding. The next chapter describes the drawer where the Playtest's keys are changed.
+
+The controls are the same for everyone, but how the game looks and moves does not have to be. The next chapter is about making it comfortable.

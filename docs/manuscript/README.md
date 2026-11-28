@@ -26,7 +26,7 @@ docs/manuscript/
       references.bib                every cited source
       NN_name.md                    the sections, in file-name order; 99_references.md is last
       README.md, AGENTS.md, MANUSCRIPT_STATUS.md     guidance; the template never renders these
-    output/                         generated, normally ignored except the review PDF, its record and the combined PDF
+    output/                         what the build writes, tracked: figures, hydrated sections, data, reports, the PDFs (LaTeX's own log and auxiliary files are not)
 tools/manuscripts/
   facts.mjs                         the single source of every number, and the check
   facts-architecture.mjs            the numbers only the architecture paper states
@@ -124,12 +124,12 @@ record beside the PDF. The fingerprint covers the manuscript sources, their hydr
 This gate renders nothing and fails for a missing or stale PDF. The manuscript test in `npm run check` checks source text.
 `npm run ci` runs that source gate in a clean export. Run the PDF fingerprint gate separately.
 
-The current review PDFs and records live in each lane's `output/pdf/`. Earlier review PDFs and their paired records are in the [historical archive](historical-review-pdfs/README.md).
+The current review PDFs and records live in each lane's `output/pdf/`, and the rest of what the build wrote for them is tracked beside them in `output/`: the figures as drawn, the sections with their tokens filled in (`output/manuscript/`), the token values (`output/data/`), the combined Markdown and LaTeX, and the combined PDF. A render rewrites all of it, so commit `output/` whole after one. Only LaTeX's log and auxiliary files stay out, because they name folders of the machine that rendered and differ on every run. Earlier review PDFs and their paired records are in the [historical archive](historical-review-pdfs/README.md).
 
 ## The figures
 
-All six are drawn by `tools/manuscripts/figures.mjs` and encoded by the [shared PNG helper](../TESTING.md). Both manuscripts get all six in their
-own `output/figures/`; the architecture paper places `fig_triple.png` where the handbook places `fig_views.png`. The real views draw the pictures of the game from the starter project; the chart is computed from
+All seven are drawn by `tools/manuscripts/figures.mjs` and encoded by the [shared PNG helper](../TESTING.md). Both manuscripts get all seven in their
+own `output/figures/`, and each places the ones it needs; no manuscript places `fig_views.png` now. The real views draw the pictures of the game from the starter project; the chart is computed from
 `reveal()`; the layer diagram is read from `tools/boundaries.mjs`; the wheel is read from the starter project's data. The
 same code gives the same figure bytes (`tests/manuscripts.test.ts` runs it twice and compares).
 
@@ -140,6 +140,7 @@ same code gives the same figure bytes (`tests/manuscripts.test.ts` runs it twice
 | `fig_triple.png` | the same scene in the top-down, chase and first-person views, from the same game state |
 | `fig_curves.png` | texel count, mist, saturation, hue span and metallic strength against exploration, from `reveal()`, with the stage starts marked |
 | `fig_layers.png` | the layers of `src/` and the imports each may make, redundant arrows removed, headless layers marked |
+| `fig_frame.png` | the path of a frame and a step: input to intent, the step as the only writer of the state, a view reading the state into a frame |
 | `fig_hues.png` | the hue wheel with the starter's species placed on it, region signature hues on ticks, achromatic species in the centre |
 
 To add one, draw it in `figures.mjs`, add its line to `figure-files.mjs`, and place it in a section with a path from
@@ -153,7 +154,7 @@ record it returns. The keys available:
 
 | Manuscript | Keys |
 |---|---|
-| architecture | `parnas1972`, `smith1978hsl`, `hunicke2004mda`, `blinn1977`, `machado2009`, `bayer1973` |
+| architecture | `parnas1972`, `smith1978hsl`, `hunicke2004mda`, `blinn1977`, `machado2009`, `bayer1973`, `krasner1988`, `nystrom2014`, `fiedler2004`, `amanatides1987`, `williams1983` |
 | handbook | `hunicke2004mda` |
 
 ## The template contract
