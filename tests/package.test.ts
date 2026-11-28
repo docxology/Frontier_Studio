@@ -124,7 +124,10 @@ describe('the desktop folder', () => {
     const other = temp();
     try {
       const files: string[] = packageGame(exported, out);
-      assert.deepEqual(files, ['CREDITS.md', 'README.txt', 'credits.json', 'game.html', 'play.bat', 'play.command', 'play.sh', 'serve.mjs']);
+      assert.deepEqual(files, ['CREDITS.md', 'LICENSE', 'NOTICE', 'README.txt', 'credits.json', 'game.html', 'play.bat', 'play.command', 'play.sh', 'serve.mjs']);
+      for (const f of ['LICENSE', 'NOTICE']) assert.ok(readFileSync(join(out, f)).equals(readFileSync(join(ROOT, f))), `${f} is the repository's`);
+      assert.match(readFileSync(join(out, 'README.txt'), 'utf8'), /Apache\s+License 2\.0/);
+      assert.ok(!readFileSync(join(out, 'game.html'), 'utf8').includes('Apache License, Version 2.0'), 'the licence text sits beside the page, not inside it');
       assert.deepEqual(packageGame(exported, other), files);
       for (const f of files) assert.ok(readFileSync(join(out, f)).equals(readFileSync(join(other, f))), `${f} differs between two runs`);
       const html = readFileSync(join(out, 'game.html'), 'utf8');
@@ -246,12 +249,21 @@ describe('the desktop folder', () => {
     assert.equal((await ask('/', 'HEAD')).body, undefined);
   }));
 
+  it('writes the repository\'s licence and notice when the export it reads is from before they travelled with it', sandbox(({ exported, out }) => {
+    rmSync(join(exported, 'LICENSE'));
+    rmSync(join(exported, 'NOTICE'));
+    const files: string[] = packageGame(exported, out);
+    assert.ok(files.includes('LICENSE') && files.includes('NOTICE'));
+    assert.ok(readFileSync(join(out, 'LICENSE')).equals(readFileSync(join(ROOT, 'LICENSE'))));
+    assert.equal(statSync(join(exported, 'index.html')).isFile(), true, 'the export is not changed');
+  }));
+
   it('is one registered subcommand of the frontier tool, which exports the game by id first', sandbox(({ out }) => {
     const run = spawnSync(process.execPath, [join(ROOT, 'tools/frontier.mjs'), 'package', 'starter', out, '--json'], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     const body = JSON.parse(run.stdout);
     assert.equal(body.ok, true);
-    assert.equal(body.files, 8);
+    assert.equal(body.files, 10);
     assert.equal(statSync(join(out, 'game.html')).isFile(), true);
   }));
 });

@@ -197,7 +197,8 @@ test('no tool names an item or a species of the fixture game in code', () => {
 
 test('the studio page opens the game the address names and lists the games the server knows', () => {
   const main = readFileSync(join(ROOT, 'src', 'app', 'main.ts'), 'utf8');
-  assert.match(main, /URLSearchParams\(window\.location\.search\)\.get\('game'\) \?\? index\.default/);
+  assert.match(main, /chooseGame\(window\.location\.search, index\)/);
+  assert.match(readFileSync(join(ROOT, 'src', 'app', 'games.ts'), 'utf8'), /URLSearchParams\(search\)\.get\('game'\) \?\? index\.default/);
   assert.match(main, /fetchChecked\('\.\/games\/index\.json'/);
   assert.ok(readFileSync(join(ROOT, 'index.html'), 'utf8').includes('id="game-picker"'));
   assert.ok(statSync(gamesRoot).isDirectory());

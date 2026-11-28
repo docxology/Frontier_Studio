@@ -20,7 +20,7 @@ import { promptText } from '../src/render/prompt.ts';
 import { missingGlyphs, resetMissingGlyphs, setMissingGlyphHandler, drawText, wrapText } from '../src/render/text.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
 import { ProjectError, bootProject } from '../src/runtime/boot.ts';
-import { createSettingsStore } from '../src/app/settings.ts';
+import { createSettingsStore } from '../src/settings/store.ts';
 import { digest, replay } from '../src/sim/replay.ts';
 import { type GameState, IDLE } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';

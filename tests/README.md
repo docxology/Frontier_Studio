@@ -39,6 +39,11 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `generators.test.ts` | The generator registry and its validation. |
 | `golden.test.ts` | Stored frames and digests in `tests/golden/` against fresh renders. |
 | `growth.test.ts` | Levelling across levels, change of form, items, the bag screen. |
+| `player-settings.test.ts` | The exported player's per-game settings, its Settings screen and pause menu, and what it starts in. |
+| `playthrough-driver.test.ts` | The scripted player follows a same-map warp in its search, and trains in the encounter zone a challenge names. |
+| `app-games.test.ts` | Which game the page address names, the plain answer for an unknown id, and the header rules of index.html. |
+| `script-maps.test.ts` | A task, a deed step and a beacon name that name their map act there, and are checked against it. |
+| `growth-play.test.ts` | Change of form in play: when it happens, that it is told, deterministic and saved. |
 | `composing.test.ts` | `docs/COMPOSING.md`: every runnable example is run, the supported surface listed there is what `src/engine/index.ts` exports, and the files its extension points name exist. |
 | `games.test.ts` | Where games live and the default in `studio.json`, how a game is named, the index of games the studio lists and the static build writes, every game folder complete with a README, and that nothing under `src/` or in `tools/` names a game. |
 | `handbook.test.ts` | The handbook against the code: the tutorial project, its steps, the pages it promises. |

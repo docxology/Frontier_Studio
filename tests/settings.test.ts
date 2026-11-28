@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createSettingsStore, STORAGE_KEY, type KeyValueStorage } from '../src/app/settings.ts';
+import { createSettingsStore, STORAGE_KEY, type KeyValueStorage } from '../src/settings/store.ts';
 import { ACTIONS, axesFor, DEFAULT_BINDINGS, parseBindings, rebind, VIEW_IDS } from '../src/input/bindings.ts';
 
 const memory = (): KeyValueStorage & { data: Map<string, string> } => {

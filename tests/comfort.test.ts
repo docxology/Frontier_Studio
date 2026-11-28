@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createSettingsStore, STORAGE_KEY, type KeyValueStorage } from '../src/app/settings.ts';
+import { createSettingsStore, STORAGE_KEY, type KeyValueStorage } from '../src/settings/store.ts';
 import { clampFov, clampTurnSpeed, comfortViewOptions, DEFAULT_FOV, DEFAULT_PLANE, FOV_MAX, FOV_MIN, headBobShift, planeForFov, scaleTurn, TURN_MAX, TURN_MIN } from '../src/render/comfort.ts';
 import { drawFirstPerson, PLANE } from '../src/render/firstperson.ts';
 import { createFrame } from '../src/render/frame.ts';

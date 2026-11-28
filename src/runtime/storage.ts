@@ -1,6 +1,6 @@
 // Saved games in browser storage: slots per project, an autosave, export and import as text.
 // Headless on purpose: the storage object (getItem, setItem, removeItem) is passed in, as
-// src/app/settings.ts does, so Node tests can drive it. This module decides where saves live
+// src/settings/store.ts does, so Node tests can drive it. This module decides where saves live
 // and what is wrong with them; src/sim/save.ts decides what a save is.
 //
 // Every failure is a SaveStorageError with a sentence a player can read, or a note passed to

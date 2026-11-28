@@ -20,6 +20,7 @@ The one simulation. It holds the game state as plain data and advances it in fix
 | `battles.ts` | A battle held in the state: beginning it, the player's choice and the opponent's, ending it, the `battle-turn` events, and the action codes a recording stores. |
 | `battle-bag.ts` | What the battle's Bag shows: usable items and, for the rest, why not. |
 | `capture.ts` | What a successful attune does: the creature joins the party or storage, the species is captured, a first capture is a deed. |
+| `growth.ts` | Change of form in play: after a battle and after a step that reveals a new stage, creatures ready to become their next form do, and `creature-changed` is raised. |
 | `rest.ts` | The rest point, the `rest` step, and recovery after a lost battle: back to the rest point, party healed. |
 | `maps.ts` | Many maps in one game: each map's own `MapSlot`, `switchMap`, and walking onto a warp. |
 | `load.ts` | `loadWorld`: the world a project describes, generated from its seed or decoded from its map files. |

@@ -167,7 +167,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
     else {
       const saved: unknown[] = data.deeds;
       saved.forEach((d, i) => {
-        const problem = deedProblem(d, map.regionTable.length);
+        const problem = deedProblem(d, map.regionTable.length, name => mapsOf(map).find(m => m.name === name)?.map.regionTable.length);
         if (problem) why.push(`deeds[${i}] ${problem}`);
         else deeds.push({ ...(d as Deed) });
       });

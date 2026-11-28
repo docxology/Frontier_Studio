@@ -65,7 +65,7 @@ An id is a lowercase letter followed by lowercase letters, digits and hyphens (`
 | `encounters` | Optional. See [Encounters](#encounters). |
 | `start` | Optional. See [Starting party](#starting-party). |
 | `reveal` | Optional. See [Reveal tuning](#reveal-tuning). |
-| `flags`, `tasks`, `events` | Optional. Declared in [SCRIPTS.md](SCRIPTS.md). |
+| `flags`, `tasks`, `events` | Optional. Declared in [SCRIPTS.md](SCRIPTS.md). A task, an event and a `deed` step may each name the map they speak of, and a beacon name may say its map (`beacon:<x>,<y>@<map>`): [SCRIPTS.md](SCRIPTS.md#which-map-a-script-speaks-of). |
 | `languages` | Optional. See [Text in more than one language](#text-in-more-than-one-language). |
 
 ### The world
@@ -255,7 +255,7 @@ Each entity in `entities` is an object:
 | `script` | Optional. A list of one to 32 cases of steps; see [SCRIPTS.md](SCRIPTS.md#where-a-script-lives). |
 | `challenger` | Optional. A person who battles on sight; see [Challengers](#challengers). |
 
-Only an entity with an `interact`, a `script` or a `challenger` can be interacted with. The player faces it, within 1.5 tiles and about half a tile off the facing line, with no wall or blocking entity between, and presses the interact key (F). That raises an `entity-interacted` event and queues what the entity says or does (a sign's text is a one-step `say`). Both views decide this the same way, in `src/sim/interact.ts`. What an interaction runs is in [SCRIPTS.md](SCRIPTS.md#where-a-script-lives).
+Only an entity with an `interact`, a `script` or a `challenger` can be interacted with. The player faces it, within 1.5 tiles and about half a tile off the facing line, with no wall or blocking entity between, and presses the interact key (F). An entity that does not block, such as an item on the path, can also be stood on: with nothing else faced, the press reaches the one on the player's own tile. That raises an `entity-interacted` event and queues what the entity says or does (a sign's text is a one-step `say`). Both views decide this the same way, in `src/sim/interact.ts`. What an interaction runs is in [SCRIPTS.md](SCRIPTS.md#where-a-script-lives).
 
 `tools/bake-map.mjs` carries over the `entities` of an existing map file, its encounter layer when the size is unchanged, its `warps`, and the objects an author placed by hand over a baked map. It does not carry `heights`.
 
@@ -286,7 +286,8 @@ Validation reports, with a path into the map file, a target map the project does
 
 - `walls` is how tall a wall stands, in quarter tiles, from 0 to 40. `0` follows the tile kind: a wall kind is one tile tall, and anything else has no wall. A low fence is a blocked cell (collision `1`) with a wall height of 2; a tall tree is a wall cell with a height of 8.
 - `ground` is the ground level, in steps of half a tile, from 0 to 8.
-- The eye is half a tile above the ground. A tile whose top is higher stops the view, and a lower one is seen over and drawn as a strip in first person.
+- The eye is half a tile above the ground (`HEIGHTS.eye`). A tile whose top is higher stops the view, and a lower one is seen over and drawn as a strip in first person. A ray may pass several such tiles: each is drawn, the farthest first, so a nearer one covers what it hides and a taller one behind a lower one shows above it.
+- The chase camera's eye is higher: `CHASE.height` (`src/render/chase.ts`) above the ground at full boom, coming down to the player's eye as the boom shortens ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)). So the chase view sees over more than first person does. A worked example with the shipped constants (0.5 and 0.9): a wall of 3 quarters is 0.75 tall, which stops the view in first person and is seen over, and drawn as a strip, from the chase camera at full boom. Draw the walls of a map for both views, and keep a wall that must hide what is behind it at 4 quarters or more.
 - A step to a higher level cannot be walked. A step down of up to two levels can; a longer one is a cliff.
 - Height never makes a tile blocked. Use `collision` or a solid kind.
 

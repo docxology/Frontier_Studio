@@ -17,8 +17,9 @@ requireNode(); // first: a wrong Node should fail with a sentence, not a syntax 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ENTRY = 'src/player/main.js';
 const SCRIPT_TAG = '<script type="module" src="./src/player/main.js"></script>';
-/** Exported files that stay beside game.html instead of inside it. */
-const KEPT = ['CREDITS.md', 'credits.json'];
+/** Exported files that stay beside game.html instead of inside it: the credits, and the licence text and notice they name. */
+const KEPT = ['CREDITS.md', 'credits.json', 'LICENSE', 'NOTICE'];
+const ROOT = resolve(HERE, '..', '..');
 
 /** Raised when a folder cannot be packaged; `problems` are sentences, and nothing was written. */
 export class PackageError extends Error {
@@ -64,6 +65,14 @@ export function packageGame(exportDir, outDir) {
   if (inside(from, to) || inside(to, from)) throw new PackageError([`The output folder ${to} and the export ${from} must be separate folders: the output is emptied first.`]);
   const html = singleFile(from);
   const name = String(JSON.parse(readFileSync(join(from, 'project.json'), 'utf8')).name ?? '');
+  // What stays beside game.html. An export made before the licence travelled with it carries no LICENSE or NOTICE: the repository's own are
+  // used then, and with neither the folder is refused before anything is written.
+  const kept = [];
+  for (const f of KEPT) {
+    const source = [join(from, f), join(ROOT, f)].find(existsSync);
+    if (source) kept.push([f, readFileSync(source)]);
+    else if (f === 'LICENSE' || f === 'NOTICE') throw new PackageError([`${f} is neither in the export ${from} nor in the repository, so the desktop folder could not carry the licence.`]);
+  }
   rmSync(to, { recursive: true, force: true });
   mkdirSync(to, { recursive: true });
   const write = (rel, data, mode) => {
@@ -71,7 +80,7 @@ export function packageGame(exportDir, outDir) {
     if (mode !== undefined) chmodSync(join(to, rel), mode);
   };
   write('game.html', html);
-  for (const f of KEPT) if (existsSync(join(from, f))) write(f, readFileSync(join(from, f)));
+  for (const [f, data] of kept) write(f, data);
   write('play.command', PLAY_MAC, 0o755);
   write('play.sh', PLAY_SH, 0o755);
   write('play.bat', PLAY_BAT);

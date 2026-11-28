@@ -16,6 +16,7 @@ import { interact } from './interact.ts';
 import { createWorld, walkIntoWarp } from './maps.ts';
 import { endWalk, walkTopdown } from './walk.ts';
 import { challengerStep } from './challengers.ts';
+import { applyGrowth } from './growth.ts';
 import { enteredTile, isBusy, noteFlag, runScripts, startScripts, storyOf } from './script.ts';
 import { createProgress } from './flags.ts';
 import type { GameState, Intent } from './state.ts';
@@ -123,6 +124,7 @@ export function step(state: GameState, intent: Intent, dt: number): void {
       state.litBeacons.add(cell);
       state.events.push({ type: 'beacon-lit', x: cx, y: cy, region: map.regions[cell]! });
       noteFlag(state, `beacon:${cx},${cy}`);
+      noteFlag(state, `beacon:${cx},${cy}@${state.world.current}`); // the name that says its map, for a trigger written that way
     }
     requestDeed(state, beaconDeed(cx + 0.5, cy + 0.5, TUNING.beaconRadius, TUNING.beaconRate));
   }
@@ -131,6 +133,8 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   const tileBefore = state.watch.tile;
   trackCrossings(state, Math.ceil(Math.max(TUNING.sightRadius, TUNING.beaconRadius)) + 1);
   rollEncounters(state, eventsBefore);
+  // A region's attunement can only have risen if a tile reached a new stage (src/sim/growth.ts).
+  if (state.events.slice(eventsBefore).some(e => e.type === 'stage-reached')) applyGrowth(state);
   if (state.watch.tile !== tileBefore) {
     enteredTile(state, Math.floor(player.x), Math.floor(player.y));
     // Walking onto a warp takes it; the player arrives on the other map's tile without setting off what lies there.

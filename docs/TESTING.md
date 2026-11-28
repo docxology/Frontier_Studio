@@ -21,14 +21,14 @@ A test file is named for the thing it tests, `tests/<area>.test.ts`, and holds e
 |------|-------|
 | The reveal | `reveal`, `reveal-order`, `reveal-project`, `knowledge`, `detail`, `mist`, `metal`, `moments`, `regions`, `access`, `field`, `sight`, `deeds`, `world` |
 | The views and what they draw | `views`, `parity`, `render-fast`, `golden`, `camera`, `transition`, `billboard`, `figures`, `atlas`, `heights`, `hud`, `worldmap`, `comfort`, `text`, `menu` |
-| The simulation | `walk`, `interact`, `entities`, `events`, `script`, `rest`, `warps`, `map`, `map-model`, `generators`, `replay`, `save`, `storage` |
-| Creatures and battles | `creature`, `creatures`, `party`, `growth`, `battle`, `battles`, `battle-items`, `battle-screen`, `battle3d`, `capture`, `opponent`, `challengers`, `encounters` |
-| Input | `input`, `interface-input`, `touch`, `settings` |
+| The simulation | `walk`, `interact`, `entities`, `events`, `script`, `script-maps`, `rest`, `warps`, `map`, `map-model`, `generators`, `replay`, `save`, `storage` |
+| Creatures and battles | `creature`, `creatures`, `party`, `growth`, `growth-play`, `battle`, `battles`, `battle-items`, `battle-screen`, `battle3d`, `capture`, `opponent`, `challengers`, `encounters` |
+| Input | `input`, `interface-input`, `touch`, `settings`, `player-settings` |
 | Sound | `audio`, `audio.reveal` |
 | Languages | `strings`, `completions` |
-| The studio | `studio`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics` |
+| The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics` |
 | Projects and the format | `project`, `new-game`, `handbook` |
-| Games and composing | `games`, `starter`, `playthrough`, `playthrough-views`, `coverage`, `composing` |
+| Games and composing | `games`, `starter`, `playthrough`, `playthrough-views`, `playthrough-driver`, `coverage`, `composing` |
 | Export and the command line | `export`, `package`, `cli`, `toolchain` |
 
 Some pairs are worth telling apart. `creature` tests the project format's creature fields; `creatures` tests the creature workshop. `battle` tests the rules as pure functions, `battles` the battle inside the simulation, `battle-screen` and `battle3d` how it is shown. `map` tests the map file and its coding, `map-model` the map workshop's commands, `map-workshop` the workshop's page code.

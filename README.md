@@ -30,7 +30,7 @@ Node 24 or newer is the only requirement to run and test. The source is TypeScri
 node tools/serve.mjs
 ```
 
-Then open `http://127.0.0.1:5173/`. The server listens on this machine only; pass a port as an argument or set `PORT` to change it. The studio opens the game the address names, `?game=<id>`, and the default game (`studio.json`) when it names none; a picker in the header lists the games under `games/`. Open loads a `project.json`, and Open folder loads a project with its maps, string tables and art; Save writes them back.
+Then open `http://127.0.0.1:5173/`. The server listens on this machine only; pass a port as an argument or set `PORT` to change it. The studio opens the game the address names, `?game=<id>`, and the default game (`studio.json`) when it names none; a picker in the header lists the games under `games/`, and an address that names a game that is not there says so in the page, with the games there are as links. The header stays on one row down to 720 px wide and wraps on purpose below it. Open loads a `project.json`, and Open folder loads a project with its maps, string tables and art; Save writes them back.
 
 ```bash
 npm ci
@@ -52,7 +52,7 @@ The Playtest workshop runs the open project as a game, and follows your edits.
 
 Enter, Space or E moves a dialogue box on. A battle takes the keyboard, a gamepad or the on-screen touch buttons. Stand on a beacon to raise the ground around it toward full colour. The full controls, the Tools panel, saves and the console hooks are in [docs/handbook/playtest.md](docs/handbook/playtest.md). Keys can be rebound in Settings, except V and Escape ([docs/handbook/settings.md](docs/handbook/settings.md)).
 
-An exported game plays with the keyboard, mouse look and a gamepad. It has no pause menu, saves, sound, heads-up display or settings ([ARCHITECTURE.md](docs/ARCHITECTURE.md), "The player"), and starts in the language the address, a remembered choice, the browser or the project chooses, in that order ([PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md)).
+An exported game plays with the keyboard, mouse look and a gamepad. Its pause menu (Tab or P) has a Settings screen for the view at start, comfort, stage marks, language and sound, kept for that game in the browser; it has no saves, party screens or heads-up display ([ARCHITECTURE.md](docs/ARCHITECTURE.md), "The player"), and starts in the language the address, its settings, the browser or the project chooses, in that order ([EXPORT.md](docs/EXPORT.md)).
 
 ## Make a game
 

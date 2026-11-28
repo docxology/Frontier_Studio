@@ -177,3 +177,38 @@ test('in unknown ground the prompt is exactly gray', () => {
   assert.equal(drawPrompt(f, state), 'F  Read');
   for (let i = 0; i < f.data.length; i += 4) assert.ok(f.data[i] === f.data[i + 1] && f.data[i + 1] === f.data[i + 2]);
 });
+
+test('an item the player stands on can be interacted with, whatever way they face, and what they face comes first', () => {
+  const { state, c } = scene();
+  state.entities.push(createEntity({ id: 'lamp-oil', kind: 'item', x: c.x - 4, y: c.y - 2, interact: { text: 'a flask of oil' } }));
+  const oil = state.entities.find(e => e.id === 'lamp-oil')!;
+  assert.equal(oil.blocks, false, 'an item can be walked over');
+  assert.equal(isInteractable(oil), true);
+  let seen = 0;
+  for (let a = 0; a < 16; a++) {
+    for (const [ox, oy] of [[0.5, 0.5], [0.1, 0.1], [0.9, 0.9], [0.1, 0.9], [0.9, 0.1]] as const) {
+      put(state, c.x - 4 + ox, c.y - 2 + oy, (a * Math.PI) / 8);
+      assert.equal(key(target(state)), 'entity:lamp-oil', `facing ${a}, ${ox},${oy}`);
+      assert.equal(facedEntity(state)?.id, 'lamp-oil');
+      seen++;
+    }
+  }
+  assert.equal(seen, 80);
+  state.events.length = 0;
+  put(state, c.x - 4 + 0.3, c.y - 2 + 0.3, 2.5);
+  assert.equal(interact(state)?.id, 'lamp-oil', 'the press reaches it');
+  assert.deepEqual(state.events.map(e => e.type), ['entity-interacted']);
+  assert.match(promptText(target(state)) ?? '', /./, 'the prompt names a verb for it');
+  // A sign the player faces wins over the item underfoot.
+  state.entities.push(createEntity({ id: 'near-sign', kind: 'sign', x: c.x - 3, y: c.y - 2, interact: { text: 'near' } }));
+  put(state, c.x - 4 + 0.5, c.y - 2 + 0.5, 0);
+  assert.equal(key(target(state)), 'entity:near-sign');
+  // Stepping off, the item is no longer the target.
+  put(state, c.x - 4 + 0.5, c.y - 2 + 3.5, Math.PI);
+  assert.notEqual(key(target(state)), 'entity:lamp-oil');
+  // A blocking entity is not underfoot: a blocking sign whose tile is the player's is only reached by facing it.
+  state.entities.length = 0;
+  state.entities.push(createEntity({ id: 'stone', kind: 'sign', x: c.x, y: c.y, interact: { text: 'stone' } }));
+  put(state, c.x + 0.2, c.y + 0.2, Math.PI);
+  assert.equal(target(state), null);
+});

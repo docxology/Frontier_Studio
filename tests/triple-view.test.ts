@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createSettingsStore } from '../src/app/settings.ts';
+import { createSettingsStore } from '../src/settings/store.ts';
 import { accessOptions, grayscale, isMarkLuma } from '../src/reveal/access.ts';
 import { ACTIONS, DEFAULT_BINDINGS, RESERVED_KEYS, VIEW_IDS, axesFor, parseBindings, rebind, schemeOf } from '../src/input/bindings.ts';
 import { createGamepad, type PadLike } from '../src/input/gamepad.ts';

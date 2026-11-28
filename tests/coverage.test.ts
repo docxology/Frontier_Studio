@@ -11,6 +11,8 @@ import { CHALLENGER_SKILLS } from '../src/content/challenger.ts';
 import { COLLISION } from '../src/content/map.ts';
 import { STORY_DEFS as DEFINITIONS } from '../src/content/script.ts';
 import { ORDER_MODES } from '../src/core/palette.ts';
+import { DEED_KINDS, deedProblem } from '../src/world/deeds.ts';
+import { ENTITY_KINDS } from '../src/world/entities.ts';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { catalog, coverageOf } from '../tools/coverage.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
@@ -42,13 +44,25 @@ test('the list follows the definitions: every step, trigger, operator, item kind
   for (const skill of CHALLENGER_SKILLS) assert.ok(have.has(`challenger.${skill}`), skill);
   for (const mode of ORDER_MODES) assert.ok(have.has(`region.order-${mode}`), mode);
   for (const mode of ['blocked', 'open']) assert.ok(mode in COLLISION && have.has(`collision.${mode}`), mode);
-  for (const kind of ['beacon', 'capture', 'task']) assert.ok(have.has(`deed.${kind}`), `deed ${kind}`);
+  for (const kind of DEED_KINDS) assert.ok(have.has(`deed.${kind}`), `deed ${kind}`);
+  for (const kind of ENTITY_KINDS) assert.ok(have.has(`entity.${kind}`), `entity ${kind}`);
   for (const category of ['strike', 'surge', 'support']) assert.ok(have.has(`move.${category}`), category);
   for (const kind of ['raise', 'lower', 'mend', 'recoil']) assert.ok(have.has(`move.effect-${kind}`), kind);
   for (const stage of ['sketch', 'mono', 'spectrum', 'metallic']) assert.ok(have.has(`species.attunement-${stage}`), stage);
   for (const detail of ['blend', 'dither']) assert.ok(have.has(`reveal.detail-${detail}`), detail);
   assert.equal(new Set(ids()).size, ids().length, 'every id is unique');
   assert.ok(ids().every((id: string) => /^[a-z]+\.[a-z0-9<>=!-]+$/i.test(id)), 'every id is group.name');
+});
+
+test('the deed and entity kinds are the runtime constants of the code that defines them, which the simulation also accepts', () => {
+  assert.deepEqual([...DEED_KINDS], ['beacon', 'capture', 'task']);
+  assert.deepEqual([...ENTITY_KINDS], ['sign', 'person', 'item', 'creature', 'door']);
+  const deed = { x: 0, y: 0, region: 0, radius: 1, amount: 1, rises: false, fill: false };
+  for (const kind of DEED_KINDS) assert.equal(deedProblem({ kind, ...deed }, 1), null, kind);
+  assert.match(deedProblem({ kind: 'sing', ...deed }, 1)!, /not a known deed/);
+  const features = ids();
+  assert.deepEqual(features.filter((id: string) => id.startsWith('deed.') && id !== 'deed.custom'), DEED_KINDS.map(k => `deed.${k}`));
+  for (const kind of ENTITY_KINDS) assert.ok(features.includes(`entity.${kind}`), kind);
 });
 
 test('a step type added to the definitions becomes a feature without any change to the tool', () => {

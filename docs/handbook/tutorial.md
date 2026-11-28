@@ -377,7 +377,7 @@ exported N files into out/first-route
 
 Serve `out/first-route/` with any static file server and open it. Two details matter. First, `tools/serve.mjs` serves the repository, not an arbitrary folder; `node tools/frontier.mjs serve first-route` exports the game into a temporary folder and serves that, or use any other static server on `out/first-route/`. Second, the page loads `project.json`, the map files and its modules over HTTP, so it needs a server rather than a double click on `index.html`; step 15 makes a folder that opens without one.
 
-In the exported game you walk with W, A, S, D or the arrow keys, V switches views, F interacts, battles and dialogue work as in the Playtest, and the picture is scaled by whole numbers to fit the window. It has no inspector or tools, and it has no pause menu and no saved games. A link to `CREDITS.md` sits at the bottom right. [EXPORT.md](../EXPORT.md) lists what is written and what the player does and does not have.
+In the exported game you walk with W, A, S, D or the arrow keys, V switches views, F interacts, battles and dialogue work as in the Playtest, and the picture is scaled by whole numbers to fit the window. It has no inspector or tools and no saved games; Tab or P opens a pause menu whose Settings screen is kept for the game. A link to `CREDITS.md` sits at the bottom right. [EXPORT.md](../EXPORT.md) lists what is written and what the player does and does not have.
 
 ## Part two: a bigger game
 

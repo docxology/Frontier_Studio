@@ -108,6 +108,33 @@ test('the starter export credits its art and the engine font with the recorded o
   }
 });
 
+test('every export carries the repository\'s LICENSE and NOTICE and names the licence in its credits', () => {
+  const out = temp();
+  try {
+    const files: string[] = exportGame(projectDir(), out);
+    for (const f of ['LICENSE', 'NOTICE']) {
+      assert.ok(files.includes(f), `${f} is in the export`);
+      assert.ok(readFileSync(join(out, f)).equals(readFileSync(new URL(`../${f}`, import.meta.url))), `${f} is the repository's, byte for byte`);
+    }
+    assert.match(readFileSync(join(out, 'LICENSE'), 'utf8'), /Apache License\s+Version 2\.0/);
+    const c = JSON.parse(readFileSync(join(out, 'credits.json'), 'utf8'));
+    assert.deepEqual(c.licence, { name: 'Apache License 2.0', identifier: 'Apache-2.0', files: ['LICENSE', 'NOTICE'] });
+    const md = readFileSync(join(out, 'CREDITS.md'), 'utf8');
+    assert.match(md, /## Licence\n\nThe engine files this game ships .* are under the Apache License 2\.0\./);
+    assert.ok(md.includes('`LICENSE`') && md.includes('`NOTICE`'));
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('the art records of the repository name the licence, not "the repository"', () => {
+  const records = ['assets/PROVENANCE.json', ...['starter', 'tickwood'].map(id => `games/${id}/art/PROVENANCE.json`)];
+  for (const rel of records) {
+    const files = JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8')).files as Record<string, { terms: string }>;
+    for (const [file, record] of Object.entries(files)) assert.equal(record.terms, 'Apache License 2.0', `${rel} ${file}`);
+  }
+});
+
 test('an unrecorded file in art/ refuses the export, names the file and writes nothing', () => {
   const src = copyStarter();
   try {

@@ -70,3 +70,37 @@ export function viewFromSettings(text: string | null): ViewMode | null {
   }
   return typeof parsed === 'object' && parsed !== null ? viewNamed((parsed as { defaultView?: unknown }).defaultView) : null;
 }
+
+/** What the page found for the language and the view to start in. Each is null or empty when it found nothing. */
+export interface StartSources {
+  /** The `lang` and `view` values of the page address. */
+  readonly query: { readonly lang: string | null; readonly view: string | null };
+  /** This game's own settings record (src/settings/store.ts, `playerSettingsKey`): the choices made in its Settings screen. */
+  readonly gameSettings: string | null;
+  /** A language remembered by an earlier version of the player after `?lang=`. */
+  readonly rememberedLanguage: string | null;
+  /** The studio's settings record, which the player honours for a first visit when it shares the studio's origin. */
+  readonly studioSettings: string | null;
+  /** `navigator.languages`, most preferred first. */
+  readonly preferred: readonly string[];
+}
+
+/** What the player starts in. `remember` is the language to keep in the game's settings (the one `?lang=` asked for), or null. */
+export interface Start {
+  readonly language: string;
+  /** The view a new game starts in, or null when nothing chose one. */
+  readonly view: ViewMode | null;
+  readonly remember: string | null;
+}
+
+/**
+ * The language and the view the exported player starts in. A language: `?lang=`, else the choice in the game's own
+ * settings, else one an earlier version remembered, else the studio's, else the browser's preferred languages, else the
+ * project's default. A view: `?view=`, else the game's settings, else the studio's, else none (from above).
+ */
+export function chooseStart(sources: StartSources, project: { readonly languages?: Languages }): Start {
+  const language = chooseLanguage({ query: sources.query.lang, stored: languageFromSettings(sources.gameSettings) ?? sources.rememberedLanguage ?? languageFromSettings(sources.studioSettings), preferred: sources.preferred }, project);
+  const asked = sources.query.lang;
+  const remember = asked !== null && asked.trim().toLowerCase() === language.toLowerCase() ? language : null;
+  return { language, view: viewNamed(sources.query.view) ?? viewFromSettings(sources.gameSettings) ?? viewFromSettings(sources.studioSettings), remember };
+}

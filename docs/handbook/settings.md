@@ -2,7 +2,7 @@
 
 The Settings drawer holds the choices that belong to the person using the studio and to the player of a game, not to the project: keys, comfort in first person, accessibility, the language of the game's text, and sound. This page covers each control, what it changes, where it is kept and which parts of the studio and of an exported game it reaches. It does not cover the project's own text and string tables ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md)), what the reveal does at each stage ([REVEAL.md](../REVEAL.md)) or how to play the Playtest ([playtest.md](playtest.md)).
 
-Settings are not a workshop. The **Settings** button at the right of the header opens a drawer over the page, so opening it moves nothing. **Close** at the top of the drawer, or Escape, shuts it. The drawer opens by itself at start-up when the store has something to tell you (see "Where settings are kept"). The code is `src/app/settings.ts` (the store) and `src/app/settingsPanel.ts` (the drawer); the key table is `src/input/bindings.ts`; the first-person comfort numbers are in `src/render/comfort.ts`.
+Settings are not a workshop. The **Settings** button at the right of the header opens a drawer over the page, so opening it moves nothing. **Close** at the top of the drawer, or Escape, shuts it. The drawer opens by itself at start-up when the store has something to tell you (see "Where settings are kept"). The code is `src/settings/store.ts` (the store, shared with the exported player) and `src/app/settingsPanel.ts` (the drawer); the key table is `src/input/bindings.ts`; the first-person comfort numbers are in `src/render/comfort.ts`.
 
 ## Keys
 
@@ -41,7 +41,7 @@ The **Language** heading with a **Game language** list appears only when the ope
 
 The choice is the game's text, not the studio's: the studio's workshops, buttons and this drawer are in English only. The first entry is the project's default language, the one its own text is written in. With no choice made, the game uses the default.
 
-An exported game has no settings drawer and chooses its language when it starts, in this order: the `lang` value of the page address (`index.html?lang=es`; remembered for later visits when the project has that language), then a choice remembered from an earlier visit, then the studio's saved **Game language** when the page shares the studio's browser storage, then the first of the browser's preferred languages that the project has (`es-MX` matches `es`), then the project's default. The code is `src/player/language.ts`. [PROJECT_FORMAT.md](../PROJECT_FORMAT.md) says how string tables are written and which characters the font can draw.
+An exported game has no settings drawer; it has a **Settings** screen in its pause menu (Tab or P), described in [EXPORT.md](../EXPORT.md). It chooses its language when it starts, in this order: the `lang` value of the page address (`index.html?lang=es`; kept in the game's settings for later visits when the project has that language), then the language chosen in the game's Settings screen, then one an earlier version remembered, then the studio's saved **Game language** when the page shares the studio's browser storage, then the first of the browser's preferred languages that the project has (`es-MX` matches `es`), then the project's default. The code is `src/player/language.ts`. [PROJECT_FORMAT.md](../PROJECT_FORMAT.md) says how string tables are written and which characters the font can draw.
 
 ## First-person comfort
 
@@ -76,8 +76,8 @@ The store never fails silently. When storage cannot be opened, saved settings ar
 
 ## What settings do not reach
 
-- **The exported game.** It reads the language as above and the system's reduced-motion preference, and otherwise runs with the default keys. It has no settings drawer, no comfort or stage-mark settings, no volume, no pause menu and no saved games (`src/player/main.ts`). Its players cannot turn on stage marks or thin the mist.
-- **The pause menu's Settings entry** opens a placeholder. The drawer in the header is the only place to change settings.
+- **The exported game.** It keeps its own settings, one record for each game, apart from the studio's: the view at start, comfort, stage marks, language and sound, changed in the Settings screen of its pause menu (Tab or P). It does not read the studio's key bindings, and it has no settings drawer and no saved games (`src/player/main.ts`).
+- **The studio's pause menu's Settings entry** (in the Playtest) opens a placeholder. The drawer in the header is the place to change the studio's settings; the exported game's screen is its own.
 - **Pictures other than the Playtest's main view.** The Playtest's second view (**Both views side by side**), the Maps workshop's preview, the Regions workshop's scrubber and the Art workshop's strip do not carry comfort or accessibility options, so they show the plain look.
 
 For how the settings are used while playing, see [playtest.md](playtest.md).

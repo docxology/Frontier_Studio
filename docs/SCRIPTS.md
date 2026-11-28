@@ -21,7 +21,8 @@ The game also provides read-only names, usable in any condition or flag trigger 
 
 | Name | Value |
 |---|---|
-| `beacon:<x>,<y>` | True once the beacon at that tile of the current map is lit. A beacon is not a flag; this is how a script or task asks about one. |
+| `beacon:<x>,<y>` | True once the beacon at that tile is lit, on the map the condition speaks of ([below](#which-map-a-script-speaks-of)). A beacon is not a flag; this is how a script or task asks about one. |
+| `beacon:<x>,<y>@<map>` | The same, on the map `<map>` names (a map listed in `world.maps`), wherever the player is. |
 | `task:<id>` | True once that task is done. |
 | `item:<id>` | How many of that item the player holds. The inventory is counts by item id. It is changed by `give` and `take`, and declared in the project's `items` ([RULES.md](RULES.md#items)). |
 
@@ -47,7 +48,7 @@ Every step is `{ "do": ..., ... }`. A script is a list of 1 to 64 steps. Any ste
 | `warp` | `x`, `y`, `facing?`, `map?` | Moves the player to a tile of this map, or of the map `map` names (a map listed in `world.maps`). A move to another map raises `map-left` and `map-entered`, and the script goes on there. The tile is checked against the map warped to. |
 | `rest` | | Heals the whole party and makes the tile and map the player stands on the rest point ([RULES.md](RULES.md#resting-and-recovering)). It raises no event of its own, so say what happened in a `say` after it. |
 | `battle` | `opponent: { species, level }`, `wait?` | Raises `battle-requested`, which starts a wild battle against one creature. `level` is 1 to 100 in the check, but a battle begins only with a level from 1 to 50. With `wait` the script pauses until the battle ends. A battle that cannot begin (no species, nothing in the party able to fight) does not leave the script waiting. |
-| `deed` | `kind`, `place: { x, y }`, `radius`, `amount` | Raises `deed-requested` and opens exploration. `kind` is an id, `radius` is 0.5 to 64 tiles, `amount` is 0 to 1. With kind `task`, every tile of the region the place lies in is set to fully explored. With kind `capture`, the standard small circle opens at the place. Any other kind opens a circle of `radius` and `amount` once. See [REVEAL.md](REVEAL.md). |
+| `deed` | `kind`, `place: { x, y }`, `radius`, `amount`, `map?` | Raises `deed-requested` and opens exploration, on the map the script acts on or on `map` when it names one, even when the player is elsewhere (the place is a tile of that map). `kind` is an id, `radius` is 0.5 to 64 tiles, `amount` is 0 to 1. With kind `task`, every tile of the region the place lies in is set to fully explored. With kind `capture`, the standard small circle opens at the place. Any other kind opens a circle of `radius` and `amount` once. See [REVEAL.md](REVEAL.md). |
 | `wait` | `seconds` | Pauses for 0 to 60 seconds of simulated time. |
 | `end` | | Stops the script. |
 
@@ -68,11 +69,24 @@ A step with a field it does not take is refused. `give`, `take` and `item:<id>` 
 | `{ "kind": "enter", "x", "y" }` | When the player's tile changes to that tile. |
 | `{ "kind": "flag", "flag": name, "is?": value }` | When the name becomes that value (default true). It works for the read-only names too, so a beacon being lit, a task finishing or an item count changing can set an event off. |
 
-`map` names the map an event speaks of; the default is the start map. Entity ids and tiles are checked against that map, and the event is part of that map's story, so it runs only while that map is the one being played. A game begins on the start map, so a `start` trigger of an event that names another map does not run.
+`map` names the map an event speaks of; the default is the start map. Entity ids and tiles are checked against that map, and the event is part of that map's story, so it runs only while that map is the one being played. A game begins on the start map, so a `start` trigger of an event that names another map does not run. A `flag` trigger on `beacon:<x>,<y>@<map>` is set off when that beacon is lit, so its map must be the event's own: an event that runs only on one map cannot be set off by a beacon of another (read that beacon in its `when` instead).
 
 ## Tasks
 
-`tasks`: `{ "id", "name", "region": "Fernreach" or null, "when": <condition>, "done?": [steps] }`. When `when` first holds, the task is done, `task-completed` is raised, and `done` runs. A `deed` step of kind `task` is how completing a task fills its region with colour. A task is done once. `region`, when it is not null, names a region of the world or of a map file. Its `name` has a string key ([PROJECT_FORMAT.md](PROJECT_FORMAT.md#text-in-more-than-one-language)). A task's `done` steps are checked against the start map but run on whichever map is being played when the task completes, so a step that names an entity fails with a sentence if that map has no such entity.
+`tasks`: `{ "id", "name", "region": "Fernreach" or null, "map?", "when": <condition>, "done?": [steps] }`. When `when` first holds, the task is done, `task-completed` is raised, and `done` runs. A `deed` step of kind `task` is how completing a task fills its region with colour. A task is done once. `region`, when it is not null, names a region of the world or of a map file. Its `name` has a string key ([PROJECT_FORMAT.md](PROJECT_FORMAT.md#text-in-more-than-one-language)). A task with no `map` has its `done` steps checked against the start map and run on whichever map is being played when it completes, so a step that names an entity fails with a sentence if that map has no such entity. A task with a `map` acts on that map instead: see below.
+
+## Which map a script speaks of
+
+A script is written for one map, and what it names (an entity id, a tile, a beacon) is looked for there.
+
+- **An entity's script and an event** speak of the map they belong to (an event's `map`, default the start map). They run only while that map is being played, so a bare `beacon:<x>,<y>` in them is a beacon of that map.
+- **A task** may carry `map`. A task that names a map is a story of that map even when the player is somewhere else: a bare `beacon:<x>,<y>` in its `when` is that map's beacon, and its `done` steps act on that map. A `hide`, `show`, `move` or `face` finds the entity among that map's things, a `deed` opens that map's exploration (and its place is a tile of that map), and entity ids and tiles are checked against it. A task with no `map` keeps acting on the map being played when it completes, and is checked against the start map.
+- **A `deed` step** may carry `map` too. It then applies to that map, whichever map is being played; a bare one acts on the map its script acts on.
+- **A beacon condition** may carry its map as `beacon:<x>,<y>@<map>`, which reads that map's beacon from any script. A map that is not listed, or a tile outside it, is a problem the check reports.
+
+A `warp` already names its map; a bare `warp` in a task that names a map goes to a tile of that map, so it is never a tile of a map the player is not on.
+
+*Why:* tasks are listed in the project, not on a map, and a game of several maps completes them wherever the player happens to be. Without the field, a `hide` meant for the hut failed or hid the wrong thing when the task finished in the meadow, and a beacon at a tile of one map was mistaken for one at the same tile of another.
 
 ## Challengers
 

@@ -68,6 +68,18 @@ test('warnings find what the current format can show', () => {
   ].sort());
 });
 
+test('a move that a species only learns is not reported, and one that nothing teaches is', () => {
+  const { stored, maps } = starter();
+  const p = clone(stored);
+  p.moves.push({ id: 'late-bloom', name: 'Late Bloom', hue: null, power: 1 });
+  const index = p.moves.length - 1;
+  assert.deepEqual(warnings(asProject(p), maps).map(w => w.path), [`moves[${index}]`], 'nothing teaches it yet');
+  assert.match(warnings(asProject(p), maps)[0]!.message, /No species knows or learns 'Late Bloom'/);
+  p.species[1].learnset = [...(p.species[1].learnset ?? []), { level: 20, move: 'late-bloom' }];
+  assert.deepEqual(validateProject(p, generatorNames(), maps), []);
+  assert.deepEqual(warnings(asProject(p), maps), [], 'a learnset counts');
+});
+
 test('a generated world warns only about moves and species', () => {
   const p = clone(starter().stored);
   p.world = { generator: 'sample', seed: 1, width: 60, height: 36, regions: [{ name: 'A', hue: 10 }] };

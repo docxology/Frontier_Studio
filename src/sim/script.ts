@@ -29,6 +29,8 @@ export interface StoryTask {
   readonly id: string;
   readonly name: string;
   readonly region: string | null;
+  /** The map the task acts on whichever map is played when it completes; null means the map being played. */
+  readonly map: string | null;
   readonly when: Condition;
   readonly done: string | null;
 }
@@ -119,7 +121,7 @@ export function compileStory(source: StorySource, world: WorldMap, map: string |
       done = `task:${t.id}`;
       scripts[done] = { steps: t.done };
     }
-    return { id: t.id, name: t.name, region: t.region, when: t.when, done };
+    return { id: t.id, name: t.name, region: t.region, map: t.map ?? null, when: t.when, done };
   });
 
   return { map, flags, scripts, start, cases, onInteract, sign, onEnter, onFlag, tasks, order: entities.map(e => e.id) };
@@ -213,23 +215,51 @@ export function runEntityScript(state: GameState, entityId: string): boolean {
   return queued;
 }
 
-const entityNamed = (state: GameState, id: string): Entity =>
-  state.entities.find(e => e.id === id) ?? state.progress.hidden.find(e => e.id === id) ?? (note(state, 'there is no entity', `'${id}'`) as never);
-
-function showEntity(state: GameState, id: string): void {
-  const at = state.progress.hidden.findIndex(e => e.id === id);
-  if (at < 0) return;
-  const [entity] = state.progress.hidden.splice(at, 1);
-  const rank = (e: Entity): number => state.story.order.indexOf(e.id);
-  let index = 0;
-  while (index < state.entities.length && rank(state.entities[index]!) < rank(entity!)) index++;
-  state.entities.splice(index, 0, entity!);
+/** The things a step acts on: the entities of one map, the ones a script hid there, the file order that puts one back, and the map itself. */
+interface Stage {
+  readonly entities: Entity[];
+  readonly hidden: Entity[];
+  readonly order: readonly string[];
+  readonly map: WorldMap;
 }
 
-function hideEntity(state: GameState, id: string): void {
-  const at = state.entities.findIndex(e => e.id === id);
-  if (at >= 0) state.progress.hidden.push(...state.entities.splice(at, 1));
-  else entityNamed(state, id);
+/**
+ * The map the running script acts on, when it is not simply the one being played: a task that names a map acts there
+ * (`StoryTask.map`), whichever map the player stands on. Every other script speaks of the map it was written for, which is
+ * the one being played whenever it runs. Undefined means the map being played.
+ */
+function actingMap(state: GameState): string | undefined {
+  const id = state.progress.runner.script;
+  if (id === null || !id.startsWith('task:')) return undefined;
+  return state.story.tasks.find(t => t.done === id)?.map ?? undefined;
+}
+
+/** The stage of the map the running script acts on. */
+function stageOf(state: GameState): Stage {
+  const home = actingMap(state);
+  if (home === undefined || home === state.world.current) return { entities: state.entities, hidden: state.progress.hidden, order: state.story.order, map: state.map };
+  const slot = Object.hasOwn(state.world.maps, home) ? state.world.maps[home] : undefined;
+  if (!slot) return note(state, 'there is no map', `'${home}'`);
+  return { entities: slot.entities, hidden: slot.hidden, order: slot.story.order, map: slot.map };
+}
+
+const entityNamed = (state: GameState, stage: Stage, id: string): Entity =>
+  stage.entities.find(e => e.id === id) ?? stage.hidden.find(e => e.id === id) ?? (note(state, 'there is no entity', `'${id}'`) as never);
+
+function showEntity(stage: Stage, id: string): void {
+  const at = stage.hidden.findIndex(e => e.id === id);
+  if (at < 0) return;
+  const [entity] = stage.hidden.splice(at, 1);
+  const rank = (e: Entity): number => stage.order.indexOf(e.id);
+  let index = 0;
+  while (index < stage.entities.length && rank(stage.entities[index]!) < rank(entity!)) index++;
+  stage.entities.splice(index, 0, entity!);
+}
+
+function hideEntity(state: GameState, stage: Stage, id: string): void {
+  const at = stage.entities.findIndex(e => e.id === id);
+  if (at >= 0) stage.hidden.push(...stage.entities.splice(at, 1));
+  else entityNamed(state, stage, id);
 }
 
 const FACING = FACING_ANGLE;
@@ -244,7 +274,7 @@ function keyOf(state: GameState): { key?: string } {
 /** Run one step. 'wait' means the script stops here until the thing waited for happens. */
 function exec(state: GameState, step: Step): 'next' | 'wait' | 'end' {
   const runner = state.progress.runner;
-  if (step.when && !holds(state, step.when)) return 'next';
+  if (step.when && !holds(state, step.when, actingMap(state))) return 'next';
   switch (step.do) {
     case 'say':
       state.events.push({ type: 'dialogue-requested', speaker: step.speaker ?? null, pages: [...step.pages], ...keyOf(state) });
@@ -261,27 +291,30 @@ function exec(state: GameState, step: Step): 'next' | 'wait' | 'end' {
       if (changeItem(state, step.item, (step.do === 'give' ? 1 : -1) * (step.count ?? 1))) noteFlag(state, `item:${step.item}`);
       return 'next';
     case 'move': {
-      const e = entityNamed(state, step.entity);
+      const e = entityNamed(state, stageOf(state), step.entity);
       e.x = step.x + 0.5;
       e.y = step.y + 0.5;
       return 'next';
     }
     case 'face': {
-      const e = entityNamed(state, step.entity);
+      const e = entityNamed(state, stageOf(state), step.entity);
       e.facing = step.facing === 'player' ? Math.atan2(state.player.y - e.y, state.player.x - e.x) : FACING[step.facing];
       return 'next';
     }
     case 'show':
-      showEntity(state, step.entity);
+      showEntity(stageOf(state), step.entity);
       return 'next';
     case 'hide':
-      hideEntity(state, step.entity);
+      hideEntity(state, stageOf(state), step.entity);
       return 'next';
     case 'warp':
       // Another map is entered by `switchMap`; a tile of this one is only walked to.
-      if (step.map !== undefined && step.map !== state.world.current) {
-        switchMap(state, step.map, step.x, step.y, step.facing);
-        return 'next';
+      {
+        const to = step.map ?? actingMap(state);
+        if (to !== undefined && to !== state.world.current) {
+          switchMap(state, to, step.x, step.y, step.facing);
+          return 'next';
+        }
       }
       state.player.x = step.x + 0.5;
       state.player.y = step.y + 0.5;
@@ -295,16 +328,26 @@ function exec(state: GameState, step: Step): 'next' | 'wait' | 'end' {
       if (!step.wait) return 'next';
       runner.waiting = 'battle';
       return 'wait';
-    case 'deed':
-      state.events.push({ type: 'deed-requested', kind: step.kind, place: { x: step.place.x, y: step.place.y }, radius: step.radius, amount: step.amount });
+    case 'deed': {
+      // The map the deed opens: the one the step names, else the one the script acts on, else the one being played.
+      const on = step.map ?? actingMap(state);
+      const slot = on === undefined || on === state.world.current ? undefined : state.world.maps[on];
+      if (on !== undefined && on !== state.world.current && !slot) return note(state, 'there is no map', `'${on}'`);
+      const map = slot?.map ?? state.map;
+      const where = slot ? { map: on! } : {};
+      state.events.push({ type: 'deed-requested', kind: step.kind, place: { x: step.place.x, y: step.place.y }, radius: step.radius, amount: step.amount, ...where });
       // The deed itself: a 'task' deed fills the region the place lies in; a 'capture' deed is the standard small
       // circle; any other kind opens the circle the step describes, once (src/world/deeds.ts, docs/REVEAL.md).
-      requestDeed(state, step.kind === 'task'
-        ? taskDeed(regionAt(state.map, step.place.x, step.place.y).id)
-        : step.kind === 'capture'
-          ? captureDeed(step.place.x + 0.5, step.place.y + 0.5)
-          : { kind: 'capture', x: step.place.x + 0.5, y: step.place.y + 0.5, region: 0, radius: step.radius, amount: step.amount, rises: false, fill: false });
+      requestDeed(state, {
+        ...(step.kind === 'task'
+          ? taskDeed(regionAt(map, step.place.x, step.place.y).id)
+          : step.kind === 'capture'
+            ? captureDeed(step.place.x + 0.5, step.place.y + 0.5)
+            : { kind: 'capture', x: step.place.x + 0.5, y: step.place.y + 0.5, region: 0, radius: step.radius, amount: step.amount, rises: false, fill: false } as const),
+        ...where,
+      });
       return 'next';
+    }
     case 'wait':
       if (step.seconds <= 0) return 'next';
       runner.waiting = 'time';
@@ -346,7 +389,7 @@ function drive(state: GameState): void {
 function completeTasks(state: GameState): boolean {
   let any = false;
   for (const task of state.story.tasks) {
-    if (state.progress.done.includes(task.id) || !holds(state, task.when)) continue;
+    if (state.progress.done.includes(task.id) || !holds(state, task.when, task.map ?? undefined)) continue;
     state.progress.done.push(task.id);
     state.events.push({ type: 'task-completed', id: task.id, name: task.name, region: task.region });
     if (task.done) state.progress.runner.queue.push(task.done);

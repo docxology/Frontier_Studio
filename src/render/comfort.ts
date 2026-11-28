@@ -1,7 +1,7 @@
 // Comfort for the views that stand on the ground, first person and chase: field of view, turn speed, head bob and a
 // fixed horizon. Head bob is first person only (the chase camera does not bob). In the chase view a fixed horizon (or
 // reduced motion) keeps the camera's height and tilt where they are instead of fading them as the boom shortens.
-// These are presentation settings (src/app/settings.ts). They never enter the simulation state, the
+// These are presentation settings (src/settings/store.ts). They never enter the simulation state, the
 // digest or a save; the view reads them through its options, and the defaults leave the picture as it was.
 
 import type { Intent } from '../sim/state.ts';

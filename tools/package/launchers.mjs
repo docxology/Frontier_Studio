@@ -75,7 +75,8 @@ ${'='.repeat(`${name || 'This game'} - desktop folder`.length)}
 What this is
   The game as one file, game.html, with the engine, the maps and the art inside it.
   Open it by double-clicking: it runs from your disk, offline, in a web browser.
-  CREDITS.md and credits.json list who made what. Keep them with the game.
+  CREDITS.md and credits.json list who made what. LICENSE and NOTICE hold the Apache
+  License 2.0 that covers the engine files in game.html. Keep all four with the game.
 
 Ways to start it
   game.html     Double-click. Works in any current browser.

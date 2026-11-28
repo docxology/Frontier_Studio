@@ -33,6 +33,9 @@ export function cueForEvent(event: SimEvent): string | null {
     case 'map-entered':
       // A new place is announced with the same cue as crossing into a new region.
       return 'region-enter';
+    case 'creature-changed':
+      // A creature growing into its next form is a small arrival, the same bright cue as a beacon.
+      return 'beacon-lit';
     case 'party-recovered':
       // Silent: the map-entered cue of the return to the rest point already sounds.
       return null;

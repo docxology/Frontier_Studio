@@ -4,7 +4,7 @@
     "tickwood-tiles.png": {
       "origin": "Drawn as data for this repository by an AI model (Claude Sonnet 5.5, Anthropic), pixel by pixel from rules and the game's own colours (tiles from procedural drawing functions, figures from letter-coded pixel rows); not traced from or based on any existing tileset or game. Source of truth: build/draw-tiles.mjs in this game folder, which regenerates the file byte for byte.",
       "author": "The Frontier Studio project",
-      "terms": "Same as the repository"
+      "terms": "Apache License 2.0"
     }
   }
 }

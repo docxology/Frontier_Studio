@@ -1,5 +1,7 @@
 // The one settings store: input, comfort, sound and accessibility options kept in browser storage.
-// Pure on purpose: storage and the media-query reader are passed in, so Node tests can drive it.
+// Pure on purpose: storage and the media-query reader are passed in, so Node tests can drive it. It lives
+// below both pages that use it, the studio (`app`) and the exported player (`player`), which keep their
+// own copy under their own key: the studio's is shared by every game it opens, the player's is one per game.
 
 import { DEFAULT_BINDINGS, type ActionId, type Bindings, type ControlScheme, parseBindings, rebind } from '../input/bindings.ts';
 import { LANGUAGE_CODE } from '../content/strings.ts';
@@ -31,7 +33,10 @@ export interface KeyValueStorage {
   setItem(key: string, value: string): void;
 }
 
+/** The key the studio keeps its settings under: one record for every game it opens. */
 export const STORAGE_KEY = 'frontier-studio.settings.v1';
+/** The key an exported game keeps its settings under: one record for each game (`projectId`), so two games on one origin do not share them. */
+export const playerSettingsKey = (projectId: string): string => `frontier-player.settings.v1.${projectId}`;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const HIGH_CONTRAST_QUERY = '(prefers-contrast: more)';
 
@@ -49,9 +54,10 @@ export interface SettingsStore {
 
 /**
  * Open the store. `openStorage` is called once and may throw (blocked storage); `prefers` answers
- * a media query. Missing or bad saved data falls back to defaults and adds a note; nothing throws.
+ * a media query; `key` is where the record is kept (default `STORAGE_KEY`). Missing or bad saved data
+ * falls back to defaults and adds a note; nothing throws.
  */
-export function createSettingsStore(openStorage: () => KeyValueStorage, prefers: (query: string) => boolean): SettingsStore {
+export function createSettingsStore(openStorage: () => KeyValueStorage, prefers: (query: string) => boolean, key: string = STORAGE_KEY): SettingsStore {
   const notes: string[] = [];
   const listeners: Array<() => void> = [];
   const asked = (query: string): boolean => {
@@ -88,7 +94,7 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
   if (storage) {
     let text: string | null = null;
     try {
-      text = storage.getItem(STORAGE_KEY);
+      text = storage.getItem(key);
     } catch (e) {
       notes.push(`Saved settings could not be read (${describe(e)}). Defaults are in use.`);
     }
@@ -98,7 +104,7 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
   const save = () => {
     if (!storage) return;
     try {
-      storage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      storage.setItem(key, JSON.stringify(settings));
     } catch (e) {
       const note = `Settings could not be saved (${describe(e)}). They will be lost on reload.`;
       if (!notes.includes(note)) notes.push(note);

@@ -942,7 +942,7 @@
     },
     "tasks": {
       "type": "array",
-      "description": "named goals over flags; 'id' is unique; when its condition first holds the task is done and 'done' runs",
+      "description": "named goals over flags; 'id' is unique; when its condition first holds the task is done and 'done' runs; 'map' is the map it acts on, wherever the player is when it completes (default: the map being played)",
       "items": {
         "type": "object",
         "properties": {
@@ -964,6 +964,10 @@
                 "type": "null"
               }
             ]
+          },
+          "map": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
           },
           "when": {
             "$ref": "#/$defs/condition"
@@ -1048,7 +1052,7 @@
   ],
   "$defs": {
     "condition": {
-      "description": "all/any/not over comparisons of a flag, counter or built-in name (beacon:<x>,<y>, task:<id>, item:<id>) with a value",
+      "description": "all/any/not over comparisons of a flag, counter or built-in name (beacon:<x>,<y>, beacon:<x>,<y>@<map>, task:<id>, item:<id>) with a value",
       "oneOf": [
         {
           "type": "object",
@@ -1499,6 +1503,10 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            },
+            "map": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
             }
           },
           "required": [
