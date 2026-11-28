@@ -1,0 +1,270 @@
+{
+  "format": 2,
+  "id": "tickwood",
+  "name": "Tickwood",
+  "languages": { "default": "en", "others": ["es", "fr"] },
+  "world": {
+    "maps": ["hollow", "plan-court", "shoulder-garden", "eye-halls", "escapement"],
+    "start": { "map": "hollow", "x": 6, "y": 24 }
+  },
+  "tilesets": [
+    {
+      "id": "tickwood",
+      "kinds": [
+        { "key": "moss", "solid": false, "wall": false, "color": [0.3, 0.5, 0.3], "accent": [0.46, 0.66, 0.36] },
+        { "key": "plate", "solid": false, "wall": false, "color": [0.7, 0.58, 0.36], "accent": [0.5, 0.4, 0.25] },
+        { "key": "fern", "solid": false, "wall": false, "color": [0.16, 0.4, 0.28], "accent": [0.4, 0.7, 0.46] },
+        { "key": "oil", "solid": true, "wall": false, "color": [0.1, 0.16, 0.32], "accent": [0.5, 0.32, 0.74] },
+        { "key": "geartree", "solid": true, "wall": true, "tall": true, "color": [0.4, 0.3, 0.18], "accent": [0.8, 0.62, 0.3] },
+        { "key": "girder", "solid": true, "wall": true, "color": [0.44, 0.47, 0.54], "accent": [0.68, 0.7, 0.76] },
+        { "key": "grit", "solid": false, "wall": false, "color": [0.76, 0.72, 0.64], "accent": [0.56, 0.52, 0.46] },
+        { "key": "beacon", "solid": false, "wall": false, "color": [0.98, 0.82, 0.3], "accent": [0.9, 0.4, 0.3] },
+        { "key": "hatch", "solid": false, "wall": false, "color": [0.5, 0.4, 0.28], "accent": [0.26, 0.2, 0.14] },
+        { "key": "deck", "solid": false, "wall": false, "roofed": true, "color": [0.62, 0.5, 0.38], "accent": [0.38, 0.28, 0.2] },
+        { "key": "bramble", "solid": true, "wall": true, "color": [0.2, 0.28, 0.16], "accent": [0.56, 0.2, 0.32] },
+        { "key": "rail", "solid": true, "wall": true, "color": [0.62, 0.54, 0.44], "accent": [0.34, 0.28, 0.22] },
+        { "key": "tablet-i", "solid": true, "wall": true, "color": [0.6, 0.62, 0.64], "accent": [0.26, 0.28, 0.34] },
+        { "key": "tablet-ii", "solid": true, "wall": true, "color": [0.6, 0.62, 0.64], "accent": [0.26, 0.28, 0.34] },
+        { "key": "tablet-iii", "solid": true, "wall": true, "color": [0.6, 0.62, 0.64], "accent": [0.26, 0.28, 0.34] },
+        { "key": "sigil-i", "solid": true, "wall": true, "color": [0.5, 0.46, 0.58], "accent": [0.9, 0.8, 0.44] },
+        { "key": "sigil-ii", "solid": true, "wall": true, "color": [0.5, 0.46, 0.58], "accent": [0.9, 0.8, 0.44] },
+        { "key": "sigil-iii", "solid": true, "wall": true, "color": [0.5, 0.46, 0.58], "accent": [0.9, 0.8, 0.44] },
+        { "key": "cairn", "solid": true, "wall": true, "color": [0.56, 0.54, 0.52], "accent": [0.76, 0.72, 0.66] }
+      ],
+      "atlas": {
+        "file": "tickwood-tiles.png",
+        "size": 16,
+        "cells": [
+          { "name": "plate", "col": 0, "row": 0 }, { "name": "plate-n", "col": 1, "row": 0 }, { "name": "plate-e", "col": 2, "row": 0 }, { "name": "plate-ne", "col": 3, "row": 0 }, { "name": "plate-s", "col": 4, "row": 0 }, { "name": "plate-ns", "col": 5, "row": 0 }, { "name": "plate-es", "col": 6, "row": 0 }, { "name": "plate-nes", "col": 7, "row": 0 }, { "name": "plate-w", "col": 8, "row": 0 }, { "name": "plate-nw", "col": 9, "row": 0 }, { "name": "plate-ew", "col": 10, "row": 0 }, { "name": "plate-new", "col": 11, "row": 0 }, { "name": "plate-sw", "col": 12, "row": 0 }, { "name": "plate-nsw", "col": 13, "row": 0 }, { "name": "plate-esw", "col": 14, "row": 0 }, { "name": "plate-nesw", "col": 15, "row": 0 },
+          { "name": "grit", "col": 0, "row": 1 }, { "name": "grit-n", "col": 1, "row": 1 }, { "name": "grit-e", "col": 2, "row": 1 }, { "name": "grit-ne", "col": 3, "row": 1 }, { "name": "grit-s", "col": 4, "row": 1 }, { "name": "grit-ns", "col": 5, "row": 1 }, { "name": "grit-es", "col": 6, "row": 1 }, { "name": "grit-nes", "col": 7, "row": 1 }, { "name": "grit-w", "col": 8, "row": 1 }, { "name": "grit-nw", "col": 9, "row": 1 }, { "name": "grit-ew", "col": 10, "row": 1 }, { "name": "grit-new", "col": 11, "row": 1 }, { "name": "grit-sw", "col": 12, "row": 1 }, { "name": "grit-nsw", "col": 13, "row": 1 }, { "name": "grit-esw", "col": 14, "row": 1 }, { "name": "grit-nesw", "col": 15, "row": 1 },
+          { "name": "oil", "col": 0, "row": 2 }, { "name": "oil-n", "col": 1, "row": 2 }, { "name": "oil-e", "col": 2, "row": 2 }, { "name": "oil-ne", "col": 3, "row": 2 }, { "name": "oil-s", "col": 4, "row": 2 }, { "name": "oil-ns", "col": 5, "row": 2 }, { "name": "oil-es", "col": 6, "row": 2 }, { "name": "oil-nes", "col": 7, "row": 2 }, { "name": "oil-w", "col": 8, "row": 2 }, { "name": "oil-nw", "col": 9, "row": 2 }, { "name": "oil-ew", "col": 10, "row": 2 }, { "name": "oil-new", "col": 11, "row": 2 }, { "name": "oil-sw", "col": 12, "row": 2 }, { "name": "oil-nsw", "col": 13, "row": 2 }, { "name": "oil-esw", "col": 14, "row": 2 }, { "name": "oil-nesw", "col": 15, "row": 2 },
+          { "name": "fern", "col": 0, "row": 3 }, { "name": "fern-n", "col": 1, "row": 3 }, { "name": "fern-e", "col": 2, "row": 3 }, { "name": "fern-ne", "col": 3, "row": 3 }, { "name": "fern-s", "col": 4, "row": 3 }, { "name": "fern-ns", "col": 5, "row": 3 }, { "name": "fern-es", "col": 6, "row": 3 }, { "name": "fern-nes", "col": 7, "row": 3 }, { "name": "fern-w", "col": 8, "row": 3 }, { "name": "fern-nw", "col": 9, "row": 3 }, { "name": "fern-ew", "col": 10, "row": 3 }, { "name": "fern-new", "col": 11, "row": 3 }, { "name": "fern-sw", "col": 12, "row": 3 }, { "name": "fern-nsw", "col": 13, "row": 3 }, { "name": "fern-esw", "col": 14, "row": 3 }, { "name": "fern-nesw", "col": 15, "row": 3 },
+          { "name": "moss", "col": 0, "row": 4 }, { "name": "geartree", "col": 1, "row": 4 }, { "name": "geartree-face", "col": 2, "row": 4 }, { "name": "girder", "col": 3, "row": 4 }, { "name": "girder-face", "col": 4, "row": 4 }, { "name": "beacon", "col": 5, "row": 4 }, { "name": "hatch", "col": 6, "row": 4 }, { "name": "deck", "col": 7, "row": 4 }, { "name": "bramble", "col": 8, "row": 4 }, { "name": "bramble-face", "col": 9, "row": 4 }, { "name": "rail", "col": 10, "row": 4 }, { "name": "rail-face", "col": 11, "row": 4 }, { "name": "tablet", "col": 12, "row": 4 }, { "name": "tablet-i-face", "col": 13, "row": 4 }, { "name": "tablet-ii-face", "col": 14, "row": 4 }, { "name": "tablet-iii-face", "col": 15, "row": 4 },
+          { "name": "sigil", "col": 0, "row": 5 }, { "name": "sigil-i-face", "col": 1, "row": 5 }, { "name": "sigil-ii-face", "col": 2, "row": 5 }, { "name": "sigil-iii-face", "col": 3, "row": 5 }, { "name": "cairn", "col": 4, "row": 5 }, { "name": "cairn-face", "col": 5, "row": 5 },
+          { "name": "wanderer-south-0", "col": 0, "row": 6 }, { "name": "wanderer-south-1", "col": 1, "row": 6 }, { "name": "wanderer-north-0", "col": 2, "row": 6 }, { "name": "wanderer-north-1", "col": 3, "row": 6 }, { "name": "wanderer-east-0", "col": 4, "row": 6 }, { "name": "wanderer-east-1", "col": 5, "row": 6 }, { "name": "winder-south", "col": 6, "row": 6 }, { "name": "winder-north", "col": 7, "row": 6 }, { "name": "winder-east", "col": 8, "row": 6 }, { "name": "reader-south", "col": 9, "row": 6 }, { "name": "reader-north", "col": 10, "row": 6 }, { "name": "reader-east", "col": 11, "row": 6 }, { "name": "plaque", "col": 12, "row": 6 }, { "name": "bell", "col": 13, "row": 6 }, { "name": "dial", "col": 14, "row": 6 }, { "name": "can", "col": 15, "row": 6 },
+          { "name": "tick", "col": 0, "row": 7 }
+        ],
+        "kinds": [
+          { "key": "moss", "cell": "moss" },
+          { "key": "plate", "cell": "plate", "edges": true },
+          { "key": "fern", "cell": "fern", "edges": true },
+          { "key": "oil", "cell": "oil", "edges": true },
+          { "key": "geartree", "cell": "geartree", "face": "geartree-face" },
+          { "key": "girder", "cell": "girder", "face": "girder-face" },
+          { "key": "grit", "cell": "grit", "edges": true },
+          { "key": "beacon", "cell": "beacon" },
+          { "key": "hatch", "cell": "hatch" },
+          { "key": "deck", "cell": "deck" },
+          { "key": "bramble", "cell": "bramble", "face": "bramble-face" },
+          { "key": "rail", "cell": "rail", "face": "rail-face" },
+          { "key": "tablet-i", "cell": "tablet", "face": "tablet-i-face" },
+          { "key": "tablet-ii", "cell": "tablet", "face": "tablet-ii-face" },
+          { "key": "tablet-iii", "cell": "tablet", "face": "tablet-iii-face" },
+          { "key": "sigil-i", "cell": "sigil", "face": "sigil-i-face" },
+          { "key": "sigil-ii", "cell": "sigil", "face": "sigil-ii-face" },
+          { "key": "sigil-iii", "cell": "sigil", "face": "sigil-iii-face" },
+          { "key": "cairn", "cell": "cairn", "face": "cairn-face" }
+        ],
+        "sprites": [
+          {
+            "id": "wanderer",
+            "south": ["wanderer-south-0", "wanderer-south-1"],
+            "north": ["wanderer-north-0", "wanderer-north-1"],
+            "east": ["wanderer-east-0", "wanderer-east-1"],
+            "mirrorWest": true
+          },
+          { "id": "winder", "south": ["winder-south"], "north": ["winder-north"], "east": ["winder-east"], "mirrorWest": true },
+          { "id": "reader", "south": ["reader-south"], "north": ["reader-north"], "east": ["reader-east"], "west": ["reader-east"] },
+          { "id": "plaque", "south": ["plaque"], "north": ["plaque"], "east": ["plaque"], "mirrorWest": true },
+          { "id": "bell", "south": ["bell"], "north": ["bell"], "east": ["bell"], "mirrorWest": true },
+          { "id": "dial", "south": ["dial"], "north": ["dial"], "east": ["dial"], "mirrorWest": true },
+          { "id": "can", "south": ["can"], "north": ["can"], "east": ["can"], "mirrorWest": true },
+          { "id": "tick", "south": ["tick"], "north": ["tick"], "east": ["tick"], "mirrorWest": true }
+        ]
+      }
+    }
+  ],
+  "player": { "sprite": "wanderer" },
+  "moves": [
+    { "id": "scuff", "name": "Scuff", "hue": null, "power": 35, "accuracy": 100, "category": "strike", "uses": 35 },
+    { "id": "idle-whir", "name": "Idle Whir", "hue": null, "power": 0, "category": "support", "uses": 12, "effects": [{ "kind": "raise", "stat": "guard", "amount": 1, "target": "self" }] },
+    { "id": "rust-bite", "name": "Rust Bite", "hue": 20, "power": 50, "accuracy": 95, "category": "strike", "uses": 25, "effects": [{ "kind": "lower", "stat": "guard", "amount": 1, "target": "foe" }] },
+    { "id": "overclock", "name": "Overclock", "hue": 20, "power": 0, "accuracy": 100, "category": "support", "uses": 8, "effects": [{ "kind": "raise", "stat": "force", "amount": 2, "target": "self" }, { "kind": "lower", "stat": "guard", "amount": 1, "target": "self" }] },
+    { "id": "flicker-sting", "name": "Flicker Sting", "hue": 45, "power": 45, "accuracy": 100, "category": "surge", "uses": 25, "effects": [{ "kind": "raise", "stat": "pace", "amount": 1, "target": "self" }] },
+    { "id": "lichen-lash", "name": "Lichen Lash", "hue": 95, "power": 45, "accuracy": 95, "category": "strike", "uses": 25, "effects": [{ "kind": "lower", "stat": "force", "amount": 1, "target": "foe" }] },
+    { "id": "cog-whirl", "name": "Cog Whirl", "hue": 140, "power": 50, "accuracy": 90, "category": "surge", "uses": 20 },
+    { "id": "sprout-mend", "name": "Sprout Mend", "hue": 140, "power": 0, "category": "support", "uses": 10, "effects": [{ "kind": "mend", "amount": 40, "target": "self" }] },
+    { "id": "oil-slick", "name": "Oil Slick", "hue": 195, "power": 40, "accuracy": 90, "category": "surge", "uses": 25, "effects": [{ "kind": "lower", "stat": "pace", "amount": 2, "target": "foe" }] },
+    { "id": "tide-shear", "name": "Tide Shear", "hue": 225, "power": 55, "accuracy": 85, "category": "strike", "uses": 18, "effects": [{ "kind": "recoil", "amount": 20 }] },
+    { "id": "pylon-hum", "name": "Pylon Hum", "hue": 275, "power": 0, "category": "support", "uses": 15, "effects": [{ "kind": "raise", "stat": "guard", "amount": 2, "target": "self" }, { "kind": "lower", "stat": "pace", "amount": 1, "target": "self" }] },
+    { "id": "plum-pulse", "name": "Plum Pulse", "hue": 320, "power": 55, "accuracy": 90, "category": "surge", "uses": 20, "effects": [{ "kind": "lower", "stat": "force", "amount": 1, "target": "foe" }] },
+    { "id": "ember-spring", "name": "Ember Spring", "hue": 350, "power": 60, "accuracy": 85, "category": "strike", "uses": 15, "effects": [{ "kind": "recoil", "amount": 25 }] }
+  ],
+  "species": [
+    { "id": "paletick", "name": "Paletick", "hue": null, "stats": { "vigor": 42, "force": 36, "guard": 38, "pace": 48 }, "moves": ["scuff", "idle-whir"], "learnset": [{ "level": 6, "move": "rust-bite" }], "yield": 30 },
+    { "id": "rustnib", "name": "Rustnib", "hue": 20, "stats": { "vigor": 40, "force": 54, "guard": 40, "pace": 56 }, "moves": ["scuff", "rust-bite", "overclock"], "learnset": [{ "level": 12, "move": "flicker-sting" }], "yield": 45 },
+    { "id": "brassmoth", "name": "Brassmoth", "hue": 45, "stats": { "vigor": 38, "force": 46, "guard": 36, "pace": 64 }, "moves": ["scuff", "flicker-sting"], "learnset": [{ "level": 11, "move": "lichen-lash" }], "yield": 45 },
+    { "id": "lichwhirl", "name": "Lichwhirl", "hue": 95, "stats": { "vigor": 44, "force": 46, "guard": 46, "pace": 52 }, "moves": ["scuff", "lichen-lash"], "learnset": [{ "level": 8, "move": "flicker-sting" }], "yield": 45 },
+    { "id": "cogsprout", "name": "Cogsprout", "hue": 140, "stats": { "vigor": 44, "force": 44, "guard": 48, "pace": 46 }, "moves": ["scuff", "cog-whirl", "sprout-mend"], "learnset": [{ "level": 9, "move": "lichen-lash" }], "yield": 45, "becomes": { "species": "cogbloom", "level": 14, "attunement": { "stage": "mono", "share": 0.5 } } },
+    { "id": "cogbloom", "name": "Cogbloom", "hue": 140, "stats": { "vigor": 58, "force": 56, "guard": 60, "pace": 52 }, "moves": ["scuff", "cog-whirl", "sprout-mend"], "learnset": [{ "level": 18, "move": "oil-slick" }], "yield": 70, "becomes": { "species": "cogcrown", "level": 26, "attunement": { "stage": "spectrum", "share": 0.4 } } },
+    { "id": "cogcrown", "name": "Cogcrown", "hue": 140, "stats": { "vigor": 74, "force": 70, "guard": 74, "pace": 60 }, "moves": ["cog-whirl", "sprout-mend", "overclock"], "learnset": [{ "level": 30, "move": "tide-shear" }], "yield": 110 },
+    { "id": "oilskink", "name": "Oilskink", "hue": 195, "stats": { "vigor": 42, "force": 44, "guard": 50, "pace": 54 }, "moves": ["scuff", "oil-slick"], "learnset": [{ "level": 10, "move": "ember-spring" }], "yield": 50, "becomes": { "species": "tidevane", "level": 12, "attunement": { "stage": "sketch", "share": 0.5 } } },
+    { "id": "tidevane", "name": "Tidevane", "hue": 225, "stats": { "vigor": 56, "force": 58, "guard": 54, "pace": 58 }, "moves": ["oil-slick", "tide-shear"], "learnset": [{ "level": 20, "move": "plum-pulse" }], "yield": 75 },
+    { "id": "pyloncap", "name": "Pyloncap", "hue": 275, "stats": { "vigor": 52, "force": 50, "guard": 58, "pace": 34 }, "moves": ["scuff", "pylon-hum"], "learnset": [{ "level": 13, "move": "plum-pulse" }], "yield": 55, "becomes": { "species": "plumdyne", "attunement": { "stage": "metallic", "share": 0.3 } } },
+    { "id": "plumdyne", "name": "Plumdyne", "hue": 320, "stats": { "vigor": 50, "force": 54, "guard": 48, "pace": 56 }, "moves": ["scuff", "plum-pulse"], "learnset": [{ "level": 15, "move": "pylon-hum" }], "yield": 55 },
+    { "id": "embergear", "name": "Embergear", "hue": 350, "stats": { "vigor": 50, "force": 62, "guard": 52, "pace": 36 }, "moves": ["scuff", "ember-spring"], "learnset": [{ "level": 16, "move": "rust-bite" }], "yield": 60 }
+  ],
+  "items": [
+    { "id": "oil-cup", "name": "Oil Cup", "kind": "tonic", "amount": 30, "description": "Clean oil in a tin cup. Restores 30 vigor." },
+    { "id": "bright-oil", "name": "Bright Oil", "kind": "tonic", "amount": 60, "description": "Oil that has seen a plateau lamp. Restores 60 vigor." },
+    { "id": "grip-wedge", "name": "Grip Wedge", "kind": "whetstone", "stat": "guard", "amount": 1, "description": "A brass wedge for a claw. Guard up one step for the battle." },
+    { "id": "spark-wedge", "name": "Spark Wedge", "kind": "whetstone", "stat": "force", "amount": 2, "description": "Strikes sparks off a claw. Force up two steps for the battle." },
+    { "id": "clear-lens", "name": "Clear Lens", "kind": "lens-filter", "amount": 10, "description": "A spare pane for the lens. Wild creatures settle a little easier under it." },
+    { "id": "winding-key", "name": "Winding Key", "kind": "key", "description": "A winder's key. It opens nothing by itself, but people ask to see it." },
+    { "id": "plan-seal", "name": "Plan Seal", "kind": "key", "description": "A violet seal, warm from the court that gave it." },
+    { "id": "shoulder-seal", "name": "Shoulder Seal", "kind": "key", "description": "A teal seal, cool from the garden that gave it." },
+    { "id": "eye-seal", "name": "Eye Seal", "kind": "key", "description": "A rose seal, bright from the halls that gave it." }
+  ],
+  "encounters": [
+    { "zone": 1, "chance": 0.14, "entries": [{ "species": "cogsprout", "weight": 6, "level": { "min": 2, "max": 5 } }, { "species": "paletick", "weight": 4, "level": { "min": 2, "max": 4 } }, { "species": "lichwhirl", "weight": 3, "level": { "min": 3, "max": 5 } }] },
+    { "zone": 2, "chance": 0.12, "entries": [{ "species": "brassmoth", "weight": 6, "level": { "min": 4, "max": 7 } }, { "species": "rustnib", "weight": 4, "level": { "min": 4, "max": 7 } }, { "species": "paletick", "weight": 1, "level": { "min": 3, "max": 5 } }] },
+    { "zone": 3, "chance": 0.1, "entries": [{ "species": "oilskink", "weight": 6, "level": { "min": 5, "max": 8 } }, { "species": "embergear", "weight": 2, "level": { "min": 6, "max": 8 } }, { "species": "tidevane", "weight": 1, "level": { "min": 8, "max": 10 } }] },
+    { "zone": 4, "chance": 0.2, "entries": [{ "species": "pyloncap", "weight": 6, "level": { "min": 6, "max": 9 } }, { "species": "plumdyne", "weight": 2, "level": { "min": 7, "max": 9 } }, { "species": "paletick", "weight": 1, "level": { "min": 5, "max": 7 } }] },
+    { "zone": 5, "chance": 0.16, "entries": [{ "species": "plumdyne", "weight": 5, "level": { "min": 6, "max": 9 } }, { "species": "cogbloom", "weight": 2, "level": { "min": 10, "max": 12 } }, { "species": "lichwhirl", "weight": 3, "level": { "min": 6, "max": 8 } }] }
+  ],
+  "reveal": {
+    "stages": { "sketch": 0.12, "mono": 0.38, "spectrum": 0.58, "metallic": 0.82 },
+    "texels": { "from": 0, "to": 0.38 },
+    "mist": { "from": 0, "to": 0.42 },
+    "saturation": { "from": 0.28, "to": 0.52 },
+    "hue": { "from": 0.58, "to": 0.8 },
+    "metallic": { "from": 0.82, "to": 1 },
+    "sightCapOffset": 0.004,
+    "detail": "dither"
+  },
+  "start": { "party": [{ "species": "paletick", "level": 5 }, { "species": "cogsprout", "level": 4 }] },
+  "flags": [
+    { "id": "met-elder", "kind": "flag" },
+    { "id": "mossgear-lit", "kind": "flag" },
+    { "id": "gantry-lit", "kind": "flag" },
+    { "id": "mere-lit", "kind": "flag" },
+    { "id": "last-lit", "kind": "flag" },
+    { "id": "ferrier-beaten", "kind": "flag" },
+    { "id": "tallyman-beaten", "kind": "flag" },
+    { "id": "drover-beaten", "kind": "flag" },
+    { "id": "plate-stirred", "kind": "flag" },
+    { "id": "plan-seen", "kind": "flag" },
+    { "id": "shoulder-seen", "kind": "flag" },
+    { "id": "gate-open", "kind": "flag" },
+    { "id": "journey-complete", "kind": "flag" },
+    { "id": "plan-solved", "kind": "flag" },
+    { "id": "shoulder-solved", "kind": "flag" },
+    { "id": "eye-solved", "kind": "flag" },
+    { "id": "talks", "kind": "counter" },
+    { "id": "plan-d1", "kind": "counter", "initial": 1 },
+    { "id": "plan-d2", "kind": "counter", "initial": 1 },
+    { "id": "plan-d3", "kind": "counter", "initial": 1 },
+    { "id": "shoulder-d1", "kind": "counter", "initial": 1 },
+    { "id": "shoulder-d2", "kind": "counter", "initial": 1 },
+    { "id": "shoulder-d3", "kind": "counter", "initial": 1 },
+    { "id": "eye-d1", "kind": "counter", "initial": 1 },
+    { "id": "eye-d2", "kind": "counter", "initial": 1 },
+    { "id": "eye-d3", "kind": "counter", "initial": 1 },
+    { "id": "plan-hits", "kind": "counter", "initial": 0 },
+    { "id": "shoulder-hits", "kind": "counter", "initial": 0 },
+    { "id": "eye-hits", "kind": "counter", "initial": 0 }
+  ],
+  "tasks": [
+    { "id": "first-words", "name": "Meet the elder", "region": null, "when": { "flag": "met-elder" }, "done": [{ "do": "say", "pages": ["The elder nods. You are a winder now, or near enough."] }] },
+    { "id": "wake-mossgear", "name": "Wake Mossgear", "region": "Mossgear", "when": { "all": [{ "flag": "ferrier-beaten" }, { "flag": "mossgear-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 14, "y": 6 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Mossgear stirs, cushion by cushion, and every tuft remembers its green."] }] },
+    { "id": "wake-brassfall", "name": "Wake Brassfall", "region": "Brassfall", "when": { "all": [{ "flag": "tallyman-beaten" }, { "flag": "gantry-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 27, "y": 12 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Brassfall rings from plate to plate, gold under every boot."] }] },
+    { "id": "wake-oilmere", "name": "Wake Oilmere", "region": "Oilmere", "when": { "all": [{ "flag": "drover-beaten" }, { "flag": "mere-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 46, "y": 12 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The Oilmere clears, and every dark pool turns the colour of the sky."] }] },
+    { "id": "seal-plan", "name": "Open the Plan Seal", "region": "Plan Court", "when": { "flag": "plan-solved" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 15, "y": 19 }, "radius": 1, "amount": 1 }, { "do": "give", "item": "plan-seal" }, { "do": "say", "pages": ["The court lets out its breath. Violet runs up every wall, and a seal drops into your hand."] }] },
+    { "id": "seal-shoulder", "name": "Open the Shoulder Seal", "region": "Shoulder Garden", "when": { "flag": "shoulder-solved" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 16, "y": 19 }, "radius": 1, "amount": 1 }, { "do": "give", "item": "shoulder-seal" }, { "do": "say", "pages": ["The garden shivers into colour, tablet by tablet, and a seal settles in your palm."] }] },
+    { "id": "seal-eye", "name": "Open the Eye Seal", "region": "Eye Halls", "when": { "flag": "eye-solved" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 13, "y": 21 }, "radius": 1, "amount": 1 }, { "do": "give", "item": "eye-seal" }, { "do": "say", "pages": ["Rose light floods the halls from their far ends, and a seal glows in your hand."] }] }
+  ],
+  "events": [
+    { "id": "opening", "map": "hollow", "trigger": { "kind": "start" }, "steps": [{ "do": "hide", "entity": "gate-lamp" }, { "do": "say", "pages": ["Tickwood has been silent since the Escapement stopped. Its trees are pylons and valves, and only the moss still grows.", "You are a winder's apprentice, and you carry a tuning lens: look through it and a place remembers its colour."] }] },
+    { "id": "elder-notes", "map": "hollow", "trigger": { "kind": "interact", "entity": "elder" }, "steps": [{ "do": "add", "flag": "talks", "amount": 1 }, { "do": "set", "flag": "met-elder", "when": { "flag": "met-elder", "op": "!=", "value": true } }] },
+    { "id": "talkative", "map": "hollow", "trigger": { "kind": "flag", "flag": "talks", "is": 3 }, "when": { "any": [{ "not": { "flag": "journey-complete" } }, { "flag": "gate-open" }] }, "steps": [{ "do": "say", "pages": ["The elder smiles. \"You ask the same question three ways, apprentice. The answer is still the seals.\""] }] },
+    { "id": "moss-lamp", "map": "hollow", "trigger": { "kind": "flag", "flag": "beacon:14,6" }, "steps": [{ "do": "set", "flag": "mossgear-lit" }, { "do": "say", "pages": ["The Mossgear lamp catches, and the moss around it breathes out, green and slow."] }] },
+    { "id": "gantry-lamp", "map": "hollow", "trigger": { "kind": "flag", "flag": "beacon:27,12" }, "steps": [{ "do": "set", "flag": "gantry-lit" }, { "do": "say", "pages": ["The gantry lamp catches, and gold runs down the plateau to the plates below."] }, { "do": "deed", "kind": "bloom", "place": { "x": 27, "y": 12 }, "radius": 7, "amount": 0.5 }] },
+    { "id": "mere-lamp", "map": "hollow", "trigger": { "kind": "flag", "flag": "beacon:46,12" }, "steps": [{ "do": "set", "flag": "mere-lit" }, { "do": "say", "pages": ["The mere lamp catches, and a long violet shimmer crosses the oil."] }] },
+    { "id": "escapement-lamp", "map": "escapement", "trigger": { "kind": "flag", "flag": "beacon:11,8" }, "steps": [{ "do": "set", "flag": "last-lit" }, { "do": "say", "pages": ["The last lamp catches, and the road to the Escapement glows under your feet."] }] },
+    { "id": "ferrier-gift", "map": "hollow", "trigger": { "kind": "flag", "flag": "ferrier-beaten" }, "steps": [{ "do": "say", "pages": ["\"Fair fight. Take this wedge. A claw with a grip does not slip in the oil.\""], "speaker": "Ferrier" }, { "do": "give", "item": "grip-wedge" }] },
+    { "id": "tallyman-gift", "map": "hollow", "trigger": { "kind": "flag", "flag": "tallyman-beaten" }, "steps": [{ "do": "say", "pages": ["\"Counted and beaten. Here, a wedge that strikes sparks. Spend it on someone who deserves it.\""], "speaker": "Tallyman" }, { "do": "give", "item": "spark-wedge" }] },
+    { "id": "drover-gift", "map": "hollow", "trigger": { "kind": "flag", "flag": "drover-beaten" }, "steps": [{ "do": "say", "pages": ["\"The herd is yours to walk past. Take a cup of bright oil from my pack.\""], "speaker": "Drover" }, { "do": "give", "item": "bright-oil" }] },
+    { "id": "lens-glints", "map": "hollow", "trigger": { "kind": "flag", "flag": "item:clear-lens", "is": 1 }, "steps": [{ "do": "say", "pages": ["The spare pane clicks into the lens, and the ground nearby glints, a little remembered."] }, { "do": "deed", "kind": "capture", "place": { "x": 3, "y": 19 }, "radius": 3, "amount": 0.25 }] },
+    {
+      "id": "stirred-plate",
+      "map": "hollow",
+      "trigger": { "kind": "enter", "x": 24, "y": 24 },
+      "when": { "flag": "plate-stirred", "op": "!=", "value": true },
+      "steps": [
+        { "do": "set", "flag": "plate-stirred" },
+        { "do": "say", "pages": ["The plate clicks under your boot, and something small bolts upright out of the moss."] },
+        { "do": "wait", "seconds": 0.5 },
+        { "do": "battle", "opponent": { "species": "cogsprout", "level": 5 }, "wait": true },
+        { "do": "say", "pages": ["The plate settles back with a sigh."] }
+      ]
+    },
+    { "id": "gate-opens", "map": "hollow", "trigger": { "kind": "flag", "flag": "gate-open" }, "steps": [{ "do": "show", "entity": "gate-lamp" }, { "do": "deed", "kind": "bloom", "place": { "x": 53, "y": 21 }, "radius": 4, "amount": 0.3 }, { "do": "say", "pages": ["A lamp by the gate wakes, and the way east stands open."] }] },
+    {
+      "id": "court-glints",
+      "map": "plan-court",
+      "trigger": { "kind": "enter", "x": 15, "y": 18 },
+      "when": { "flag": "plan-seen", "op": "!=", "value": true },
+      "steps": [
+        { "do": "set", "flag": "plan-seen" },
+        { "do": "deed", "kind": "glow", "place": { "x": 14, "y": 7 }, "radius": 12, "amount": 0.8 },
+        { "do": "say", "pages": ["A hum runs through the court, and the three rooms of bramble glow faintly, whole and flat, as a plan does."] }
+      ]
+    },
+    {
+      "id": "garden-glints",
+      "map": "shoulder-garden",
+      "trigger": { "kind": "enter", "x": 16, "y": 12 },
+      "when": { "flag": "shoulder-seen", "op": "!=", "value": true },
+      "steps": [
+        { "do": "set", "flag": "shoulder-seen" },
+        { "do": "deed", "kind": "glow", "place": { "x": 18, "y": 5 }, "radius": 10, "amount": 0.8 },
+        { "do": "say", "pages": ["The plate hums under your boots, and the far tablets glow faintly through the haze."] }
+      ]
+    },
+    {
+      "id": "journey-end",
+      "map": "escapement",
+      "trigger": { "kind": "interact", "entity": "escapement" },
+      "when": {
+        "all": [
+          { "flag": "task:first-words" },
+          { "flag": "task:wake-mossgear" },
+          { "flag": "task:wake-brassfall" },
+          { "flag": "task:wake-oilmere" },
+          { "flag": "task:seal-plan" },
+          { "flag": "task:seal-shoulder" },
+          { "flag": "task:seal-eye" }
+        ]
+      },
+      "steps": [
+        {
+          "do": "say",
+          "pages": [
+            "You lay both hands on the Escapement. It is cold as deep water, and then it is not.",
+            "One by one the places you woke answer it: the moss, the gold plates, the oil, and the three shrines that keep their counts from above, over a shoulder and with open eyes."
+          ]
+        },
+        { "do": "wait", "seconds": 1 },
+        { "do": "set", "flag": "journey-complete" },
+        { "do": "deed", "kind": "task", "place": { "x": 19, "y": 8 }, "radius": 1, "amount": 1 },
+        {
+          "do": "say",
+          "pages": [
+            "The Escapement ticks once, and the whole wood ticks with it. Every colour you carried comes back at once.",
+            "The road home is yours. Walk it from above, from behind, or in your own two eyes. It is the same road."
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,834 @@
+{
+  "format": 1,
+  "name": "hollow",
+  "width": 56,
+  "height": 34,
+  "tileset": "tickwood",
+  "regions": [
+    {
+      "name": "Mossgear",
+      "hue": 175,
+      "order": {
+        "mode": "clockwise"
+      },
+      "mist": {
+        "hue": 175,
+        "strength": 0.12
+      }
+    },
+    {
+      "name": "Brassfall",
+      "hue": 35,
+      "order": {
+        "mode": "counter"
+      },
+      "mist": {
+        "hue": 30,
+        "strength": 0.1
+      }
+    },
+    {
+      "name": "Oilmere",
+      "hue": 275,
+      "order": {
+        "mode": "both"
+      },
+      "sky": {
+        "top": [
+          0.2,
+          0.28,
+          0.5
+        ],
+        "horizon": [
+          0.62,
+          0.52,
+          0.8
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "0x56",
+      "0x19 6x19 0x18",
+      "0x19 6x19 0x18",
+      "0x19 6x19 0x18",
+      "0x6 8 0x12 6x19 0x18",
+      "0x6 1 0x12 6x19 0x8 1x4 8 0x5",
+      "0x6 1 0x7 1 0x4 6x19 0x8 1 0x9",
+      "0x6 1 0x7 1 0x4 6x19 0 6 3x3 6 0x2 1 0x9",
+      "0x6 1 0x7 1 0x4 6x7 1x3 6x10 3x5 6 0 1 0x9",
+      "0x6 1 0x7 1 0x4 6x7 1x3 6x9 3x7 6 1 0x9",
+      "0x6 1 0x7 1 0x4 6x5 1x8 6x7 3x5 6 0 1 0x4 6x3 0x2",
+      "0x6 1 0x7 1 0x4 6x5 1x8 6x6 0 6 3x3 6 0x2 1 0x3 6 3x3 6 0",
+      "0x3 2x3 1 2x3 0x4 1 0x4 6x5 1x8 6x6 0x8 1 0x3 3x5 0",
+      "0x3 2x3 1 2x3 0x4 1 0x4 6x5 1x8 6x6 0x8 1 0x3 6 3x3 6 0",
+      "0x3 2x3 1 2x3 0x4 1 0x4 6x5 1x8 6x6 0x8 1 0x4 6x3 0x2",
+      "0x3 2x3 1 2x3 0x4 1 0x4 6x5 1x8 6x6 0x8 1 0x9",
+      "0x3 2x3 1 2x3 0x4 1 0x4 6x19 0 2x5 0x2 1 0x2 2x4 0x3",
+      "0x6 1 0x7 1 0x4 6x8 8 6x10 0 2x5 0x2 1 0x2 2x4 0x3",
+      "0x6 1 0x7 1 0x4 6x8 1 6x10 0 2x5 0x2 1 0x2 2x4 0x3",
+      "0x6 1 0x7 1 0x4 6x8 1 6x10 0 2x5 0x2 1 0x2 2x4 0x3",
+      "0x6 1 0x7 1 0 1 0x2 6x8 1 6x10 0 2x5 0x2 1 0x2 2x4 0x3",
+      "0x6 1 0x7 1 0x4 6x8 1 6x10 0x8 1 0x9",
+      "0x6 1 0x7 1 0x4 6x8 1 6x10 0x8 1 0x9",
+      "0x6 1 0x7 1 0x4 6x8 1 6x10 0x8 1 0x9",
+      "0 1x52 8 0x2",
+      "0x19 6x9 1 6x9 0x18",
+      "0x19 6x9 1 6x9 0x18",
+      "0x3 2x8 0x8 6x2 2x6 6 1 6x2 2x6 6 0x18",
+      "0x3 2x8 0x8 6x2 2x6 6 1 6x2 2x6 6x3 3x3 6x2 0x11",
+      "0x3 2x8 0x8 6x2 2x6 6 1 6x2 2x6 6 3x7 6 0x10",
+      "0x3 2x8 0x8 6x2 2x6 6 1 6x2 2x6 6 3x7 6 0x10",
+      "0x3 2x8 0x8 6x2 2x6 6 8 6x2 2x6 6 3x7 6 0x10",
+      "0x19 6x21 3x3 6x2 0x11",
+      "0x56"
+    ],
+    "objects": [
+      "4x56",
+      "4 255x53 4x2",
+      "4 255x53 4x2",
+      "4 255x39 4 255x13 4x2",
+      "4 255x53 4x2",
+      "4 255x9 4 255x11 4 255x31 4x2",
+      "4 255x4 4 255x8 7 255x19 4 255x3 4 255x4 4 255x10 4x2",
+      "4 255x14 4 255x38 4x2",
+      "4 255x3 4 255x49 4x2",
+      "4 255x53 4x2",
+      "4 255x9 4 255x43 4x2",
+      "4 255x9 4 255x33 4 255x9 4x2",
+      "4 255x26 7 255x13 4 255x4 7 255x7 4x2",
+      "4 255x53 4x2",
+      "4 255x46 5 4 255x5 4x2",
+      "4 255x10 4 255x40 4 255 4x2",
+      "4 255x53 4x2",
+      "4 255x9 4 255x43 4x2",
+      "4 255x53 4x2",
+      "4 255x9 4 255x7 4 255x25 4 255x3 4 255x5 4x2",
+      "4 255x53 4x2",
+      "4 255x9 5x3 255x7 11x7 255 11x9 255x12 4 255x4 4x2",
+      "4 255x53 4x2",
+      "4 255x52 5 4x2",
+      "4 255x53 4x2",
+      "4 255x52 5 4x2",
+      "4 255x14 5 255x24 4 255x13 4x2",
+      "4 255x16 4 255x33 4 255x2 4x2",
+      "4 255x53 4x2",
+      "4 255x12 4 255x40 4x2",
+      "4 255x14 4 255x15 4 255x22 4x2",
+      "4 255x53 4x2",
+      "4 255x53 4x2",
+      "4x56"
+    ],
+    "collision": [
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x16 1 0x39",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x15 2 0x40",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56"
+    ],
+    "regions": [
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18",
+      "0x19 1x19 2x18"
+    ],
+    "encounters": [
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x3 1x3 0 1x3 0x46",
+      "0x3 1x3 0 1x3 0x46",
+      "0x3 1x3 0 1x3 0x46",
+      "0x3 1x3 0 1x3 0x46",
+      "0x3 1x3 0 1x3 0x29 3x5 0x5 3x4 0x3",
+      "0x39 3x5 0x5 3x4 0x3",
+      "0x39 3x5 0x5 3x4 0x3",
+      "0x39 3x5 0x5 3x4 0x3",
+      "0x39 3x5 0x5 3x4 0x3",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x3 1x8 0x10 2x6 0x4 2x6 0x19",
+      "0x3 1x8 0x10 2x6 0x4 2x6 0x19",
+      "0x3 1x8 0x10 2x6 0x4 2x6 0x19",
+      "0x3 1x8 0x10 2x6 0x4 2x6 0x19",
+      "0x3 1x8 0x10 2x6 0x4 2x6 0x19",
+      "0x56",
+      "0x56"
+    ]
+  },
+  "entities": [
+    {
+      "id": "elder",
+      "kind": "person",
+      "sprite": "winder",
+      "x": 8,
+      "y": 22,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "item:winding-key",
+            "op": "<",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Ah, the new apprentice. Take this key and this oil. Every winder carries both.",
+                "The Escapement is east, past a gate that wants three seals. Three shrines keep them: one is read from above, one over your own shoulder, one with your own eyes."
+              ],
+              "speaker": "Elder"
+            },
+            {
+              "do": "give",
+              "item": "winding-key"
+            },
+            {
+              "do": "give",
+              "item": "oil-cup",
+              "count": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "If a shrine will not read in one view, try another. The dials will tell you when you are close."
+              ],
+              "speaker": "Elder"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "journey-complete"
+          },
+          "steps": [
+            {
+              "do": "face",
+              "entity": "elder",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The wood is ticking again. I never doubted you. Much."
+              ],
+              "speaker": "Elder"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "beacon:14,6"
+          },
+          "steps": [
+            {
+              "do": "face",
+              "entity": "elder",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "I saw the Mossgear lamp catch from here. Good. Now the shrines."
+              ],
+              "speaker": "Elder"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "face",
+              "entity": "elder",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "East for the gate, and a seal from each shrine first. Rest on the cot if you are weary."
+              ],
+              "speaker": "Elder"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "winders-cot",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 11,
+      "y": 22,
+      "facing": "south",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A cot of canvas and brass, warm from someone else's sleep. You sit a while."
+              ]
+            },
+            {
+              "do": "rest"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You rest a while. Your party is whole again, and this is where you will wake if a battle goes badly."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "road-sign",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 10,
+      "y": 25,
+      "facing": "north",
+      "interact": {
+        "text": "Tickwood. West is Mossgear, the middle is Brassfall, east is Oilmere and the gate. Three doors lead to the three shrines."
+      }
+    },
+    {
+      "id": "sleeping-paletick",
+      "kind": "creature",
+      "sprite": "tick",
+      "x": 4,
+      "y": 23,
+      "facing": "east",
+      "blocks": false,
+      "interact": {
+        "text": "A Paletick sleeps curled on a warm plate, ticking very slowly."
+      }
+    },
+    {
+      "id": "lens-pane",
+      "kind": "item",
+      "sprite": "can",
+      "x": 3,
+      "y": 19,
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "give",
+              "item": "clear-lens"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You find a spare lens pane wrapped in a rag, tucked into the moss."
+              ]
+            },
+            {
+              "do": "hide",
+              "entity": "lens-pane"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ferrier",
+      "kind": "person",
+      "sprite": "winder",
+      "x": 13,
+      "y": 14,
+      "facing": "east",
+      "challenger": {
+        "sight": 3,
+        "party": [
+          {
+            "species": "rustnib",
+            "level": 4
+          }
+        ],
+        "skill": "novice",
+        "before": "A ferrier looks up from a hoof of brass. \"Nobody climbs to the Mossgear lamp unshod. Show me your creature.\"",
+        "after": "\"Well shod. The lamp is yours to light.\"",
+        "flag": "ferrier-beaten"
+      }
+    },
+    {
+      "id": "plateau-reader",
+      "kind": "person",
+      "sprite": "reader",
+      "x": 25,
+      "y": 13,
+      "facing": "east",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "face",
+              "entity": "plateau-reader",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Up here the beacon reads like a page. Down there it reads like a smudge. Jump down anywhere; the ladder will bring you back."
+              ],
+              "speaker": "Reader"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tallyman",
+      "kind": "person",
+      "sprite": "reader",
+      "x": 33,
+      "y": 22,
+      "facing": "south",
+      "challenger": {
+        "sight": 2,
+        "party": [
+          {
+            "species": "brassmoth",
+            "level": 7
+          },
+          {
+            "species": "lichwhirl",
+            "level": 6
+          }
+        ],
+        "skill": "steady",
+        "before": "A tallyman taps a ledger. \"Everything that crosses the yard is counted. Count yourself against my pair.\"",
+        "after": "\"Counted and beaten. The yard is open to you.\"",
+        "flag": "tallyman-beaten"
+      }
+    },
+    {
+      "id": "stir-note",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 24,
+      "y": 25,
+      "facing": "south",
+      "interact": {
+        "text": "Loose plates in the road, here and there. They have been known to bite."
+      }
+    },
+    {
+      "id": "stove",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 45,
+      "y": 23,
+      "facing": "south",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A stove of riveted iron, still glowing. You warm your hands a while."
+              ]
+            },
+            {
+              "do": "rest"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You rest a while. Your party is whole again, and this is where you will wake if a battle goes badly."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drover",
+      "kind": "person",
+      "sprite": "winder",
+      "x": 47,
+      "y": 22,
+      "facing": "south",
+      "challenger": {
+        "sight": 2,
+        "party": [
+          {
+            "species": "oilskink",
+            "level": 8
+          },
+          {
+            "species": "tidevane",
+            "level": 8
+          },
+          {
+            "species": "embergear",
+            "level": 8
+          }
+        ],
+        "skill": "keen",
+        "before": "A drover leans on a crook of copper pipe. \"My three do not like strangers on the mere road. Convince them.\"",
+        "after": "\"My three know you now. Walk on.\"",
+        "flag": "drover-beaten"
+      }
+    },
+    {
+      "id": "gatekeeper",
+      "kind": "person",
+      "sprite": "reader",
+      "x": 52,
+      "y": 24,
+      "facing": "west",
+      "script": [
+        {
+          "when": {
+            "flag": "gate-open"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The gate is open. Mind the ticking."
+              ],
+              "speaker": "Gatekeeper"
+            }
+          ]
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "flag": "item:plan-seal",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "flag": "item:shoulder-seal",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "flag": "item:eye-seal",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "flag": "item:winding-key",
+                "op": ">=",
+                "value": 1
+              }
+            ]
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A winder's key, and three seals, one from each view. The gate remembers you."
+              ],
+              "speaker": "Gatekeeper"
+            },
+            {
+              "do": "take",
+              "item": "plan-seal"
+            },
+            {
+              "do": "take",
+              "item": "shoulder-seal"
+            },
+            {
+              "do": "take",
+              "item": "eye-seal"
+            },
+            {
+              "do": "set",
+              "flag": "gate-open"
+            },
+            {
+              "do": "move",
+              "entity": "gatekeeper",
+              "x": 52,
+              "y": 22
+            },
+            {
+              "do": "face",
+              "entity": "gatekeeper",
+              "facing": "south"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "She steps aside. \"Go on, then. It has been waiting a long time.\""
+              ],
+              "speaker": "Gatekeeper"
+            },
+            {
+              "do": "end"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "face",
+              "entity": "gatekeeper",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The gate wants your winding key and three seals: Plan, Shoulder and Eye. Not two. Not almost."
+              ],
+              "speaker": "Gatekeeper"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate-lamp",
+      "kind": "door",
+      "sprite": "bell",
+      "x": 53,
+      "y": 21,
+      "facing": "west",
+      "blocks": false,
+      "interact": {
+        "text": "A lamp by the gate, burning steady."
+      }
+    },
+    {
+      "id": "plan-note",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 7,
+      "y": 4,
+      "facing": "west",
+      "interact": {
+        "text": "The Plan Court. A plan is read from above."
+      }
+    },
+    {
+      "id": "shoulder-note",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 29,
+      "y": 30,
+      "facing": "west",
+      "interact": {
+        "text": "The Shoulder Garden. Some things are seen over a shoulder."
+      }
+    },
+    {
+      "id": "eye-note",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 50,
+      "y": 6,
+      "facing": "north",
+      "interact": {
+        "text": "The Eye Halls. Read what they say with your own eyes."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 6,
+      "y": 4,
+      "to": {
+        "map": "plan-court",
+        "x": 15,
+        "y": 19,
+        "facing": "north"
+      }
+    },
+    {
+      "x": 27,
+      "y": 17,
+      "to": {
+        "map": "hollow",
+        "x": 27,
+        "y": 14,
+        "facing": "north"
+      }
+    },
+    {
+      "x": 28,
+      "y": 31,
+      "to": {
+        "map": "shoulder-garden",
+        "x": 16,
+        "y": 19,
+        "facing": "north"
+      }
+    },
+    {
+      "x": 50,
+      "y": 5,
+      "to": {
+        "map": "eye-halls",
+        "x": 13,
+        "y": 21,
+        "facing": "north"
+      }
+    },
+    {
+      "x": 53,
+      "y": 24,
+      "to": {
+        "map": "escapement",
+        "x": 2,
+        "y": 8,
+        "facing": "east"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x22 6 0x33",
+      "0x34 6 0x21",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x10 6 0x45",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x18 6 0x37",
+      "0x56",
+      "0x10 3x3 0x7 2x7 0 2x9 0x19",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x40 6 0x15",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x31 6 0x24",
+      "0x56",
+      "0x56",
+      "0x56"
+    ],
+    "ground": [
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x26 5x3 0x27",
+      "0x26 5x3 0x27",
+      "0x24 2x8 0x24",
+      "0x24 2x8 0x24",
+      "0x24 2x8 0x24",
+      "0x24 2x8 0x24",
+      "0x24 2x8 0x24",
+      "0x24 2x8 0x24",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56"
+    ]
+  }
+}

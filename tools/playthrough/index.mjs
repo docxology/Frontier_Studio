@@ -4,8 +4,8 @@
 // game supplies is only its plan: a list of things to get done (talk to this person, light that beacon, win this
 // challenge) rather than a list of keys. A plan is the module games/<id>/playthrough.mjs, which exports
 //
-//   recordings   { topdown: 'playthrough.json', firstperson: 'playthrough-firstperson.json' }: the file under
-//                recordings/ each view's playthrough is written to (a game may list one or both)
+//   recordings   { topdown: 'playthrough.json', chase: 'playthrough-chase.json', firstperson: 'playthrough-firstperson.json' }:
+//                the file under recordings/ each view's playthrough is written to (a game may list any of the three)
 //   rest         { <map>: <entity id> }: where a tired party can rest, when the game has such places
 //   goals(ctx)   the ordered goals. ctx is { project, maps, go, talk, challenge, level, flagSet }: the game's data and
 //                the studio's goal builders (tools/playthrough/goals.mjs), so a plan imports nothing from the studio
@@ -22,7 +22,7 @@ import { readProjectDir } from '../project.mjs';
 import { Driver } from './driver.mjs';
 import * as builders from './goals.mjs';
 
-export const VIEWS = ['topdown', 'firstperson'];
+export const VIEWS = ['topdown', 'chase', 'firstperson'];
 export const PLAN_FILE = 'playthrough.mjs';
 
 /**
@@ -97,7 +97,7 @@ export async function playthrough(dir, { views, check = false, log = () => {} } 
   const chosen = views ?? Object.keys(plan.recordings);
   const rows = [];
   for (const view of chosen) {
-    if (!VIEWS.includes(view)) throw new Error(`a view is topdown or firstperson, not '${view}'.`);
+    if (!VIEWS.includes(view)) throw new Error(`a view is ${VIEWS.slice(0, -1).join(', ')} or ${VIEWS.at(-1)}, not '${view}'.`);
     if (!(view in plan.recordings)) throw new Error(`the plan of ${dir} records no ${view} playthrough; it lists ${Object.keys(plan.recordings).join(', ')}.`);
     const { recording, stats } = playGame(project, maps, plan, { view, log });
     const rel = `recordings/${plan.recordings[view]}`;

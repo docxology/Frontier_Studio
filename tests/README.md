@@ -23,6 +23,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `comfort.test.ts` | First-person comfort settings: field of view, turn speed, head bob, fixed horizon; defaults change nothing. |
 | `commands.test.ts` | The undo and redo stack, its builders and keys. |
 | `completions.test.ts` | Challenger and item text in string tables, strings through Open and Save, the player's language choice, species references in maps. |
+| `coverage.test.ts` | `tools/coverage.mjs`: the feature list follows the story definitions and the schema, each detector finds what it names in a game folder, and the command prints one game, every game and JSON. |
 | `creature.test.ts` | The creature fields of the project format, derived stats, experience and levelling, variation from the seed. |
 | `creatures.test.ts` | The Creatures workshop's model and placeholder picture. |
 | `deeds.test.ts` | Deeds: a beacon, a capture and a task through the one path that raises exploration. |
@@ -63,6 +64,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `parity.test.ts` | The two views show one world: sight set, reveal stages, pixels, collision, targeting, digest, over seeded random states. |
 | `party.test.ts` | Party, storage, species knowledge, their screens, saving, the starting party. |
 | `playthrough.test.ts` | The starter's whole-game recordings: well-formed, replay to their digests, the game finished in both views, and the playthrough tool makes them again from the game's plan byte for byte. |
+| `playthrough-views.test.ts` | The scripted player in each of the three views (top-down, chase, first person): each recording replays to its digest, and a view that is none of them is refused. |
 | `playtest-story.test.ts` | The playtest's Story and Battle tools. |
 | `playtest-tools.test.ts` | The playtest's overlays and tools on real frames and games. |
 | `problems.test.ts` | The validation panel's routing, warnings and grouping. |
