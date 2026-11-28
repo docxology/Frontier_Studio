@@ -253,7 +253,7 @@ export function controls() {
     { what: 'Interact', groups: keyGroups('topdown', ['interact']) },
     { what: 'Switch view', groups: [['V']] },
     ...VIEW_ORDER.map((view, n) => ({ what: `Go to the ${VIEW_WORDS[view]} view`, groups: [Object.entries(VIEW_KEYS).filter(([code, v]) => v === view && code.startsWith('Digit')).map(([code]) => keyLabel(code))], n })),
-    { what: 'Pause or resume', groups: MENU_OPEN_KEYS.map(code => [keyLabel(code)]) },
+    { what: 'Pause menu and settings', groups: MENU_OPEN_KEYS.map(code => [keyLabel(code)]) },
     { what: 'Confirm, in a battle or a text box', groups: codesOf('confirm').map(code => [keyLabel(code)]) },
     { what: 'Go back, in a battle', groups: codesOf('cancel').map(code => [keyLabel(code)]) },
   ];
@@ -745,7 +745,7 @@ export async function checkSite(options = {}) {
 const quote = text => `'${String(text).replace(/'/g, `'\\''`)}'`;
 
 /**
- * The commands a person would run to publish the folder `tree` as the one commit of a gh-pages branch from a clean temporary
+ * The commands a person would run to publish the folder `tree` as the newest commit of a gh-pages branch from a clean temporary
  * clone, and what to set in the repository's Pages settings, as lines of text. Nothing here is run by this tool.
  */
 export function publishInstructions(tree, repo) {
@@ -753,17 +753,18 @@ export function publishInstructions(tree, repo) {
   return [
     `The folder ${tree} is the root of the site as it should appear on a gh-pages branch. This tool has not published anything and never contacts GitHub.`,
     '',
-    'To publish it, run these commands yourself. They work in a new temporary clone, so your working copy is not touched. Publishing replaces the gh-pages branch with a single new commit, which is why the push is forced (for that one branch only):',
+    'To publish it, run these commands yourself. They work in a new temporary clone, so your working copy is not touched. The first publish makes the gh-pages branch; each later one adds a commit on top of it, so nothing is ever forced:',
     '',
     `  site=${quote(tree)}`,
     `  work="$(mktemp -d)"`,
     `  git clone --no-checkout ${quote(remote)} "$work/pages"`,
     `  cd "$work/pages"`,
-    '  git switch --orphan gh-pages',
+    '  git switch gh-pages 2>/dev/null || git switch --orphan gh-pages',
+    '  git rm -r -q --ignore-unmatch .',
     '  cp -R "$site"/. .',
     '  git add --all',
     `  git commit -m 'Publish the site'`,
-    '  git push --force-with-lease=gh-pages origin gh-pages',
+    '  git push origin gh-pages',
     '',
     "Then, on GitHub, open the repository's Settings, then Pages, and set Build and deployment: Source to \"Deploy from a branch\", Branch to gh-pages and the folder to / (root). The site appears at https://<user>.github.io/<repository>/ after a minute.",
     '',
