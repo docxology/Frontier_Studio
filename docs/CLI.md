@@ -33,13 +33,14 @@ It does not cover how the tests are organised or what the golden frames and reco
 
 | Tool | Purpose | Writes |
 |------|---------|--------|
-| `frontier.mjs` | Operate a game folder: validate, test, play, render, serve, export, package, fork, list. | A PNG with `render`, recordings with `playthrough`, a game with `new`, an export or a package. |
+| `frontier.mjs` | Operate a game folder: validate, test, play, render, serve, export, package, site, fork, list. | A PNG with `render`, recordings with `playthrough`, a game with `new`, an export or a package. |
 | `coverage.mjs` | Report which features of the format a game uses (`frontier coverage`). | Nothing. |
 | `new-game.mjs` | Make a game from a skeleton, or fork one. | `games/<id>/`. |
 | `games.mjs` | Where games live, the default game, the index of games the studio lists. | Nothing. |
 | `playthrough/` | The scripted player that plays a whole game from a plan the game supplies. | The game's recordings, with `frontier playthrough`. |
 | `export.mjs` | Export a game as a standalone game. | The output folder (emptied first). |
 | `package/package.mjs` | Turn an export into a desktop folder. | The output folder (emptied first). |
+| `site.mjs` | The public site: every game, the studio, the licence. | `dist/site/` (emptied first), or the folder named. |
 | `build.mjs` | Static build of the studio. | `dist/` (emptied first). |
 | `serve.mjs` | The studio's development server, and the server for an exported game. | Nothing. |
 | `check.mjs` | The gate. | Nothing in the repository. |
@@ -76,6 +77,7 @@ Every command takes `--json`: stdout is then one JSON object and nothing else, w
 | `studio <game> [--port N]` | Serves the studio, as `serve.mjs` does (default port 5173), and prints the address that opens it on the game: `http://127.0.0.1:<port>/?game=<id>`. |
 | `export <game> [outDir]` | Exports the game as a standalone game ([EXPORT.md](EXPORT.md)); `outDir` defaults to `out/<id>`, which git ignores. |
 | `package <game> [outDir]` | Exports the game into a temporary folder and packages that as a desktop folder; `outDir` defaults to `out/<id>-desktop`. |
+| `site [outDir] [--check] [--branch-tree <dir>] [--repo <url>\|none]` | The public static site ([EXPORT.md](EXPORT.md), "A public site"): builds every game under `games/`, the studio, a landing page and the licence into `outDir` (default `dist/site`, emptied first; refused when it is not empty and not an earlier site build, or overlaps a tracked folder of the repository). `--check` builds twice into temporary folders and verifies the site; `--branch-tree <dir>` builds into `<dir>` as the root of a `gh-pages` branch and prints the commands that publish it. `--repo` is the address the site links to as its source (default the repository's own; `none` leaves the link out). Never contacts GitHub. |
 | `build <game> [--check]` | Runs the game's own build, `games/<id>/build/build.mjs`, when it has one; with `--check` it writes nothing and exits 1 when the files on disk differ from a fresh build. A game without a build is refused. |
 | `new <template> <id>`, `new --from <game> <id>`, `fork <game> <id>` | Make `games/<id>/` from a skeleton under `templates/`, or as a fork of a game (below). `--name "Name"` sets the name (default the id) and `--out <folder>` the folder to make it in (default `games/`). `fork` is `new --from`. |
 | `list` | One line per game under `games/`: id, name, whether it validates, its maps, species and recordings, and a note when it has no README. |
@@ -169,9 +171,9 @@ $ node tools/frontier.mjs validate nowhere --json
 
 Exploration level 0 is the veiled world and 1 is the world at full colour and sharpness ([REVEAL.md](REVEAL.md)). A render made with the place, exploration and clock of one of the golden scenes is byte for byte that scene's PNG; [TESTING.md](TESTING.md) says which.
 
-## export and package
+## export, package and site
 
-`node tools/export.mjs <game> <outDir>` and `node tools/package/package.mjs <exportDir> <outDir>` are documented in [EXPORT.md](EXPORT.md): what they read, write and refuse. Both empty the output folder first, and print one line on success (`exported N files into <dir>`, `packaged N files into <dir> (open game.html)`). `frontier export` and `frontier package` take a game and make the export themselves.
+`node tools/export.mjs <game> <outDir>` and `node tools/package/package.mjs <exportDir> <outDir>` are documented in [EXPORT.md](EXPORT.md): what they read, write and refuse. Both empty the output folder first, and print one line on success (`exported N files into <dir>`, `packaged N files into <dir> (open game.html)`). `frontier export` and `frontier package` take a game and make the export themselves. `node tools/frontier.mjs site` is `node tools/site.mjs`: it takes no game, because the site holds all of them. It prints one line, `built N files (X MB) into <dir>: N games`, or with `--check` one line that says what was verified; any problem is a sentence on stderr and exit 1.
 
 ## build
 

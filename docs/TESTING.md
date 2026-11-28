@@ -29,7 +29,7 @@ A test file is named for the thing it tests, `tests/<area>.test.ts`, and holds e
 | The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics` |
 | Projects and the format | `project`, `new-game`, `handbook` |
 | Games and composing | `games`, `starter`, `playthrough`, `playthrough-views`, `playthrough-driver`, `coverage`, `composing` |
-| Export and the command line | `export`, `package`, `cli`, `toolchain` |
+| Export and the command line | `export`, `package`, `player-page`, `site`, `cli`, `toolchain` |
 
 Some pairs are worth telling apart. `creature` tests the project format's creature fields; `creatures` tests the creature workshop. `battle` tests the rules as pure functions, `battles` the battle inside the simulation, `battle-screen` and `battle3d` how it is shown. `map` tests the map file and its coding, `map-model` the map workshop's commands, `map-workshop` the workshop's page code.
 
@@ -39,7 +39,7 @@ Each workshop has a model, a pure module whose every edit is a command that undo
 
 ### Tests that run a process or use a folder
 
-`cli`, `new-game`, `package`, `composing` and `toolchain` start `node` as a child process on the tools. `cli` asks the studio's and the player's request handlers (`tools/serve.mjs`) for pages with stand-in requests, so no test opens a port. `cli`, `export`, `handbook`, `new-game`, `package`, `strings`, `games` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
+`cli`, `new-game`, `package`, `site`, `composing` and `toolchain` start `node` as a child process on the tools. `cli` asks the studio's and the player's request handlers (`tools/serve.mjs`) for pages with stand-in requests, so no test opens a port. `cli`, `export`, `handbook`, `new-game`, `package`, `player-page`, `site`, `strings`, `games` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
 
 ### Tests that read the documents
 
@@ -53,6 +53,7 @@ A few tests hold a document to the code, so a change to one needs the other: `au
 |------|-------|
 | `project.ts` | The one place the tests learn where games live: `FIXTURE_GAME` (`starter`, the game the studio's own tests use as their fixture, whatever `studio.json` names as the default); `projectDir(id)` and `gameFile(path, id)`, which give a game folder and a file in it; `readProject(id)`, which reads `project.json`, its maps, atlas images and string tables from `games/<id>/`; `bootFromDisk(id)`, which boots that game; and `generatedStarter()`, the starter with its authored world swapped for the generated world it was baked from (`STARTER_GENERATOR`). Headless code cannot read files, so every test that boots a project from disk goes through here. |
 | `png.ts` | PNG decoding uses `node:zlib`. Encoding uses the locked Pako DEFLATE implementation so golden PNG bytes stay stable across supported Node builds. `tools/png.mjs` re-exports the shared helper. |
+| `player-page.ts` | A page for the exported player: stand-ins for the browser calls it makes (a canvas that counts what it draws, `fetch` answering from a folder at a sub-path address and recording anything outside it, a window that takes events, a clock). `withPlayerPage` boots the player's own code in it, from the exported modules or from the desktop folder's single file. The package test, the player-page test, the site test and `frontier site --check` use it. |
 | `fakedom.ts` | Just enough of a page for a workshop's mount function to run in Node: elements that keep their children, text and listeners, a canvas context that accepts every call, and the globals a workshop reads. It is not a browser. |
 | `starter-v1.json` | A project in format version 1, for the tests of migration. |
 

@@ -16,7 +16,7 @@ import { BundleError, bundleScript, order, safeInline, transformModule } from '.
 import { PackageError, packageGame, singleFile } from '../tools/package/package.mjs';
 // @ts-expect-error the tools are plain .mjs without types
 import { createHandler } from '../tools/package/serve.template.mjs';
-import { decodePng } from './support/png.ts';
+import { withPlayerPage } from './support/player-page.ts';
 import { projectDir } from './support/project.ts';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -146,50 +146,16 @@ describe('the desktop folder', () => {
   it('starts the game from the single file: boots the starter and draws a frame, with no network and no other file', sandbox(async ({ exported }) => {
     const html = singleFile(exported);
     const script = html.slice(html.indexOf('<script>\n') + 9, html.lastIndexOf('</script>'));
-    const art = decodePng(readFileSync(join(exported, 'art/frontier-tiles.png')));
-    const drawn: { width: number; height: number; lit: number }[] = [];
-    const failure = { hidden: true, textContent: '' };
-    class FakeCanvas { width = 240; height = 160; style = {}; addEventListener() {} getContext() { return { putImageData: (image: { width: number; height: number; data: Uint8ClampedArray }) => drawn.push({ width: image.width, height: image.height, lit: image.data.reduce((n, v) => n + (v ? 1 : 0), 0) }) }; } }
-    const canvas = new FakeCanvas();
-    const frames: (() => void)[] = [];
-    const set: Record<string, unknown> = {
-      HTMLCanvasElement: FakeCanvas,
-      document: { getElementById: (id: string) => (id === 'view' ? canvas : id === 'failure' ? failure : null), addEventListener() {}, pointerLockElement: null, exitPointerLock() {} },
-      addEventListener() {},
-      innerWidth: 960,
-      innerHeight: 640,
-      location: { search: '' },
-      matchMedia: () => ({ matches: false }),
-      ImageData: class { data: Uint8ClampedArray; width: number; height: number; constructor(data: Uint8ClampedArray, width: number, height: number) { this.data = data; this.width = width; this.height = height; } },
-      OffscreenCanvas: class { getContext() { return { drawImage() {}, getImageData: () => art }; } },
-      createImageBitmap: async () => ({ width: art.width, height: art.height }),
-      requestAnimationFrame: (f: () => void) => frames.push(f),
-    };
-    const saved = new Map<string, PropertyDescriptor | undefined>();
-    const realFetch = globalThis.fetch;
-    for (const [k, v] of Object.entries({ ...set, window: globalThis })) {
-      saved.set(k, Object.getOwnPropertyDescriptor(globalThis, k));
-      Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
-    }
-    saved.set('navigator', Object.getOwnPropertyDescriptor(globalThis, 'navigator'));
-    Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [] }, configurable: true, writable: true });
-    globalThis.fetch = (async (url: string) => { throw new Error(`the packaged game reached for ${url}`); }) as typeof fetch;
-    try {
-      runInThisContext(script);
-      for (let i = 0; i < 50 && drawn.length === 0; i++) await new Promise(r => setTimeout(r, 5));
-      assert.equal(failure.textContent, '', 'the page showed a failure');
-      assert.equal(drawn.length > 0, true, 'the game drew nothing');
-      const first = drawn[0]!;
+    // No file is served: the single file answers every request for its own data, and anything it asked the network for is a failure.
+    await withPlayerPage({ files: () => null, entry: { script } }, page => {
+      assert.equal(page.failure.textContent, '', 'the page showed a failure');
+      assert.deepEqual(page.fetched, [], 'the packaged game reached for a file outside itself');
+      const first = page.canvas.drawn[0];
+      assert.ok(first, 'the game drew nothing');
       assert.deepEqual([first.width, first.height], [240, 160]);
       assert.ok(first.lit > 0);
-      assert.equal(frames.length > 0, true, 'the game loop was scheduled');
-    } finally {
-      for (const [k, d] of saved) {
-        if (d) Object.defineProperty(globalThis, k, d);
-        else delete (globalThis as Record<string, unknown>)[k];
-      }
-      globalThis.fetch = realFetch;
-    }
+      assert.equal(page.frames.length > 0, true, 'the game loop was scheduled');
+    });
   }));
 
   it('refuses a folder that is not an export, and an output that would swallow the export', sandbox(({ exported, out }) => {

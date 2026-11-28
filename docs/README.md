@@ -34,7 +34,7 @@ This page indexes every document under `docs/` and `docs/handbook/`, and says wh
 | [project.schema.json](project.schema.json) | The project format as a JSON Schema, generated from `src/content/schema.ts` by `tools/schema.mjs`. |
 | [CLI.md](CLI.md) | The `frontier` command line that operates any game folder: each command, its options and its exit status. |
 | [COMPOSING.md](COMPOSING.md) | The supported surface for using the engine without the studio, with examples a test runs, and the extension points: a new view, tile kind, script step, world generator, workshop or generated game. |
-| [EXPORT.md](EXPORT.md) | What an export writes, the provenance it requires, and the desktop folder made from it. |
+| [EXPORT.md](EXPORT.md) | What an export writes, the provenance it requires, the desktop folder made from it, and the public site. |
 | [PERFORMANCE.md](PERFORMANCE.md) | The frame budget, how it is measured, what was measured, and why the renderers are fast. |
 | [TESTING.md](TESTING.md) | How the tests are organised and run, their shared support code, and the stored references: the golden frames, the reveal table, the recordings and the parity references. |
 

@@ -1,13 +1,14 @@
 // The player: the page an exported game runs. It fetches ./project.json and the map files
 // it names, boots the project, and runs the fixed-step loop. No studio, no inspector. Tab or P opens
 // the pause menu, whose Settings screen (view at start, comfort, stage marks, language, sound) is kept
-// for this game in the browser's storage (src/settings/store.ts). The logic around the page lives in
-// language.ts, settings-env.ts and pause.ts, which Node tests drive; this file only wires the browser to them.
+// for this game in the browser's storage (src/settings/store.ts). The game waits for a first tap or key, and
+// for another after its page was hidden. The logic around the page lives in language.ts, settings-env.ts,
+// pause.ts and page.ts, which Node tests drive; this file only wires the browser to them.
 
-import { fitFrame } from '../render/camera.ts';
 import { createGamepad } from '../input/gamepad.ts';
-import { routeUi } from '../input/interface.ts';
+import { anyUi, mergeUi, routeUi } from '../input/interface.ts';
 import { createKeyboard } from '../input/keyboard.ts';
+import { createTouchControls } from '../input/touch.ts';
 import { mergeIntents } from '../input/merge.ts';
 import { createPointerLook } from '../input/pointer.ts';
 import { installAudio } from '../audio/hookup.ts';
@@ -21,6 +22,7 @@ import { createTransitionController, drawTransition } from '../render/transition
 import { languageNames } from '../content/strings.ts';
 import { accessOptions } from '../reveal/access.ts';
 import { PLAYER_LANGUAGE_KEY, SETTINGS_KEY, chooseStart } from './language.ts';
+import { createGate, fitCanvas, isStartKey, wantsPointerLock } from './page.ts';
 import { createPauseController } from './pause.ts';
 import { playerSettingsEnv } from './settings-env.ts';
 import { createSettingsStore, playerSettingsKey } from '../settings/store.ts';
@@ -32,7 +34,7 @@ import { createBattleSession } from '../ui/battle-session.ts';
 import { createNotices } from '../ui/notices.ts';
 import { createSpeaker } from '../ui/speech.ts';
 import { createPauseMenu } from '../ui/screens/pause.ts';
-import { localizeSpeech, onLanguage, setLanguage, setProjectStrings } from '../ui/strings.ts';
+import { localizeSpeech, onLanguage, setLanguage, setProjectStrings, t } from '../ui/strings.ts';
 import { IDLE, walksOnGround, type ViewMode } from '../sim/state.ts';
 import { isBusy } from '../sim/script.ts';
 import { step } from '../sim/step.ts';
@@ -47,6 +49,8 @@ const VIEWS: Record<ViewMode, { draw: View; frame: Frame }> = {
 function showFailure(error: unknown): void {
   const box = document.getElementById('failure');
   if (!box) throw error;
+  const card = document.getElementById('start');
+  if (card) card.hidden = true; // the failure, not "tap to start", is what the page has to say
   box.hidden = false;
   box.textContent = error instanceof Error ? error.message : String(error);
 }
@@ -65,6 +69,13 @@ function readStored(key: string): string | null {
     console.warn('Stored settings could not be read:', error);
     return null;
   }
+}
+
+/** An element the page must have; a page without it is not the player's page. */
+function pageElement(id: string): HTMLElement {
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`The page has no element with the id '${id}'.`);
+  return found;
 }
 
 async function main(): Promise<void> {
@@ -91,17 +102,56 @@ async function main(): Promise<void> {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('This browser gave no 2D canvas context.');
 
+  const stage = pageElement('stage');
+  const pad = pageElement('pad'); // the touch surface: the whole stage, so a thumb never has to land on the small canvas
+  const card = pageElement('start'); // "tap to start" before the first frame of play, and the pause card
   const keyboard = createKeyboard(window, () => settings.get().bindings);
   const pointer = createPointerLook(canvas, document);
   const gamepad = createGamepad(() => navigator.getGamepads());
+  const touch = createTouchControls(pad, stage);
+  if (window.matchMedia('(pointer: coarse)').matches) touch.show(); // a phone sees the controls before the first touch; a desktop never does
+  stage.addEventListener('contextmenu', e => e.preventDefault()); // a long press is a look drag, not a menu
+  document.addEventListener('gesturestart', e => e.preventDefault()); // iOS Safari pinches the page even when the viewport forbids it
   const bus = createEventBus();
   const moments = createMomentsOverlay(); // R-10: the pulse where a place changes stage
   moments.attach(bus, () => state);
+  // The game waits for a first tap or key (a browser lets a page lock the pointer only after one), and stands still while its page is hidden.
+  const gate = createGate();
+  let last = performance.now();
+  let owed = 0;
+  const showCard = () => {
+    card.hidden = gate.running;
+    if (!gate.running) card.textContent = gate.phase === 'ready' ? t('player.start') : `${t('pause.title')}\n${t('player.continue')}`;
+  };
+  /** The loop's clock and the devices start afresh, so the key or tap that began or resumed the game is not also a step of play. */
+  const resumed = () => {
+    last = performance.now();
+    owed = 0;
+    keyboard.read(state.view);
+    touch.read(state.view);
+    pointer.read();
+    showCard();
+  };
+  const paused = () => {
+    pointer.release();
+    showCard();
+  };
+  const begin = () => { if (gate.start() || gate.resume()) resumed(); };
+  card.addEventListener('click', begin);
+  // The key that begins or resumes the game is not also the game's: the listeners below skip it.
+  let began: KeyboardEvent | null = null;
+  window.addEventListener('keydown', e => {
+    if (e.repeat || gate.running || !isStartKey(e.code)) return;
+    began = e;
+    begin();
+    e.preventDefault();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && gate.pause()) paused(); });
   // A script that says something opens a box; closing it puts `confirm` on the next step's intent.
   const speaker = createSpeaker();
   let advanceHeld = false;
   const advanceKey = (code: string) => code === 'Enter' || code === 'Space' || code === 'KeyE';
-  window.addEventListener('keydown', e => { if (advanceKey(e.code)) advanceHeld = true; });
+  window.addEventListener('keydown', e => { if (gate.running && e !== began && advanceKey(e.code)) advanceHeld = true; });
   window.addEventListener('keyup', e => { if (advanceKey(e.code)) advanceHeld = false; });
   bus.on('dialogue-requested', e => {
     const said = localizeSpeech(e);
@@ -112,15 +162,17 @@ async function main(): Promise<void> {
   // A battle takes the keys, replaces the intent and is drawn over the view (src/ui/battle.ts).
   const battle = createBattleSession(() => state);
   bus.on('battle-turn', e => battle.feed(e));
-  window.addEventListener('keydown', e => { if (!e.repeat && battle.key(e.code, true)) e.preventDefault(); });
+  window.addEventListener('keydown', e => { if (gate.running && e !== began && !e.repeat && battle.key(e.code, true)) e.preventDefault(); });
   window.addEventListener('keyup', e => { battle.key(e.code, false); });
   // The pause menu (src/player/pause.ts): Tab or P opens it, and a blocking screen stops the world.
   const pause = createPauseController(() => createPauseMenu({ onlyReal: true, settings: playerSettingsEnv(settings, project) }), () => !battle.active && !speaker.open);
-  onLanguage(() => pause.rebuild());
-  window.addEventListener('keydown', e => { if (!e.repeat && pause.key(e.code, true)) { e.preventDefault(); pointer.release(); } });
+  onLanguage(() => { pause.rebuild(); showCard(); });
+  window.addEventListener('keydown', e => { if (gate.running && e !== began && !e.repeat && pause.key(e.code, true)) { e.preventDefault(); pointer.release(); } });
   window.addEventListener('keyup', e => { pause.key(e.code, false); });
   // Sound: made on the first key or pointer input, then follows the bus and the settings (src/audio/hookup.ts).
-  installAudio({
+  // A browser with no Web Audio plays in silence, and says so once in the console.
+  if (typeof AudioContext === 'undefined') console.warn('This browser has no Web Audio, so the game plays without sound.');
+  else installAudio({
     bus, settings, region: () => state.watch.region,
     reveal: () => ({ exploration: valueAt(state.field, Math.floor(state.player.x), Math.floor(state.player.y)), tuning: state.tuning }),
     listen: (type, handler) => window.addEventListener(type, handler),
@@ -128,8 +180,8 @@ async function main(): Promise<void> {
     createOffline: (channels, length, rate) => new OfflineAudioContext(channels, length, rate),
     every: (fn, ms) => void setInterval(fn, ms),
   });
-  canvas.addEventListener('click', () => {
-    if (walksOnGround(state.view)) pointer.request();
+  pad.addEventListener('click', e => {
+    if (gate.running && walksOnGround(state.view) && wantsPointerLock((e as PointerEvent).pointerType)) pointer.request();
   });
   window.addEventListener('keydown', e => {
     if (e.code === 'Escape') pointer.release();
@@ -152,27 +204,37 @@ async function main(): Promise<void> {
     speaker.draw(v.frame);
     pause.draw(v.frame);
     ctx.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
-    // Whole-number scaling keeps every pixel square.
-    const fit = fitFrame(v.frame.width, v.frame.height, window.innerWidth, window.innerHeight);
+    // Whole-number scaling keeps every pixel square: whole device pixels, so a phone's screen is filled as far as it can be.
+    const fit = fitCanvas(v.frame.width, v.frame.height, stage.clientWidth, stage.clientHeight, window.devicePixelRatio);
     canvas.style.width = `${fit.width}px`;
     canvas.style.height = `${fit.height}px`;
     bus.drain(state.events);
   };
 
-  let last = performance.now();
-  let owed = 0;
   const tick = (now: number) => {
     try {
+      if (!gate.running) {
+        // Not playing: the clock stands still, the picture stays (and follows a turned phone), and the devices that can start or resume are read.
+        const held = mergeUi(gamepad.readUi(STEP), touch.readUi(STEP));
+        last = now;
+        if (anyUi(held)) begin();
+        draw();
+        requestAnimationFrame(tick);
+        return;
+      }
       transitions.advance(Math.min(0.25, (now - last) / 1000));
       owed = Math.min(0.25, owed + (now - last) / 1000);
       moments.advance((now - last) / 1000); // R-10
       last = now;
       while (owed >= STEP) {
         const view = state.view;
-        const ui = routeUi(gamepad.readUi(STEP), { battle: battle.active, menu: pause.open, dialogue: speaker.open });
-        if (ui.openMenu) pause.show();
+        const ui = routeUi(mergeUi(gamepad.readUi(STEP), touch.readUi(STEP)), { battle: battle.active, menu: pause.open, dialogue: speaker.open });
+        if (ui.openMenu) { // the Menu button or the pad's Start: the pause menu
+          pause.show();
+          pointer.release();
+        }
         battle.device(ui.battle);
-        const intent = scaleTurn(mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), { ...IDLE, interact: ui.interact }), settings.get());
+        const intent = scaleTurn(mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), touch.read(view), { ...IDLE, interact: ui.interact }), settings.get());
         if (pause.tick(STEP, ui.menu)) {
           owed -= STEP;
           continue;
@@ -190,6 +252,7 @@ async function main(): Promise<void> {
     }
     requestAnimationFrame(tick);
   };
+  showCard();
   draw();
   requestAnimationFrame(tick);
 }

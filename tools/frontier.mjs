@@ -16,6 +16,8 @@
 //   studio <game> [--port N]            serve the studio opened on the game
 //   export <game> [outDir]              a standalone game (default out/<id>)
 //   package <game> [outDir]             a desktop folder (default out/<id>-desktop)
+//   site [outDir] [--check] [--branch-tree dir] [--repo url|none]
+//                                       the public site: every game, the studio, the licence (default dist/site)
 //   build <game> [--check]              run the game's own build, when it has one (build/build.mjs); --check writes nothing
 //   new <template> <id> | new --from <game> <id> [--name "Name"] [--out dir]
 //   fork <game> <id> [--name "Name"]    new --from <game> <id>
@@ -41,7 +43,7 @@ class CliError extends Error {
   }
 }
 
-const VALUE_FLAGS = new Set(['view', 'x', 'y', 'angle', 'explore', 'size', 'out', 'steps', 'time', 'port', 'from', 'name', 'map']);
+const VALUE_FLAGS = new Set(['view', 'x', 'y', 'angle', 'explore', 'size', 'out', 'steps', 'time', 'port', 'from', 'name', 'map', 'branch-tree', 'repo']);
 const SWITCHES = new Set(['json', 'check', 'verbose']);
 
 /** `{ positional, flags }`; the switches (`--json`, `--check`, `--verbose`) take no value, every other flag takes one. */
@@ -329,6 +331,19 @@ async function exportCommand({ positional }) {
   }
 }
 
+/** `site [outDir]`, `site --check`, `site --branch-tree <dir>`: the public site (tools/site.mjs); never contacts GitHub. */
+async function siteCommand({ positional, flags }) {
+  const { SiteError, siteCommand: run } = await import('./site.mjs');
+  try {
+    const result = await run({ outDir: positional[0], check: flags.check === true, branchTree: flags['branch-tree'], repo: flags.repo });
+    if (result.problems) throw new CliError(result.problems);
+    return result;
+  } catch (error) {
+    if (error instanceof SiteError) throw new CliError(error.problems);
+    throw error;
+  }
+}
+
 async function packageCommand({ positional }) {
   const { id, dir } = game(positional);
   const { exportGame, ExportError } = await import('./export.mjs');
@@ -400,7 +415,7 @@ async function studioCommand({ positional, flags }) {
 
 const COMMANDS = {
   validate, info, warnings: warningsCommand, test, play, playthrough: playthroughCommand, render, list,
-  export: exportCommand, package: packageCommand, build: buildCommand, new: newCommand, fork, serve: serveCommand, studio: studioCommand,
+  export: exportCommand, package: packageCommand, site: siteCommand, build: buildCommand, new: newCommand, fork, serve: serveCommand, studio: studioCommand,
   coverage: async args => (await import('./coverage.mjs')).coverageCommand(args, { CliError }),
 };
 
