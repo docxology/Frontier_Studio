@@ -1,6 +1,6 @@
 // The dialogue box: pages of text typed out one character at a time, with a
 // prompt to continue. It is plain data stepped by `stepDialogue` and overlaid
-// on a finished frame by `drawDialogue`, so both views share it.
+// on a finished frame by `drawDialogue`, so every view shares it.
 //
 // Input is its own tiny type rather than `Intent`: the player pressing a
 // confirm key is `{ advance: true }`. Holding the key counts once.

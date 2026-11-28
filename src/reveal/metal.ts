@@ -1,7 +1,7 @@
 // The metallic stage: how polished ground catches light.
 //
 // `reveal()` says how much sheen a tile has (`metallic`, 0 below the Metallic stage); this
-// module says where the highlight falls. Both views hand its result to `applyReveal` as `spec`.
+// module says where the highlight falls. Every view hands its result to `applyReveal` as `spec`.
 // A highlight only ever adds light (`spec` is in [0, 1] and the blend adds `spec` squared), so
 // metal never darkens one. The views call these functions only when `p.metallic > 0`, so
 // nothing below the Metallic stage can be touched by them.

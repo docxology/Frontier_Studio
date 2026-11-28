@@ -1,7 +1,7 @@
 // Battles inside the simulation. The resolver (src/rules/battle.ts) is pure and decides every
 // number; this module only holds the battle in the game state, feeds it the player's choice and a
 // seeded opponent's, and carries the result back to the party. Because the battle is part of the
-// state, both views, saves and replays agree on it, and while one is on the world stands still:
+// state, all three views, saves and replays agree on it, and while one is on the world stands still:
 // the player cannot move and time does not pass.
 //
 // Life of a battle:

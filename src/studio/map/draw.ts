@@ -1,6 +1,6 @@
 // Drawing a map for the editor, into a plain pixel buffer so it can be checked in Node. Tiles are
 // sampled with the renderer's own `tileColor` (drawn art included when an atlas is bound), and the
-// preview runs them through `reveal` and `applyReveal` like both views do. Overlays are tints.
+// preview runs them through `reveal` and `applyReveal` like every view does. Overlays are tints.
 
 import { type Rgb, hslToRgb, mix } from '../../core/color.ts';
 import { type DecodedMap, type LayerName, type MapFile, NO_OBJECT, decodeMap } from '../../content/map.ts';

@@ -1,4 +1,4 @@
-// Procedural stand-ins for tile art, shared by both views so they can never
+// Procedural stand-ins for tile art, shared by all three views so they can never
 // disagree about what a tile looks like. Authored tilesets replace this.
 
 import type { Rgb } from '../core/color.ts';

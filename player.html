@@ -38,6 +38,18 @@
 <a id="credits" href="./CREDITS.md">Credits</a>
 </div>
 <pre id="failure" role="alert" hidden></pre>
+<!-- load-guard -->
+<script>
+// A file of the game that does not arrive leaves none of its code running to say so; this says it.
+addEventListener('error', function (e) {
+  if (!e.target || e.target.tagName !== 'SCRIPT') return;
+  document.getElementById('start').hidden = true;
+  var box = document.getElementById('failure');
+  box.hidden = false;
+  box.textContent = "Some of the game's files did not arrive. Check the connection and reload the page.";
+}, true);
+</script>
+<!-- /load-guard -->
 <script type="module" src="./src/player/main.ts"></script>
 </body>
 </html>

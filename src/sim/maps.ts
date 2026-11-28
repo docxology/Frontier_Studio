@@ -1,7 +1,7 @@
 // A game is many maps. Each map keeps its own exploration, lit beacons, things, crossing
 // bookkeeping and scripts (a `MapSlot`); the game state's `map`, `field`, `litBeacons`,
 // `entities`, `watch` and `story` are those of the map being played, the very same objects as in
-// that map's slot, so everything that reads `state.map` and friends (both views, the tools,
+// that map's slot, so everything that reads `state.map` and friends (all three views, the tools,
 // the step) works on whichever map is current without knowing there are others. `switchMap`
 // re-points them. Warps (src/world/warps.ts) and the script `warp` step both come through it.
 

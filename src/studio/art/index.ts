@@ -1,7 +1,7 @@
 // The Art workshop: pick a tileset's atlas, draw a 16-pixel cell, assign cells to tile kinds,
 // import or start an atlas, see the cell across the reveal ramp, and fill in its provenance.
 // Everything it changes goes through the command stack (art images and records are command
-// targets), and the store tells the Playtest, so a tile drawn here is the tile both views draw.
+// targets), and the store tells the Playtest, so a tile drawn here is the tile all three views draw.
 // Saving the files is the shell's Save (see `artFilesToSave` in files.ts). The logic is in
 // model.ts and is tested in Node; this file is the page.
 

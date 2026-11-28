@@ -1,7 +1,7 @@
 // Mist that moves: drifting layered noise that modulates how much of the existing
 // mist is applied. It never adds mist where the reveal says the air is clear, and it
 // never changes colour, only how far the colour is mixed toward the (gray) mist colour,
-// so every invariant in docs/REVEAL.md holds. Both views call the same function.
+// so every invariant in docs/REVEAL.md holds. Every view calls the same function.
 
 import { clamp, lerp, smoothstep } from '../core/math.ts';
 import { hash } from '../core/rng.ts';
