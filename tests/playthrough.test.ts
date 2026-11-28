@@ -26,7 +26,7 @@ const load = (name: string): Recording => JSON.parse(readFileSync(gameFile(`reco
 const { stored, maps } = readProject();
 const project = stored as Project;
 
-const RECORDINGS = { topdown: load('playthrough'), firstperson: load('playthrough-firstperson') } as const;
+const RECORDINGS = { topdown: load('playthrough'), chase: load('playthrough-chase'), firstperson: load('playthrough-firstperson') } as const;
 type View = keyof typeof RECORDINGS;
 
 // Each recording is replayed once and shared by the tests; a replay is about a second.

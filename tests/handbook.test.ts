@@ -204,7 +204,7 @@ test('every command line the handbook quotes names a tool that exists and option
       if (tool === 'tools/frontier.mjs') {
         const sub = rest[0]!;
         assert.ok(documented.has(sub), `${name}: '${command}': '${sub}' is not a command in docs/CLI.md`);
-        assert.ok(['validate', 'render', 'play', 'info', 'test', 'warnings', 'playthrough', 'new', 'fork', 'export', 'package', 'serve', 'studio', 'list', 'build'].includes(sub), `${name}: '${command}'`);
+        assert.ok(['validate', 'render', 'play', 'info', 'test', 'warnings', 'playthrough', 'new', 'fork', 'export', 'package', 'serve', 'studio', 'list', 'build', 'coverage', 'site'].includes(sub), `${name}: '${command}'`);
         if (['validate', 'render', 'play', 'info', 'test', 'warnings', 'playthrough', 'package', 'serve', 'studio'].includes(sub)) {
           const { positional, flags } = parseFrontierArgs(rest.slice(1));
           assert.ok(positional.length >= 1, `${name}: '${command}' needs a game folder or id`);

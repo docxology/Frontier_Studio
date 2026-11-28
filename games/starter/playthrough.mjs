@@ -6,7 +6,7 @@ import { DISCS } from './build/content.mjs';
 import { CINDERSTAIR, GLASSWELL, LANTERNFORD, MEADOW, REEDWAY } from './build/layout.mjs';
 
 /** The recordings the plan makes, by view. */
-export const recordings = { topdown: 'playthrough.json', firstperson: 'playthrough-firstperson.json' };
+export const recordings = { topdown: 'playthrough.json', chase: 'playthrough-chase.json', firstperson: 'playthrough-firstperson.json' };
 
 /** Where to rest on each map that has somewhere to. */
 export const rest = { hut: 'hearth-note', reedway: 'wayside-bench', lanternford: 'innkeeper', cinderstair: 'kiln-bench' };

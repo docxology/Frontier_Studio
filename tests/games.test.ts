@@ -138,7 +138,7 @@ test('the games README lists the games that ship, each of which exists, and a sk
 });
 
 test('recording files are listed from a game folder, sorted', () => {
-  assert.deepEqual(recordingFiles(gameDir('starter')), ['playthrough-firstperson.json', 'playthrough.json', 'walk.json']);
+  assert.deepEqual(recordingFiles(gameDir('starter')), ['playthrough-chase.json', 'playthrough-firstperson.json', 'playthrough.json', 'walk.json']);
   assert.deepEqual(recordingFiles(skeletonDir('blank')), []);
 });
 

@@ -7,8 +7,7 @@ The paper's claims are limited by what the repository does. These are the known 
 **Frame cost in partly explored ground.** Every view is over its budget on the gradient scene of [@sec:measured], which
 the benchmark does not contain and the gate does not run. **Looks that nothing pins.** No golden frame shows smoothing, a region with its own order or mist, heights or the stage
 marks ([@sec:golden]). **What recordings carry.** Recordings omit menu input and the playtest's tools, and one made with a
-turn speed other than the default stores the scaled turns. Of the {{GAME_COUNT}} games, {{GAMES_IN_THREE_VIEWS}} have a
-whole-game recording in each of the three views ([@sec:recordings]); the others have none in the chase view.
+turn speed other than the default stores the scaled turns.
 
 **What has run in a browser.** Everything headless is exercised in Node, but the browser-facing work has only Node tests:
 sound has not been heard, and pointer lock, the gamepad, touch, the file pickers,

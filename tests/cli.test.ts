@@ -204,8 +204,8 @@ describe('frontier warnings, list and build', () => {
     const r = json('list');
     assert.equal(r.code, 0);
     const starter = (r.body.games as { id: string; name: string; ok: boolean; recordings: number; readme: boolean }[]).find(g => g.id === 'starter')!;
-    assert.deepEqual([starter.name, starter.ok, starter.recordings, starter.readme], ['Starter Frontier', true, 3, true]);
-    assert.match(run('list').out, /^starter +Starter Frontier: valid, 6 maps, 12 species, 3 recordings$/m);
+    assert.deepEqual([starter.name, starter.ok, starter.recordings, starter.readme], ['Starter Frontier', true, 4, true]);
+    assert.match(run('list').out, /^starter +Starter Frontier: valid, 6 maps, 12 species, 4 recordings$/m);
   });
 
   it('runs the build of a game that has one (checking only, here), and says plainly when a game has none', () => {
@@ -273,7 +273,7 @@ describe('frontier playthrough', () => {
   it('plays the starter again and finds every stored recording byte for byte the same', () => {
     const r = json('playthrough', 'starter', '--check');
     assert.equal(r.code, 0, JSON.stringify(r.body.problems));
-    assert.deepEqual((r.body.recordings as { view: string; matches: boolean }[]).map(x => [x.view, x.matches]), [['topdown', true], ['firstperson', true]]);
+    assert.deepEqual((r.body.recordings as { view: string; matches: boolean }[]).map(x => [x.view, x.matches]), [['topdown', true], ['chase', true], ['firstperson', true]]);
     const one = json('playthrough', 'starter', '--check', '--view', 'firstperson');
     assert.equal((one.body.recordings as unknown[]).length, 1);
   });

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "A workshop for building creature-collecting adventure games whose worlds sharpen and colour as they are explored, playable top-down or in first person.",
+  "description": "A workshop for building creature-collecting adventure games whose worlds sharpen and colour as they are explored, playable from above, from behind and in first person.",
   "type": "module",
   "scripts": {
     "dev": "node tools/serve.mjs",
