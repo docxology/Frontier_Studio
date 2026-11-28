@@ -17,8 +17,8 @@ Four things change as the number climbs, and the game blends them smoothly rathe
 - **Colour.** Colour begins to arrive near {{SATURATION_FROM}}, first as a single hue, the signature colour of the region you are standing in.
 - **Sheen.** Near the top of the scale, the colours begin to catch the light and move.
 
-You do not have to remember any of these numbers. They are here so that you can see the shape of the thing: grayness fades first, then coarseness, then colour spreads outward from one hue, and last comes the shine.
+You need not remember the numbers. They show the order: grayness fades first, then coarseness, then colour spreads outward from one hue, and last comes the shine.
 
 ## Everything follows the same rule
 
-Creatures are drawn through the same rule, as well as you know their kind. So is whatever the game lays over the picture, and so is the sound: in fog the music is muffled and thin, and it opens up as the place wakes. A gray place is the game telling you the truth about yourself, that you have not been here, or not properly. A place full of colour means you have. The next chapter shows the three ways you can look at it.
+Creatures are drawn through the same rule, as well as you know their kind. So is whatever the game lays over the picture, and so is the sound: in fog the music is muffled and thin, and it opens up as the place wakes. A gray place means you have not been here, or not properly; a place full of colour means you have. The next chapter shows the three ways you can look at it.
