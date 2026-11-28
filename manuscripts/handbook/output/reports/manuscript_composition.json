@@ -1,0 +1,103 @@
+{
+  "algorithm": "shared-combined-markdown-v1",
+  "binding_sha256": "67c2384ddb10e90d7a282285b207953c6924444954ec02f3e9af8472ad1680fd",
+  "combined_path": "output/web/_combined_manuscript.md",
+  "combined_sha256": "699f8463f98b9a9df3745a70b02d290bfedbfe2e3a1fb47c811a9d7eaa38a283",
+  "combined_size_bytes": 58069,
+  "input_root_kind": "hydrated",
+  "ordered_inputs": [
+    {
+      "ordinal": 1,
+      "path": "output/manuscript/00_preface.md",
+      "sha256": "8f79da00f8e8b39918b2ff8852481b55a142c458d91510d7a93b7261ea7a5a0d",
+      "size_bytes": 3081
+    },
+    {
+      "ordinal": 2,
+      "path": "output/manuscript/01_the_fog.md",
+      "sha256": "fd24edbf1f817d67b9a5b2900054a466b19b12bb98b3bd5ccb242d700f66dc3f",
+      "size_bytes": 3152
+    },
+    {
+      "ordinal": 3,
+      "path": "output/manuscript/02_two_ways_of_seeing.md",
+      "sha256": "c11f7feace69e05bc56083c580dca6e47e47a085f357ac2143b66ae798f6e13f",
+      "size_bytes": 3800
+    },
+    {
+      "ordinal": 4,
+      "path": "output/manuscript/03_five_stages.md",
+      "sha256": "191ba41c1c2965896307f3d196137bfa24c9b50f612510190caaafed713112cc",
+      "size_bytes": 5045
+    },
+    {
+      "ordinal": 5,
+      "path": "output/manuscript/04_hues_and_creatures.md",
+      "sha256": "8b3fde6ee1cb9d976bb53cc368b9f3ec33a61ec3b824f1fb15d86ac4d9aca5e0",
+      "size_bytes": 5432
+    },
+    {
+      "ordinal": 6,
+      "path": "output/manuscript/05_a_battle.md",
+      "sha256": "7c6cdd76e8687a6bea0df80df4b5ce36763a4970cdc316f87563a850fae39fbe",
+      "size_bytes": 5841
+    },
+    {
+      "ordinal": 7,
+      "path": "output/manuscript/06_people_on_the_road.md",
+      "sha256": "5feca032504cf0817c31852da19fff563c76ed46afffe3312c6073223ddf6483",
+      "size_bytes": 3977
+    },
+    {
+      "ordinal": 8,
+      "path": "output/manuscript/07_things_you_carry.md",
+      "sha256": "50ef04fe92f224d2922317dddb24ff54b75b5e481e4390d4f7d50bc3ac1b62ed",
+      "size_bytes": 3638
+    },
+    {
+      "ordinal": 9,
+      "path": "output/manuscript/08_reading_the_screen.md",
+      "sha256": "f7c78f1fe811b6cbb282a9ac08e03e3b8ea82158eff2a0b477fd58d4100a3ee0",
+      "size_bytes": 5581
+    },
+    {
+      "ordinal": 10,
+      "path": "output/manuscript/09_controls.md",
+      "sha256": "8279bb812d380917f3844d75af853e7e778f0a652f907c8a5e9484024be984f4",
+      "size_bytes": 2883
+    },
+    {
+      "ordinal": 11,
+      "path": "output/manuscript/10_playing_comfortably.md",
+      "sha256": "ab1483d85157e809d168278e9cf72236b938de217b9fab612713e8c3aad158bd",
+      "size_bytes": 4947
+    },
+    {
+      "ordinal": 12,
+      "path": "output/manuscript/11_saving_and_returning.md",
+      "sha256": "5fe700f43da3f4f3d27e2d1832ae549e1152511de1aee9d26c4d446e1308ec45",
+      "size_bytes": 2794
+    },
+    {
+      "ordinal": 13,
+      "path": "output/manuscript/12_your_own_frontier.md",
+      "sha256": "2c74bc1e455543e4ae34846a9e1c2229316cd5d73d97d445a61bde2ed95e734e",
+      "size_bytes": 4579
+    },
+    {
+      "ordinal": 14,
+      "path": "output/manuscript/13_glossary.md",
+      "sha256": "a9427b5a7948931bf6d2d90ae86312901b639bfbcbefd7d8f1d98a5621ded09f",
+      "size_bytes": 2908
+    },
+    {
+      "ordinal": 15,
+      "path": "output/manuscript/99_references.md",
+      "sha256": "20f4a91ee979db68b8c62777d4518e3a6bd40994562308aa12f827ba621567a0",
+      "size_bytes": 31
+    }
+  ],
+  "ordered_inputs_sha256": "0b0bea71d5b7ce71af47efa44a639beb2a76c753bd4c94fcf91d9614d8f1493a",
+  "project": "working/Frontier_Studio_Handbook",
+  "schema_version": "template-manuscript-composition-v1"
+}

@@ -1,0 +1,39 @@
+# Performance {#sec:performance}
+
+Every pixel of the three views passes through `applyReveal`, so the cost of a frame is the cost of the CPU renderer.
+
+## Budget and method {#sec:budget}
+
+A frame may cost 8 milliseconds at a shipped size, about half of the 16.7 milliseconds of
+one step at 60 steps per second. A frame twice as wide and tall has four times the pixels, so its budget is 32
+milliseconds. The benchmark fails when the median frame exceeds its budget by a factor of 1.5, which is
+12 milliseconds at the shipped size and 48 at double. The scene is the starter project
+at its spawn point with every tile fully explored; each case draws 20 frames to warm up, then times
+100 and reports the median. The benchmark is not part of the gate, because timing depends on the machine.
+
+## Measured {#sec:measured}
+
+Frame times on Apple M4 Pro, darwin 27.2.0 with Node v26.13.1, measured on 2026-11-25, are in [@tbl:frames]; the chase view
+draws at the first-person size and has its budget. Each cell is the lowest and highest of the medians of 3 consecutive runs, which
+`tools/manuscripts/measure.mjs` records in a data file that the paper's tokens read; nothing is timed while the paper is
+built.
+
+| View | Frame | Full exploration, ms | Gradient, ms | Budget, ms |
+|--------------------|----------------------|----------------------|----------------------|--------------|
+| top-down | 240 by 160 | 3.3 to 3.4 | 9.4 to 9.4 | 8 |
+| first person | 320 by 200 | 4.8 to 4.9 | 10.1 to 10.2 | 8 |
+| chase | 320 by 200 | 5.0 to 5.0 | 10.6 to 10.6 | 8 |
+| top-down, double | twice each side | 16.9 to 17.0 | not measured | 32 |
+| first person, double | twice each side | 18.3 to 18.4 | not measured | 32 |
+| chase, double | twice each side | 18.9 to 19.0 | not measured | 32 |
+
+: Median milliseconds per frame. The third column is the benchmark's fully explored scene; the fourth is the same scene with exploration rising from none at one edge of the map to full at the other. {#tbl:frames}
+
+Every case meets its budget on the fully explored scene, at the shipped sizes and at twice that. That scene is the cheapest
+field the views meet: with every tile at one value the mist is exactly zero, every tile is at a whole level of detail so
+nothing blends, and no pixel samples the field; the marks and pulses are off, and the step, the interface and the upload are not timed. A field in which exploration varies engages mist, blending and smoothing at once,
+and the gradient column shows the result: at the shipped sizes all three views are over the budget of 8
+milliseconds and under the line of 12 at which the benchmark would fail. Real play in partly explored ground
+can therefore exceed the budget while the benchmark passes. The benchmark has no such case, and the gradient measurement
+is this paper's and not part of the gate ([@sec:limitations]). The decision log permits a GPU renderer, with the CPU views
+as reference and fallback; none exists.

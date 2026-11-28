@@ -1,0 +1,97 @@
+{
+  "algorithm": "shared-combined-markdown-v1",
+  "binding_sha256": "fb7572dd5ab327de1f48ba502d3a614f0310db0917cd51c21fd3dd62c1fc26e6",
+  "combined_path": "output/web/_combined_manuscript.md",
+  "combined_sha256": "2479b1a6491775d3cd437a5687f1676b3f8c1a4a3e5b38986b9180540efedfd9",
+  "combined_size_bytes": 56369,
+  "input_root_kind": "hydrated",
+  "ordered_inputs": [
+    {
+      "ordinal": 1,
+      "path": "output/manuscript/00_abstract.md",
+      "sha256": "3f0fc7da66c08c4ff9d0725a4c2e21428713ef3896ea5c0bf9e26d575ce1d894",
+      "size_bytes": 1606
+    },
+    {
+      "ordinal": 2,
+      "path": "output/manuscript/01_introduction.md",
+      "sha256": "c3c63b5c97fa56ceac4b17538683d5ff977fc8a6d2212e4b627a586386e2d43f",
+      "size_bytes": 2798
+    },
+    {
+      "ordinal": 3,
+      "path": "output/manuscript/02_goals.md",
+      "sha256": "c3df1895206aba4131463b81b9909242f69b9a60b91a0ac86f0c0d83dbfaa633",
+      "size_bytes": 2544
+    },
+    {
+      "ordinal": 4,
+      "path": "output/manuscript/03_architecture.md",
+      "sha256": "44fb729459b0805feadc3ce1a3a1a269a94a8211a5cb7c39b3fdf6dfacc3c49b",
+      "size_bytes": 6403
+    },
+    {
+      "ordinal": 5,
+      "path": "output/manuscript/04_reveal.md",
+      "sha256": "e481f3b15b6475b8a709a69081c00e5bc73b86109864f451868f677b4c376105",
+      "size_bytes": 13004
+    },
+    {
+      "ordinal": 6,
+      "path": "output/manuscript/05_simulation.md",
+      "sha256": "c9a27bba6daa5dd058ad95936de037ddf4ad883a39febecdf2fa94650d9efb48",
+      "size_bytes": 7603
+    },
+    {
+      "ordinal": 7,
+      "path": "output/manuscript/06_views.md",
+      "sha256": "3a1e7b2b1913ec5981bcf8b63a2c0d0771b47aa56c870e55c3e3249fe39965fd",
+      "size_bytes": 5136
+    },
+    {
+      "ordinal": 8,
+      "path": "output/manuscript/07_studio.md",
+      "sha256": "e5785f14cbed314dfaf79391641f7308f63c6b0945b178530a651d19ec5e20d1",
+      "size_bytes": 3030
+    },
+    {
+      "ordinal": 9,
+      "path": "output/manuscript/08_verification.md",
+      "sha256": "290e4a435aaf7eef0827bd797370d66a36bb46af3cf5539a279f084093598502",
+      "size_bytes": 4659
+    },
+    {
+      "ordinal": 10,
+      "path": "output/manuscript/09_performance.md",
+      "sha256": "095ea80497a342f60b110a790255bebcc6c043f92a754fef01191aa2d6a30d08",
+      "size_bytes": 2946
+    },
+    {
+      "ordinal": 11,
+      "path": "output/manuscript/10_export.md",
+      "sha256": "c54badd937e44a2f347a824ec13c825bf0f8caddfead16690052004391411cc9",
+      "size_bytes": 2541
+    },
+    {
+      "ordinal": 12,
+      "path": "output/manuscript/11_limitations.md",
+      "sha256": "92b56bd4c99bc1270d83d9c8c870dd5c0463dcc6e4d6a21568031dab00c85e4d",
+      "size_bytes": 2814
+    },
+    {
+      "ordinal": 13,
+      "path": "output/manuscript/12_availability.md",
+      "sha256": "8a2f9d4e7c4ae620117be6c32be9b1cbc73fce3d622bd79d76f571e4fc8347c2",
+      "size_bytes": 914
+    },
+    {
+      "ordinal": 14,
+      "path": "output/manuscript/99_references.md",
+      "sha256": "20f4a91ee979db68b8c62777d4518e3a6bd40994562308aa12f827ba621567a0",
+      "size_bytes": 31
+    }
+  ],
+  "ordered_inputs_sha256": "62f7700fde4bf7222c3c685a737d43eed877a4466d2e0745ee7a159ea43462da",
+  "project": "working/Frontier_Studio_Architecture",
+  "schema_version": "template-manuscript-composition-v1"
+}
