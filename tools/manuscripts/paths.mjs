@@ -10,7 +10,7 @@ export const MANUSCRIPTS = {
 };
 
 export const names = () => Object.keys(MANUSCRIPTS);
-export const projectDir = name => join(ROOT, 'manuscripts', name);
+export const projectDir = name => join(ROOT, 'docs', 'manuscript', MANUSCRIPTS[name].lane);
 export const sourceDir = name => join(projectDir(name), 'docs', 'manuscript');
 export const figuresDir = name => join(projectDir(name), 'output', 'figures');
 export const pdfDir = name => join(projectDir(name), 'output', 'pdf');

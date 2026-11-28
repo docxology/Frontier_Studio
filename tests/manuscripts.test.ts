@@ -13,11 +13,11 @@ import { test } from 'node:test';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { BUDGET_MS, FAIL_FACTOR } from '../tools/bench.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { MANUSCRIPTS, bibKeys, configProblems, directoryProblems, franchiseProblems, hydrate, manuscriptProblems, names, patternDigest, phrases, sectionFiles, sourceDigest, sourceDir, table, tokens } from '../tools/manuscripts/facts.mjs';
+import { MANUSCRIPTS, bibKeys, configProblems, directoryProblems, franchiseProblems, hydrate, manuscriptProblems, names, patternDigest, phrases, projectDir, sectionFiles, sourceDigest, sourceDir, table, tokens } from '../tools/manuscripts/facts.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { FIGURES } from '../tools/manuscripts/figure-files.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { drawFigures } from '../tools/manuscripts/figures.mjs';
+import { drawFigures, writeFigures } from '../tools/manuscripts/figures.mjs';
 import { decodePng } from '../tools/png.mjs';
 import { DEFAULT_TUNING, REVEAL_STAGES, stageOf } from '../src/reveal/reveal.ts';
 import { TILE_PX } from '../src/render/topdown.ts';
@@ -103,8 +103,8 @@ test('every manuscript is a project the template can render: config, preamble, b
     const sections = sectionFiles(dir);
     assert.ok(sections.length >= 3 && sections.at(-1) === '99_references.md', `${name}: sections end with the references`);
     assert.deepEqual(configProblems(name), []);
-    assert.match(read(`manuscripts/${name}/docs/manuscript/config.yaml`), /name: "Daniel Ari Friedman"/);
-    assert.match(read(`manuscripts/${name}/docs/manuscript/preamble.md`), /```latex[\s\S]*\\newtheorem\{theorem\}[\s\S]*\\usepackage\{listings\}/, `${name}: the preamble declares what the template expects`);
+    assert.match(readFileSync(join(dir, 'config.yaml'), 'utf8'), /name: "Daniel Ari Friedman"/);
+    assert.match(readFileSync(join(dir, 'preamble.md'), 'utf8'), /```latex[\s\S]*\\newtheorem\{theorem\}[\s\S]*\\usepackage\{listings\}/, `${name}: the preamble declares what the template expects`);
     assert.ok(MANUSCRIPTS[name].lane.startsWith('Frontier_Studio_'));
   }
 });
@@ -222,6 +222,19 @@ test('the figures are drawn, are real pictures, and come out the same bytes twic
   const a: Map<string, Buffer> = drawFigures();
   const b: Map<string, Buffer> = drawFigures();
   assert.deepEqual([...a.keys()].sort(), Object.keys(FIGURES).sort());
+  const dir = temp();
+  try {
+    writeFigures(dir, a);
+    const registry: { filename: string, label: string, alt_text: string }[] = JSON.parse(readFileSync(join(dir, 'figure_registry.json'), 'utf8'));
+    assert.deepEqual(registry.map(entry => entry.filename).sort(), [...a.keys()].sort());
+    for (const entry of registry) {
+      assert.equal(entry.label, `fig:${entry.filename.slice('fig_'.length, -'.png'.length)}`);
+      assert.ok(entry.alt_text);
+      assert.ok(readFileSync(join(dir, entry.filename)).equals(a.get(entry.filename)!));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
   for (const [name, bytes] of a) {
     assert.ok(bytes.equals(b.get(name)!), `${name} is byte-identical on a second run`);
     const png = decodePng(bytes);
@@ -252,16 +265,17 @@ test('hydration replaces every token, including the version in the config, and r
 });
 
 test('the digest needs no earlier build: it is the same with and without files in output/figures', () => {
-  const dir = join(ROOT, 'manuscripts', 'architecture', 'output', 'figures');
+  const project = projectDir('architecture');
+  const dir = join(project, 'output', 'figures');
   const before = sourceDigest('architecture').digest;
-  const existed = readdirSync(join(ROOT, 'manuscripts', 'architecture')).includes('output');
+  const existed = readdirSync(project).includes('output');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'fig_views.png'), 'not a picture');
   try {
     assert.equal(sourceDigest('architecture').digest, before);
   } finally {
     rmSync(join(dir, 'fig_views.png'));
-    if (!existed) rmSync(join(ROOT, 'manuscripts', 'architecture', 'output'), { recursive: true, force: true });
+    if (!existed) rmSync(join(project, 'output'), { recursive: true, force: true });
   }
 });
 
@@ -292,7 +306,7 @@ test('build.py and the other Python parse, and build.py describes itself and rej
     assert.equal(parsed.status, 0, parsed.stderr);
   }
   for (const name of names()) {
-    const parsed = spawnSync('python3', ['-c', 'import ast, sys; ast.parse(open(sys.argv[1]).read())', join(ROOT, 'manuscripts', name, 'scripts', 'z_generate_manuscript_variables.py')], { encoding: 'utf8' });
+    const parsed = spawnSync('python3', ['-c', 'import ast, sys; ast.parse(open(sys.argv[1]).read())', join(projectDir(name), 'scripts', 'z_generate_manuscript_variables.py')], { encoding: 'utf8' });
     assert.equal(parsed.status, 0, parsed.stderr);
   }
   const help = spawnSync('python3', [join(ROOT, 'tools', 'manuscripts', 'build.py'), '--help'], { encoding: 'utf8' });

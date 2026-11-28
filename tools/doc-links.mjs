@@ -1,18 +1,27 @@
 // Every relative link in the Markdown documents must point at a file or folder that exists.
-// The documents are the root's own Markdown files, everything under docs/ and the guides in games/. Links to a web
+// The documents are the root's own Markdown files, source under docs/ and the guides in games/. Links to a web
 // address, to a place in the same page (#section) and links inside code are left alone; the
 // part of a link after # or ? is dropped before the path is looked up.
 //
 //   node tools/doc-links.mjs        prints every broken link and exits 1 when there is one
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { ROOT, isMain, requireNode, walk } from './lib.mjs';
+import { FIGURES, FIGURE_PREFIX } from './manuscripts/figure-files.mjs';
+import { names, projectDir, sourceDir } from './manuscripts/paths.mjs';
+
+const manuscriptSources = new Set(names().map(name => relative(ROOT, sourceDir(name))));
+const manuscriptOutputs = names().map(name => `${relative(ROOT, join(projectDir(name), 'output'))}/`);
+const generatedFigureLinks = new Set(Object.keys(FIGURES).map(name => `${FIGURE_PREFIX}${name}`));
 
 /** The Markdown documents to read, as paths relative to the repository, sorted. */
 export function docFiles(root = ROOT) {
   const top = readdirSync(root, { withFileTypes: true }).filter(e => e.isFile() && e.name.endsWith('.md')).map(e => e.name);
-  const docs = existsSync(join(root, 'docs')) ? walk(join(root, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`) : [];
+  const docs = existsSync(join(root, 'docs'))
+    ? walk(join(root, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`)
+      .filter(f => !manuscriptOutputs.some(output => f.startsWith(output)))
+    : [];
   const games = existsSync(join(root, 'games')) ? walk(join(root, 'games')).filter(f => f.endsWith('.md')).map(f => `games/${f}`) : [];
   return [...top, ...docs, ...games].sort();
 }
@@ -38,6 +47,7 @@ export function checkDocLinks(root = ROOT) {
       if (external(target)) continue;
       const path = decodeURIComponent(target.replace(/[#?].*$/, ''));
       if (path === '') continue;
+      if (manuscriptSources.has(dirname(file)) && generatedFigureLinks.has(path)) continue;
       if (!existsSync(resolve(dir, path))) problems.push(`${file}: the link '${target}' points at '${path}', which does not exist`);
     }
   }

@@ -433,7 +433,7 @@ export function directoryProblems(dir, T, options = {}) {
 export function configProblems(name, dir = sourceDir(name)) {
   const out = [];
   const path = join(dir, 'config.yaml');
-  const label = `manuscripts/${name}/docs/manuscript/config.yaml`;
+  const label = `docs/manuscript/${MANUSCRIPTS[name].lane}/docs/manuscript/config.yaml`;
   if (!existsSync(path)) return [`${label}: missing`];
   const cfg = readFileSync(path, 'utf8');
   // The renderer reads the hydrated copy, so a token is allowed where the version is stated and nowhere else.
@@ -455,8 +455,8 @@ export function configProblems(name, dir = sourceDir(name)) {
 export function manuscriptProblems(name, T = tokens()) {
   if (!(name in MANUSCRIPTS)) return [`unknown manuscript "${name}"; they are ${names().join(', ')}`];
   const dir = sourceDir(name);
-  const out = [...configProblems(name), ...directoryProblems(dir, T, { rootLabel: `manuscripts/${name}/docs/manuscript` })];
-  const files = walk(projectDir(name)).filter(f => !f.startsWith('output/') && /\.(md|yaml|bib|py|txt)$/.test(f)).map(f => [`manuscripts/${name}/${f}`, readFileSync(join(projectDir(name), f), 'utf8')]);
+  const out = [...configProblems(name), ...directoryProblems(dir, T, { rootLabel: `docs/manuscript/${MANUSCRIPTS[name].lane}/docs/manuscript` })];
+  const files = walk(projectDir(name)).filter(f => !f.startsWith('output/') && /\.(md|yaml|bib|py|txt)$/.test(f)).map(f => [`docs/manuscript/${MANUSCRIPTS[name].lane}/${f}`, readFileSync(join(projectDir(name), f), 'utf8')]);
   out.push(...franchiseProblems(files));
   return out;
 }
@@ -515,10 +515,10 @@ export function stampProblems(name, { required = false } = {}) {
   const out = [];
   const rec = recordFile(name);
   const pdf = pdfFile(name);
-  if (!existsSync(rec) || !existsSync(pdf)) return required ? [`manuscripts/${name}: no rendered PDF; render with python3 tools/manuscripts/build.py ${name}`] : out;
+  if (!existsSync(rec) || !existsSync(pdf)) return required ? [`docs/manuscript/${MANUSCRIPTS[name].lane}: no rendered PDF; render with python3 tools/manuscripts/build.py ${name}`] : out;
   const stamp = JSON.parse(readFileSync(rec, 'utf8'));
-  if (stamp.sources !== sourceDigest(name).digest) out.push(`manuscripts/${name}: the PDF was rendered from older sources; render again with python3 tools/manuscripts/build.py ${name}`);
-  if (stamp.pdf !== sha256(readFileSync(pdf))) out.push(`manuscripts/${name}: the PDF differs from the file the render recorded`);
+  if (stamp.sources !== sourceDigest(name).digest) out.push(`docs/manuscript/${MANUSCRIPTS[name].lane}: the PDF was rendered from older sources; render again with python3 tools/manuscripts/build.py ${name}`);
+  if (stamp.pdf !== sha256(readFileSync(pdf))) out.push(`docs/manuscript/${MANUSCRIPTS[name].lane}: the PDF differs from the file the render recorded`);
   return out;
 }
 
@@ -550,7 +550,7 @@ function main(argv) {
         const problems = manuscriptProblems(name, T);
         for (const p of problems) console.error(p);
         bad += problems.length;
-        if (!problems.length) console.log(`ok manuscripts/${name}: ${sectionFiles(sourceDir(name)).length} sections state numbers only as tokens (${Object.keys(T).length} tokens known)`);
+        if (!problems.length) console.log(`ok docs/manuscript/${MANUSCRIPTS[name].lane}: ${sectionFiles(sourceDir(name)).length} sections state numbers only as tokens (${Object.keys(T).length} tokens known)`);
       }
       if (bad) console.error('Write every number the repository computes as a {{TOKEN}}; node tools/manuscripts/facts.mjs --table lists them.');
       return bad ? 1 : 0;
@@ -591,7 +591,7 @@ function main(argv) {
         const problems = stampProblems(name, { required: rest.includes('--required') });
         for (const p of problems) console.error(p);
         bad += problems.length;
-        if (!problems.length) console.log(`ok manuscripts/${name}: ${existsSync(pdfFile(name)) ? 'the PDF was rendered from the current sources' : 'no PDF rendered yet'}`);
+        if (!problems.length) console.log(`ok docs/manuscript/${MANUSCRIPTS[name].lane}: ${existsSync(pdfFile(name)) ? 'the PDF was rendered from the current sources' : 'no PDF rendered yet'}`);
       }
       return bad ? 1 : 0;
     }

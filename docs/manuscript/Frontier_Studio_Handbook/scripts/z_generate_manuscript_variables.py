@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-HYDRATE = PROJECT.parents[1] / "tools" / "manuscripts" / "hydrate.py"
+HYDRATE = PROJECT.parents[2] / "tools" / "manuscripts" / "hydrate.py"
 
 if __name__ == "__main__":
     sys.argv = [str(HYDRATE), str(PROJECT)]

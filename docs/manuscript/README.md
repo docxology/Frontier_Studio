@@ -5,8 +5,8 @@ Two manuscripts about Frontier Studio render to PDF through the
 
 | Manuscript | Lane in the template | What it is | PDF |
 |---|---|---|---|
-| [`architecture/`](architecture/README.md) | `Frontier_Studio_Architecture` | the technical paper: one simulation and three views, the reveal contract, layers, rules as data, the studio, verification | `architecture/output/pdf/architecture.pdf` |
-| [`handbook/`](handbook/README.md) | `Frontier_Studio_Handbook` | a storybook player's guide to the paradigm and its games, warm serif type and wide margins | `handbook/output/pdf/handbook.pdf` |
+| [`Frontier_Studio_Architecture/`](Frontier_Studio_Architecture/README.md) | `Frontier_Studio_Architecture` | the technical paper: one simulation and three views, the reveal contract, layers, rules as data, the studio, verification | `Frontier_Studio_Architecture/output/pdf/architecture.pdf` |
+| [`Frontier_Studio_Handbook/`](Frontier_Studio_Handbook/README.md) | `Frontier_Studio_Handbook` | a storybook player's guide to the paradigm and its games, warm serif type and wide margins | `Frontier_Studio_Handbook/output/pdf/handbook.pdf` |
 
 The prose of both is written by the authors. What lives here is the machinery that keeps their numbers, figures and PDFs
 bound to the code.
@@ -14,10 +14,10 @@ bound to the code.
 ## Layout
 
 ```
-manuscripts/
+docs/manuscript/
   README.md                         this file
-  .gitignore                        tracks only each rendered PDF and its record
-  <name>/                           a project-shaped directory: the template's lane points here
+  .gitignore                        admits the combined PDF to Template validation
+  <lane>/                           a project-shaped directory whose name matches its Template lane
     README.md, AGENTS.md
     scripts/z_generate_manuscript_variables.py   the template's hydration hook (a pointer at tools/manuscripts/hydrate.py)
     docs/manuscript/                the manuscript the template renders
@@ -26,7 +26,7 @@ manuscripts/
       references.bib                every cited source
       NN_name.md                    the sections, in file-name order; 99_references.md is last
       README.md, AGENTS.md, MANUSCRIPT_STATUS.md     guidance; the template never renders these
-    output/                         generated, ignored except pdf/<name>.pdf and pdf/<name>.json
+    output/                         generated, normally ignored except the review PDF, its record and the combined PDF
 tools/manuscripts/
   facts.mjs                         the single source of every number, and the check
   facts-architecture.mjs            the numbers only the architecture paper states
@@ -54,7 +54,7 @@ Run all of them from the repository root.
 | `node tools/manuscripts/facts.mjs --tokens` | the token map, as JSON |
 | `node tools/manuscripts/facts.mjs --table` | the tokens as a Markdown table with the source each is read from |
 | `node tools/manuscripts/facts.mjs --hydrate <manuscript dir> <out dir>` | the sections with every token replaced |
-| `node tools/manuscripts/figures.mjs [name\|all] [--out DIR]` | draw the figures into `<name>/output/figures/` (or `DIR/<name>/`) |
+| `node tools/manuscripts/figures.mjs [name\|all] [--out DIR]` | draw the figures into `<lane>/output/figures/` (or `DIR/<name>/`) |
 | `python3 tools/manuscripts/build.py [architecture\|handbook\|all]` | check, draw, hydrate, render, copy, stamp |
 | `python3 tools/manuscripts/build.py --check [name\|all]` | render nothing; fail when a PDF is missing or was rendered from older sources |
 | `node tools/manuscripts/facts.mjs --stale [name\|all] [--required]` | the same comparison, from Node |
@@ -62,14 +62,14 @@ Run all of them from the repository root.
 `build.py` needs a docxology/template checkout with its own `.venv` (`--template-root PATH`, else `$TEMPLATE_ROOT`, else
 `Public/template` beside `Private/` in the vault), Node, XeLaTeX with BibTeX, Pandoc with pandoc-crossref, and poppler's
 `pdfinfo` for the page count. **The render must run outside the Bash sandbox**: the template reads files the sandbox
-denies. The build creates the lane, a relative symlink `<template>/projects/working/<lane>` to `manuscripts/<name>`
+denies. The build creates the lane, a relative symlink `<template>/projects/working/<lane>` to `docs/manuscript/<lane>`
 (the template ignores everything under `projects/`), and changes nothing else in the template; it fails if the
 template's working tree reads differently after the render.
 
 The steps of one build are: the facts check; the figures; the template's hydration of the tokens into
 `output/manuscript/`; a parity check of that against `facts.mjs --hydrate` (the tested implementation), byte for byte;
-the template's `stage_03_render.py --skip-manuscript-hydration`; the copy of `<lane>_combined.pdf` to `<name>.pdf`; and
-the stamp. Every step's own output and exit status reach the terminal; a failing step stops the build with exit code
+the template's `stage_03_render.py --skip-manuscript-hydration`; the lane-named combined PDF; and
+the copy to `<name>.pdf` with its stamp. The figure generator writes `output/figures/figure_registry.json` for Template validation. Every step's own output and exit status reach the terminal; a failing step stops the build with exit code
 two and names the command.
 
 ## The numbers
@@ -116,9 +116,13 @@ constant. A test in `tests/manuscripts.test.ts` should compare it with its sourc
   a net, not a proof: it catches what it lists. Ordinary English words are left out on purpose. Add a digest with
   `node -e "import('./tools/manuscripts/facts.mjs').then(m => console.log(m.patternDigest(process.argv[1])))" "a phrase"`.
 
-The stale-PDF comparison is separate: `build.py --check` hashes the rendered files, the tokens they use and the figures as
-drawn (their pixels), and compares that with the record beside the PDF. It needs no earlier build. `npm run check` runs
-the text checks only, so a change to the code does not fail the gate until someone asks whether the PDFs are current.
+### PDF fingerprint gate
+
+From the repository root, use `python3 tools/manuscripts/build.py --check all` to check both PDFs. The
+[build script](../../tools/manuscripts/build.py) compares each PDF and the current manuscript-input fingerprint with the
+record beside the PDF. The fingerprint covers the manuscript sources, their hydrated token values, and the figure pixels.
+This gate renders nothing and fails for a missing or stale PDF. The manuscript test in `npm run check` checks source text.
+`npm run ci` runs that source gate in a clean export. Run the PDF fingerprint gate separately.
 
 ## The figures
 
@@ -170,4 +174,4 @@ record it returns. The keys available:
 - A render needs LaTeX and the template; `npm run check` and the tests do not render.
 - The figures are byte-reproducible for one Node version on one platform; the stale check hashes pixels, so it does not
   depend on PNG compression.
-- Everything under `projects/starter/` is read as data, and the figures and the starter counts change when it does.
+- The manuscript facts and figures read starter data from `games/starter/`. Changes to those inputs can affect the counts and figure fingerprints.

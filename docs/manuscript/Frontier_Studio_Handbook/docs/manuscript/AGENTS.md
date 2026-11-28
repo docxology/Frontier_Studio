@@ -1,6 +1,6 @@
 # Rules for the handbook manuscript
 
-These hold for every file in `manuscripts/handbook/docs/manuscript/` that the template renders.
+These hold for every file in `docs/manuscript/Frontier_Studio_Handbook/docs/manuscript/` that the template renders.
 The shared rules are in [`../../../README.md`](../../../README.md); this file states them for the
 handbook.
 

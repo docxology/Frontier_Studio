@@ -1,6 +1,6 @@
 # Rules for the architecture manuscript
 
-These hold for every file in `manuscripts/architecture/docs/manuscript/` that the template renders.
+These hold for every file in `docs/manuscript/Frontier_Studio_Architecture/docs/manuscript/` that the template renders.
 The shared rules are in [`../../../README.md`](../../../README.md); this file states them for the
 architecture paper.
 
