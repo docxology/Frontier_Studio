@@ -464,11 +464,17 @@ export function figureDigests() {
   return out;
 }
 
-/** Write every figure into `dir`. */
-export function writeFigures(dir) {
+/** Write every figure and its Template reference entry into `dir`. */
+export function writeFigures(dir, figures = drawFigures()) {
   mkdirSync(dir, { recursive: true });
-  const figures = drawFigures();
   for (const [name, bytes] of figures) writeFileSync(join(dir, name), bytes);
+  const registry = Array.from(figures.keys(), filename => ({
+    label: `fig:${filename.slice('fig_'.length, -'.png'.length)}`,
+    filename,
+    generated_by: 'tools/manuscripts/figures.mjs',
+    alt_text: FIGURES[filename],
+  }));
+  writeFileSync(join(dir, 'figure_registry.json'), JSON.stringify(registry, null, 2) + '\n');
   return figures;
 }
 
@@ -483,8 +489,7 @@ function main(argv) {
   const drawn = drawFigures();
   for (const name of targets) {
     const dir = out ? join(out, name) : figuresDir(name);
-    mkdirSync(dir, { recursive: true });
-    for (const [file, bytes] of drawn) writeFileSync(join(dir, file), bytes);
+    writeFigures(dir, drawn);
     console.log(`wrote ${drawn.size} figures to ${dir}`);
   }
   return 0;

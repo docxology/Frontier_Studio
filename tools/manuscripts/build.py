@@ -4,7 +4,7 @@
     python3 tools/manuscripts/build.py [architecture|handbook|all] [--template-root PATH]
     python3 tools/manuscripts/build.py --check [architecture|handbook|all]
 
-Each manuscript is a project-shaped directory, ``manuscripts/<name>/``, that the template renders as
+Each manuscript is a project-shaped directory, ``docs/manuscript/<name>/``, that the template renders as
 its own lane. For each one named, in order:
 
 0. print the environment (this interpreter, the template's, node, the template commit);
@@ -18,8 +18,8 @@ its own lane. For each one named, in order:
    with the template's own writer, then a parity check against ``facts.mjs --hydrate`` (the tested
    implementation) that fails if the two differ by a byte;
 5. the template's ``scripts/pipeline/stage_03_render.py --skip-manuscript-hydration``;
-6. copy ``output/pdf/<lane>_combined.pdf`` to ``output/pdf/<name>.pdf`` and check the template's
-   working tree reads the same as before;
+6. copy the combined PDF to ``output/pdf/<name>.pdf``. Check the template's working tree
+   reads the same as before;
 7. ``node tools/manuscripts/facts.mjs --stamp <name>``: record the PDF's digest beside the digest of
    every source it was rendered from.
 
@@ -100,7 +100,7 @@ def node() -> str:
 
 def ensure_lane(template: Path, name: str) -> Path:
     """The lane for `name`: a relative symlink in the template's projects/working/ to the manuscript directory."""
-    project = (REPOSITORY / "manuscripts" / name).resolve()
+    project = (REPOSITORY / "docs" / "manuscript" / MANUSCRIPTS[name]).resolve()
     lane = template / "projects" / "working" / MANUSCRIPTS[name]
     if lane.is_symlink():
         if lane.resolve() != project:
@@ -148,7 +148,7 @@ def same_tree(expected: Path, actual: Path) -> list[str]:
 
 
 def build(name: str, template: Path, env: dict[str, str], before: str, commit: str) -> Path:
-    project = REPOSITORY / "manuscripts" / name
+    project = REPOSITORY / "docs" / "manuscript" / MANUSCRIPTS[name]
     tpython = str(template / ".venv" / "bin" / "python")
     run(f"1. facts check ({name})", [node(), str(TOOLS / "facts.mjs"), "--check", name], cwd=REPOSITORY)
     run(f"2. figures ({name})", [node(), str(TOOLS / "figures.mjs"), name], cwd=REPOSITORY)
@@ -169,7 +169,7 @@ def build(name: str, template: Path, env: dict[str, str], before: str, commit: s
     after = git(template, "status", "--porcelain")
     if after != before:
         raise BuildError(f"the render changed the template's working tree:\nbefore:\n{before}\nafter:\n{after}")
-    final = project / "output" / "pdf" / f"{name}.pdf"
+    final = produced.with_name(f"{name}.pdf")
     shutil.copyfile(produced, final)
     run(f"5. stamp ({name})", [node(), str(TOOLS / "facts.mjs"), "--stamp", name, commit], cwd=REPOSITORY)
     count = pages(final)
@@ -194,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         template = template_root(args.template_root)
         env = dict(os.environ, TEMPLATE_REPO_ROOT=str(template))
-        env["MPLCONFIGDIR"] = str(REPOSITORY / "manuscripts" / ".cache" / "matplotlib")
+        env["MPLCONFIGDIR"] = str(REPOSITORY / "docs" / "manuscript" / ".cache" / "matplotlib")
         Path(env["MPLCONFIGDIR"]).mkdir(parents=True, exist_ok=True)
         print("== 0. environment ==")
         for name in names:

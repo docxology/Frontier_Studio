@@ -37,11 +37,11 @@ The template does not render `README.md`, `AGENTS.md` or `MANUSCRIPT_STATUS.md`.
 ## Where the numbers come from
 
 Every number is a token. The ones only this paper needs are computed by
-[`tools/manuscripts/facts-architecture.mjs`](../../../../tools/manuscripts/facts-architecture.mjs), called from
+[`tools/manuscripts/facts-architecture.mjs`](../../../../../tools/manuscripts/facts-architecture.mjs), called from
 `computeFacts()`. The frame times are read from
-[`tools/manuscripts/measurements.json`](../../../../tools/manuscripts/measurements.json), which
+[`tools/manuscripts/measurements.json`](../../../../../tools/manuscripts/measurements.json), which
 `node tools/manuscripts/measure.mjs` rewrites by timing the repository's benchmark three times and a gradient scene
 the benchmark lacks; run it to refresh them, then render again.
 
 Build and check with the commands in [`../../../README.md`](../../../README.md); the machinery is
-described in [`../../../../tools/manuscripts/`](../../../../tools/manuscripts/).
+described in [`../../../../tools/manuscripts/`](../../../../../tools/manuscripts/).
