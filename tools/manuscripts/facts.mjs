@@ -52,7 +52,8 @@ import { WALK_INTERVAL } from '../../src/reveal/moments.ts';
 import { MENU_ROWS } from '../../src/render/battle.ts';
 import { PAUSE_DESTINATIONS } from '../../src/ui/screens/pause.ts';
 import { architectureFacts } from './facts-architecture.mjs';
-import { defaultGame, gameDir } from '../games.mjs';
+import { TOUCH_UI_BUTTONS } from '../../src/input/touch.ts';
+import { defaultGame, gameDir, gameIds } from '../games.mjs';
 
 /** The game the manuscripts draw and count: the studio's default game (studio.json). */
 const EXAMPLE_GAME = defaultGame();
@@ -245,6 +246,9 @@ export function computeFacts() {
   fact('menuRows', s(MENU_ROWS), 'MENU_ROWS in src/render/battle.ts');
   fact('pauseEntries', s(PAUSE_DESTINATIONS.length), 'PAUSE_DESTINATIONS in src/ui/screens/pause.ts');
   fact('walkPulseInterval', s(WALK_INTERVAL), 'WALK_INTERVAL in src/reveal/moments.ts, in seconds');
+  fact('touchButtons', s(TOUCH_UI_BUTTONS.length + 1), 'TOUCH_UI_BUTTONS in src/input/touch.ts plus the Switch view button');
+  const playedThrough = gameIds().filter(id => ['playthrough.json', 'playthrough-chase.json', 'playthrough-firstperson.json'].every(f => existsSync(join(gameDir(id), 'recordings', f))));
+  fact('gamesPlayedThrough', s(playedThrough.length), 'games under games/ with a whole-game recording in each of the three views (recordings/playthrough*.json)');
   fact('stirSeconds', grab('src/studio/playtest/index.ts', /t - lastStir < (\d+)/), 'the stir pause in src/studio/playtest/index.ts, in seconds');
 
   // The numbers only the architecture paper states (tools/manuscripts/facts-architecture.mjs).

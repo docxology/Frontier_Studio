@@ -17,7 +17,7 @@ Outside a battle, in the Playtest window, open the pause menu with **Tab** or **
 
 In a battle, the **Bag** row of the battle menu lists only what a battle could use, each with its count at the right. An item that cannot be used right now is greyed out and the help line says why. Using an item costs your turn, and the foe acts after it.
 
-Where do items come from? They are found lying about, to be looked at and taken, or they are handed to you by people, and a game's maker decides which. Remember that the bag screen belongs to the Playtest's pause menu. A game played from a link has the bag of a battle but no bag screen outside one, as the chapter on reading the screen says.
+Where do items come from? They are found lying about, to be looked at and taken, or they are handed to you by people, and a game's maker decides which. A game played from a link has the bag of a battle but no bag screen outside one.
 
 ## Tasks
 
@@ -26,3 +26,5 @@ A **task** is a thing a region asks of you, such as lighting a basin or returnin
 This book can only promise what this version does. There is no list of tasks on any screen: a task is complete when its condition is met, silently, and you find out by what it changes. It might be a line of speech, a pulse of light across the ground, or a region that has been gray all along suddenly becoming a place with colour. That is the game's own way of telling you, and a good one: in a game that rewards its tasks with colour, finishing one is one of the ways to full colour.
 
 A task can also be about one place in particular. It then watches that place, for instance a beacon lit there, and gives its colour to that place, even if you are standing on another map when the condition comes true. The colour a task gives fills the one region its deed names, and no other. That is why a finished region can look so different from the one beside it, and why it is worth finishing one before you go on.
+
+You now know what is in your hands. The next chapter is about what the game shows you while you hold them.

@@ -8,9 +8,9 @@ The world is not empty. Signs say things, people talk, and some people will not 
 
 You act on what you are facing. Press **F** (the interact key) to read a sign, talk to a person, take an item from the ground, open a door, or look at what is there. The game looks along the way you face for the nearest thing within {{INTERACT_REACH}} tiles, and that is the thing you act on. A wall or a person standing between you and something behind them hides it. The reticle in the first-person view, the outline the chase view draws round the thing you face, and the prompt always point at the same thing the key will act on, so you can trust them. There is one more case. Something you can step onto, such as an item lying in the road, ends up on your own tile, where no facing points at it; when you are pointing at nothing else, the key takes it from under your feet. A sign or a person you have turned to still comes first.
 
-The prompt names the key and the action: "F  Read" for a sign, "Talk" for a person, "Take" for an item, "Open" for a door, "Look" for a creature or a beacon, and "Use" for anything the game's maker invented a kind for. On a gamepad the same action is the bottom button, and on a touch screen it is **OK**.
+The prompt names the key and the action: "F  Read" for a sign, "Talk" for a person, "Take" for an item, "Open" for a door, "Look" for a creature or a beacon, and "Use" for anything the game's maker invented a kind for. On a gamepad the same action is the bottom button, and on a touch screen it is **OK**. A game played from a link shows no prompt, so when something looks like a sign or a person, face it and press the key to find out; it works the same way there.
 
-When someone speaks, a dialogue box appears over the picture and types its words out one page at a time, with the speaker's name before them. Press confirm, which is **Enter**, **Space** or **E**, to finish a page and again to move on. While a person or a sign is speaking, the world waits for you.
+When someone speaks, a dialogue box appears over the picture and types its words out one page at a time, with the speaker's name before them. Press confirm (**Enter**, **Space** or **E**, or **OK** on a touch screen) to finish a page and again to move on. While a person or a sign is speaking, the world waits for you.
 
 ## Challengers
 
@@ -27,3 +27,5 @@ The game remembers one **rest point**: a map and a tile. A new game's rest point
 When you lose a battle, the same thing happens by itself. Your party is healed in the same way, you are put back at the rest point, even if that is on another map, and a line of text says so: "You come to at the last place you rested. Your party is whole again."
 
 Nothing else is taken from you. Your flags, your items, how well you know the ground, which creatures you have attuned and what you have learned of the kinds you met all stay as they were. Losing costs you the walk back and the fight, not the game, and that is on purpose. You can be reckless in this world without fear of ruining it. A battle can also never begin if none of your creatures is able to fight, so you cannot be stranded without anyone to send in.
+
+The road also leaves things lying about for you to pick up. The next chapter is about what you carry and what the people you meet ask of you.

@@ -1,6 +1,6 @@
 # The World Before You Know It {#sec:fog}
 
-*The ferry leaves the landing at Oldcairn before you have found your feet. Ahead, the shore is a gray slope of crates stacked on crates, and the crates are the trees. The water is the colour of the sky and the sky is the colour of nothing. Teasel, the lamp-keeper, is the only thing for a hundred paces with an edge on it. She holds up her lantern, and its light does not reach very far. "Everybody arrives like this," she says. "Walk toward something."*
+*The ferry puts in at the landing at Oldcairn before you have found your feet. Ahead, the shore is a gray slope of crates stacked on crates, and the crates are the trees. The water is the colour of the sky and the sky is the colour of nothing. Teasel, the lamp-keeper, is the only thing for a hundred paces with an edge on it. She holds up her lantern, and its light does not reach very far. "Everybody arrives like this," she says. "Walk toward something."*
 
 You begin on a small patch of known ground, and everything past it is fog: blocky, pale, colourless shapes that might be trees and might be water. Walk toward one and it resolves. The edges sharpen, the mist thins, and the place turns out to be a meadow. Stay a while and it takes on one colour, the colour of that region.
 
@@ -17,10 +17,8 @@ Four things change as the number climbs, and the game blends them smoothly rathe
 - **Colour.** Colour begins to arrive near {{SATURATION_FROM}}, first as a single hue, the signature colour of the region you are standing in.
 - **Sheen.** Near the top of the scale, the colours begin to catch the light and move.
 
-You do not have to remember any of these numbers. They are given here so that you can see the shape of the thing: grayness fades first, then coarseness, then colour spreads outward from one hue, and last comes the shine. The next chapters take them in the order you will meet them.
+You do not have to remember any of these numbers. They are here so that you can see the shape of the thing: grayness fades first, then coarseness, then colour spreads outward from one hue, and last comes the shine.
 
 ## Everything follows the same rule
 
-It is not only the ground. Creatures are drawn through the same rule, as well as you know them. The little display of the views on the ground, its compass, its corner map and its region name (and, in first person, its lens), is drawn through it too, so that in unknown ground the display is sparse and exactly gray and in well-known ground it is full colour. The prompt that names what you are facing follows it. So does the sound: in fog the music is muffled and thin, and it opens up as the place wakes.
-
-The effect is a game with no seams between what you know and what you see. If a place looks gray, the game is telling you the truth about yourself: you have not been here, or not properly. If it is full of colour, you have.
+Creatures are drawn through the same rule, as well as you know their kind. So is whatever the game lays over the picture, and so is the sound: in fog the music is muffled and thin, and it opens up as the place wakes. A gray place is the game telling you the truth about yourself, that you have not been here, or not properly. A place full of colour means you have. The next chapter shows the three ways you can look at it.

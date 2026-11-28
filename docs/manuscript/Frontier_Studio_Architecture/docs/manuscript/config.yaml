@@ -13,7 +13,7 @@ paper:
   date: ""  # left empty: the renderer stamps the build date
 
 rendering:
-  section_breaks: true
+  section_breaks: false  # sections run on; a page break after each left near-empty pages
   include_date: true
   figure_height_fraction: 0.46
 

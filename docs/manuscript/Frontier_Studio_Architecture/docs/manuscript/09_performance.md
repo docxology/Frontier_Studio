@@ -1,11 +1,13 @@
 # Performance {#sec:performance}
 
-Every pixel of the three views passes through `applyReveal`, so the cost of a frame is the cost of the CPU renderer.
+This section shows what a frame costs against a budget, how that was measured, and where the budget is missed. Every pixel of
+the three views passes through `applyReveal`, so the cost of a frame is the cost of the CPU renderer.
 
 ## Budget and method {#sec:budget}
 
-A frame may cost {{BENCH_BUDGET_MS}} milliseconds at a shipped size, about half of the {{FRAME_BUDGET_MS}} milliseconds of
-one step at {{STEP_RATE}} steps per second. A frame twice as wide and tall has four times the pixels, so its budget is {{BENCH_DOUBLE_BUDGET_MS}}
+The budget is a design target, not a derived limit: a frame may cost {{BENCH_BUDGET_MS}} milliseconds at a shipped size,
+about half of the {{FRAME_BUDGET_MS}} milliseconds of one step at {{STEP_RATE}} steps per second, which leaves the rest for
+the step, the interface and the upload. A frame twice as wide and tall has four times the pixels, so its budget is {{BENCH_DOUBLE_BUDGET_MS}}
 milliseconds. The benchmark fails when the median frame exceeds its budget by a factor of {{BENCH_FAIL_FACTOR}}, which is
 {{BENCH_FAIL_MS}} milliseconds at the shipped size and {{BENCH_DOUBLE_FAIL_MS}} at double. The scene is the starter project
 at its spawn point with every tile fully explored; each case draws {{PERF_WARMUP}} frames to warm up, then times
@@ -14,9 +16,10 @@ at its spawn point with every tile fully explored; each case draws {{PERF_WARMUP
 ## Measured {#sec:measured}
 
 Frame times on {{PERF_MACHINE}} with Node {{PERF_NODE}}, measured on {{PERF_DATE}}, are in [@tbl:frames]; the chase view
-draws at the first-person size and has its budget. Each cell is the lowest and highest of the medians of {{PERF_RUNS}} consecutive runs, which
-`tools/manuscripts/measure.mjs` records in a data file that the paper's tokens read; nothing is timed while the paper is
-built.
+draws at the first-person size and has its budget. Each cell is the lowest and highest of the medians of {{PERF_RUNS}}
+consecutive runs of the benchmark. `tools/manuscripts/measure.mjs` records them in a data file that the paper's tokens read,
+and nothing is timed while the paper is built. The range shows run-to-run spread on one machine, with one Node version; it is
+not a confidence interval, and the times are those of drawing a frame, with no step, interface or upload.
 
 | View | Frame | Full exploration, ms | Gradient, ms | Budget, ms |
 |--------------------|----------------------|----------------------|----------------------|--------------|
@@ -31,9 +34,10 @@ built.
 
 Every case meets its budget on the fully explored scene, at the shipped sizes and at twice that. That scene is the cheapest
 field the views meet: with every tile at one value the mist is exactly zero, every tile is at a whole level of detail so
-nothing blends, and no pixel samples the field; the marks and pulses are off, and the step, the interface and the upload are not timed. A field in which exploration varies engages mist, blending and smoothing at once,
-and the gradient column shows the result: at the shipped sizes all three views are over the budget of {{BENCH_BUDGET_MS}}
-milliseconds and under the line of {{BENCH_FAIL_MS}} at which the benchmark would fail. Real play in partly explored ground
-can therefore exceed the budget while the benchmark passes. The benchmark has no such case, and the gradient measurement
-is this paper's and not part of the gate ([@sec:limitations]). The decision log permits a GPU renderer, with the CPU views
-as reference and fallback; none exists.
+nothing blends, and no pixel samples the field; the marks and pulses are off. A field in which exploration varies engages
+mist, blending and smoothing at once, and the gradient column shows the result: at the shipped sizes all three views are over
+the budget of {{BENCH_BUDGET_MS}} milliseconds and under the line of {{BENCH_FAIL_MS}} at which the benchmark would fail.
+Real play in partly explored ground can therefore exceed the budget while the benchmark passes. The benchmark has no such
+case, so the gradient measurement is this paper's and not part of the gate, and it was not taken at double size
+([@sec:evidence-gaps]). The consequence for the design is that the CPU reference is within budget on the cheapest scene and
+over it on a ragged one, and a faster renderer would have to match it ([@sec:unfinished]).

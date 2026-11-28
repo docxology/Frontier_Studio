@@ -28,7 +28,10 @@ xcolor, hyperref, cleveref, natbib).
 \usepackage{longtable}
 \usepackage{array}
 
-% Typography
+% Typography. No lone first or last lines of a paragraph at a page edge, and slack for lines with long code names.
+\widowpenalty=10000
+\clubpenalty=10000
+\setlength{\emergencystretch}{3em}
 \usepackage{microtype}
 \usepackage{xcolor}
 \definecolor{frontier}{HTML}{1F4E79}

@@ -4,17 +4,17 @@
 
 A place is known to a degree, and the degree has {{STAGE_COUNT}} named stages ([@tbl:stages]). Walking and looking will take a place a long way, but only as far as one colour. The later stages are earned by deeds.
 
-: The stages of a place and where each begins on the scale from zero to one. {#tbl:stages}
+: The stages of a place and where each begins on the scale from zero to one. Notice that colour does not appear until the third row. {#tbl:stages}
 
 | Stage | Begins at | What you see |
-|---|---|---|
+|--------|--------|-------------------------------------------|
 | Unseen | zero | coarse blocks, heavy mist, gray |
 | Sketch | {{STAGE_SKETCH}} | sharper and clearing, gray until late in the stage |
 | Mono | {{STAGE_MONO}} | full detail, clear air, the region's one colour |
 | Spectrum | {{STAGE_SPECTRUM}} | the other colours open outward |
 | Metallic | {{STAGE_METALLIC}} | full colour with a moving sheen |
 
-![The five stages, top-down on the upper row and first person on the lower row, at one place.](../../output/figures/fig_stages.png){#fig:stages width=100%}
+![The five stages of one place, top-down on the upper row and first person on the lower row. Notice that the second column is sharper but still gray, and that colour first appears in the third.](../../output/figures/fig_stages.png){#fig:stages width=100%}
 
 Read [@fig:stages] from left to right. In the first column the place is almost nothing: a gray smear in which you can barely tell path from field. In the second it has structure but no colour. In the third it has one colour, the region's, and nothing else. In the fourth the other colours arrive beside it. In the last the same colours are brighter and carry a moving glint.
 
@@ -40,8 +40,10 @@ When a place reaches a new stage, a short pulse spreads from where it happened. 
 
 The five curves in [@fig:curves] show the whole thing. The detail steps up in blocks, the mist drains away, colour strength rises, the span of the colour wheel that is open widens, and the sheen comes in last. The vertical dashed lines mark where each stage begins. Colour strength finishes by {{SATURATION_TO}}, the open span of hues grows between {{HUE_FROM}} and {{HUE_TO}}, and the sheen runs from {{METALLIC_FROM}} to {{METALLIC_TO}}.
 
-![How a place looks as it becomes known: detail, mist, colour strength, open hues and sheen against how well it is known.](../../output/figures/fig_curves.png){#fig:curves width=90%}
+![How a place looks as it becomes known: detail, mist, colour strength, open hues and sheen against how well it is known. Notice that detail rises in steps while the others rise smoothly, and that open hues and sheen start only after colour strength has finished.](../../output/figures/fig_curves.png){#fig:curves width=90%}
 
 ## When colour is hard to see
 
 If telling hues apart is difficult for you, **stage marks** lay a pattern over every tile that differs by stage, so you can read how well you know a place in gray. The chapter on playing comfortably says where to turn them on.
+
+Colour is also what the creatures carry. The next chapter is about them.

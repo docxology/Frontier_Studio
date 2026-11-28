@@ -16,11 +16,11 @@ Saves are kept in your browser's own storage, one set for each game, so they sur
 
 ## Playing from a link: what is kept and what is not
 
-A game played from a link has no saved games in this version. It does not save as you go, it has no slot to load, and closing the page ends the walk. Switching to another tab or locking your phone only pauses the game, which waits behind its card until you tap or press a key to continue. Once the page is closed, the next time you open the link the game begins again from its first picture.
+A game played from a link has no saved games in this version. It does not save as you go, it has no slot to load, and closing the page ends the walk; the next time you open the link, the game begins again from its first picture. Leaving the page for a while is different. Switch to another tab or lock your phone and the game only pauses, and when you come back its card asks you to "Tap or press any key to continue". The walk is where you left it.
 
 What the browser does remember is your **settings**, one set for each game: the view you like to start in, the comfort choices, stage marks, your language, the volume. They are kept when you close the page and come back, so you will not have to set them twice. They are choices about how to look, not about where you are.
 
-So a game on a link is best played in a sitting you can finish, or as a way to taste a game before you open it in the studio. If you want a walk to survive a closed tab, play it in the studio's Playtest, where it saves itself.
+So a game on a link is best played in a sitting you can finish, or as a way to taste a game before you open it in the studio. If you want a walk to survive a closed tab, play it in the studio's Playtest, where it saves itself. Each game's card on the site has an **Open in the studio** button that takes you there.
 
 ## What is not there yet
 
@@ -29,3 +29,5 @@ The Playtest's pause menu has a **Save** entry, but it is a note saying that men
 ## Losing is not the same as starting over
 
 It helps to keep two different ideas apart. **Saving** keeps your game between sessions. **Resting** is something that happens inside the game, at a place a maker has made, and it heals your party and moves your rest point. If you lose a battle, you wake at your last rest and everything you have learned and earned is still yours, as the chapter on people on the road said. Neither of these is the other.
+
+That is everything a player needs. If you would like to make a game of your own, the last chapter shows where to begin.

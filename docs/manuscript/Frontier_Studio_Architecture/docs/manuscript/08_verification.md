@@ -1,7 +1,8 @@
 # Determinism and verification {#sec:verification}
 
-The claims of the earlier sections are checkable because the game is deterministic and the evidence is stored next to the
-code.
+This section shows what evidence backs the claims of the earlier sections and how each piece is checked. The claims are
+checkable because the game is deterministic and the evidence is stored next to the code: digests, recordings, golden
+frames, two independent descriptions, and a gate that runs them all.
 
 ## A seeded, stepped simulation {#sec:determinism}
 
@@ -21,22 +22,23 @@ compares pictures.
 
 ## Recordings {#sec:recordings}
 
-A recording is the project identifier, the seed or start map, the intents in run-length form and the state digest after
-the last step. Replaying reproduces the digest exactly, and a replay reports a digest every {{CHECKPOINT_EVERY}}th step
-so a mismatch can be placed. The view toggle of format {{RECORDING_FORMAT}} cycles the three views; the older format still
-replays, with the toggle as the old flip between top-down and first person. The tests require that the committed recording replays to its stored digest, that two
-replays and a live game stepped by hand agree at every checkpoint, and that a recording that does not fit its project or
-format is refused. A deliberate change to the simulation makes the recordings fail, and a tool re-stamps their digests
-while keeping their inputs.
+A recording is the project identifier, the seed or start map, the intents in run-length form and the state digest after the
+last step. Replaying reproduces the digest exactly, and a replay reports a digest every {{CHECKPOINT_EVERY}}th step so a
+mismatch can be placed. The view toggle of format {{RECORDING_FORMAT}} cycles the three views; the older format still
+replays, with the toggle as the old flip between top-down and first person. The tests require that the committed recordings
+replay to their stored digests, that two replays and a live game stepped by hand agree at every checkpoint, and that a
+recording that does not fit its project or format is refused. A deliberate change to the simulation makes the recordings
+fail, and a tool re-stamps their digests while keeping their inputs.
 
 A recording of a whole game is made differently. A scripted player plays a game from a plan that the game supplies, a list of
 goals such as talking to a person, beating a challenger, resting and walking to a tile, and it can play in any of the three
 views; a test plays a small plan in each and requires the recording to replay to its digest in the view it was made in. The
-repository holds {{PLAYTHROUGH_RECORDINGS}} such recordings across its {{GAME_COUNT}} games: {{PLAYTHROUGH_TOPDOWN}} from
-above, {{PLAYTHROUGH_CHASE}} in the chase view and {{PLAYTHROUGH_FIRSTPERSON}} on the ground, and
-{{GAMES_IN_THREE_VIEWS}} of the games have one in each view. The gate's check of a game replays every recording of it and
-plays the plan again to require the stored recordings byte for byte, so a rule change that makes the recorded choices stop
-winning fails there and the recordings are regenerated, not re-stamped.
+repository holds {{PLAYTHROUGH_RECORDINGS}} such recordings, one in each of the three views for each of its {{GAME_COUNT}}
+games ({{PLAYTHROUGH_TOPDOWN}} from above, {{PLAYTHROUGH_CHASE}} in the chase view and {{PLAYTHROUGH_FIRSTPERSON}} on the
+ground). The gate's check of a game replays every recording of it and plays the plan again to require the stored recordings
+byte for byte, so a rule change that makes the recorded choices stop winning fails there and the recordings are
+regenerated, not re-stamped. What a whole-game recording shows is that the scripted player plays the game from its start to its ending and replays
+exactly; it does not show that the game is balanced, and the starter's plan loses many of its battles on the way ([@sec:unfinished]).
 
 ## Golden frames and the reveal table {#sec:golden}
 
@@ -47,7 +49,7 @@ for its boom, its framing of a person and its held horizon. The ground views are
 {{GOLDEN_FIRSTPERSON_HEIGHT}} and the clock is fixed at {{GOLDEN_CLOCK}} hours; each scene is set by explicit inputs, so nothing depends on how sight or the simulation behaves. The
 test compares each frame digest with the stored one and the stored image with it. The scenes use a uniform field and the
 default drawing options, so none shows smoothing between tiles of different value, a region with its own order or mist,
-heights, or the stage marks ([@sec:limitations]).
+heights, or the stage marks ([@sec:evidence-gaps]).
 
 The reveal has its own stored table: `reveal()` at {{REVEAL_GOLDEN_POINTS}} points, the sight cap, and `applyReveal` on
 {{REVEAL_GOLDEN_APPLY}} fixed combinations of colour, level, hue, highlight and extra mist. The test requires the code to
