@@ -10,6 +10,7 @@ This page indexes every document under `docs/` and `docs/handbook/`, and says wh
 | Feel what a finished game is like | [VISION.md](VISION.md) |
 | Make a game | [handbook/tutorial.md](handbook/tutorial.md), then [handbook/README.md](handbook/README.md) |
 | Understand the code | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Read the research paper or player handbook | [Manuscripts](manuscript/README.md) |
 | Use the engine from your own program, or extend it | [COMPOSING.md](COMPOSING.md) |
 | Change the code | [../AGENTS.md](../AGENTS.md), then [TESTING.md](TESTING.md) |
 

@@ -233,6 +233,23 @@ test('every relative link in the handbook, and in every other document, points a
   assert.deepEqual(checkDocLinks(), []);
 });
 
+test('only registered manuscript figure links may refer to generated files', () => {
+  const dir = temp();
+  try {
+    const source = join(dir, 'docs', 'manuscript', 'Frontier_Studio_Architecture', 'docs', 'manuscript');
+    mkdirSync(source, { recursive: true });
+    writeFileSync(join(source, '03_architecture.md'), [
+      '![Layers](../../output/figures/fig_layers.png)',
+      '![Unknown](../../output/figures/fig_unknown.png)',
+    ].join('\n'));
+    assert.deepEqual(checkDocLinks(dir).map((problem: string) => /'([^']+)'/.exec(problem)![1]), [
+      '../../output/figures/fig_unknown.png',
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('the link checker sees a missing file, an anchor in a good file, and ignores code and web addresses', () => {
   const dir = temp();
   try {

@@ -1,7 +1,8 @@
-// PNG reading and writing for tests and tools, with node:zlib alone. Headless code in src/
+// PNG reading and writing for tests and tools. Headless code in src/
 // takes already-decoded pixels; whoever reads a file decodes it here (the page uses the browser).
 
-import { crc32, deflateSync, inflateSync } from 'node:zlib';
+import { crc32, inflateSync } from 'node:zlib';
+import { deflate } from 'pako';
 
 /** Decoded pixels: 8-bit red, green, blue, alpha bytes, row-major. */
 export interface Pixels {
@@ -21,7 +22,7 @@ const chunk = (type: string, body: Uint8Array): Buffer => {
   return out;
 };
 
-/** An 8-bit RGBA PNG, written with node:zlib alone. */
+/** An 8-bit RGBA PNG with a reproducible byte encoding for the checked-in art. */
 export function encodePng(frame: Pixels): Buffer {
   const stride = frame.width * 4;
   const raw = Buffer.alloc((stride + 1) * frame.height);
@@ -34,7 +35,8 @@ export function encodePng(frame: Pixels): Buffer {
   head.writeUInt32BE(frame.height, 4);
   head[8] = 8; // bit depth
   head[9] = 6; // RGBA
-  return Buffer.concat([SIGNATURE, chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', new Uint8Array(0))]);
+  // The locked encoder preserves the DEFLATE bytes across Node zlib builds.
+  return Buffer.concat([SIGNATURE, chunk('IHDR', head), chunk('IDAT', deflate(raw, { level: 9 })), chunk('IEND', new Uint8Array(0))]);
 }
 
 /** Reads an 8-bit RGB or RGBA PNG, any row filter, not interlaced. Throws on anything else. */

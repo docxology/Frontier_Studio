@@ -1,7 +1,7 @@
 // The figures the manuscripts may place, and what each one shows. figures.mjs draws exactly these;
 // facts.mjs --check refuses a manuscript that places a figure not listed here.
 
-/** File name under manuscripts/<name>/output/figures/, with the sentence that says what the figure shows. */
+/** File name under docs/manuscript/<name>/output/figures/, with the sentence that says what the figure shows. */
 export const FIGURES = {
   'fig_stages.png': 'The five reveal stages, left to right, each drawn by the real top-down view (upper row) and the real first-person view (lower row) at the same place in the starter project.',
   'fig_views.png': 'One scene in both views: the top-down view and the first-person view of the same place, drawn from the same game state.',

@@ -1,0 +1,14 @@
+# The build writes everything under <name>/output/ and the template's cache; only each rendered PDF
+# and the record binding it to its sources are tracked. Template also validates the stable combined PDF.
+*/output/*
+!*/output/pdf/
+*/output/pdf/*
+!Frontier_Studio_Architecture/output/pdf/architecture.pdf
+!Frontier_Studio_Architecture/output/pdf/architecture.json
+!Frontier_Studio_Architecture/output/pdf/Frontier_Studio_Architecture_combined.pdf
+!Frontier_Studio_Handbook/output/pdf/handbook.pdf
+!Frontier_Studio_Handbook/output/pdf/handbook.json
+!Frontier_Studio_Handbook/output/pdf/Frontier_Studio_Handbook_combined.pdf
+.cache/
+__pycache__/
+*.pyc

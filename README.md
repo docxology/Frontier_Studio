@@ -36,7 +36,7 @@ Then open `http://127.0.0.1:5173/`. The server listens on this machine only; pas
 npm ci
 ```
 
-`npm ci` installs the TypeScript compiler and Node's type declarations, which the gate uses for type checking. Nothing else needs installing.
+`npm ci` installs the locked tools for type checking and reproducible PNG generation. [CLI setup](docs/CLI.md)
 
 ## Play
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hydrate one manuscript's tokens into its ``output/manuscript/`` tree, with the template's own writer.
 
-    <template python> tools/manuscripts/hydrate.py manuscripts/<name>
+    <template python> tools/manuscripts/hydrate.py docs/manuscript/<name>
 
 The numbers come from ``node tools/manuscripts/facts.mjs --tokens``, the one place that computes them.
 The substitution is the template's ``write_resolved_manuscript_tree``, which writes the resolved
