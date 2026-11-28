@@ -1,0 +1,553 @@
+{
+  "format": 1,
+  "name": "eye-halls",
+  "width": 28,
+  "height": 24,
+  "tileset": "tickwood",
+  "regions": [
+    {
+      "name": "Eye Halls",
+      "hue": 330,
+      "order": {
+        "mode": "clockwise"
+      },
+      "mist": {
+        "hue": 330,
+        "strength": 0.12
+      },
+      "sky": {
+        "top": [
+          0.5,
+          0.3,
+          0.5
+        ],
+        "horizon": [
+          0.92,
+          0.7,
+          0.78
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "0x28",
+      "0x28",
+      "0x13 9 0x14",
+      "0x13 9 0x14",
+      "0x13 9 0x14",
+      "0x13 9 0x14",
+      "0x13 9 0x14",
+      "0x13 9 0x14",
+      "0x9 9x9 0x10",
+      "0x9 9x9 0x10",
+      "0x9 9x9 0x10",
+      "0x3 9x21 0x4",
+      "0x9 9x9 0x10",
+      "0x9 9x9 0x10",
+      "0x9 9x9 0x10",
+      "0x9 9x9 0x10",
+      "0x13 9 0x14",
+      "0x13 9 0x14",
+      "0x13 9 0x14",
+      "0x13 9 0x14",
+      "0x13 9 0x14",
+      "0x13 9 0x14",
+      "0x13 8 0x14",
+      "0x28"
+    ],
+    "objects": [
+      "5x28",
+      "5 255x11 5 15 5 255x12 5",
+      "5 255x11 5 255 5 255x12 5",
+      "5 255x11 5 255 5 255x12 5",
+      "5 255x11 5 255 5 255x12 5",
+      "5 255x11 5 255 5 255x12 5",
+      "5 255x11 5 255 5 255x12 5",
+      "5 255x7 5x5 255 5x5 255x8 5",
+      "5 255x7 5 255x9 5 255x8 5",
+      "5 255x7 5 255x9 5 255x8 5",
+      "5 255 5x7 255x9 5x7 255x2 5",
+      "5 255 16 255x21 17 255x2 5",
+      "5 255 5x7 255x9 5x7 255x2 5",
+      "5 255x7 5 255x9 5 255x8 5",
+      "5 255x7 5 255x9 5 255x8 5",
+      "5 255x7 5 255x9 5 255x8 5",
+      "5 255x7 5x5 255 5x5 255x8 5",
+      "5 255x11 5 255 5 255x12 5",
+      "5 255x11 5 255 5 255x12 5",
+      "5 255x11 5 255 5 255x12 5",
+      "5 255x11 5 255 5 255x12 5",
+      "5 255x11 5 255 5 255x12 5",
+      "5 255x11 5 255 5 255x12 5",
+      "5x28"
+    ],
+    "collision": [
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28"
+    ],
+    "regions": [
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28"
+    ],
+    "encounters": [
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28",
+      "0x28"
+    ]
+  },
+  "entities": [
+    {
+      "id": "eye-plaque",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 10,
+      "y": 15,
+      "facing": "north",
+      "interact": {
+        "text": "Three halls end in three stones, and each stone has notches cut low on its face. Walk to the end of each hall and read them close, with your own eyes. Each dial answers the hall in its direction: left, west; middle, north; right, east. Then strike the gong."
+      }
+    },
+    {
+      "id": "eye-dial-1",
+      "kind": "dial",
+      "sprite": "dial",
+      "x": 11,
+      "y": 14,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "eye-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The dial is still. The seal has opened."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "eye-d1",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "eye-d1",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to one mark."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "eye-d1",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "eye-d1",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to three marks."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "eye-d1",
+            "op": "<",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "eye-d1",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to two marks."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eye-dial-2",
+      "kind": "dial",
+      "sprite": "dial",
+      "x": 13,
+      "y": 14,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "eye-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The dial is still. The seal has opened."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "eye-d2",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "eye-d2",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to one mark."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "eye-d2",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "eye-d2",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to three marks."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "eye-d2",
+            "op": "<",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "eye-d2",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to two marks."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eye-dial-3",
+      "kind": "dial",
+      "sprite": "dial",
+      "x": 15,
+      "y": 14,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "eye-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The dial is still. The seal has opened."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "eye-d3",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "eye-d3",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to one mark."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "eye-d3",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "eye-d3",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to three marks."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "eye-d3",
+            "op": "<",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "eye-d3",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to two marks."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eye-gong",
+      "kind": "gong",
+      "sprite": "bell",
+      "x": 14,
+      "y": 10,
+      "facing": "west",
+      "script": [
+        {
+          "when": {
+            "flag": "eye-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The gong hums softly. Its work is done."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "eye-hits",
+              "value": 0
+            },
+            {
+              "do": "add",
+              "flag": "eye-hits",
+              "amount": 1,
+              "when": {
+                "flag": "eye-d1",
+                "op": "==",
+                "value": 2
+              }
+            },
+            {
+              "do": "add",
+              "flag": "eye-hits",
+              "amount": 1,
+              "when": {
+                "flag": "eye-d2",
+                "op": "==",
+                "value": 1
+              }
+            },
+            {
+              "do": "add",
+              "flag": "eye-hits",
+              "amount": 1,
+              "when": {
+                "flag": "eye-d3",
+                "op": "==",
+                "value": 3
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "No note rings true."
+              ],
+              "when": {
+                "flag": "eye-hits",
+                "op": "<=",
+                "value": 0
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "One note rings true."
+              ],
+              "when": {
+                "flag": "eye-hits",
+                "op": "==",
+                "value": 1
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Two notes ring true."
+              ],
+              "when": {
+                "flag": "eye-hits",
+                "op": "==",
+                "value": 2
+              }
+            },
+            {
+              "do": "set",
+              "flag": "eye-solved",
+              "when": {
+                "flag": "eye-hits",
+                "op": ">",
+                "value": 2
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "All three notes ring true, and the gong sings."
+              ],
+              "when": {
+                "flag": "eye-hits",
+                "op": ">",
+                "value": 2
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warps": [
+    {
+      "x": 13,
+      "y": 22,
+      "to": {
+        "map": "hollow",
+        "x": 49,
+        "y": 5,
+        "facing": "west"
+      }
+    }
+  ]
+}

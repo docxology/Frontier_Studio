@@ -17,8 +17,9 @@ The command-line tools: the gate, local CI, the build, export and packaging, the
 | `package/bundle.mjs` | Turns the export's ES modules and data files into one classic script; anything outside its small fixed import shape is an error. |
 | `package/launchers.mjs` | The fixed text of the launcher scripts and the folder's `README.txt`. |
 | `package/serve.template.mjs` | The tiny static server copied into the desktop folder as `serve.mjs`; listens on 127.0.0.1 only. |
-| `frontier.mjs` | One command line that operates any game folder, for agents and people: `validate`, `info`, `warnings`, `test`, `play`, `playthrough`, `render`, `serve`, `studio`, `export`, `package`, `build`, `new`, `fork` and `list`. |
+| `frontier.mjs` | One command line that operates any game folder, for agents and people: `validate`, `info`, `warnings`, `test`, `play`, `playthrough`, `render`, `serve`, `studio`, `export`, `package`, `build`, `new`, `fork`, `list` and `coverage`. |
 | `games.mjs`, `games.d.mts` | Where games live (`games/<id>/`), `resolveGame` (an id or a folder to a game), the default game from `studio.json`, and the index of games the studio lists. |
+| `coverage.mjs` | Which features of the format a game uses, derived from the schema and the story definitions so the list cannot go stale; `frontier coverage [game]` prints one game's list or a table of every game, with `--json`. |
 | `game-test.mjs` | The checks `frontier test` runs on a game folder: project, strings, art records, every recording replayed, the playthrough plan, and the game's own `checks.mjs`. |
 | `playthrough/` | The scripted player that plays a whole game from a plan the game supplies (`games/<id>/playthrough.mjs`): `index.mjs` runs the plan, `goals.mjs` holds the goal builders (walk, talk, challenge, train), `driver.mjs` the path-finding, interaction, dialogue, battle and rest policies and the recorder. |
 | `new-game.mjs` | Makes a game under `games/` from a skeleton under `templates/` or as a fork of any game, validated before it is written, with a README for the new id. |

@@ -1,0 +1,579 @@
+{
+  "format": 1,
+  "name": "plan-court",
+  "width": 30,
+  "height": 22,
+  "tileset": "tickwood",
+  "regions": [
+    {
+      "name": "Plan Court",
+      "hue": 285,
+      "order": {
+        "mode": "bands",
+        "bands": [
+          {
+            "from": 255,
+            "to": 315
+          },
+          {
+            "from": 45,
+            "to": 105
+          }
+        ]
+      },
+      "mist": {
+        "hue": 285,
+        "strength": 0.14
+      },
+      "sky": {
+        "top": [
+          0.34,
+          0.3,
+          0.6
+        ],
+        "horizon": [
+          0.8,
+          0.7,
+          0.9
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "6x30",
+      "6x30",
+      "6x30",
+      "6x30",
+      "6x30",
+      "6x30",
+      "6x30",
+      "6x9 0x3 6 0x3 6 0x3 6x10",
+      "6x9 0x3 6 0x3 6 0x3 6x10",
+      "6x30",
+      "6x30",
+      "6x7 1x17 6x6",
+      "6x15 1 6x14",
+      "6x15 1 6x14",
+      "6x2 2x5 6x8 1 6x8 2x4 6x2",
+      "6x2 2x5 6x8 1 6x8 2x4 6x2",
+      "6x2 2x5 6x8 1 6x8 2x4 6x2",
+      "6x2 2x5 6x8 1 6x8 2x4 6x2",
+      "6x2 2x5 6x8 1 6x8 2x4 6x2",
+      "6x15 1 6x14",
+      "6x15 8 6x14",
+      "6x30"
+    ],
+    "objects": [
+      "4x30",
+      "4 255x28 4",
+      "4 255x28 4",
+      "4 255x28 4",
+      "4 255x28 4",
+      "4 255x28 4",
+      "4 255x7 10x13 255x8 4",
+      "4 255x7 10 18 255x2 10 18 255 18 10 255x3 10 255x8 4",
+      "4 255x7 10 255x2 18 10 255 18 255 10 255 18 255 10 255x8 4",
+      "4 255x7 10x13 255x8 4",
+      "4 255x28 4",
+      "4 255x28 4",
+      "4 255x28 4",
+      "4 255x28 4",
+      "4 255x28 4",
+      "4 255x28 4",
+      "4 255x28 4",
+      "4 255x17 4 255x9 4x2",
+      "4 255x28 4",
+      "4 255 4 255x11 4 255 4 255x12 4",
+      "4 255x13 4 255 4 255x12 4",
+      "4x30"
+    ],
+    "collision": [
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30"
+    ],
+    "regions": [
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30"
+    ],
+    "encounters": [
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x2 4x5 0x17 4x4 0x2",
+      "0x2 4x5 0x17 4x4 0x2",
+      "0x2 4x5 0x17 4x4 0x2",
+      "0x2 4x5 0x17 4x4 0x2",
+      "0x2 4x5 0x17 4x4 0x2",
+      "0x30",
+      "0x30",
+      "0x30"
+    ]
+  },
+  "entities": [
+    {
+      "id": "plan-dial-1",
+      "kind": "dial",
+      "sprite": "dial",
+      "x": 10,
+      "y": 10,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "plan-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The dial is still. The seal has opened."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "plan-d1",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "plan-d1",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to one mark."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "plan-d1",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "plan-d1",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to three marks."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "plan-d1",
+            "op": "<",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "plan-d1",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to two marks."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plan-dial-2",
+      "kind": "dial",
+      "sprite": "dial",
+      "x": 14,
+      "y": 10,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "plan-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The dial is still. The seal has opened."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "plan-d2",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "plan-d2",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to one mark."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "plan-d2",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "plan-d2",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to three marks."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "plan-d2",
+            "op": "<",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "plan-d2",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to two marks."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plan-dial-3",
+      "kind": "dial",
+      "sprite": "dial",
+      "x": 18,
+      "y": 10,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "plan-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The dial is still. The seal has opened."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "plan-d3",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "plan-d3",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to one mark."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "plan-d3",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "plan-d3",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to three marks."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "plan-d3",
+            "op": "<",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "plan-d3",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to two marks."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plan-gong",
+      "kind": "gong",
+      "sprite": "bell",
+      "x": 14,
+      "y": 13,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "plan-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The gong hums softly. Its work is done."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "plan-hits",
+              "value": 0
+            },
+            {
+              "do": "add",
+              "flag": "plan-hits",
+              "amount": 1,
+              "when": {
+                "flag": "plan-d1",
+                "op": "==",
+                "value": 2
+              }
+            },
+            {
+              "do": "add",
+              "flag": "plan-hits",
+              "amount": 1,
+              "when": {
+                "flag": "plan-d2",
+                "op": "==",
+                "value": 3
+              }
+            },
+            {
+              "do": "add",
+              "flag": "plan-hits",
+              "amount": 1,
+              "when": {
+                "flag": "plan-d3",
+                "op": "==",
+                "value": 1
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "No note rings true."
+              ],
+              "when": {
+                "flag": "plan-hits",
+                "op": "<=",
+                "value": 0
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "One note rings true."
+              ],
+              "when": {
+                "flag": "plan-hits",
+                "op": "==",
+                "value": 1
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Two notes ring true."
+              ],
+              "when": {
+                "flag": "plan-hits",
+                "op": "==",
+                "value": 2
+              }
+            },
+            {
+              "do": "set",
+              "flag": "plan-solved",
+              "when": {
+                "flag": "plan-hits",
+                "op": ">",
+                "value": 2
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "All three notes ring true, and the gong sings."
+              ],
+              "when": {
+                "flag": "plan-hits",
+                "op": ">",
+                "value": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plan-plaque",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 6,
+      "y": 10,
+      "facing": "east",
+      "interact": {
+        "text": "The three rooms keep their counts, and a roof of bramble keeps the rooms. From the ground they are walls. From above, a plan is plain. Set the dials, left to right, to the cairns in each room, west to east, then strike the gong."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 15,
+      "y": 20,
+      "to": {
+        "map": "hollow",
+        "x": 6,
+        "y": 5,
+        "facing": "south"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x8 8x13 0x9",
+      "0x8 8 0x3 8 0x3 8 0x3 8 0x9",
+      "0x8 8 0x3 8 0x3 8 0x3 8 0x9",
+      "0x8 8x13 0x9",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30"
+    ]
+  }
+}

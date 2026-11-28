@@ -20,6 +20,7 @@
 //   new <template> <id> | new --from <game> <id> [--name "Name"] [--out dir]
 //   fork <game> <id> [--name "Name"]    new --from <game> <id>
 //   list                                every game under games/, one line each
+//   coverage [game]                     which features of the format a game uses; with no game, every game against every feature
 //
 // A game id means games/<id>. Every subcommand takes --json: one JSON object on stdout and nothing else.
 // Any problem exits non-zero, with the problems listed (as { path, message }) in the output.
@@ -383,6 +384,7 @@ async function studioCommand({ positional, flags }) {
 const COMMANDS = {
   validate, info, warnings: warningsCommand, test, play, playthrough: playthroughCommand, render, list,
   export: exportCommand, package: packageCommand, build: buildCommand, new: newCommand, fork, serve: serveCommand, studio: studioCommand,
+  coverage: async args => (await import('./coverage.mjs')).coverageCommand(args, { CliError }),
 };
 
 /**
