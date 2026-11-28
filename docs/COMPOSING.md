@@ -13,13 +13,13 @@ The studio is one program built on the engine, and so is the exported player and
 | Read and check a project | `validateProject`, `migrate`, `checkStrings`, `mapNames`, `atlasNames` |
 | Boot a game | `bootProject` (stored project and its files in; `{ project, state }` out; a `ProjectError` listing every problem otherwise), `newGame` |
 | Step it | `step(state, intent, dt)`, `IDLE`, `REPLAY_DT` (the fixed step of 1/60 s) |
-| Draw it | `createFrame`, `drawTopDown`, `drawFirstPerson`; `state.view` names the view in use |
+| Draw it | `createFrame`, `drawTopDown`, `drawChase`, `drawFirstPerson`; `state.view` names the view in use |
 | Record and replay | `record`, `replay`, `digest`, `stepCount`, `checkRecording`, `restart`, `ReplayError` |
 | The reveal | `reveal`, `stageOf`, `REVEAL_STAGES`, `DEFAULT_TUNING` ([REVEAL.md](REVEAL.md)) |
 | Worlds | `generateWorld`, `generatorNames` |
 | Seeded randomness | `createRng` |
 
-`state.view` is one of three names, topdown, chase and firstperson. The third view, `drawChase`, lives in `src/render/chase.ts` and is not among these exports; a program in this repository imports it from there, and draws it with the same `createFrame` and state ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)).
+`state.view` is one of three names, topdown, chase and firstperson. Each has its own function, drawn with the same `createFrame` and state ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)).
 
 Reading files is not part of the engine, because headless code cannot read them: `tools/project.mjs` (`readProjectFolder`) reads a game folder in Node, `tools/games.mjs` (`resolveGame`) turns an id or a folder into one, and a browser fetches the same files (`src/app/main.ts`). Exporting is a tool too: `tools/export.mjs`.
 
@@ -71,7 +71,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { bootProject, createFrame, drawFirstPerson, drawTopDown } from './src/engine/index.ts';
+import { bootProject, createFrame, drawChase, drawFirstPerson, drawTopDown } from './src/engine/index.ts';
 import { encodePng } from './tools/png.mjs';
 import { readProjectFolder } from './tools/project.mjs';
 
@@ -79,7 +79,7 @@ const folder = readProjectFolder('games/starter');
 const { state } = bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings });
 state.field.values.fill(1); // everything explored: full colour
 
-const views = { topdown: [drawTopDown, createFrame(240, 160)], firstperson: [drawFirstPerson, createFrame(320, 200)] };
+const views = { topdown: [drawTopDown, createFrame(240, 160)], chase: [drawChase, createFrame(320, 200)], firstperson: [drawFirstPerson, createFrame(320, 200)] };
 const out = mkdtempSync(join(tmpdir(), 'frontier-compose-'));
 try {
   for (const [name, [draw, frame]] of Object.entries(views)) {

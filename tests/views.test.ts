@@ -1,4 +1,4 @@
-// Both views are drawn here without a browser and held to the same promises.
+// The top-down and first-person views are drawn here without a browser and held to the same promises.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

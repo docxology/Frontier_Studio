@@ -19,5 +19,6 @@ export { checkRecording, digest, newGame, record, REPLAY_DT, replay, ReplayError
 export type { Recorder, Recording, ReplayResult } from '../sim/replay.ts';
 export { createFrame } from '../render/frame.ts';
 export type { Frame, View, ViewOptions } from '../render/frame.ts';
+export { drawChase } from '../render/chase.ts';
 export { drawFirstPerson } from '../render/firstperson.ts';
 export { drawTopDown } from '../render/topdown.ts';

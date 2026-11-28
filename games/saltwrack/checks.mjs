@@ -138,7 +138,7 @@ export const checks = [
       if (skerrel?.becomes?.species !== 'skerrion') problems.push('skerrel does not become skerrion');
       const regions = attunementAll(fresh.world.maps.strand.map, fresh.field, fresh.tuning).map(a => ({ hue: fresh.world.maps.strand.map.regionTable[a.region].hue, shares: a.shares }));
       if (!hueNear(regions[0].hue, skerrel.hue)) problems.push('the strand is not a region of Skerrel\'s hue, so its growth could never be reached');
-      // At the end of the game every tile is at the metallic stage, so a level-16 Skerrel is ready (the rules answer; the simulation does not yet apply it).
+      // At the end of the game every tile is at the metallic stage, so a level-16 Skerrel is ready (the rules' answer; src/sim/growth.ts applies it in play).
       const { state } = play('playthrough.json');
       const end = attunementAll(state.world.maps.strand.map, state.world.maps.strand.field, state.tuning).map(a => ({ hue: state.world.maps.strand.map.regionTable[a.region].hue, shares: a.shares }));
       const grown = readyToChange(createCreature(skerrel, 16, 1, state.battleData.moves), skerrel, end);

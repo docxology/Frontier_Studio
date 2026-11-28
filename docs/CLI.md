@@ -131,7 +131,7 @@ Starter Frontier (starter), format 2, authored world
 map <name>: <width>x<height>
 region <name>: hue <hue>
 <n> species, <n> moves
-recordings: playthrough-firstperson.json, playthrough.json, walk.json
+recordings: playthrough-chase.json, playthrough-firstperson.json, playthrough.json, walk.json
 (exit 0)
 
 $ node tools/frontier.mjs test starter
@@ -176,7 +176,7 @@ $ node tools/frontier.mjs validate nowhere --json
 (exit 1)
 ```
 
-`games/starter/recordings/` also holds two whole games, `playthrough.json` (played from above) and `playthrough-firstperson.json` (played on the ground), each from the start to the ending; `play` replays either one. They are made by `node tools/frontier.mjs playthrough starter` (see [the starter game](handbook/starter-game.md)).
+`games/starter/recordings/` also holds three whole games, `playthrough.json` (played from above), `playthrough-chase.json` (from behind) and `playthrough-firstperson.json` (in first person), each from the start to the ending; `play` replays any of them. They are made by `node tools/frontier.mjs playthrough starter` (see [the starter game](handbook/starter-game.md)).
 
 Exploration level 0 is the veiled world and 1 is the world at full colour and sharpness ([REVEAL.md](REVEAL.md)). A render made with the place, exploration and clock of one of the golden scenes is byte for byte that scene's PNG; [TESTING.md](TESTING.md) says which.
 

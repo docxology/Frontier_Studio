@@ -1,6 +1,6 @@
 // Figures: the things on the map and the player, drawn from the atlas's sprites with a facing
-// and a walk frame. Today only the top-down view uses them; the walk phase comes from the
-// simulation state (`player.walk`), so a first-person view can use the same functions later.
+// and a walk frame. The top-down and chase views use them; the walk phase comes from the
+// simulation state (`player.walk`), so every view draws the same step.
 //
 // A figure is a 16-pixel cell placed so its middle is its position: a thing standing in the
 // middle of a tile fills that tile, and its feet are on the tile's lower edge. Figures are

@@ -1,7 +1,8 @@
 // Which language the exported player starts in. Pure: the page hands it what it found (the
 // address, the stored choice, the browser's preferred languages) and the project, and gets a
-// language the project has. Order: `?lang=` wins, then a stored choice, then the browser's
-// preferred languages in its order (`es-MX` matches a project's `es`), then the project's default.
+// language the project has. Order (`chooseStart`): `?lang=` wins, then the game's own settings, then a choice an
+// earlier player remembered, then the studio's settings on the same origin, then the browser's preferred
+// languages in its order (`es-MX` matches a project's `es`), then the project's default.
 
 import { allLanguages, type Languages } from '../content/strings.ts';
 import { viewNamed, type ViewMode } from '../sim/state.ts';

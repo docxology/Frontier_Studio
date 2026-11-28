@@ -1,5 +1,5 @@
 // The page: pick the game (?game=<id>, or the default of games/index.json), create the project store, load the game, mount the studio shell.
-// The settings store and its panel live here because the studio layer may not import the app.
+// The settings panel lives here because the studio layer may not import the app; the store it shows is src/settings.
 
 import { createProjectStore } from '../studio/store.ts';
 import { mountShell, showFailure } from '../studio/shell.ts';
