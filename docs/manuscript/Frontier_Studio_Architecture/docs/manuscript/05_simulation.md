@@ -1,14 +1,14 @@
 # The simulation {#sec:simulation}
 
-The simulation advances the game. It is the one place where a fact of the world lives, and it knows which view is
-active only to interpret the controls.
+This section shows what the simulation holds and does: the state and the step that advances it, maps and story, the rules
+of creatures, battles and capture, growth, and saves. It is the one place where a fact of the world lives, and it knows
+which view is active only to interpret the controls.
 
 ## State, intents and the fixed step {#sec:step}
 
 The state, `GameState`, is one plain object: the current map and its exploration field, the player, the active view,
 the clock, beacons, deeds, entities, the event queue, the reveal tuning, encounter generators, the party, the story, the
-world of maps and the battle in progress. Everything the player changes is plain data, so it can be saved, digested and
-rebuilt.
+world of maps and the battle in progress.
 
 An **intent** is what the player wants this step: two axes, a turn, a view toggle, and optionally a direct choice of view,
 a mouse turn, a sprint, an interaction, a confirmation that a dialogue box or a finished battle was closed, and a battle
@@ -49,15 +49,17 @@ slot's, so a view never needs to know there are others.
 adds read-only names for a lit beacon, a finished task and an item count. A script is a list of at most {{MAX_STEPS}}
 steps drawn from {{STEP_TYPE_COUNT}} kinds, among them saying text, setting flags, giving items, warping, resting,
 starting a battle and opening a deed. Scripts live on entities, in events with a trigger, and in tasks, which finish once
-when their condition first holds. A task or an event may name the map it speaks of, so that its steps are checked against that map and a task acts there
-when it finishes ([@sec:project]). One script runs at a time, and a line of dialogue waits for the confirmation intent, so
+when their condition first holds. A script speaks of one map at a time. A task and an event may name the map they speak of, a warp step and a deed step may
+name the map they act on, and a condition on a beacon may name the map it asks about. A task with a map acts on that map
+when it finishes, even while the player is elsewhere, and a deed step can open ground on another map; the rule is in the
+scripts reference, and a test holds it to the validator and the step. One script runs at a time, and a line of dialogue waits for the confirmation intent, so
 a recording that carries intents carries the script as well.
 
 ## Creatures and the rules of play {#sec:rules}
 
 The rules are pure functions in a layer that imports only the base. Creatures carry a hue instead of a named element,
 so the combat chart is the colour wheel itself ([@fig:hues]). An attack of hue $a$ against a defender of hue $d$, in
-degrees, is scaled by
+degrees, is scaled by a multiplier $m$ ([@eq:effectiveness]),
 
 $$ m(a, d) = 1 + \tfrac{1}{2}\sin(a - d) $$ {#eq:effectiveness}
 
@@ -65,7 +67,7 @@ which ranges from {{EFFECTIVENESS_MIN}} to {{EFFECTIVENESS_MAX}}. An attack is s
 wheel behind its own and weakest against one a quarter ahead, and an achromatic creature or move is always even. The
 chart a player learns is the wheel the world is painted with.
 
-![The hue wheel with the starter project's species and region signature hues placed on it. Achromatic species sit in the centre.](../../output/figures/fig_hues.png){#fig:hues width=75%}
+![The hue wheel with the starter project's species and region signature hues placed on it. Achromatic species sit in the centre. Note that the species are spread all the way round the wheel.](../../output/figures/fig_hues.png){#fig:hues width=75%}
 
 A creature is a species, a level up to {{MAX_LEVEL}}, experience, vigor, at most {{MAX_KNOWN_MOVES}} known moves and a
 variation of {{STAT_COUNT}} small flat bonuses; a party holds up to {{PARTY_SIZE}} creatures and storage {{STORAGE_SIZE}}. Knowledge of a species feeds the reveal for things ([@sec:things]): seen starts at
@@ -77,22 +79,22 @@ turn and returns the next battle and the events that happened, without changing 
 party of up to {{MAX_BATTLE_PARTY}} creatures with one in play. An action is a move, a scramble when no move has uses
 left, a switch, a run in a wild battle, a capture (attunement, in the interface), or a bag item. Actions that are
 not moves come first; among equals the higher staged pace goes first, and a tie is one seeded draw. Stats take stages
-from minus to plus {{MAX_BATTLE_STAGE}}. A hit does
+from minus to plus {{MAX_BATTLE_STAGE}}. A hit does the damage given by [@eq:damage],
 
-$$ b = \Big\lfloor \frac{p\,(\ell + {{DAMAGE_LEVEL_OFFSET}})\,A}{G \cdot {{DAMAGE_DIVISOR}}} \Big\rfloor, \qquad \text{damage} = \max\big(1,\ \lfloor b\, s\, m \rfloor\big) $$ {#eq:damage}
+$$ b = \Big\lfloor \frac{p\,(\ell + {{DAMAGE_LEVEL_OFFSET}})\,A}{G \cdot {{DAMAGE_DIVISOR}}} \Big\rfloor, \qquad \text{damage} = \max\big(1,\ \lfloor b\, r\, m \rfloor\big) $$ {#eq:damage}
 
 where $p$ is the move's power, $\ell$ the user's level, $A$ the user's staged force or pace, $G$ the target's staged
-guard, $m$ the hue multiplier rounded to hundredths and $s$ a spread drawn once from {{SPREAD_MIN}} to {{SPREAD_MAX}}
+guard, $m$ the hue multiplier rounded to hundredths and $r$ a spread drawn once from {{SPREAD_MIN}} to {{SPREAD_MAX}}
 percent, written as a fraction; the damage never exceeds the target's remaining vigor. The scramble has power
 {{SCRAMBLE_POWER}}, no hue and a recoil of {{SCRAMBLE_RECOIL}} percent of the damage dealt. A run gains {{RUN_BONUS}}
 percentage points for each earlier failure.
 
 **Capture.** Attuning the lens to a creature in a wild battle comes before moves, so a failed attempt costs the turn.
-The odds are a plain function of what is known:
+The odds $P$ are a plain function of what is known ([@eq:capture]):
 
-$$ \pi = {{WEAKNESS_WEIGHT}}\,w + {{ACCORD_WEIGHT}}\,\alpha + {{FAMILIARITY_WEIGHT}}\,\phi, \qquad P = \min\big(P_{\max},\ P_{\min} + (P_{\max} - P_{\min})\,\pi + \delta\big) $$ {#eq:capture}
+$$ \theta = {{WEAKNESS_WEIGHT}}\,\omega + {{ACCORD_WEIGHT}}\,\alpha + {{FAMILIARITY_WEIGHT}}\,\phi, \qquad P = \min\big(P_{\max},\ P_{\min} + (P_{\max} - P_{\min})\,\theta + \delta\big) $$ {#eq:capture}
 
-where $w = 1 - v / v_{\max}$ is the share of vigor lost, $\alpha = \tfrac{1}{2}(1 + \cos(\lambda - \kappa))$ is how near the
+where $\omega = 1 - v / v_{\max}$ is the share of vigor lost ($v$ is the target's current vigor and $v_{\max}$ its greatest), $\alpha = \tfrac{1}{2}(1 + \cos(\lambda - \kappa))$ is how near the
 lens hue $\lambda$, the signature hue of the region the player stands in, is to the creature's hue $\kappa$
 ({{NEUTRAL_ACCORD}} when either is missing), $\phi$ is the species' knowledge, $\delta$ is the shift of a lens filter, at most
 {{MAX_LENS_SHIFT}} percentage points, $P_{\min}$ is {{CAPTURE_FLOOR}} and $P_{\max}$ is {{CAPTURE_CEILING}}: no attempt is
@@ -104,18 +106,24 @@ party and sets the one rest point a lost battle returns the player to.
 
 ## Growth in play {#sec:growth}
 
-The rule is pure, and the simulation asks it at the three moments something that feeds it can have changed: when a battle is
-left, because a level may have been gained; in a step in which a tile reached a new stage, because a region's attunement
-may have risen; and when a one-shot deed has been applied, because a finished task, a capture or a script's deed can open a
-whole region, or another map, with no tile near the player reaching a stage. It reads every region of every map of the
-game, so a region of the creature's hue on any map counts. A creature that is ready is replaced in its place, in the party
-first and then in storage, and a creature-changed event is raised; a form that is itself ready changes again in the same
-pass. The change draws no random number and lives in the party and storage, so it is the same in every view, in a recording
-and in a save. The interface says it in the active language through the box a script's lines use, but never over one: the
-line waits in a queue until no box is open, no script is running and no battle is on.
+A species may name a form it becomes. A creature is **ready** to change when it has reached the level that form asks for, if
+one is given, and the player is **attuned** to a region of the creature's own hue: at least a stated share of that region's
+tiles are at a stated stage or later, where a region counts as of the creature's hue within {{HUE_REACH}} degrees. Growth is
+therefore tied to exploration, the game's one subject, and a creature changes because the player has come to know the place
+it belongs to.
 
-## Saves and recordings {#sec:saves}
+The rule is a pure function in the rules layer, and the simulation asks it at the three moments something that feeds it can
+have changed: when a battle is left, because a level may have been gained; in a step in which a tile reached a new stage,
+because a region's attunement may have risen; and when a one-shot deed has been applied, because a finished task, a capture
+or a script's deed can open a whole region, or another map, with no tile near the player reaching a stage. It reads every
+region of every map of the game. A creature that is ready is replaced in its place, in the party first and then in storage,
+and a creature-changed event is raised; a form that is itself ready changes again in the same pass. The change draws no
+random number and lives in the party and storage, so it is the same in every view, in a recording and in a save. The
+interface says it in the active language through the box a script's lines use, but never over one: the line waits in a queue
+until no box is open, no script is running and no battle is on.
 
-A save turns a state into a versioned plain object and back. The storage layer keeps {{SAVE_SLOTS}} slots for each
-project, one of them the autosave, written every {{AUTOSAVE_SECONDS}} seconds, and refuses to overwrite a save it cannot
-read.
+## Saves {#sec:saves}
+
+A save turns a state into a versioned plain object and back. The storage layer keeps {{SAVE_SLOTS}} slots for each project,
+one of them the autosave, written every {{AUTOSAVE_SECONDS}} seconds, and refuses to overwrite a save it cannot read.
+Recordings, which store intents rather than state, are in [@sec:recordings].

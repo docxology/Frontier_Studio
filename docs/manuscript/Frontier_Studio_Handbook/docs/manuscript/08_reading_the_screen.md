@@ -1,16 +1,16 @@
 # Reading the Screen {#sec:screen}
 
-*Teasel hands you the lens and shows you how to hold it: brass ring, glass disc, a small warm core. "It is not a weapon," she says, "and you will not fire it. Look through it." You raise it, and the edges of the world fill in with a gray frame, with a strip of letters along the top and a tiny square of country at the corner, and a name at the bottom with a bar beside it that is mostly dark. "That is how much of this place is yours," she says. "Not much yet."*
+*Teasel takes the lens you have carried since the ferry and shows you how to hold it properly: brass ring, glass disc, a small warm core. "It is not a weapon," she says, "and you will not fire it. Look through it." You raise it, and the edges of the world fill in with a gray frame, with a strip of letters along the top and a tiny square of country at the corner, and a name at the bottom with a bar beside it that is mostly dark. "That is how much of this place is yours," she says. "Not much yet."*
 
-A Frontier game shows you very little on top of the world, and what it does show follows the same rule as everything else. The words and marks of the display are drawn through the reveal, so in ground you do not know they are sparse and gray, and in ground you know well they are full colour.
+A Frontier game shows you very little on top of the world, and what it does show follows the same rule as everything else. The words and marks of the display are drawn through the reveal, so in ground you do not know they are sparse and gray, and in ground you know well they are full colour. This chapter describes the Playtest, which has the whole display; a game played from a link has none of it, and the table at the end says exactly what each place has.
 
 ## From above
 
-The top-down view has almost nothing laid over it. When you face something you can act on, a short prompt appears at the bottom of the picture: the interact key, then the action, "F  Read" for a sign, "F  Talk" for a person. If you have rebound the interact key, the prompt still prints the default, F, so go by the key you chose. Everything else is the world. (In a game played from a link there is not even the prompt.)
+The top-down view has almost nothing laid over it. When you face something you can act on, a short prompt appears at the bottom of the picture: the interact key, then the action, "F  Read" for a sign, "F  Talk" for a person. If you have rebound the interact key, the prompt still prints the default, F, so go by the key you chose. Everything else is the world.
 
 ## On the ground: the heads-up display
 
-The two views that stand on the ground, the chase view and first person, add a small display, all of it around the edges so that the middle stays clear. Both have the same four parts:
+The two views that stand on the ground in the Playtest, the chase view and first person, add a small display, all of it around the edges so that the middle stays clear. Both have the same four parts:
 
 - **The compass.** A strip along the top shows the direction you are facing, with the letters N, E, S and W at the points of the compass and ticks between them.
 - **The corner map.** In the upper left is a small map of the ground around you with north at the top. Tiles you do not know are a gray stipple, and known ones take their region's colour. You are a bright block with a pointer on the side you face.
@@ -34,7 +34,7 @@ Press **Tab** or **P** to open the pause menu. On a gamepad it is **Start**, and
 : The pause menu's entries and what each does in the Playtest. {#tbl:pause}
 
 | Entry | What it does |
-|---|---|
+|-------|-----------------------------------------------|
 | Party | The creatures you carry, one row each with its level, a swatch of its hue and a bar of its vigor. Choose one to see its stats and moves, and to move it up or down, send it to the store, or release it. |
 | Bag | What you hold, with counts. Choose an item to read about it and, if it can be used here, to use it on a creature of your party. |
 | Index | Every kind of creature, in order. A kind you have not met is question marks. A kind you have seen shows how well it is known, a kind you hold shows its hue and base stats, and a mastered kind also shows the moves it starts with. |
@@ -54,21 +54,19 @@ The studio's Playtest window has everything described in this book. A game on a 
 : What the studio's Playtest window has, and what a game played from a link has. {#tbl:where}
 
 | Feature | The Playtest window | A game played from a link |
-|---|---|---|
-| The three views, V to step, `1`, `2` and `3` to choose | yes | yes |
-| Keyboard, gamepad and mouse look | yes | yes |
-| Touch controls | yes | yes, there from the first picture on a touch screen |
-| A start card: "Tap or press any key to start" | no | yes, and again after the page was hidden |
-| Dialogue and battles | yes | yes |
-| A creature changing form | yes | yes |
-| The pulse where a place changes stage | yes | yes |
+|--------------------------------|------------------------------|------------------------------|
+| The three views, with V and `1`, `2`, `3` | yes | yes |
+| Keyboard, gamepad, mouse look and touch | yes | yes; touch controls from the first picture on a touch screen |
+| A start card, "Tap or press any key to start" | no | yes, and again after the page was hidden |
+| Dialogue, battles, changes of form, the pulse, sound | yes | yes |
 | The prompt and the heads-up display | yes | no |
 | The pause menu with party, bag and index | yes | no |
-| The pause menu with a working Settings screen | no | yes |
-| Saved games | yes, as an autosave | no |
-| Sound | yes | yes |
-| Where the choices are made | a settings drawer: keys, view at start, comfort, stage marks, language, volume | the pause menu's Settings: view at start, comfort, stage marks, language, volume, mute |
+| A working Settings screen in the pause menu | no, a note | yes |
+| Saved games | yes, an autosave | no |
+| Where choices are made | the settings drawer | the pause menu's Settings |
 | Changing the keys | yes | no |
-| Game language | in the drawer, when the game has more than one | in Settings, or from the page address, as `?lang=` followed by a code |
+| Language, when the game has more than one | the drawer | Settings, or `?lang=` and a code in the address |
 | Reduced motion | the drawer, starting from the system's choice | Settings, starting from the system's choice |
 | High contrast | the drawer, starting from the system's choice | the system's choice |
+
+You can read the screen now. The next chapter lists every control in one place.

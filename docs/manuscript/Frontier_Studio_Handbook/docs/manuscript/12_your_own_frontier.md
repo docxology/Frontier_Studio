@@ -2,7 +2,7 @@
 
 *Teasel puts a stub of charcoal in your hand and turns you to face the wall of the lamp-hut. It is covered, floor to rafters, with the pencilled outlines of places: the Stair, the sound, the sedge, the crossing where the drover waits. Some are fine and some are crooked. At the edge, one patch of plaster is still bare. "Everyone who has walked far enough ends up here," she says. "The map has your handwriting in it by now. Draw the next piece."*
 
-If you have played this far, you already know most of what a maker needs to know, because a Frontier game is the same four ideas every time, in different clothes: one world seen three ways, a rule for how a place looks as it becomes known, creatures whose colours are their rules, and a story made of simple conditions and deeds. This chapter is the studio in two pages. The full book for makers is the creator's handbook in the repository's `docs/handbook/` folder, with {{HANDBOOK_PAGES}} pages, and this chapter points you to it.
+If you have played this far, you already know most of what a maker needs to know, because a Frontier game is the same four ideas every time, in different clothes: one world seen three ways, a rule for how a place looks as it becomes known, creatures whose colours are their rules, and a story made of simple conditions and deeds. This chapter is the studio in two pages. The full book for makers is the creator's handbook in the repository's `docs/handbook/` folder, with {{HANDBOOK_PAGES}} pages, and this chapter points you to it. If you have not yet played, begin at the games' own address, <https://docxology.github.io/Frontier_Studio/>, and come back.
 
 ## Page one: what a game is made of
 
@@ -12,7 +12,7 @@ Everything in a game has to be the maker's own. The repository's checks fail for
 
 ## Page two: the studio
 
-The studio is a web page. You start it with one command from the repository's root, and open the address it prints. It wants Node {{NODE_MINIMUM}} or newer and a single run of `npm ci`.
+The studio is a web page. You can try it without installing anything: the games' public site has a link to it, and it opens on the default game, with its changes kept in your browser until you save them to a file. To make a game of your own, run it on your machine. You start it with one command from the repository's root, and open the address it prints. It wants Node {{NODE_MINIMUM}} or newer and a single run of `npm ci`.
 
 ```bash
 node tools/serve.mjs
@@ -20,10 +20,10 @@ node tools/serve.mjs
 
 It opens one game at a time, and a **Game** list in its header switches between the games in the `games/` folder. It is a set of **{{WORKSHOP_COUNT}} workshops** around a live game, with {{WORKSHOPS_LIVE}} working and {{WORKSHOPS_PLANNED}} planned ([@tbl:workshops]).
 
-: The workshops of the studio. {#tbl:workshops}
+: The workshops of the studio. Notice that the Playtest is the first, and that it is the window the rest of this book describes. {#tbl:workshops}
 
 | Workshop | What it is for |
-|---|---|
+|-------------|-------------------------------------------------|
 | Playtest | Play the open game in any of the three views, with tools for testing it, autosaves and recordings. It is the window this book has been describing. |
 | Maps | Paint tiles, walls, regions and wild places; make new maps; choose where the player starts. |
 | Regions and reveal | Name and colour regions, choose the order their colours arrive in, tint the mist, and tune the curves from the chapter on waking places. |
@@ -52,8 +52,10 @@ You are free to do this. The whole repository, the games included, is under the 
 
 ## Sharing it
 
-A finished game can be exported as a page of its own that any web host serves, packaged as a folder that opens by double-click, or put, with every other game and the studio, on a public site in one command, `node tools/frontier.mjs site`. A site is plain files; publishing it is an ordinary push of a branch, which this book leaves to the maker's handbook.
+A finished game can be exported as a page of its own that any web host serves, packaged as a folder that opens by double-click, or put, with every other game and the studio, on a public site in one command, `node tools/frontier.mjs site`. A site is plain files, and publishing it is an ordinary push of a branch, which this book leaves to the maker's handbook. The address in the preface is a site made this way, so a game you make can be played from a link in the same fashion.
 
-When you export a game, remember what the chapter on reading the screen said: the page is smaller than the Playtest. It has the three views, touch, a gamepad, a start card, sound, a pause menu with Settings and a choice of language. It has no heads-up display, no party, bag or index screens, and no saved games. Say so to the people you hand it to, and the last of those especially.
+Whatever you hand to people, tell them what the page is: it is smaller than the Playtest, as the chapter on reading the screen set out. Tell them above all that it has no saved games, because a walk that vanishes when the tab closes is a surprise only if nobody said so.
 
 If you want to know why the code has layers, why the rules are data and why the reveal is a single function, that is the other manuscript in this repository, the technical paper on the architecture. It is the companion to this book, which is the one for the person holding the controls.
+
+The glossary that follows gathers the book's terms in one place.

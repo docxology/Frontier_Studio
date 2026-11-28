@@ -146,12 +146,20 @@ export function architectureFacts(fact) {
     for (const view of Object.keys(recordings)) if (have(view)) recordings[view]++;
     if (Object.keys(recordings).every(have)) threeViews++;
   }
+  // 08_verification.md says each game has a whole-game recording in each of the three views; a game that lacks one makes that false.
+  if (threeViews !== ids.length) throw new Error(`games: ${ids.length - threeViews} of ${ids.length} games lack a whole-game recording in one of the three views; the paper says each has one in each view (08_verification.md, 12_limitations.md)`);
   fact('playthroughTopdown', String(recordings.topdown), 'games with recordings/playthrough.json');
   fact('playthroughChase', String(recordings.chase), 'games with recordings/playthrough-chase.json');
   fact('playthroughFirstperson', String(recordings.firstperson), 'games with recordings/playthrough-firstperson.json');
   fact('playthroughRecordings', String(recordings.topdown + recordings.chase + recordings.firstperson), 'whole-game recordings of the three views, summed over the games');
   fact('gamesInThreeViews', String(threeViews), 'games with a whole-game recording in each of the three views');
   fact('licenceName', grab('tools/export.mjs', /export const LICENCE = \{ name: '([^']+)'/), 'LICENCE.name in tools/export.mjs');
+
+  // The open work: the backlog entries the next-actions list names, counted once each (TODO.md, "Do next").
+  const todo = read('TODO.md');
+  const doNext = todo.match(/^## Do next\n([\s\S]*?)^## /m);
+  if (!doNext) throw new Error('TODO.md: could not find the "Do next" section');
+  fact('openBacklogEntries', String(new Set(doNext[1].match(/\*\*[A-Z]-\d+\*\*/g) ?? []).size), 'backlog keys in bold in the "Do next" list of TODO.md, each counted once');
 
   // The gate: one line for each check of tools/check.mjs (the test run and the type check report without run()).
   const gate = read('tools/check.mjs');

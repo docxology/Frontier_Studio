@@ -1,4 +1,4 @@
-# Glossary {#sec:glossary}
+# Glossary {#sec:glossary .unnumbered}
 
 **Achromatic.** Having no hue. A creature or move with no colour gains and loses nothing by the hue chart.
 
@@ -6,29 +6,65 @@
 
 **Attunement.** How much of a region you know: the share of its tiles at Mono or later, shown as the percentage beside its name, with a bar of the stages.
 
+**Bag.** What you carry, with a count for each kind of item. In the Playtest it is a screen of the pause menu, and in a battle it is a row of the battle menu.
+
 **Beacon.** A special tile that lights the first time you stand on it and raises the ground around it for as long as you stay.
 
 **Challenger.** A person who battles on sight, along the line they are facing.
 
 **Change of form.** A creature growing into another kind once it has reached the level that kind asks for and you have grown attuned to a region of its own colour. It keeps its level, its experience, its private bonus and the moves it knew.
 
-**Chase view.** The view from a camera behind and above you, so that you are in the picture. It is steered like first person and has the compass, the corner map and the region's name, but no lens and no reticle.
+**Chase view.** The view from a camera behind and above you, so that you are in the picture. It is steered like first person.
+
+**Compass.** The strip along the top of the heads-up display that shows which way you face.
+
+**Confirm.** The action that chooses a row, finishes a line of text and turns a dialogue page: Enter, Space or E, a pad's bottom button, or OK on a touch screen.
+
+**Corner map.** The small map in the upper left of the heads-up display, with north at the top. Tiles you do not know are a gray stipple.
 
 **Deed.** Something you did that the game counts as knowing a place: standing on a beacon, attuning a kind of creature for the first time, or finishing a region's task.
+
+**Drawer.** The panel of the studio window, opened from its Settings button, that holds the comfort choices, the language, the volume and the keys.
 
 **Exploration.** The number from zero to one that the game keeps for each tile. It only rises.
 
 **Faint.** To be at no vigor. A fainted creature cannot act.
 
-**First person.** The view through your own eyes, with the whole heads-up display.
+**Field of view.** How wide the picture is, in degrees, in the chase view and on the ground.
+
+**First person.** The view through your own eyes.
+
+**Fixed horizon.** A comfort choice that keeps the horizon still, and so overrides head bob.
 
 **Force, guard, pace, vigor.** A creature's {{STAT_COUNT}} stats. Force gives a strike its power, guard turns a blow aside, pace decides who moves first and powers a surge, and vigor is how much it can take.
+
+**Fork.** A copy of a game that you rename and change, as the licence allows.
+
+**From a link.** How a published game is played: as a page in a browser, with a start card, touch controls and a Settings screen, and with no heads-up display and no saved games.
+
+**Head bob.** A slight lift and fall of the horizon with each step in first person. It is off unless you turn it on.
+
+**Heads-up display.** The compass, corner map, region name and bar, and, in first person, the lens and the reticle. The Playtest draws it; a game played from a link does not.
+
+**Hearth.** A place a maker has made for resting. Using one heals your party and makes it your rest point.
+
+**High contrast.** A choice, taken from your system, that thins the mist at every stage.
 
 **Hue.** A colour as a place on the wheel, in degrees. The **hue chart** is that wheel used as the rule for strong and weak hits.
 
 **Index.** The list of every kind of creature, gray until met.
 
+**Interact.** To act on what you are facing: read, talk, take, open or look. The key is F, a pad's bottom button, or OK.
+
+**Item.** Something you carry. There are {{ITEM_KIND_COUNT}} kinds: a tonic mends vigor, a whetstone raises a stat for one battle, a lens filter improves your next attempt to attune, and a key is a thing the story looks for.
+
+**Knowledge of a kind.** How well you know a kind of creature: **unmet**, **seen**, **captured** or **mastered**. It only rises and decides how clearly the creature is drawn.
+
 **Lens.** The lantern-lens you carry, for looking closely, attuning creatures and lighting beacons.
+
+**Maker.** Someone who makes a game with the studio.
+
+**Message box.** The box at the foot of a battle screen where the game tells you what happens, one line at a time.
 
 **Mist.** The veil over places you do not know well.
 
@@ -38,15 +74,21 @@
 
 **Playtest.** The studio's window for playing a game, with every screen and tool.
 
+**Plate.** The small panel in a battle that shows a creature's name, level and bar of vigor.
+
 **Prompt.** The short line that names the key and the action for what you are facing.
 
 **Pulse.** The short ring or band of light that spreads from a place when it reaches a new stage.
 
 **Quirk.** A creature's small private bonus to a stat, fixed for life.
 
+**Reduced motion.** A choice, starting from your system's, that stills the drifting mist and turns moves and pulses into gentle fades.
+
 **Region.** A named part of a map with its own signature colour.
 
 **Rest point.** Where you come back to after losing a battle: the last place you rested or, at first, where you began.
+
+**Reticle.** The mark in the middle of the first-person picture that shows what you are pointing at.
 
 **Reveal.** The one rule that turns how well a place is known into how it looks and sounds.
 
@@ -56,11 +98,15 @@
 
 **Sight.** Looking. It raises the ground around you up to the Mono stage and no further.
 
+**Sprint.** Walking faster while Shift is held, or while the touch pad is pushed to its edge.
+
 **Stage.** One of the {{STAGE_COUNT}} named degrees of knowing a place: **Unseen** (coarse, misted, gray), **Sketch** (sharper, nearly gray), **Mono** (full detail and one colour), **Spectrum** (the other colours open) and **Metallic** (full colour with a moving sheen).
 
 **Stage marks.** An optional pattern, different for each stage, that lets you read how well a place is known without colour.
 
 **Start card.** The card a game played from a link shows before anything moves: "Tap or press any key to start". It comes back, asking you to continue, after the page was hidden.
+
+**Studio.** The workshop for making these games. It is a web page with a set of workshops around a live game.
 
 **Task.** Something a region asks of you, done once when its condition is met.
 
@@ -68,4 +114,12 @@
 
 **Top-down view.** The view from straight above, where you walk from tile to tile. Also called "from above".
 
+**Turn speed.** A multiplier on how fast the keys, a pad and the mouse turn you.
+
 **Uses.** How many times a move can be used before rest restores it.
+
+**View at start.** The comfort choice for which of the three views a new game begins in.
+
+**Wild place.** A place a maker has marked, where walking may start a battle with a creature of the wild.
+
+**Workshop.** One of the studio's windows, each for one part of a game, such as maps, creatures or art.

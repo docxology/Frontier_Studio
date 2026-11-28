@@ -1,10 +1,10 @@
 # Creatures of the Hue Wheel {#sec:creatures}
 
-*Past the last fence post the sedge comes up to your knees, and something in it moves against the wind. You stop. A shape lifts its head above the reeds: a low, round, gray thing the colour of wet slate, with no face you can read. It does not look at you. It does not look like anything you have a name for. Teasel, behind you, speaks quietly. "Do not guess. Look until it has an outline, and then you can ask what it is."*
+*Past the last fence post the sedge comes up to your knees, and something in it moves against the wind. You stop, and the small creature that came with you goes still at your heel. A shape lifts its head above the reeds: a low, round, gray thing the colour of wet slate, with no face you can read. It does not look at you. It does not look like anything you have a name for. Teasel, behind you, speaks quietly. "Do not guess. Look until it has an outline, and then you can ask what it is."*
 
 Creatures in a Frontier game carry a colour instead of an element. Which one has the advantage over which is decided by where their two colours sit on the wheel the world is painted with, so the chart you learn is the wheel you walk through. A plain gray creature has no colour at all and is even against everything. Most creatures look like that before you know them.
 
-![The colour wheel, with the starter game's creatures and regions placed on it; a creature with no hue sits in the centre.](../../output/figures/fig_hues.png){#fig:hues width=75%}
+![The colour wheel, with the starter game's creatures on the ring at their hues, in degrees, and its regions as ticks on the inside; a creature with no hue sits in the centre. Notice that the creatures are spread all the way round the wheel, and that the gray one stands in the middle, on no side of anything.](../../output/figures/fig_hues.png){#fig:hues width=75%}
 
 ## Meeting them
 
@@ -33,7 +33,7 @@ When a move hits, its hue is set against the hue of the creature it strikes, and
 
 ## Your party and the store
 
-You carry up to {{PARTY_SIZE}} creatures, in an order you choose, and a store keeps {{STORAGE_SIZE}} more. A creature you attune joins your party if there is room and goes to the store if not. The pause menu's party screen lets you move a creature up or down the order, send it to the store, or release it for good, which it asks you to confirm. The game will not let you arrange a party with nobody able to fight. Two honest notes: the party screen shows how many creatures wait in the store, but this version has no screen that brings one back; and when a creature could learn a move but already knows its full set, the battle text says so, but this version has no screen for choosing what to forget.
+You carry up to {{PARTY_SIZE}} creatures, in an order you choose, and a store keeps {{STORAGE_SIZE}} more. A creature you attune joins your party if there is room and goes to the store if not. In the Playtest, the pause menu's party screen lets you move a creature up or down the order, send it to the store, or release it for good, which it asks you to confirm. The game will not let you arrange a party with nobody able to fight. Two honest notes: the party screen shows how many creatures wait in the store, but this version has no screen that brings one back; and when a creature could learn a move but already knows its full set, the battle text says so, but this version has no screen for choosing what to forget.
 
 ## Growing
 
@@ -45,4 +45,8 @@ Some kinds of creature have a form they grow into, and it is not won in a fight.
 
 So a creature does not change because it has fought more. It changes because you have come to know the place it belongs to. Nothing needs pressing. The game looks whenever something that feeds the rule might have moved: when you leave a battle, when a place reaches a new stage, and when a deed lights up a region. The creatures you carry are looked at first, then the ones in the store, and the region that counts can be on any map of the game, not only the one under your feet.
 
-When one is ready, a box appears as soon as nothing else is being said, with no battle on and no one mid-sentence. It reads, with the two names filled in, "Your creature has grown attuned to its land. It becomes something new!", and has a second line if the new form knew a move at once. The change is made in place. The creature keeps its level, its experience, its private bonuses and the moves it already knew, and it keeps the same share of its vigor: a hurt creature is as hurt as it was, and a fainted one stays fainted. If the new form could have taught more moves than there is room for, the creature keeps what it had. The new form joins your index at once, as a kind you hold, and a creature already at a high enough level counts it as mastered. A form can itself have a form to grow into, and a creature that is ready for both changes twice in one go.
+When one is ready, a box appears as soon as nothing else is being said, with no battle on and no one mid-sentence. It reads, with the two names filled in, "Your creature has grown attuned to its land. It becomes something new!", and has a second line if the new form knew a move at once. The change is made in place. The creature keeps its level, its experience, its private bonuses and the moves it already knew, and it keeps the same share of its vigor: a hurt creature is as hurt as it was, and a fainted one stays fainted. If the new form could have taught more moves than there is room for, the creature keeps what it had. 
+
+The new form joins your index at once, as a kind you hold, and a creature already at a high enough level counts it as mastered. A form can itself have a form to grow into, and a creature that is ready for both changes twice in one go.
+
+A creature that looks back at you has a choice to make, and so do you. The next chapter is what happens when you meet one.

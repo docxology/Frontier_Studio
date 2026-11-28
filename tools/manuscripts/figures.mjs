@@ -229,6 +229,70 @@ function figureTriple() {
   return out;
 }
 
+// ---- The path of a frame, drawn from the code's own vocabulary ---------------------------------------------------
+
+/**
+ * The path of a frame and a step: what feeds the one writer, what reads what it wrote, and what is checked on the way.
+ * Added for the architecture paper (fig_frame.png); the handbook does not place it. The boxes are a fixed description of
+ * the loop in src/sim and src/render, not read from the code, so a change to the loop's shape changes this function.
+ */
+function figureFrame() {
+  const bw = 284;
+  const bh = 58;
+  const gapY = 40;
+  const gapX = 128;
+  const left = 16;
+  const top = 44;
+  const W = left * 2 + bw * 2 + gapX;
+  const H = top + 5 * bh + 4 * gapY + 20;
+  const out = canvas(W, H);
+  const main = [
+    ['input', 'devices make intents', [0.94, 0.94, 0.92], SOFT],
+    ['step', 'the only writer', [0.99, 0.9, 0.8], VERMILION],
+    ['GameState', 'plain data, savable', [0.86, 0.92, 0.97], BLUE],
+    ['view', 'reads, never writes', [0.86, 0.92, 0.97], BLUE],
+    ['frame', 'pixels, then overlays', [0.86, 0.92, 0.97], BLUE],
+  ];
+  // [title, subtitle, arrow label, direction: true when the arrow points at the main box]
+  const side = [
+    ['recording', 'intents and a digest', 'replay', true],
+    ['events', 'sound and pulses read', 'queues', false],
+    ['project', 'validated plain JSON', 'boots', true],
+    ['reveal()', 'one ramp for colour', 'colour', true],
+    ['digest', 'golden frames compare', 'hash', false],
+  ];
+  const lx = left;
+  const rx = left + bw + gapX;
+  const rowY = i => top + i * (bh + gapY);
+  text(out, 'the path of a frame and a step', left, 12, SOFT, 1);
+  main.forEach(([title, sub, fill, edge], i) => {
+    const y = rowY(i);
+    rect(out, lx, y, bw, bh, fill);
+    frameRect(out, lx, y, bw, bh, edge, 2);
+    centered(out, title, lx + bw / 2, y + 5, INK, 3);
+    centered(out, sub, lx + bw / 2, y + 35, GRAY, 2);
+    if (i > 0) {
+      const ax = lx + bw / 2;
+      line(out, ax, rowY(i - 1) + bh, ax, y - 2, [0.5, 0.52, 0.58], 1.6);
+      arrowHead(out, ax, y - 1, ax, rowY(i - 1) + bh, [0.35, 0.37, 0.43], 8);
+    }
+  });
+  ['intent', 'writes', 'read by', 'draws'].forEach((label, i) => text(out, label, lx + bw / 2 + 10, rowY(i) + bh + 12, SOFT, 2));
+  side.forEach(([title, sub, label, toMain], i) => {
+    const y = rowY(i);
+    rect(out, rx, y, bw, bh, [0.97, 0.97, 0.95]);
+    frameRect(out, rx, y, bw, bh, SOFT, 1);
+    centered(out, title, rx + bw / 2, y + 5, INK, 3);
+    centered(out, sub, rx + bw / 2, y + 35, GRAY, 2);
+    const ay = y + bh / 2;
+    const [x0, x1] = toMain ? [rx, lx + bw + 2] : [lx + bw, rx - 2];
+    line(out, x0, ay, x1, ay, [0.5, 0.52, 0.58], 1.6);
+    arrowHead(out, x1, ay, x0, ay, [0.35, 0.37, 0.43], 8);
+    centered(out, label, lx + bw + gapX / 2, ay - 20, SOFT, 2);
+  });
+  return out;
+}
+
 // ---- The reveal curves, from reveal() ---------------------------------------------------------------------------
 
 function figureCurves() {
@@ -317,14 +381,14 @@ function figureLayers() {
   for (const l of layers) (columns[rank[l]] ??= []).push(l);
   const files = Object.fromEntries(layers.map(l => [l, walk(join(ROOT, 'src')).filter(f => f.endsWith('.ts') && f.split('/')[0] === l).length]));
   const bw = 112;
-  const bh = 46;
+  const bh = 58;
   const gx = 62;
   const gy = 24;
   const left = 16;
-  const top = 44;
+  const top = 48;
   const rows = Math.max(...columns.map(c => c.length));
   const W = left * 2 + columns.length * bw + (columns.length - 1) * gx;
-  const H = top + rows * bh + (rows - 1) * gy + 56;
+  const H = top + rows * bh + (rows - 1) * gy + 60;
   const out = canvas(W, H);
   const pos = {};
   columns.forEach((col, ci) => {
@@ -348,15 +412,15 @@ function figureLayers() {
     rect(out, x, y, bw, bh, headless ? [0.86, 0.92, 0.97] : [0.99, 0.9, 0.8]);
     frameRect(out, x, y, bw, bh, headless ? BLUE : VERMILION, 2);
     centered(out, l, x + bw / 2, y + 8, INK, 2);
-    centered(out, `${files[l]} files`, x + bw / 2, y + 31, SOFT, 1);
+    centered(out, `${files[l]} files`, x + bw / 2, y + 34, GRAY, 2);
   }
-  text(out, 'an arrow points from a layer to a layer it may import from; arrows another path already implies are left out', left, 12, SOFT, 1);
-  rect(out, left, H - 30, 16, 12, [0.86, 0.92, 0.97]);
-  frameRect(out, left, H - 30, 16, 12, BLUE, 2);
-  text(out, 'headless: runs in Node, touches no browser global', left + 24, H - 28, INK, 1);
-  rect(out, left + 380, H - 30, 16, 12, [0.99, 0.9, 0.8]);
-  frameRect(out, left + 380, H - 30, 16, 12, VERMILION, 2);
-  text(out, 'may use the browser', left + 404, H - 28, INK, 1);
+  text(out, 'an arrow points from a layer to a layer it may import from', left, 12, GRAY, 2);
+  rect(out, left, H - 34, 20, 16, [0.86, 0.92, 0.97]);
+  frameRect(out, left, H - 34, 20, 16, BLUE, 2);
+  text(out, 'headless: runs in Node', left + 28, H - 34, INK, 2);
+  rect(out, left + 330, H - 34, 20, 16, [0.99, 0.9, 0.8]);
+  frameRect(out, left + 330, H - 34, 20, 16, VERMILION, 2);
+  text(out, 'may use the browser', left + 358, H - 34, INK, 2);
   return out;
 }
 
@@ -443,6 +507,7 @@ const DRAW = {
   'fig_triple.png': figureTriple,
   'fig_curves.png': figureCurves,
   'fig_layers.png': figureLayers,
+  'fig_frame.png': figureFrame,
   'fig_hues.png': figureHues,
 };
 

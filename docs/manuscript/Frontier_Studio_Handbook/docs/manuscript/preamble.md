@@ -24,6 +24,9 @@ package is needed. Margins are generous and the leading is loose.
 \usepackage{geometry}
 \geometry{margin=1.35in,includefoot}
 \linespread{1.1}
+% No single line of a paragraph is left alone at the head or foot of a page.
+\widowpenalty=10000
+\clubpenalty=10000
 \usepackage{float}
 \usepackage{graphicx}
 
@@ -53,7 +56,10 @@ package is needed. Margins are generous and the leading is loose.
 \urlstyle{same}
 \hypersetup{
     colorlinks=true,
-    allcolors=ember
+    allcolors=ember,
+    linkcolor=ember,
+    citecolor=ember,
+    urlcolor=ember
 }
 \usepackage[capitalise,noabbrev]{cleveref}
 \usepackage{natbib}

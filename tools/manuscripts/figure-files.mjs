@@ -8,6 +8,7 @@ export const FIGURES = {
   'fig_triple.png': 'One scene in the three views: the top-down view, the chase view from behind the player and the first-person view, drawn from the same game state.',
   'fig_curves.png': 'The reveal curves: texel count, mist, saturation, hue span and metallic strength against exploration, drawn from reveal() itself, with the stage starts marked.',
   'fig_layers.png': 'The layers of src/ and the imports each may make, drawn from tools/boundaries.mjs as a diagram with the redundant arrows removed.',
+  'fig_frame.png': 'The path of a frame and a step: input becomes an intent, the step is the only writer of the game state, a view reads the state into a frame, and the project, the reveal, recordings, events and frame digests meet that path.',
   'fig_hues.png': 'The hue wheel with the starter project\'s species and region signature hues placed on it; achromatic species sit in the centre.',
 };
 

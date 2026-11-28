@@ -2,11 +2,11 @@
 
 *The gray shape in the sedge turns toward you at last, and the whole meadow seems to hold still. You hear your own companion take one step forward. Teasel does not move to help. "You have a lens," she says. "A lens is for looking closely. But looking closely at a thing that is afraid of you takes some patience." The reeds part. Something unknown appears.*
 
-A battle is part of the game itself, and the same in all three views. Its chance is seeded, which means a recorded battle plays out again exactly as it did. While a battle is on, the world stands still around it. You cannot walk, no script advances, and no time passes outside it. You can still press V, or `1`, `2` or `3`, to change how you are looking at it: a flat screen from above, and staged in the world in front of you, seen from the chase camera or from your own eyes.
+A battle is part of the game itself, and the same in all three views. While a battle is on, the world stands still around it. You cannot walk, no script advances, and no time passes outside it. You can still press V, or `1`, `2` or `3`, to change how you are looking at it: a flat screen from above, and staged in the world in front of you, seen from the chase camera or from your own eyes.
 
 ## What is on the screen
 
-Two **plates**, one for the foe at the upper left and one for your own creature on the right, each with a name, a level and a bar of vigor. Your own plate also shows the vigor as numbers. A foe you have never met shows question marks for its name and is drawn as a gray shape. Along the bottom, on the left, is the **message box**, where the game tells you what happens one line at a time, typed out as it goes. Press confirm to finish a line at once and again to move on, or just wait and the next line comes by itself. While you are choosing, the message box instead holds a line of help describing whichever row the cursor is on. To the right of the box is the menu, which shows {{MENU_ROWS}} rows at a time.
+Two **plates**, one for the foe at the upper left and one for your own creature on the right, each with a name, a level and a bar of vigor. Your own plate also shows the vigor as numbers. A foe you have never met shows question marks for its name and is drawn as a gray shape. Along the bottom, on the left, is the **message box**, where the game tells you what happens one line at a time, typed out as it goes. Press confirm to finish a line at once and again to move on, or just wait. While you are choosing, the box holds a line of help for whichever row the cursor is on. To the right of the box is the menu, which shows {{MENU_ROWS}} rows at a time.
 
 ## Your five choices
 
@@ -38,8 +38,10 @@ Each turn you choose, then the foe chooses, and both are carried out together. S
 
 A fainted creature stays at no vigor. If you have another that can fight, the screen shows **Next**, a list of your party, and you must pick one. It cannot be put off. If the foe loses a creature, you earn experience, shared evenly among your creatures that have faced it and can still fight, and the text tells you of any level reached or move learned.
 
-The battle ends when one side has nobody left, or when you run or attune successfully. The last line stays on the screen, and then the game says the battle is over. Press confirm to leave. The creatures that survive go back to your party, every creature you faced is now at least **seen**, and a creature you held is yours. If a level won in the battle has made a creature ready to change form, the change comes as you leave, as the chapter on creatures described.
+The battle ends when one side has nobody left, or when you run or attune successfully. Press confirm to leave. The creatures that survive go back to your party, every creature you faced is now at least **seen**, and a creature you held is yours. If a level won in the battle has made a creature ready to change form, the change comes as you leave, as the chapter on creatures described.
 
 ## Opponents
 
 A wild creature picks at random among what it may do. People play at one of {{SKILL_COUNT}} grades of skill: a novice picks at random, a steady opponent usually attacks and favours the hue chart, and a keen one weighs how much damage each move should do and will switch out of a matchup it is losing. No opponent uses an item, runs, or attunes a lens.
+
+Not every battle is a meeting in the grass. Some are started by people who have been watching the road, and the next chapter is about them.

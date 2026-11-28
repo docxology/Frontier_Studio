@@ -4,13 +4,13 @@
 
 The game can be seen three ways, and you may change between them whenever you like. **From above** looks straight down on a tile world. **The chase view** follows a little behind and above you, so that you are in the picture. **First person** puts the camera in your own eyes. It is one world. A tree to your north from above is the wall of leaves ahead of you on the ground, and nothing about the game changes when you switch. All three pictures are drawn from the same game state, so a creature or a signpost that is present in one is present in the others, as the three pictures in [@fig:triple] show.
 
-![One place, seen from above, from behind and from your own eyes, from the same state of the game.](../../output/figures/fig_triple.png){#fig:triple width=100%}
+![One place, seen from above, from behind and from your own eyes, from the same state of the game. Notice that the road and the signpost are in all three: only the camera differs.](../../output/figures/fig_triple.png){#fig:triple width=100%}
 
 ## The keys to switch
 
 Press **V** to step through the views: from above to the chase view, to first person, and back out to above. Press `1`, `2` or `3` to choose one directly: from above, the chase view, or first person. The number row and the number pad both work. On a gamepad the top one of the four buttons on the right steps through the views, and on a touch screen the **Switch view** button does. A gamepad and a touch screen have no direct choice, only the step. In the Playtest window there is also a button above the picture that names the view you would be switching to.
 
-A game can also begin in the view you prefer. The Settings of an exported game, and the drawer of the studio, each have a **view at start** choice, and a game's page address can end in `?view=chase` or `?view=firstperson` to begin in one of those. The chapter on playing comfortably says more.
+A game can also begin in the view you prefer. A game played from a link has a **view at start** row in its Settings, the studio's drawer has one too, and a game's page address can end in `?view=chase` or `?view=firstperson` to begin in one of those. The chapter on playing comfortably says more.
 
 The change between two views is a short move of the picture. From above it turns until you face the top of the screen and tips down toward the ground; between the chase view and first person the camera draws in toward your shoulders or back out again. If you have asked for reduced motion, every change is a plain cross-fade. You can switch whenever you like, even in the middle of a battle: from above a battle is a flat screen, and in the other two it is staged in front of you. It is the same battle in all three.
 
@@ -30,14 +30,16 @@ You steer exactly as you do on the ground: forward and back, a sidestep to eithe
 
 The camera keeps its distance but never goes into a wall. Back up against a tree and it comes in, closer and closer, until it is at your shoulders; backed all the way against something, the chase view is first person. Walk away from the wall and the camera rises and tips again as it goes out. If a sign or a person stands behind you, the camera stops in front of them rather than flying through. Something that does not block you, such as an item lying on the road, the camera may pass, and it grows thin as the camera nears it, so that it never fills the picture.
 
-Use the chase view when you want to **travel**: you can see where you are going, and where you are in it, and a battle is staged from the same camera. It has its own display of a compass, a corner map and the name of the region, described in the chapter on reading the screen, but no lens in the corner and no reticle; instead the thing you face is outlined in the picture. The camera may look at ground you have not seen, and then that ground is drawn as it is known, coarse, misted and gray. It never shows you a creature or a person that you could not have seen from where you stand.
+Use the chase view when you want to **travel**: you can see where you are going, and where you are in it, and a battle is staged from the same camera. In the Playtest it has its own small display of a compass, a corner map and the name of the region, described in the chapter on reading the screen, but no lens in the corner and no reticle; instead the thing you face is outlined in the picture. The camera may look at ground you have not seen, and then that ground is drawn as it is known, coarse, misted and gray. It never shows you a creature or a person that you could not have seen from where you stand.
 
 ## On the ground
 
 The first-person picture is {{FIRSTPERSON_WIDTH}} pixels wide and {{FIRSTPERSON_HEIGHT}} tall. You move freely: forward and back, side to side, and you turn to look. On a computer you can click the picture to let the mouse do the looking, and press Escape to give the mouse back; that works in the chase view too. Holding Shift sprints, at {{SPRINT_FACTOR}} times your walking pace, and it works from above as well.
 
-Use the ground view to **feel** a place: the fog closing in at a distance, the haze that hangs thicker over ground you do not know, the walls that rise on either side. It carries the whole heads-up display, described in the chapter on reading the screen: the lens, the reticle, a compass, a small corner map, and the name of the region with how much of it you know.
+Use the ground view to **feel** a place: the fog closing in at a distance, the haze that hangs thicker over ground you do not know, the walls that rise on either side. In the Playtest it carries the whole heads-up display, described in the chapter on reading the screen: the lens, the reticle, a compass, a small corner map, and the name of the region with how much of it you know. A game played from a link leaves the display out and shows you the world alone.
 
 ## What the views share
 
 Seeing does not depend on the view you are in. The game counts every tile that an eye anywhere in your own tile could see a part of, and it counts from where you stand, never from where the camera is. A wall that stops the view is itself seen, but what lies behind it is not, so the far side of a forest stays unknown until you walk around. All three views raise knowledge by the same rule, and the game is tested so that they never disagree about a fact of the world. What you are pointing at, what the prompt says and what the interact key does are the same in all three.
+
+You now have three ways to look. The next chapter goes back to the fog and shows how a place earns each stage of its colour.
