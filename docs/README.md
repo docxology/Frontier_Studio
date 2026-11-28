@@ -75,8 +75,8 @@ This page indexes every document under `docs/`, the handbook in `docs/handbook/`
 | Document | Owns |
 |---|---|
 | [manuscript/README.md](manuscript/README.md) | What the manuscripts are, their layout, the commands that check and render them, and the rules their text follows. |
-| [manuscript/Frontier_Studio_Architecture/README.md](manuscript/Frontier_Studio_Architecture/README.md) | The technical paper: one simulation and three views, the reveal contract, the layers, rules as data, the studio and how it is verified. |
-| [manuscript/Frontier_Studio_Handbook/README.md](manuscript/Frontier_Studio_Handbook/README.md) | The storybook player's guide to the paradigm and its games. |
+| [manuscript/Frontier_Studio_Architecture/README.md](manuscript/Frontier_Studio_Architecture/README.md) | [The PDF](manuscript/Frontier_Studio_Architecture/output/pdf/architecture.pdf). The technical paper: one simulation and three views, the reveal contract, the layers, rules as data, the studio and how it is verified. |
+| [manuscript/Frontier_Studio_Handbook/README.md](manuscript/Frontier_Studio_Handbook/README.md) | [The PDF](manuscript/Frontier_Studio_Handbook/output/pdf/handbook.pdf). The storybook player's guide to the paradigm and its games. |
 | [manuscript/historical-review-pdfs/README.md](manuscript/historical-review-pdfs/README.md) | An archive of the two original review PDFs and their fingerprints. It is never edited. |
 
 ## Guides outside `docs/`

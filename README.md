@@ -6,6 +6,8 @@ Frontier Studio is a studio and an engine, in plain TypeScript with no build ste
 
 **Play the games in a browser, with nothing to install:** <https://docxology.github.io/Frontier_Studio/>. The page lists every game under `games/`, and each plays from its link on a computer or a phone.
 
+**Read the two books, as PDFs kept in this repository:** [the architecture paper](docs/manuscript/Frontier_Studio_Architecture/output/pdf/architecture.pdf), a technical account of how the studio is built, and [the Player Handbook](docs/manuscript/Frontier_Studio_Handbook/output/pdf/handbook.pdf), a storybook guide to playing a Frontier game. The site carries both as well: [architecture.pdf](https://docxology.github.io/Frontier_Studio/manuscripts/architecture.pdf) and [handbook.pdf](https://docxology.github.io/Frontier_Studio/manuscripts/handbook.pdf).
+
 This page is the front door: what the repository is, how to run the studio, play, make a game, export it and test the code, and where every document lives. It does not explain the design or the formats; each section links to the document that does.
 
 Three ideas define every game made here:
