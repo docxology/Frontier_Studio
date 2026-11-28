@@ -1,0 +1,558 @@
+// The Playtest workshop: the canvas, the loop, input and the reveal inspector.
+// The session is created once and kept (context.keep), so switching to another workshop
+// detaches its page but leaves the game running (it ignores the keyboard while hidden),
+// and switching back shows the same game.
+
+import { createLoopGuard } from './guard.js';
+import { createToolsPanel } from './panel.js'; // S-09
+import { bootCarrying, needsReboot } from './tools.js'; // S-09
+import { installAudio } from '../../audio/hookup.js';
+import { regionKey, speciesNameKey } from '../../core/textkeys.js';
+import { createGamepad } from '../../input/gamepad.js';
+import { createKeyboard } from '../../input/keyboard.js';
+import { mergeIntents } from '../../input/merge.js';
+import { createPointerLook } from '../../input/pointer.js';
+import { createTouchControls } from '../../input/touch.js';
+import { mergeUi, routeUi,                 } from '../../input/interface.js';
+import { drawChase } from '../../render/chase.js';
+import { drawFirstPerson } from '../../render/firstperson.js';
+import { createFrame,                       } from '../../render/frame.js';
+import { fitCanvas } from './fit.js';
+import { drawChaseHud, drawHud } from '../../render/hud.js';
+import { createMomentsOverlay } from '../../render/moments.js';
+import { drawPrompt } from '../../render/prompt.js';
+import { setMissingGlyphHandler } from '../../render/text.js';
+import { drawTopDown } from '../../render/topdown.js';
+import { createTransitionController, drawTransition } from '../../render/transition.js'; // P-05
+import { drawWorldMap } from '../../render/worldmap.js';
+import { REVEAL_STAGES, reveal } from '../../reveal/reveal.js';
+import { bootProject } from '../../runtime/boot.js';
+import { SaveStorageError, SLOTS,              createAutosave, createSaveStore } from '../../runtime/storage.js';
+import { summarizeBattle } from '../../sim/battles.js';
+import { loadGame } from '../../sim/save.js';
+import { isBusy, runEntityScript, startScript } from '../../sim/script.js'; // S-06
+import { createEventBus } from '../../sim/events.js';
+import { record, restart,               } from '../../sim/replay.js';
+import { IDLE, nextView, viewNamed, walksOnGround, VIEW_ORDER,                                                               } from '../../sim/state.js';
+import { step } from '../../sim/step.js';
+import { createBattleSession } from '../../ui/battle-session.js';
+import {                drawDialogue, openDialogue, stepDialogue } from '../../ui/dialogue.js';
+import { createNotices } from '../../ui/notices.js';
+import { openSpeech } from '../../ui/speech.js';
+import { localizeSpeech, onLanguage, reopenDialogue, setLanguage, t as words, tr } from '../../ui/strings.js';
+import { drawMenu, MENU_BUTTONS, MENU_KEYS, MENU_OPEN_KEYS, menuOpen,                                                  NO_MENU_INPUT, openMenu, pausesWorld, stepMenu, topScreen } from '../../ui/menu.js';
+import { createPauseMenu } from '../../ui/screens/pause.js';
+import { pauseEnv } from './pause-env.js';
+import { coverage, valueAt } from '../../world/exploration.js';
+import { regionAt } from '../../world/map.js';
+                                                        
+                                                                
+import { comfortViewOptions, scaleTurn } from '../../render/comfort.js'; // P-07
+import { accessOptions } from '../../reveal/access.js';
+
+const STEP = 1 / 60;
+const VIEWS                                                                              = {
+  topdown: { draw: drawTopDown, frame: createFrame(240, 160), label: 'Top-down', keys: 'WASD or arrows to walk' },
+  chase: { draw: drawChase, frame: createFrame(320, 200), label: 'Chase', keys: 'W S to walk, A D to strafe, arrows or Q E to turn, the camera follows behind you' },
+  firstperson: { draw: drawFirstPerson, frame: createFrame(320, 200), label: 'First person', keys: 'W S to walk, A D to strafe, arrows or Q E to turn' },
+};
+
+const INSPECTOR_ROWS                                           = [
+  ['Region', 'region'], ['Exploration', 'exploration'], ['Resolution', 'texels'], ['Mist', 'mist'],
+  ['Saturation', 'saturation'], ['Hues open', 'hue-span'], ['Metallic', 'metallic'],
+];
+
+function el                                       (tag   , props                                                     = {})                           {
+  const e = document.createElement(tag);
+  if (props.id) e.id = props.id;
+  if (props.className) e.className = props.className;
+  if (props.text !== undefined) e.textContent = props.text;
+  return e;
+}
+
+                   
+                                  
+                 
+ 
+
+function createSession(ctx                 )          {
+  const { store, settings } = ctx;
+
+  // The page. It is built once and moved in and out of the shell's host.
+  const root = el('div', { className: 'playtest' });
+  const notice = el('p', { id: 'playtest-notice', className: 'notice' });
+  notice.setAttribute('role', 'status');
+  const canvas = el('canvas', { id: 'view' });
+  canvas.width = 240;
+  canvas.height = 160;
+  const toggle = el('button', { id: 'toggle-view' });
+  toggle.type = 'button';
+  const stage = el('section', { className: 'stage' });
+  stage.setAttribute('aria-label', 'Playtest');
+  const caption = el('p');
+  const viewName = el('span', { id: 'view-name' });
+  const keysText = el('span', { id: 'keys' });
+  caption.append(viewName, '. ', keysText, '. V steps through the views and 1, 2, 3 choose one. Stand on a beacon to open a region’s full colour.');
+  stage.append(notice, toggle, canvas, caption);
+
+  const inspector = el('aside', { className: 'inspector' });
+  inspector.setAttribute('aria-label', 'Reveal inspector');
+  const ramp = el('ul', { id: 'ramp' });
+  for (const s of REVEAL_STAGES) {
+    const li = el('li', { text: s.name });
+    li.dataset.stage = s.name;
+    ramp.append(li);
+  }
+  const rows = (list                                          ) => {
+    const dl = el('dl');
+    for (const [label, id] of list) dl.append(el('dt', { text: label }), el('dd', { id }));
+    return dl;
+  };
+  inspector.append(el('h2', { text: 'Reveal here' }), ramp, rows(INSPECTOR_ROWS), el('h2', { text: 'World' }), rows([['Tiles seen', 'seen'], ['Beacons lit', 'lit']]));
+  // The world map under the World figures, redrawn a few times a second rather than every frame.
+  const mapCanvas = el('canvas', { className: 'worldmap' });
+  mapCanvas.setAttribute('aria-label', 'World map');
+  inspector.append(mapCanvas);
+  const mapCtx = mapCanvas.getContext('2d');
+  if (!mapCtx) throw new Error('This browser gave no 2D canvas context for the world map.');
+  setInterval(() => {
+    if (!attached || !game) return;
+    const { map } = game.state;
+    const frame = createFrame(map.width * (map.width * 2 <= 220 ? 2 : 1), map.height * (map.width * 2 <= 220 ? 2 : 1));
+    drawWorldMap(frame, game.state);
+    mapCanvas.width = frame.width;
+    mapCanvas.height = frame.height;
+    mapCtx.putImageData(new ImageData(frame.data                                  , frame.width, frame.height), 0, 0);
+  }, 250);
+  root.append(stage, inspector);
+  const out = (id        , text        ) => {
+    const target = root.querySelector(`#${id}`);
+    if (!target) throw new Error(`The playtest page has no element with the id '${id}'`);
+    target.textContent = text;
+  };
+
+  // Everything that reacts to the simulation subscribes here; nothing reaches into the step.
+  const bus = createEventBus();
+  const transitions = createTransitionController(); // P-05: the move between views, advanced with real time
+  const moments = createMomentsOverlay(); // R-10: the pulse where a place changes stage
+  moments.attach(bus, () => game?.state ?? null);
+
+  // The game, booted from whatever valid project the store holds.
+  let game                                                = null;
+  let booted          = Symbol('nothing booted yet');
+  let bootedMaps          = null; // S-09: the map files the running game was booted from
+  let held                                                = null; // S-09: the last game, kept through a stretch of invalid edits
+  let dialogue                  = null;
+  // C-03: the battle screen (src/ui/battle.ts). While a battle is on it takes the keys, replaces the intent and is drawn over the view.
+  const battle = createBattleSession(() => game?.state ?? null);
+  bus.on('battle-turn', e => battle.feed(e));
+  let remake                          = null; // Q-04: builds the open box again, so a change of language re-renders it
+  setMissingGlyphHandler(ch => console.warn(`The font has no glyph for ${JSON.stringify(ch)}; a box is drawn in its place (docs/PROJECT_FORMAT.md lists what is supported).`));
+  let recorder                  = null;
+  let attached = false;
+  // Saved games: autosave every 30 s of play and when the page is hidden; resume on boot.
+  const saves = createSaveStore(() => window.localStorage);
+  const autosave = createAutosave(saves, (m) => queueMicrotask(() => { notice.textContent = m; notice.hidden = false; }));
+  const slotOf = (slot                 )         => { const s = String(slot); if ((SLOTS                     ).includes(s)) return s          ; throw new SaveStorageError('bad-slot', `'${s}' is not a save slot; use ${SLOTS.join(', ')}.`); };
+  // A script that says something opens the box. Closing it acknowledges through the simulation (a `confirm` on the next step), so a recording carries it.
+  let scripted = false;
+  let confirmNext = false;
+  bus.on('dialogue-requested', e => {
+    if (!game) return;
+    remake = () => { const s = localizeSpeech(e); return openSpeech(s.pages, VIEWS[need().state.view].frame.width, s.speaker); };
+    dialogue = remake();
+    scripted = true;
+  });
+
+  // A lost battle brought the player back to the rest point (src/sim/rest.ts): one line in the box, no confirm owed.
+  bus.on('party-recovered', () => { if (!game) return; remake = () => openDialogue(words('rest.recovered'), VIEWS[need().state.view].frame.width); dialogue = remake(); });
+
+  // A creature changed form (src/sim/growth.ts): what it became, said once nothing else is being said (src/ui/notices.ts), so it never covers a script's page.
+  const notices = createNotices(bus, () => need().state);
+
+  // Something stirring in the grass: a line of dialogue, at most once every 8 seconds of play.
+  let lastStir = -Infinity;
+  bus.on('encounter', e => {
+    if (!game || dialogue || game.state.battle) return;
+    const t = game.state.time;
+    if (t >= lastStir && t - lastStir < 8) return;
+    lastStir = t;
+    const written = game.project.species.find(s => s.id === e.species)?.name ?? e.species;
+    remake = () => openDialogue(words('playtest.stirs', { name: e.known ? tr(speciesNameKey(e.species), written) : words('playtest.unknownShape') }), VIEWS[need().state.view].frame.width);
+    dialogue = remake();
+  });
+
+  const ctx2d = canvas.getContext('2d');
+  if (!ctx2d) throw new Error('This browser gave no 2D canvas context.');
+  const keyboard = createKeyboard(window, () => settings.get().bindings);
+  const pointer = createPointerLook(canvas, document);
+  const gamepad = createGamepad(() => navigator.getGamepads());
+  const touch = createTouchControls(canvas, stage);
+  const need = () => {
+    if (!game) throw new Error('No valid project is open, so there is no game to drive. Fix the problems listed in the header.');
+    return game;
+  };
+
+  // S-09: the playtest tools (panel.ts); the logic is in tools.ts and overlays.ts.
+  const tools = createToolsPanel({
+    game: () => game, maps: () => store.maps, redraw: () => draw(), recording: () => recorder !== null,
+    startRecording: () => hooks.startRecording(), stopRecording: () => hooks.stopRecording(),
+    replaceState: (state) => { need().state = state; recorder = null; }, canvas,
+    view: (mode) => VIEWS[mode], reducedMotion: () => settings.get().reducedMotion,
+  });
+  inspector.append(tools.element);
+  tools.wrapCanvas(canvas);
+
+  canvas.addEventListener('click', () => {
+    if (game && walksOnGround(game.state.view)) pointer.request();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') pointer.release();
+  });
+  toggle.addEventListener('click', () => {
+    keyboard.requestToggle();
+    toggle.blur();
+  });
+
+  // The dialogue box overlays whichever view is showing; Enter, Space or E advances it.
+  let advanceHeld = false;
+  window.addEventListener('keydown', e => { if (attached && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE')) advanceHeld = true; });
+  window.addEventListener('keyup', e => { if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') advanceHeld = false; });
+  const stepBox = (advance         , dt        ) => {
+    if (!dialogue) return;
+    stepDialogue(dialogue, { advance }, dt);
+    if (dialogue.closed) {
+      dialogue = null;
+      confirmNext = scripted;
+      scripted = false;
+    }
+  };
+
+  // The pause menu (T-06). Tab or P opens it (not while recording: a recording stays a pure
+  // replay). While it is open the keys go to it and a blocking screen stops the world.
+  let menu                   = null;
+  const menuHeld = new Set        ();
+  const openPause = () => {
+    if (battle.active) return;
+    if (recorder) throw new Error('The pause menu does not open while recording; stop the recording first.');
+    menu = openMenu(createPauseMenu(pauseEnv(need().project, () => need().state)));
+    pointer.release();
+  };
+  // Q-04: a change of language rebuilds what was baked in the language it was made in: the open box and the pause menu.
+  onLanguage(() => { if (dialogue && remake) dialogue = reopenDialogue(dialogue, remake()); if (menu) openPause(); draw(); });
+  window.addEventListener('keydown', e => {
+    if (!attached || !game || e.repeat) return;
+    if (menu) {
+      if (MENU_KEYS[e.code]) { menuHeld.add(e.code); e.preventDefault(); }
+    } else if (MENU_OPEN_KEYS.includes(e.code) && !recorder) { openPause(); e.preventDefault(); }
+  });
+  window.addEventListener('keyup', e => { menuHeld.delete(e.code); battle.key(e.code, false); });
+  window.addEventListener('keydown', e => { if (attached && !e.repeat && battle.key(e.code, true)) e.preventDefault(); });
+  /** Step the menu; true while the world should wait. */
+  const menuTick = (dt        , device            )          => {
+    if (!menu) return false;
+    const held = { ...device }                               ; // the pad's and touch's buttons count with the keys
+    for (const code of menuHeld) held[MENU_KEYS[code] ] = true;
+    stepMenu(menu, held             , dt);
+    if (!menuOpen(menu)) { menu = null; menuHeld.clear(); return false; }
+    return pausesWorld(menu);
+  };
+
+  const draw = () => {
+    if (!game) return;
+    const { state } = game;
+    const v = VIEWS[state.view];
+    if (canvas.width !== v.frame.width || canvas.height !== v.frame.height) {
+      canvas.width = v.frame.width;
+      canvas.height = v.frame.height;
+    }
+    transitions.observe(state.events, settings.get().reducedMotion); const moving = transitions.active(); // P-05
+    if (moving) drawTransition(state, v.frame, moving, { reducedMotion: settings.get().reducedMotion, fixedHorizon: settings.get().fixedHorizon }); else
+    v.draw(state, v.frame, { ...comfortViewOptions(settings.get(), state, v.frame), access: accessOptions(settings.get()) }); // P-07, R-09
+    moments.draw(state, v.frame, comfortViewOptions(settings.get(), state, v.frame)); // R-10, P-07
+    const hudOptions = { reducedMotion: settings.get().reducedMotion, regionName: (id        , name        ) => tr(regionKey(state.story.map, id), name) };
+    if (state.view === 'firstperson') drawHud(v.frame, state, hudOptions);
+    if (state.view === 'chase') drawChaseHud(v.frame, state, hudOptions);
+    if (state.view === 'topdown') drawPrompt(v.frame, state);
+    battle.draw(v.frame, { reducedMotion: settings.get().reducedMotion, fixedHorizon: settings.get().fixedHorizon });
+    tools.paint(v.frame, state); // S-09: overlays, never part of a golden frame
+    if (dialogue) drawDialogue(v.frame, dialogue);
+    if (menu) drawMenu(v.frame, menu);
+    ctx2d.putImageData(new ImageData(v.frame.data                                  , v.frame.width, v.frame.height), 0, 0);
+    tools.after(state); // S-09
+    fitCanvas(canvas, stage); // T-03
+    const tx = Math.floor(state.player.x);
+    const ty = Math.floor(state.player.y);
+    const e = valueAt(state.field, tx, ty);
+    const p = reveal(e, state.tuning);
+    toggle.textContent = `Switch to ${VIEWS[nextView(state.view)].label.toLowerCase()} (V)`;
+    viewName.textContent = v.label;
+    keysText.textContent = v.keys;
+    out('region', regionAt(state.map, tx, ty).name);
+    out('exploration', e.toFixed(2));
+    out('texels', `${p.texels} per tile`);
+    out('mist', p.mist.toFixed(2));
+    out('saturation', p.saturation.toFixed(2));
+    out('hue-span', `${Math.round(p.hueSpan)} of 360 degrees`);
+    out('metallic', p.metallic.toFixed(2));
+    out('seen', `${Math.round(coverage(state.field, REVEAL_STAGES[1].from) * 100)}%`);
+    out('lit', `${state.litBeacons.size} of ${state.map.regionTable.length}`);
+    for (const li of ramp.children) (li               ).classList.toggle('current', (li               ).dataset.stage === p.stage);
+    bus.drain(state.events);
+  };
+
+  // Every step goes through here, so a recording in progress sees all of them.
+  const advance = (given        ) => {
+    const g = need();
+    const intent = confirmNext ? { ...given, confirm: true } : given;
+    confirmNext = false;
+    if (recorder) recorder.step(intent);
+    else step(g.state, intent, STEP);
+  };
+
+  // Follow the store: a new project value means a new game. Edits that leave the value
+  // alone (a save) change nothing. A recording or dialogue in progress is dropped.
+  const sync = () => {
+    if (!needsReboot(store, booted, bootedMaps)) return; // S-09: a change to the map files alone reboots too
+    autosave.flush(game);
+    booted = store.value;
+    bootedMaps = store.maps;
+    const previous = game ?? held; // S-09
+    held = previous;
+    recorder = null;
+    dialogue = null;
+    scripted = false;
+    confirmNext = false;
+    menu = null;
+    pointer.release();
+    game = null;
+    if (!store.valid) {
+      notice.textContent = `The project has ${store.problems.length} problem${store.problems.length === 1 ? '' : 's'}, so the playtest has no game to run. Open the list in the header to see them.`;
+    } else {
+      try {
+        // S-09: an edit of the same project keeps the player where they stand when it can; another project resumes its autosave.
+        game = bootCarrying(store, previous, g => autosave.resume(g));
+        // A game that has not begun starts in the view the player chose in settings; a resumed or carried one keeps its own.
+        if (game.state.time === 0) game.state.view = settings.get().defaultView ?? 'topdown';
+        held = null;
+        notice.textContent = '';
+      } catch (error) {
+        notice.textContent = 'The project is valid but could not be booted. The error is in the banner above.';
+        ctx.fail(error);
+      }
+    }
+    root.classList.toggle('idle', game === null);
+    notice.hidden = game !== null;
+    draw();
+  };
+  store.subscribe(sync);
+
+  // An error in a step or a view stops the loop once, reports it, and offers Resume.
+  const resume = el('button', { text: 'Resume' });
+  resume.type = 'button';
+  const guard = createLoopGuard((error) => {
+    notice.textContent = 'The game stopped because of an error (see the Errors list). ';
+    notice.append(resume);
+    notice.hidden = false;
+    reportError(error);
+  });
+  resume.addEventListener('click', () => { guard.resume(); notice.textContent = ''; notice.hidden = true; });
+
+  let last = performance.now();
+  let owed = 0;
+  const frame = (now        ) => {
+    transitions.advance(Math.min(0.25, (now - last) / 1000)); // P-05
+    owed = Math.min(0.25, owed + tools.scaled((now - last) / 1000)); // S-09: time scale
+    moments.advance((now - last) / 1000); // R-10
+    last = now;
+    while (owed >= STEP) {
+      const view = game?.state.view ?? 'topdown';
+      // Always read, so a toggle or tap made while hidden is not replayed later.
+      const ui = routeUi(mergeUi(gamepad.readUi(STEP), touch.readUi(STEP)), { battle: battle.active, menu: menu !== null, dialogue: dialogue !== null });
+      if (ui.openMenu && attached && game && !recorder) openPause();
+      battle.device(ui.battle);
+      const intent = scaleTurn(mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), touch.read(view), { ...IDLE, interact: ui.interact }), settings.get()); // P-07
+      if (menuTick(STEP, ui.menu)) { owed -= STEP; continue; }
+      if (game) {
+        if (view === 'topdown' || !attached) pointer.release();
+        advance(battle.shape(attached ? intent : IDLE, STEP));
+        if (attached) autosave.tick(game, STEP);
+        stepBox(attached && (advanceHeld || ui.advance), STEP);
+        notices.release(attached && !dialogue && !menu && !isBusy(game.state) && game.state.battle === null, lines => { remake = () => openDialogue(lines, VIEWS[need().state.view].frame.width); dialogue = remake(); });
+      }
+      owed -= STEP;
+    }
+    draw();
+  };
+  const tick = (now        ) => {
+    guard.run(() => frame(now));
+    requestAnimationFrame(tick);
+  };
+
+  // Sound: made on the first key or pointer input, then follows the bus and the settings (src/audio/hookup.ts).
+  const sound = installAudio({
+    bus, settings, region: () => game?.state.watch.region ?? null,
+    reveal: () => (game ? { exploration: valueAt(game.state.field, Math.floor(game.state.player.x), Math.floor(game.state.player.y)), tuning: game.state.tuning } : null),
+    listen: (type, handler) => window.addEventListener(type, handler),
+    createContext: () => new AudioContext(),
+    createOffline: (channels, length, rate) => new OfflineAudioContext(channels, length, rate),
+    every: (fn, ms) => void setInterval(fn, ms),
+  });
+
+  // Console hooks for driving the game without a visible tab; see AGENTS.md.
+  const hooks = {
+    get state()            { return need().state; },
+    /** P-05: the move between views in progress, `{ from, to, t }`, or null. */
+    transition() { const t = transitions.active(); return t ? { from: t.from, to: t.to, t: t.t } : null; },
+    step(seconds        , intent = IDLE) {
+      for (let t = 0; t < seconds; t += STEP) {
+        advance(intent);
+        stepBox(false, STEP);
+      }
+      transitions.observe(need().state.events, settings.get().reducedMotion); transitions.advance(seconds); // P-05
+      draw();
+    },
+    toggle() {
+      // The same switch as the V key: one step along top-down, chase, first person, top-down. While recording, the switch is one recorded step; otherwise it takes no time.
+      if (recorder) recorder.step({ ...IDLE, toggleView: true });
+      else step(need().state, { ...IDLE, toggleView: true }, 0);
+      draw();
+    },
+    /** Triple View: go straight to a view by name, `__frontier.setView('chase')`: `topdown`, `chase` or `firstperson`. One recorded step while recording. Returns the view. */
+    setView(name        )           {
+      const view = viewNamed(name);
+      if (view === null) throw new Error(`'${name}' is not a view; use ${VIEW_ORDER.join(', ')}.`);
+      if (recorder) recorder.step({ ...IDLE, setView: view });
+      else step(need().state, { ...IDLE, setView: view }, 0);
+      draw();
+      return view;
+    },
+    teleport(x        , y        , angle         ) {
+      if (recorder) throw new Error('A teleport cannot be replayed; stop the recording first.');
+      const { state } = need();
+      Object.assign(state.player, { x, y, angle: angle ?? state.player.angle });
+      draw();
+    },
+    /** Restart the game and record every step from here until stopRecording(). */
+    startRecording() {
+      if (recorder) throw new Error('A recording is already in progress.');
+      const g = need();
+      restart(g.state, g.project);
+      recorder = record(g.project, g.state);
+      draw();
+    },
+    /** Finish the recording and return it as JSON text. */
+    stopRecording()         {
+      if (!recorder) throw new Error('No recording is in progress.');
+      const json = JSON.stringify(recorder.stop());
+      recorder = null;
+      return json;
+    },
+    /** Save the game into slot 1, 2, 3 or 'auto'. */
+    save(slot                 ) { const g = need(); saves.write(slotOf(slot), g.state, g.project); },
+    /** Replace the game with the one in a slot; throws a sentence when the slot is empty, corrupt or from another world. */
+    load(slot                 ) {
+      const g = need();
+      const data = saves.read(g.project.id, slotOf(slot));
+      if (!data) throw new Error(`Slot ${slot} is empty.`);
+      g.state = loadGame(data, g.project, g.state.map, g.state.tuning);
+      recorder = null;
+      dialogue = null;
+      scripted = false;
+      confirmNext = false;
+      draw();
+    },
+    /** What each slot of the open project holds. */
+    saves() { return saves.list(need().project.id); },
+    deleteSave(slot                 ) { saves.remove(need().project.id, slotOf(slot)); },
+    exportSave(slot                 )         { return saves.exportSlot(need().project.id, slotOf(slot)); },
+    importSave(slot                 , text        ) { saves.importSlot(need().project.id, slotOf(slot), text); },
+    /** Drive the pause menu: 'open', 'close', or one press of up, down, left, right, confirm, cancel. Returns where it stands. */
+    menu(name        ) {
+      need();
+      if (name === 'open') { if (!menu) openPause(); }
+      else if (name === 'close') menu = null;
+      else {
+        if (!menu) throw new Error(`The menu is not open; call menu('open') first.`);
+        if (!(MENU_BUTTONS                     ).includes(name)) throw new Error(`'${name}' is not a menu input; use open, close, ${MENU_BUTTONS.join(', ')}.`);
+        stepMenu(menu, { ...NO_MENU_INPUT, [name]: true }, 0);
+        stepMenu(menu, NO_MENU_INPUT, 0);
+        if (!menuOpen(menu)) menu = null;
+      }
+      draw();
+      const top = menu ? topScreen(menu) : null;
+      return top ? { title: top.title, cursor: top.cursor, items: top.items.map(i => i.label), depth: menu .screens.length } : null;
+    },
+    /** S-06: run an event of the project from the story workshop: `__frontier.runEvent('<event id>')`. */
+    runEvent(id        ) { const g = need(); startScript(g.state, `event:${id}`); bus.drain(g.state.events); draw(); },
+    /** S-06: do what talking to an entity does, whatever the player's place: true when something ran. */
+    runEntityScript(entityId        )          { const g = need(); const ran = runEntityScript(g.state, entityId); bus.drain(g.state.events); draw(); return ran; },
+    /** The battle on, as a summary (phase, outcome, turn, both creatures in play with vigor, the choices open to the player), or null. */
+    battle() { return summarizeBattle(need().state); },
+    /** Make a choice in the battle on: `{kind: 'move', slot: 0}`, `{kind: 'scramble'}`, `{kind: 'switch', to: 1}`, `{kind: 'run'}`; or 'leave' to leave a finished one. A step like any other, so a recording carries it. */
+    battleAction(action                        ) {
+      advance(action === 'leave' ? { ...IDLE, confirm: true } : { ...IDLE, battle: action });
+      draw();
+      return summarizeBattle(need().state);
+    },
+    say(text                   ) {
+      remake = null;
+      dialogue = openDialogue(text, VIEWS[need().state.view].frame.width);
+      draw();
+    },
+    advance() {
+      need();
+      stepBox(true, 0);
+      stepBox(false, 0);
+      draw();
+    },
+    /** Q-04: show the game in another language for this session: `__frontier.language('es')`. The settings panel's choice is kept in settings; this is not. */
+    language(code        ) { setLanguage(code); return code; },
+    /** Everything that went wrong in the page since it loaded (installed by the app). */
+    errors: () => (window                                                     ).__frontierErrors?.() ?? [],
+    /** Render a sound cue offline and return its peak, RMS and length: `await __frontier.audioCheck('beacon-lit')`. */
+    audioCheck: (cue        ) => sound.audioCheck(cue),
+    /** The sound the reveal asks for now: `__frontier.audioState()` gives cutoff, voices and shimmer (null before the first key or click). */
+    audioState: () => sound.state(),
+    /** The stage-change pulses alive now (R-10): `__frontier.moments()`. */
+    moments: () => moments.active(),
+    info() {
+      const { state } = need();
+      return { view: state.view, player: { ...state.player }, exploration: valueAt(state.field, Math.floor(state.player.x), Math.floor(state.player.y)), lit: state.litBeacons.size };
+    },
+  };
+  (window                                           ).__frontier = hooks;
+  Object.assign(hooks, tools.hooks); // S-09: overlay, brush, timeScale, sideBySide, beacon, known, singleStep
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autosave.flush(game); });
+  window.addEventListener('pagehide', () => autosave.flush(game));
+
+  sync();
+  requestAnimationFrame(tick);
+
+  return {
+    attach(host) {
+      host.append(root);
+      attached = true;
+      draw();
+    },
+    detach() {
+      attached = false;
+      advanceHeld = false;
+      menuHeld.clear();
+      pointer.release();
+      root.remove();
+    },
+  };
+}
+
+export const playtest           = {
+  id: 'playtest',
+  title: 'Playtest',
+  blurb: 'Walk the world in any view.',
+  status: 'live',
+  mount(host, context) {
+    const session = context.keep('playtest', () => createSession(context));
+    session.attach(host);
+    return () => session.detach();
+  },
+};

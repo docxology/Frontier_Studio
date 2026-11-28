@@ -1,0 +1,197 @@
+{
+  "format": 1,
+  "name": "escapement",
+  "width": 24,
+  "height": 16,
+  "tileset": "tickwood",
+  "regions": [
+    {
+      "name": "Escapement",
+      "hue": 350,
+      "order": {
+        "mode": "bands",
+        "bands": [
+          {
+            "from": 320,
+            "to": 20
+          },
+          {
+            "from": 170,
+            "to": 230
+          }
+        ]
+      },
+      "mist": {
+        "hue": 350,
+        "strength": 0.1
+      },
+      "sky": {
+        "top": [
+          0.26,
+          0.28,
+          0.5
+        ],
+        "horizon": [
+          0.9,
+          0.62,
+          0.6
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "1x24",
+      "1x24",
+      "1x24",
+      "1x24",
+      "1x24",
+      "1x24",
+      "1x24",
+      "1x24",
+      "1 8 1x22",
+      "1x24",
+      "1x24",
+      "1x24",
+      "1x24",
+      "1x24",
+      "1x24",
+      "1x24"
+    ],
+    "objects": [
+      "5x24",
+      "5 255x11 5 255 5 255x8 5",
+      "5 255x6 5 255 5 255x8 5 255x4 5",
+      "5 255x22 5",
+      "5 255x15 5 255x6 5",
+      "5 255x19 5 255x2 5",
+      "5 255x6 5 255x15 5",
+      "5 255x22 5",
+      "5 255x10 7 255x11 5",
+      "5 255x22 5",
+      "5 255x22 5",
+      "5 255x19 5 255x2 5",
+      "5 255x22 5",
+      "5x3 255x10 5 255x5 5 255x3 5",
+      "5 255x8 5 255x9 5 255x3 5",
+      "5x24"
+    ],
+    "collision": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ],
+    "regions": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ],
+    "encounters": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ]
+  },
+  "entities": [
+    {
+      "id": "escapement-plaque",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 4,
+      "y": 6,
+      "facing": "east",
+      "interact": {
+        "text": "The Escapement. A great wheel that keeps the time of the wood. It wakes for someone who has brought colour back to every region."
+      }
+    },
+    {
+      "id": "escapement",
+      "kind": "machine",
+      "sprite": "bell",
+      "x": 19,
+      "y": 8,
+      "facing": "west",
+      "interact": {
+        "text": "The Escapement is silent and clouded. Something in the places behind you still sleeps: the moss, the plates, the oil, and the three shrines."
+      }
+    },
+    {
+      "id": "homeward-cable",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 3,
+      "y": 10,
+      "facing": "west",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A cable hums in the floor. It runs back to the hollow, and you can ride it."
+              ]
+            },
+            {
+              "do": "warp",
+              "map": "hollow",
+              "x": 52,
+              "y": 23,
+              "facing": "west"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warps": [
+    {
+      "x": 1,
+      "y": 8,
+      "to": {
+        "map": "hollow",
+        "x": 52,
+        "y": 23,
+        "facing": "west"
+      }
+    }
+  ]
+}

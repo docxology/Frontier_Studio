@@ -1,0 +1,410 @@
+{
+  "format": 1,
+  "name": "lanternford",
+  "width": 40,
+  "height": 28,
+  "tileset": "frontier",
+  "regions": [
+    {
+      "name": "Lanternford",
+      "hue": 52,
+      "sky": {
+        "top": [
+          0.5,
+          0.66,
+          0.92
+        ],
+        "horizon": [
+          1,
+          0.88,
+          0.68
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "0x40",
+      "0x25 6x11 0x4",
+      "0x25 6x11 0x4",
+      "0x25 6x11 0x4",
+      "0x25 6x11 0x4",
+      "0x25 6x2 8 6x2 8 6x2 8 6x2 0x4",
+      "0x25 6x11 0x4",
+      "0x30 1 0x9",
+      "0x30 1 0x9",
+      "0x30 1 0x9",
+      "0x30 1 0x9",
+      "0x6 8 0x4 8 0x3 6x3 8 6x6 0x5 1 0x9",
+      "0x15 6x10 0x5 1 0x9",
+      "0x15 6x10 0x5 1 0x9",
+      "0 1x38 0",
+      "0x12 1 0x2 6x10 0x15",
+      "0x7 8 0x4 1 0x2 6x10 0x5 8 0x4 8 0x4",
+      "0x12 1 0x2 6x10 0x15",
+      "0x12 1 0x27",
+      "0x12 1 0x27",
+      "0x12 1 0x27",
+      "0x12 1 0x27",
+      "0x3 2x10 0x27",
+      "0x3 2x10 0x27",
+      "0x3 2x10 0x27",
+      "0x3 2x10 0x27",
+      "0x3 2x10 0x27",
+      "0x40"
+    ],
+    "objects": [
+      "4x40",
+      "4 255x23 5 255x11 5 255x2 4",
+      "4 255x23 5 255x11 5 255x2 4",
+      "4 255x15 4 255x7 5 255x11 5 255x2 4",
+      "4 255x4 4 255x13 4 255x4 5 255x2 5 255x2 5 255x2 5 255x2 5 255x2 4",
+      "4 255x7 4 255x15 5 255x11 5 255x2 4",
+      "4 255x23 5 255x11 5 255x2 4",
+      "4 255x23 5x6 255 5x6 255x2 4",
+      "4 255x3 5x5 255 5x4 255x2 5x5 4 255x17 4",
+      "4 255x3 5x5 255 5x4 255x2 5x5 255x11 4 255x6 4",
+      "4 255x3 5x5 255 5x4 255x2 5x5 255x7 4 255x2 4 255x7 4",
+      "4 255x38 4",
+      "4 255x38 4",
+      "4 255x38 4",
+      "4 255x18 7 255x19 4",
+      "4 255x38 4",
+      "4 255x38 4",
+      "4 255x4 5x5 255x18 5x5 255 5x4 255 4",
+      "4 255x4 5x5 255x18 5x5 255 5x4 255 4",
+      "4 255 4 255x2 5x5 255x5 4 255x12 5x5 255 5x4 255 4",
+      "4 255x33 4 255x4 4",
+      "4 5x11 255x27 4",
+      "4 255x38 4",
+      "4 255x16 4 255x21 4",
+      "4 255x38 4",
+      "4 255x26 4 255x11 4",
+      "4 255x38 4",
+      "4x40"
+    ],
+    "collision": [
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40"
+    ],
+    "regions": [
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40"
+    ],
+    "encounters": [
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x3 6x10 0x27",
+      "0x3 6x10 0x27",
+      "0x3 6x10 0x27",
+      "0x3 6x10 0x27",
+      "0x3 6x10 0x27",
+      "0x40"
+    ]
+  },
+  "entities": [
+    {
+      "id": "town-sign",
+      "kind": "sign",
+      "sprite": "signpost",
+      "x": 36,
+      "y": 13,
+      "facing": "east",
+      "interact": {
+        "text": "Lanternford. The lamps here are lit by hand, every dusk. Mind Lamp Row to the north: its pillars keep their own order."
+      }
+    },
+    {
+      "id": "innkeeper",
+      "kind": "person",
+      "x": 6,
+      "y": 12,
+      "facing": "south",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Come in off the road. The beds are warm and the soup is thin."
+              ],
+              "speaker": "Innkeeper"
+            },
+            {
+              "do": "rest"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You sleep soundly. Your party is whole again, and this is where you will wake if a battle goes badly."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lamplighter",
+      "kind": "person",
+      "x": 22,
+      "y": 12,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "lamps-lit"
+          },
+          "steps": [
+            {
+              "do": "face",
+              "entity": "lamplighter",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lamps burn by themselves tonight. That is your doing."
+              ],
+              "speaker": "Lamplighter"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "item:reed-lamp",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "face",
+              "entity": "lamplighter",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Lanternford has no light tonight. My taper drowned in the marsh fog.",
+                "Is that a reed lamp? Slow and steady. May I borrow its flame for the lanterns?"
+              ],
+              "speaker": "Lamplighter"
+            },
+            {
+              "do": "take",
+              "item": "reed-lamp"
+            },
+            {
+              "do": "set",
+              "flag": "lamps-lit"
+            },
+            {
+              "do": "give",
+              "item": "clear-pane"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Every lantern lit! Take this pane of lamp glass for your trouble. Wild creatures settle easier under it."
+              ],
+              "speaker": "Lamplighter"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "face",
+              "entity": "lamplighter",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Lanternford has no light tonight; my taper drowned in the marsh fog. They say the keeper at the meadow basin has a reed lamp that never goes out."
+              ],
+              "speaker": "Lamplighter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hawker",
+      "kind": "person",
+      "x": 33,
+      "y": 12,
+      "facing": "south",
+      "challenger": {
+        "sight": 2,
+        "party": [
+          {
+            "species": "sunnet",
+            "level": 7
+          },
+          {
+            "species": "sedgewren",
+            "level": 6
+          }
+        ],
+        "skill": "steady",
+        "before": "A hawker slaps a crate of glassware. \"Everything I sell is clear as lamp glass! Beat me and I will say so.\"",
+        "after": "\"Clear as glass, you fight. Go on; my crates are in your debt.\"",
+        "flag": "hawker-beaten"
+      }
+    },
+    {
+      "id": "lamp-row-sign",
+      "kind": "sign",
+      "sprite": "signpost",
+      "x": 31,
+      "y": 9,
+      "facing": "west",
+      "interact": {
+        "text": "Lamp Row. Three pillars, each of its own height. Step to the foot of the lowest, then the next, then the highest, and the row wakes. From above they look alike; judge them from the ground."
+      }
+    },
+    {
+      "id": "garden-tonic",
+      "kind": "item",
+      "sprite": "item",
+      "x": 13,
+      "y": 24,
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "give",
+              "item": "sun-tonic"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A clay cup of honey-water sits on the garden wall, still warm."
+              ]
+            },
+            {
+              "do": "hide",
+              "entity": "garden-tonic"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warps": [
+    {
+      "x": 38,
+      "y": 14,
+      "to": {
+        "map": "reedway",
+        "x": 2,
+        "y": 14,
+        "facing": "east"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x40",
+      "0x24 2 0x11 2 0x3",
+      "0x24 2 0x11 2 0x3",
+      "0x24 2 0x11 2 0x3",
+      "0x24 2 0x2 3 0x2 4 0x2 2 0x2 2 0x3",
+      "0x24 2 0x11 2 0x3",
+      "0x24 2 0x11 2 0x3",
+      "0x24 2x6 0 2x6 0x3",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0 2x11 0x28",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40",
+      "0x40"
+    ]
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "name": "glasswell",
+  "width": 24,
+  "height": 18,
+  "tileset": "frontier",
+  "regions": [
+    {
+      "name": "Glasswell",
+      "hue": 262,
+      "order": {
+        "mode": "bands",
+        "bands": [
+          {
+            "from": 240,
+            "to": 300
+          },
+          {
+            "from": 60,
+            "to": 120
+          }
+        ]
+      },
+      "sky": {
+        "top": [
+          0.3,
+          0.32,
+          0.62
+        ],
+        "horizon": [
+          0.78,
+          0.7,
+          0.92
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "6x24",
+      "6x24",
+      "6x24",
+      "6x24",
+      "6x24",
+      "6x24",
+      "6x24",
+      "6x24",
+      "6x24",
+      "6 1x11 6x12",
+      "6x24",
+      "6x24",
+      "6x24",
+      "6x24",
+      "6x24",
+      "6x24",
+      "6x24",
+      "6x24"
+    ],
+    "objects": [
+      "5x24",
+      "5 255x8 5 255x2 5 255 5 255x8 5",
+      "5 255x6 5x3 255x7 5x2 255x4 5",
+      "5 255x6 5 255x11 5 255x3 5",
+      "5x2 255 5 255 5 255x8 5 255 5 255x6 5",
+      "5 255x19 5 255x2 5",
+      "5 255x6 5 255 5 255x2 5 255x5 5 255x2 5 255 5",
+      "5 255x16 5 255x4 5x2",
+      "5 255x22 5",
+      "5 255x7 7 255x14 5",
+      "5 255x22 5",
+      "5 255x19 5 255x2 5",
+      "5 255x5 5 255x16 5",
+      "5x3 255x4 5 255x5 5 255x5 5 255x3 5",
+      "5 255x8 5 255x6 5 255x2 5 255x3 5",
+      "5 255 5 255 5 255x4 5 255x6 5 255x6 5",
+      "5 255x22 5",
+      "5x24"
+    ],
+    "collision": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ],
+    "regions": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ],
+    "encounters": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ]
+  },
+  "entities": [
+    {
+      "id": "well-sign",
+      "kind": "sign",
+      "sprite": "signpost",
+      "x": 3,
+      "y": 8,
+      "facing": "east",
+      "interact": {
+        "text": "Glasswell. The great lens has been clouded since the last lamp went out. It wakes for someone who has brought colour back to every region."
+      }
+    },
+    {
+      "id": "great-lens",
+      "kind": "lens",
+      "x": 12,
+      "y": 9,
+      "facing": "west",
+      "interact": {
+        "text": "The great lens is clouded. Something in the lands behind you still sleeps: the hearth, the three basins of the meadow, the marsh and its hedge, the town, the stair."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 1,
+      "y": 9,
+      "to": {
+        "map": "cinderstair",
+        "x": 49,
+        "y": 16,
+        "facing": "west"
+      }
+    }
+  ]
+}

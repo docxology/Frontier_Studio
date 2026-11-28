@@ -1,0 +1,111 @@
+{
+  "format": 2,
+  "id": "saltwrack",
+  "name": "Saltwrack",
+  "languages": { "default": "en", "others": ["es"] },
+  "world": { "maps": ["strand", "saltpans", "headland"], "start": { "map": "strand", "x": 3, "y": 15 } },
+  "tilesets": [
+    {
+      "id": "coast",
+      "kinds": [
+        { "key": "sand", "solid": false, "wall": false, "color": [0.9, 0.82, 0.6], "accent": [0.8, 0.72, 0.5] },
+        { "key": "shingle", "solid": false, "wall": false, "color": [0.62, 0.6, 0.58], "accent": [0.76, 0.74, 0.7] },
+        { "key": "path", "solid": false, "wall": false, "color": [0.55, 0.4, 0.26], "accent": [0.38, 0.27, 0.17] },
+        { "key": "tallgrass", "solid": false, "wall": false, "color": [0.32, 0.52, 0.3], "accent": [0.52, 0.72, 0.36] },
+        { "key": "water", "solid": true, "wall": false, "color": [0.18, 0.42, 0.7], "accent": [0.55, 0.78, 0.92] },
+        { "key": "rock", "solid": true, "wall": true, "color": [0.38, 0.4, 0.44], "accent": [0.6, 0.6, 0.62] },
+        { "key": "salt", "solid": false, "wall": false, "color": [0.94, 0.93, 0.9], "accent": [0.82, 0.84, 0.86] },
+        { "key": "beacon", "solid": false, "wall": false, "color": [0.98, 0.8, 0.3], "accent": [0.95, 0.4, 0.55] }
+      ]
+    }
+  ],
+  "moves": [
+    { "id": "jostle", "name": "Jostle", "hue": null, "power": 35, "accuracy": 100, "category": "strike", "uses": 35 },
+    { "id": "pinch", "name": "Pinch", "hue": 20, "power": 45, "accuracy": 95, "category": "strike", "uses": 25, "effects": [{ "kind": "lower", "stat": "guard", "amount": 1 }] },
+    { "id": "sprig-jab", "name": "Sprig Jab", "hue": 92, "power": 45, "accuracy": 100, "category": "strike", "uses": 25 },
+    { "id": "tide-pull", "name": "Tide Pull", "hue": 164, "power": 45, "accuracy": 90, "category": "surge", "uses": 25, "effects": [{ "kind": "lower", "stat": "pace", "amount": 1 }] },
+    { "id": "wing-hush", "name": "Wing Hush", "hue": 236, "power": 40, "accuracy": 100, "category": "surge", "uses": 25 },
+    { "id": "thrift-burst", "name": "Thrift Burst", "hue": 308, "power": 55, "accuracy": 90, "category": "strike", "uses": 15, "effects": [{ "kind": "recoil", "amount": 20 }] },
+    { "id": "shell-up", "name": "Shell Up", "hue": null, "power": 0, "accuracy": 100, "category": "support", "uses": 15, "effects": [{ "kind": "raise", "stat": "guard", "amount": 2, "target": "self" }] },
+    { "id": "kelp-lash", "name": "Kelp Lash", "hue": 128, "power": 50, "accuracy": 95, "category": "strike", "uses": 20 }
+  ],
+  "species": [
+    { "id": "pebbit", "name": "Pebbit", "hue": 20, "stats": { "vigor": 42, "force": 50, "guard": 52, "pace": 36 }, "moves": ["jostle", "pinch"], "learnset": [{ "level": 5, "move": "shell-up" }], "yield": 35 },
+    { "id": "samphorn", "name": "Samphorn", "hue": 92, "stats": { "vigor": 40, "force": 44, "guard": 40, "pace": 55 }, "moves": ["jostle", "sprig-jab"], "learnset": [{ "level": 8, "move": "pinch" }], "yield": 45 },
+    { "id": "skerrel", "name": "Skerrel", "hue": 164, "stats": { "vigor": 44, "force": 40, "guard": 50, "pace": 52 }, "moves": ["jostle", "tide-pull"], "learnset": [{ "level": 8, "move": "kelp-lash" }], "yield": 45, "becomes": { "species": "skerrion", "level": 16, "attunement": { "stage": "mono", "share": 0.6 } } },
+    { "id": "skerrion", "name": "Skerrion", "hue": 164, "stats": { "vigor": 62, "force": 55, "guard": 66, "pace": 62 }, "moves": ["jostle", "tide-pull", "kelp-lash"], "yield": 70 },
+    { "id": "brinewing", "name": "Brinewing", "hue": 236, "stats": { "vigor": 38, "force": 42, "guard": 38, "pace": 68 }, "moves": ["jostle", "wing-hush"], "learnset": [{ "level": 9, "move": "thrift-burst" }], "yield": 50 },
+    { "id": "thriftle", "name": "Thriftle", "hue": 308, "stats": { "vigor": 50, "force": 58, "guard": 48, "pace": 40 }, "moves": ["jostle", "thrift-burst", "shell-up"], "yield": 55 }
+  ],
+  "items": [
+    { "id": "brine-tonic", "name": "Brine Tonic", "kind": "tonic", "amount": 25, "description": "Cold spring-water in a shell cup. Restores 25 vigor." },
+    { "id": "barnacle-stone", "name": "Barnacle Stone", "kind": "whetstone", "stat": "force", "amount": 1, "description": "A rough stone for sharpening claws. Force up one step for the battle." },
+    { "id": "sluice-key", "name": "Sluice Key", "kind": "key", "description": "A heavy iron key, furred with salt. It opens the strand's sluice." }
+  ],
+  "encounters": [
+    { "zone": 1, "chance": 0.12, "entries": [{ "species": "pebbit", "weight": 5, "level": { "min": 2, "max": 3 } }, { "species": "skerrel", "weight": 4, "level": { "min": 2, "max": 4 } }, { "species": "samphorn", "weight": 1, "level": { "min": 3, "max": 4 } }] },
+    { "zone": 2, "chance": 0.12, "entries": [{ "species": "samphorn", "weight": 5, "level": { "min": 4, "max": 7 } }, { "species": "brinewing", "weight": 3, "level": { "min": 4, "max": 7 } }, { "species": "pebbit", "weight": 2, "level": { "min": 4, "max": 6 } }] },
+    { "zone": 3, "chance": 0.14, "entries": [{ "species": "thriftle", "weight": 5, "level": { "min": 6, "max": 9 } }, { "species": "brinewing", "weight": 3, "level": { "min": 6, "max": 8 } }, { "species": "samphorn", "weight": 2, "level": { "min": 5, "max": 7 } }] }
+  ],
+  "start": { "party": [{ "species": "pebbit", "level": 4 }] },
+  "flags": [
+    { "id": "tally", "kind": "counter", "initial": 0 },
+    { "id": "stake-a", "kind": "flag" },
+    { "id": "stake-b", "kind": "flag" },
+    { "id": "stake-c", "kind": "flag" },
+    { "id": "key-given", "kind": "flag" },
+    { "id": "sluice-open", "kind": "flag" },
+    { "id": "ketta-beaten", "kind": "flag" },
+    { "id": "orrin-beaten", "kind": "flag" },
+    { "id": "pans-lit", "kind": "flag" },
+    { "id": "head-lit", "kind": "flag" },
+    { "id": "gauge-read", "kind": "flag" },
+    { "id": "line-read", "kind": "flag" },
+    { "id": "coast-awake", "kind": "flag" }
+  ],
+  "tasks": [
+    { "id": "tally-the-strand", "name": "Tally the strand", "region": "Wrackline", "when": { "all": [{ "flag": "tally", "op": ">=", "value": 3 }, { "flag": "ketta-beaten" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 10, "y": 10 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The strand brightens, shell by shell, from the tide-line to the rocks."] }] },
+    { "id": "rake-the-saltpans", "name": "Rake the saltpans", "region": "Saltpans", "when": { "all": [{ "flag": "orrin-beaten" }, { "flag": "pans-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 6, "y": 7 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The pans flush with colour, bund to bund."] }] },
+    { "id": "light-the-sea-mark", "name": "Light the sea-mark", "region": "Heron's Reach", "when": { "flag": "head-lit" }, "done": [{ "do": "say", "pages": ["The sea-mark burns steady. Up the switchbacks, the Heron Bell is waiting."] }] }
+  ],
+  "events": [
+    { "id": "pans-marker", "map": "saltpans", "trigger": { "kind": "flag", "flag": "beacon:10,2" }, "steps": [{ "do": "set", "flag": "pans-lit" }, { "do": "say", "pages": ["The marker catches in the north pan, and the brine runs gold."] }] },
+    { "id": "head-marker", "map": "headland", "trigger": { "kind": "flag", "flag": "beacon:15,11" }, "steps": [{ "do": "set", "flag": "head-lit" }, { "do": "say", "pages": ["The sea-mark wakes, and the far water answers in violet."] }] },
+    {
+      "id": "gauge-true",
+      "map": "saltpans",
+      "trigger": { "kind": "enter", "x": 8, "y": 12 },
+      "when": { "flag": "gauge-read", "value": false },
+      "steps": [
+        { "do": "set", "flag": "gauge-read" },
+        { "do": "deed", "kind": "glimpse", "place": { "x": 10, "y": 2 }, "radius": 5, "amount": 0.6 },
+        { "do": "say", "pages": ["You stand where the tall stake hides the north pan, and somehow it comes clear: the marker, the boards, the gap in the bund."] }
+      ]
+    },
+    { "id": "heron-line", "map": "headland", "trigger": { "kind": "enter", "x": 12, "y": 7 }, "when": { "flag": "line-read", "value": false }, "steps": [{ "do": "set", "flag": "line-read" }, { "do": "give", "item": "brine-tonic" }, { "do": "say", "pages": ["At the end of the planks a flask is wedged in a crack, left by someone who walked the line before you."] }] },
+    {
+      "id": "coast-end",
+      "map": "headland",
+      "trigger": { "kind": "interact", "entity": "heron-bell" },
+      "when": {
+        "all": [
+          { "flag": "task:tally-the-strand" },
+          { "flag": "task:rake-the-saltpans" },
+          { "flag": "task:light-the-sea-mark" }
+        ]
+      },
+      "steps": [
+        {
+          "do": "say",
+          "pages": [
+            "You lay a hand on the Heron Bell, and the salt flakes from it like old paint.",
+            "The bell rings once, low and long. The strand, the pans and the reach take up the note."
+          ]
+        },
+        { "do": "set", "flag": "coast-awake" },
+        { "do": "deed", "kind": "task", "place": { "x": 10, "y": 3 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["The whole coast gleams. The tide comes in, and every colour comes with it."] }
+      ]
+    }
+  ]
+}

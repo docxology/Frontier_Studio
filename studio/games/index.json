@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "default": "starter",
+  "games": [
+    {
+      "id": "saltwrack",
+      "name": "Saltwrack",
+      "path": "games/saltwrack/"
+    },
+    {
+      "id": "starter",
+      "name": "Starter Frontier",
+      "path": "games/starter/"
+    },
+    {
+      "id": "tickwood",
+      "name": "Tickwood",
+      "path": "games/tickwood/"
+    }
+  ]
+}

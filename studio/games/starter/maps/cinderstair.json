@@ -1,0 +1,360 @@
+{
+  "format": 1,
+  "name": "cinderstair",
+  "width": 52,
+  "height": 26,
+  "tileset": "frontier",
+  "regions": [
+    {
+      "name": "Cinderstair",
+      "hue": 350,
+      "order": {
+        "mode": "counter"
+      },
+      "mist": {
+        "hue": 20,
+        "strength": 0.15
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "6x52",
+      "6x52",
+      "6x52",
+      "6x52",
+      "6x52",
+      "6x52",
+      "6x16 1x19 6x17",
+      "6x16 1 6x17 1 6x17",
+      "6x16 1 6x3 2x5 6x9 1 6 2x5 6x11",
+      "6x16 1 6x3 2x5 6x9 1 6 2x5 6x11",
+      "6x16 1 6x3 2x5 6x9 1 6 2x5 6x11",
+      "6x16 1 6x17 1 6 2x5 6x11",
+      "6 1x16 6x17 1 6 2x5 6x11",
+      "6x34 1 6 2x5 6x11",
+      "6x34 1 6x17",
+      "6x34 1 6x17",
+      "6x34 1x17 6",
+      "6x52",
+      "6x40 2x7 6x5",
+      "6x40 2x7 6x5",
+      "6x40 2x7 6x5",
+      "6x52",
+      "6x52",
+      "6x52",
+      "6x52",
+      "6x52"
+    ],
+    "objects": [
+      "5x52",
+      "5 255x5 5 255x44 5",
+      "5 255x5 5 255x44 5",
+      "5 255x5 5 255x44 5",
+      "5 255x5 5 255x9 5 255x12 5 255x21 5",
+      "5 255x5 5 255x6 5 255x28 5 255x8 5",
+      "5 255x5 5 255x36 5 255x7 5",
+      "5 255x5 5 255x30 5 255x4 5 255x8 5",
+      "5 255x5 5 255x3 5x2 255x39 5",
+      "5 255x5 5 255x3 5 255x40 5",
+      "5 255x5 5 255x6 5 255x27 5 255x9 5",
+      "5 255x5 5 255x14 5 255x11 5 7 255x16 5",
+      "5 255x25 5 255x24 5",
+      "5 255x5 5 255x28 5 255x6 5 255x8 5",
+      "5 255x5 5 255x44 5",
+      "5 255x5 5 255x30 5 255x13 5",
+      "5 255x5 5 255x8 5x2 255x34 5",
+      "5 255x5 5 255x12 5 255x8 5 255x13 5 255x5 5 255x2 5",
+      "5 255x5 5 255x15 5 255x7 5x2 255x3 5 255x15 5",
+      "5 255x5 5 255x13 5x2 255x11 5 255x17 5",
+      "5 255x5 5 255x44 5",
+      "5 255x5 5 255x2 5 255x8 5 255x3 5 255x24 5 255x3 5",
+      "5 255x5 5 255x44 5",
+      "5 255x5 5 255x44 5",
+      "5 255x5 5 255x44 5",
+      "5x52"
+    ],
+    "collision": [
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52"
+    ],
+    "regions": [
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52"
+    ],
+    "encounters": [
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x20 7x5 0x11 7x5 0x11",
+      "0x20 7x5 0x11 7x5 0x11",
+      "0x20 7x5 0x11 7x5 0x11",
+      "0x36 7x5 0x11",
+      "0x36 7x5 0x11",
+      "0x36 7x5 0x11",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x40 7x7 0x5",
+      "0x40 7x7 0x5",
+      "0x40 7x7 0x5",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52"
+    ]
+  },
+  "entities": [
+    {
+      "id": "stair-sign",
+      "kind": "sign",
+      "sprite": "signpost",
+      "x": 3,
+      "y": 13,
+      "facing": "east",
+      "interact": {
+        "text": "Cinderstair. The old kiln road climbs to the glassworks. A warden keeps the gate until the lamps of Lanternford burn."
+      }
+    },
+    {
+      "id": "gate-warden",
+      "kind": "person",
+      "x": 6,
+      "y": 12,
+      "facing": "west",
+      "script": [
+        {
+          "when": {
+            "flag": "lamps-lit"
+          },
+          "steps": [
+            {
+              "do": "face",
+              "entity": "gate-warden",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lamps of Lanternford are lit; I saw the glow from the wall. Pass, and mind the ash."
+              ],
+              "speaker": "Warden"
+            },
+            {
+              "do": "set",
+              "flag": "gate-open"
+            },
+            {
+              "do": "hide",
+              "entity": "gate-warden"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "face",
+              "entity": "gate-warden",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The gate stays shut until the lamps of Lanternford burn. West of the meadow, past the marsh. Come back then."
+              ],
+              "speaker": "Warden"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cinder-scout",
+      "kind": "person",
+      "x": 24,
+      "y": 5,
+      "facing": "south",
+      "challenger": {
+        "sight": 1,
+        "party": [
+          {
+            "species": "cindrel",
+            "level": 8
+          },
+          {
+            "species": "duskmoth",
+            "level": 7
+          }
+        ],
+        "skill": "steady",
+        "before": "A scout in a soot-grey cloak steps out of the ash. \"Glassworks business is for those who can hold their own. Hold yours.\"",
+        "after": "\"You hold. The road is yours, as far as the kiln.\"",
+        "flag": "scout-beaten"
+      }
+    },
+    {
+      "id": "kiln-bench",
+      "kind": "sign",
+      "sprite": "signpost",
+      "x": 30,
+      "y": 7,
+      "facing": "south",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A bench of fired brick, still warm from some old fire. You sit a while."
+              ]
+            },
+            {
+              "do": "rest"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You rest on the bench. Your party is whole again, and this is where you will wake if a battle goes badly."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kiln-warden",
+      "kind": "person",
+      "x": 42,
+      "y": 15,
+      "facing": "south",
+      "challenger": {
+        "sight": 1,
+        "party": [
+          {
+            "species": "kilnback",
+            "level": 10
+          },
+          {
+            "species": "thistlemaw",
+            "level": 9
+          },
+          {
+            "species": "cindrel",
+            "level": 9
+          }
+        ],
+        "skill": "keen",
+        "before": "The kiln-warden raises a blackened ladle. \"Nobody reaches the glasswell without getting past me first.\"",
+        "after": "\"The fire in me is out, and the way is clear. Go and wake the lens.\"",
+        "flag": "kiln-beaten"
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 1,
+      "y": 12,
+      "to": {
+        "map": "meadow",
+        "x": 57,
+        "y": 18,
+        "facing": "west"
+      }
+    },
+    {
+      "x": 50,
+      "y": 16,
+      "to": {
+        "map": "glasswell",
+        "x": 2,
+        "y": 9,
+        "facing": "east"
+      }
+    }
+  ],
+  "heights": {
+    "ground": [
+      "0x52",
+      "0x8 4x43 0",
+      "0x8 4x43 0",
+      "0x8 4x43 0",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x52",
+      "0x8 4x43 0",
+      "0x8 4x43 0",
+      "0x8 4x43 0",
+      "0x52"
+    ]
+  }
+}

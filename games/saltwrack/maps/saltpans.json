@@ -1,0 +1,212 @@
+{
+  "format": 1,
+  "name": "saltpans",
+  "width": 20,
+  "height": 16,
+  "tileset": "coast",
+  "regions": [
+    {
+      "name": "Saltpans",
+      "hue": 44,
+      "order": {
+        "mode": "clockwise"
+      },
+      "mist": {
+        "hue": 30,
+        "strength": 0.12
+      },
+      "sky": {
+        "top": [
+          0.55,
+          0.52,
+          0.7
+        ],
+        "horizon": [
+          0.97,
+          0.88,
+          0.7
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "6x20",
+      "6x20",
+      "6x20",
+      "6x10 2 6x9",
+      "6x10 2 6x9",
+      "6x10 2 6x9",
+      "6x10 2 6x9",
+      "2x20",
+      "6x2 3x4 6x6 2 6 3x4 6x2",
+      "6x2 3x4 6x6 2 6 3x4 6x2",
+      "6x12 2 6x7",
+      "6x12 2 6x7",
+      "6x20",
+      "6x20",
+      "6x20",
+      "6x20"
+    ],
+    "objects": [
+      "5x20",
+      "5 255x18 5",
+      "5 255x9 7 255x8 5",
+      "5 255x18 5",
+      "5x10 255 5x9",
+      "5 255x18 5",
+      "5 255x18 5",
+      "255x20",
+      "5 255x18 5",
+      "5 255x18 5",
+      "5x12 255 5x7",
+      "5 255x4 5 255x2 5 255x2 5 255x7 5",
+      "5 255x18 5",
+      "5 255x18 5",
+      "5 255x18 5",
+      "5x20"
+    ],
+    "collision": [
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20"
+    ],
+    "regions": [
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20"
+    ],
+    "encounters": [
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x2 2x4 0x8 2x4 0x2",
+      "0x2 2x4 0x8 2x4 0x2",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20"
+    ]
+  },
+  "entities": [
+    {
+      "id": "pans-sign",
+      "kind": "sign",
+      "x": 2,
+      "y": 6,
+      "facing": "south",
+      "interact": {
+        "text": "SALTPANS. Boards through the middle; the marker stands in the north pan. The south alcove is the salter's gauge."
+      }
+    },
+    {
+      "id": "gauge-sign",
+      "kind": "sign",
+      "x": 13,
+      "y": 12,
+      "facing": "west",
+      "interact": {
+        "text": "The salter's rule: of three stakes, the true one is the one you cannot see over. Stand at its foot."
+      }
+    },
+    {
+      "id": "orrin",
+      "kind": "person",
+      "x": 14,
+      "y": 5,
+      "facing": "west",
+      "challenger": {
+        "sight": 3,
+        "skill": "steady",
+        "flag": "orrin-beaten",
+        "party": [
+          {
+            "species": "samphorn",
+            "level": 6
+          },
+          {
+            "species": "brinewing",
+            "level": 6
+          }
+        ],
+        "before": "The salt-raker leans on his rake. \"Pans are slow work, friend. A bout is quicker.\"",
+        "after": "\"Fair brine,\" says Orrin. \"The marker is yours to light.\""
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 0,
+      "y": 7,
+      "to": {
+        "map": "strand",
+        "x": 22,
+        "y": 9,
+        "facing": "west"
+      }
+    },
+    {
+      "x": 19,
+      "y": 7,
+      "to": {
+        "map": "headland",
+        "x": 1,
+        "y": 11,
+        "facing": "east"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x5 2 0x2 3 0x2 2 0x8",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20"
+    ]
+  }
+}

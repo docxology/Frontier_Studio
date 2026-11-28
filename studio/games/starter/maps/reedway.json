@@ -1,0 +1,401 @@
+{
+  "format": 1,
+  "name": "reedway",
+  "width": 56,
+  "height": 34,
+  "tileset": "frontier",
+  "regions": [
+    {
+      "name": "Reedway",
+      "hue": 168,
+      "mist": {
+        "hue": 168,
+        "strength": 0.18
+      }
+    },
+    {
+      "name": "Hedgeknot",
+      "hue": 300,
+      "order": {
+        "mode": "clockwise"
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x23 6x3 0x10 6x9 0x11",
+      "0x22 6x5 0x7 6x3 3x7 6x3 0x9",
+      "0x8 6x4 3 6x4 0x5 6x2 1 6x2 0x6 6x2 3x11 6x2 0x8",
+      "0x6 6x2 3x9 6x2 0x3 6x2 1 6x2 0x5 6x2 3x13 6x2 0x7",
+      "0x6 6 3x11 6 0x4 6 1 6 0x7 6x2 3x11 6x2 0x8",
+      "0x6 6x2 3x9 6x2 0x5 1 0x9 6x3 3x7 6x3 0x9",
+      "0x8 6x4 3 6x4 0x7 1 0x11 6x9 0x11",
+      "0x3 2x7 0x14 1 0x15 2x8 0x8",
+      "0x3 2x7 0x14 1 0x15 2x8 0x8",
+      "0x3 2x7 0x14 1 0x15 2x8 0x8",
+      "0x24 1 0x31",
+      "0 1x54 0",
+      "0x26 1 0x29",
+      "0x6 6x2 3 6x2 0x3 2x6 0x6 1 0x3 2x7 0x9 6x2 3 6x2 0x5",
+      "0x4 6 3x7 6 0 2x6 0x6 1 0x3 2x7 0x7 6 3x7 6 0x3",
+      "0x6 6x2 3 6x2 0x3 2x6 0x6 1 0x3 2x7 0x9 6x2 3 6x2 0x5",
+      "0x26 1 0x29",
+      "0x26 1 0x29",
+      "0x10 2 0 1x5 0 1x3 0 1x15 0 2x2 1x5 0x11",
+      "0x10 2 0x3 1 0 1 0 1 0x3 1 0x7 1 0x5 1 0x7 1 0x11",
+      "0x10 1x3 0 1 0 1 0 1x7 0 1x5 0 1 2x2 0 1 0 1x7 0x11",
+      "0x12 1 0 1 0 1 0x7 1 0 1 0x5 1 0x3 1 0 1 0x5 1 0x11",
+      "0x10 2 0 1 0 1 0 1x7 0 1 0 1 0 1 2x2 0 1x5 0 1x3 0 2 0 1 0x11",
+      "0x10 2 0 1 0 1 0x7 1 0x3 1 0 1 0x3 1 0x7 1 0 2 0 1 0x11",
+      "0x10 1x3 0 1x5 0 1 0 1x5 0 1x3 0 1 0 1x5 0 1 0 1 0 1 0x11",
+      "0x10 1 0x7 1 0 1 0x9 1 0 1 0 1 0x3 1 0 1 0 1 0 1 0x11",
+      "0x10 1x9 0 1x3 0 1x7 0 1x3 0 1 0 1x3 0 1 0 1 0x11",
+      "0x20 1 0x3 1 0x3 1 0x7 1 0x5 1 0 1 0x11",
+      "0x10 1x17 0 1x17 0x11",
+      "0x56",
+      "0x56"
+    ],
+    "objects": [
+      "4x56",
+      "4 255x54 4",
+      "4 255x4 4 255 4x2 255x3 4 255x7 4 255x6 4 255x27 4",
+      "4 255x54 4",
+      "4 255x4 4 255x2 4 255x3 4 255 4 255x6 4 255x27 4 255 4 255x3 4",
+      "4 255x5 4 255x17 7 255x4 4 255x21 4 255x3 4",
+      "4 255x4 4 255x49 4",
+      "4x3 255x29 4 255x16 4 255x3 4x3",
+      "4 255x3 4 255x22 4x2 255x20 4 255x5 4",
+      "4 255x18 4 255x6 4 255x3 4 255x4 4 255x19 4",
+      "4 255x28 5 255x18 4 255x6 4",
+      "4x3 255x7 4 255x3 4 255x12 4 255x27 4",
+      "4 255x54 4",
+      "4 255x54 4",
+      "4 255x54 4",
+      "4 255x54 4",
+      "4 255x54 4",
+      "4 255x54 4",
+      "4 255x54 4",
+      "4 255x47 4 255x5 4x2",
+      "4 255x2 4 255x5 4x17 255 4x19 255x9 4",
+      "4 255x8 4 255 4 255x5 4 255x3 4 255x15 4 255x7 4 255x3 4 255x5 4",
+      "4 255x8 4 255 4x3 255 4 255 4 255 4x3 255 4x7 255 4x5 255 4x7 255 4 255x3 4 255x5 4",
+      "4 255x3 4 255x4 4 255x3 4 255 4 255 4 255x7 4 255x5 4 255x3 4 255 4 255x7 4 255 4x2 255x6 4",
+      "4 255x8 4x3 255 4 255 4 255 4x7 255 4 255 4x5 255 4x3 255 4 255 4x5 255 4 255x9 4",
+      "4 255x3 4 255x4 4 255 4 255 4 255 4 255x7 4 255 4 255 4 255x3 4 255x5 4 255x3 4 255 4 255 4 255x9 4",
+      "4 255x2 4 255x2 4x2 255 4 255 4 255 4 255 4x7 255 4x3 255 4 255 4x3 255 4x7 255 4 255 4 255 4 255 4 255x2 4 255x4 4",
+      "4 255x2 4 255 4 255x3 4 255x3 4 255x5 4 255 4 255x5 4 7 255x2 4 255 4 255x5 4 255 4 255 4 255 4 255x5 4 255x2 4x2",
+      "4 255x8 4 255 4x7 255 4 255 4x9 255 4 255 4 255 4x3 255 4 255 4 255 4 255 4 255x9 4",
+      "4 255x4 4 255 4 255 4 255x9 4 255x3 4 255x7 4 255x3 4 255 4 255x3 4 255 4 255 4 255x7 4 255 4",
+      "4 255x2 4 255x5 4x11 255 4x3 255 4x3 255 4x7 255 4x5 255 4 255 4 255x9 4",
+      "4 255x8 4 255x17 4 255x17 4 255x6 4 255x2 4",
+      "4 255x8 4x37 255x9 4",
+      "4x56"
+    ],
+    "collision": [
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56"
+    ],
+    "regions": [
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x9 1x37 0x10",
+      "0x56"
+    ],
+    "encounters": [
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x3 4x7 0x30 4x8 0x8",
+      "0x3 4x7 0x30 4x8 0x8",
+      "0x3 4x7 0x30 4x8 0x8",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x14 4x6 0x10 4x7 0x19",
+      "0x14 4x6 0x10 4x7 0x19",
+      "0x14 4x6 0x10 4x7 0x19",
+      "0x56",
+      "0x56",
+      "0x10 5 0x27 5x2 0x16",
+      "0x10 5 0x45",
+      "0x33 5x2 0x21",
+      "0x56",
+      "0x10 5 0x18 5x2 0x11 5 0x13",
+      "0x10 5 0x31 5 0x13",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56"
+    ]
+  },
+  "entities": [
+    {
+      "id": "gardener",
+      "kind": "person",
+      "x": 36,
+      "y": 29,
+      "facing": "south",
+      "challenger": {
+        "sight": 2,
+        "party": [
+          {
+            "species": "thistlemaw",
+            "level": 7
+          }
+        ],
+        "skill": "novice",
+        "before": "A gardener's shears stop in mid-snip. \"Lost? Everyone is, in here. Win a round and I will point you on.\"",
+        "after": "\"Hm. Left, right, left again, and the hedge opens at its heart. You did not hear it from me.\"",
+        "flag": "gardener-beaten"
+      }
+    },
+    {
+      "id": "reedway-sign",
+      "kind": "sign",
+      "sprite": "signpost",
+      "x": 53,
+      "y": 13,
+      "facing": "south",
+      "interact": {
+        "text": "Reedway. The road runs west through the marsh to Lanternford. A hedge maze lies to the south, and a sand causeway leads to an old reed lamp."
+      }
+    },
+    {
+      "id": "causeway-sign",
+      "kind": "sign",
+      "sprite": "signpost",
+      "x": 23,
+      "y": 12,
+      "facing": "south",
+      "interact": {
+        "text": "Causeway to the reed lamp. Mind the tall grass either side: something small and quick lives in it."
+      }
+    },
+    {
+      "id": "maze-sign",
+      "kind": "sign",
+      "sprite": "signpost",
+      "x": 27,
+      "y": 18,
+      "facing": "south",
+      "interact": {
+        "text": "The Hedgeknot. Its lamp stands at the heart, and the way in is not the way you think. Some say the knot reads easier from above."
+      }
+    },
+    {
+      "id": "wayside-bench",
+      "kind": "sign",
+      "sprite": "signpost",
+      "x": 46,
+      "y": 13,
+      "facing": "south",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A bench of split reeds, warm from the sun. You sit a while."
+              ]
+            },
+            {
+              "do": "rest"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You rest on the bench. Your party is whole again, and this is where you will wake if a battle goes badly."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heron-keeper",
+      "kind": "person",
+      "x": 33,
+      "y": 13,
+      "facing": "south",
+      "challenger": {
+        "sight": 2,
+        "party": [
+          {
+            "species": "reedling",
+            "level": 6
+          },
+          {
+            "species": "sedgewren",
+            "level": 5
+          }
+        ],
+        "skill": "steady",
+        "before": "A tall figure stands in the reeds, one leg up like a heron. \"Nobody crosses the marsh unwatched,\" she says. \"Show me what you carry.\"",
+        "after": "\"Well waded. The marsh will let you pass, and I will tell it so.\"",
+        "flag": "heron-beaten"
+      }
+    },
+    {
+      "id": "bank-tonic",
+      "kind": "item",
+      "sprite": "item",
+      "x": 12,
+      "y": 16,
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "give",
+              "item": "mist-tonic"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You find a flask of fernwater tucked in the reeds."
+              ]
+            },
+            {
+              "do": "hide",
+              "entity": "bank-tonic"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warps": [
+    {
+      "x": 54,
+      "y": 14,
+      "to": {
+        "map": "meadow",
+        "x": 2,
+        "y": 18,
+        "facing": "east"
+      }
+    },
+    {
+      "x": 1,
+      "y": 14,
+      "to": {
+        "map": "lanternford",
+        "x": 37,
+        "y": 14,
+        "facing": "west"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x56",
+      "0x9 6x17 0 6x19 0x10",
+      "0x9 6 0 6 0x5 6 0x3 6 0x15 6 0x7 6 0x10",
+      "0x9 6 0 6x3 0 6 0 6 0 6x3 0 6x7 0 6x5 0 6x7 0 6 0x10",
+      "0x9 6 0x3 6 0 6 0 6 0x7 6 0x5 6 0x3 6 0 6 0x7 6 0x10",
+      "0x9 6x3 0 6 0 6 0 6x7 0 6 0 6x5 0 6x3 0 6 0 6x5 0 6 0x10",
+      "0x9 6 0 6 0 6 0 6 0x7 6 0 6 0 6 0x3 6 0x5 6 0x3 6 0 6 0 6 0x10",
+      "0x9 6 0 6 0 6 0 6x7 0 6x3 0 6 0 6x3 0 6x7 0 6 0 6 0 6 0x10",
+      "0x9 6 0x3 6 0x5 6 0 6 0x5 6 0x3 6 0 6 0x5 6 0 6 0 6 0 6 0x10",
+      "0x9 6 0 6x7 0 6 0 6x9 0 6 0 6 0 6x3 0 6 0 6 0 6 0 6 0x10",
+      "0x9 6 0x9 6 0x3 6 0x7 6 0x3 6 0 6 0x3 6 0 6 0 6 0x10",
+      "0x9 6x11 0 6x3 0 6x3 0 6x7 0 6x5 0 6 0 6 0x10",
+      "0x9 6 0x17 6 0x17 6 0x10",
+      "0x9 6x37 0x10",
+      "0x56"
+    ]
+  }
+}

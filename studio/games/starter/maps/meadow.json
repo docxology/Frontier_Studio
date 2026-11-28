@@ -1,0 +1,378 @@
+{
+  "format": 1,
+  "name": "meadow",
+  "width": 60,
+  "height": 36,
+  "tileset": "frontier",
+  "generated": {
+    "generator": "sample",
+    "seed": 20261124
+  },
+  "regions": [
+    {
+      "name": "Fernreach",
+      "hue": 128
+    },
+    {
+      "name": "Tarnwater",
+      "hue": 208
+    },
+    {
+      "name": "Emberlow",
+      "hue": 24
+    }
+  ],
+  "layers": {
+    "ground": [
+      "0x60",
+      "0 3x14 6x3 0 6x3 3x13 6x3 3x10 6 2 0x10",
+      "0 3x9 1 3x3 6x2 0x6 6x2 3x6 1 3x3 6x5 3x9 6 0 1 0x9",
+      "0 3x9 1 3x2 6 0x9 6x2 3x5 1 3 6x8 3x7 6 0x2 1 0x9",
+      "0 3x9 1 3 6 0x12 6x5 1 6x12 3x3 6x2 0x2 1 0x9",
+      "0 6x6 3x3 1 6 0x14 2x4 1 2x6 0 6x9 0x3 1 0x9",
+      "0x3 2x3 6x4 1 0 2 0x12 2x5 1 2x6 0x13 1 0x4 2x4 0",
+      "0x3 2x3 0x3 6 1 2x3 0x9 2x7 1 2x6 0x13 1 0 2x7 0",
+      "0x3 2x3 0x4 1 2x3 0x9 2x7 1 2x6 0x13 1 2x8 0",
+      "0x3 2x3 0x4 1 2x3 0x12 2x4 1 2x7 0x10 2x2 1 2x8 0",
+      "0 2x3 0x6 1 0x19 1 0x2 2x6 0x11 1 0 2x7 0",
+      "0 2x2 0x7 1 0x19 1 0x2 2x8 0x9 1 0x3 2x5 0",
+      "0 2x2 0x7 1 0x8 2 0x10 1 0x2 2x3 6 2x5 0x8 1 0x3 2x5 0",
+      "0 6x2 0x7 1 0x8 2x3 0x8 1 0 2x2 6x4 0x12 1 0x3 2x5 0",
+      "0 3x2 6 0x6 1 0x8 2x3 0x8 1 2x2 6x5 0x12 1 0x4 2x4 0",
+      "0 3x3 6 0x5 1 0x7 2x5 0x7 1 2 6x2 3x4 6 0x6 2x5 1 0x4 2x4 0",
+      "0 3x3 6 0x5 1 0 2x3 0x2 6x4 2x2 0x7 1 2 6x2 3x4 6 0x5 2x6 1 0x4 2x4 0",
+      "0 3x3 6 0x5 1 0 2 0x3 6 3x4 6x2 0x7 1 2 6 3x5 6 0x4 2x7 1 0x4 2x4 0",
+      "0 1x58 0",
+      "0 1x58 0",
+      "0 3x3 6 2x2 0x3 1 0x5 6x7 0x5 2x2 1 0 6x3 3x2 6 0x12 1 0 2 0x7",
+      "0 3x3 6 0x5 1 0x6 6x4 0x7 2x2 1 0x2 6x4 0x11 2 0 1 0 2 0x7",
+      "0 3x3 6 0x5 1 0x7 2x4 0x6 2x2 1 2x5 0x11 2x2 0 1 0x9",
+      "0 3x3 6 0x5 1 0x6 2x5 0x6 2x2 1 2x4 0x12 2x3 1 0x3 2x5 0",
+      "0 3x3 6 0x5 1 0x4 2x7 0x4 6x3 2 1 2x4 0x13 2x2 1 0x3 2x5 0",
+      "0 3x3 6 0x5 1 0x5 2x6 0x4 6x3 2 1 2x4 0x13 2x2 1 0x3 2x5 0",
+      "0 3x3 6 0x5 1 0x7 2x4 0x3 6x4 0 1 2x4 0x13 2x2 1 0x2 2x6 0",
+      "0 3x3 6 0x2 2x2 0 1 0x14 6x5 1 2x3 0x16 1 0x2 2x5 0x2",
+      "0 3x3 6 2x5 1 0x15 6x3 0 1 2x3 0x16 1 0 2x6 0x2",
+      "0 3x3 2x3 0x3 1 0x19 1 0 2x2 0x16 1 0x2 2x5 0x2",
+      "0 3x2 6 2x2 0x4 1 2x4 0x15 1 0x16 2x3 1 0x3 2x4 0x2",
+      "0 3x2 6 2x2 0x4 1 2x6 0x13 1 0x4 2x4 0x7 2x4 1 0x4 2x3 0x2",
+      "0 3 6 2x3 0x4 1 2x7 0x12 1 0x3 6x2 3 6x2 2 0x6 2x4 1 0x5 2 0x3",
+      "0 6 2x3 0x5 1 2x5 0x14 1 0x2 6 3x6 6 0x5 2x4 1 0x5 2x2 0x2",
+      "0 6 2x3 0x6 2x3 0x18 6 3x8 6 0x12 6 0x5",
+      "0x60"
+    ],
+    "objects": [
+      "4x60",
+      "4 255x52 4x7",
+      "4 255x15 4 255x32 4 255 4 255x6 4x2",
+      "4 255x9 7 255x3 4x3 255x31 4x2 255 4 255x7 4",
+      "4 255x13 4x2 5 255x3 5x3 255x25 5 4 7 4 255x7 4",
+      "4 255x13 4x3 255x3 5 8 5 255x24 4x3 255 4 255x7 4",
+      "4 255x13 5 4x2 255x27 5 4x3 5 4 255 4 255x7 4",
+      "4 255x14 4x2 255x27 4x6 255 4 255x7 4",
+      "4 255x16 4x4 5 255x22 4x6 255x9 4",
+      "4 255x16 4 5 4x5 5 4 255x33 4",
+      "4 255x10 4 255x5 4x9 5 255x32 4",
+      "4 255x17 4x9 255x32 4",
+      "4 255x19 4x5 5x2 255x32 4",
+      "4 255x22 4x2 5 4 255x11 4x3 5 4x2 255x15 4",
+      "4 255x23 5 4x2 255x11 4x2 5x2 4x3 255x14 4",
+      "4 255x23 4x3 255x12 4x6 255x14 4",
+      "4 255x23 4x3 255x12 4 5 4x3 255x15 4",
+      "4 255x22 4x4 255x12 4x4 255x16 4",
+      "4 255x58 4",
+      "4 255x58 4",
+      "4 255x8 5 255 4x3 255x9 4 5 4x3 255x21 4 255 4 255x7 4",
+      "4 255x8 4 255 5 4 255x8 5 4x2 5x2 4x2 255x21 4 255 5 255x7 4",
+      "4 255x21 4 5 4x4 255x21 4 255x9 4",
+      "4 255x22 4x3 5 4 255x11 4x8 255x12 4",
+      "4 255x22 5 4x2 255x12 4x10 255x11 4",
+      "4 255x22 4x2 5 255x11 4x4 5 4x3 5 4x2 255x11 4",
+      "4 255x22 4x2 255x13 4x7 5 4x2 255x11 4",
+      "4 255x21 4x3 255x34 4",
+      "4 255x21 4x4 255x3 4 255x29 4",
+      "4 255x16 4x2 5 4x3 5 4x2 5 4x3 255 4 255x27 4",
+      "4 255x14 5 4x2 5x2 4x3 5 4x6 7 4 255x27 4",
+      "4 255x20 4x4 5 4x4 255 5 4 255x26 4",
+      "4 255x22 5 4x6 255 4x2 255x26 4",
+      "4 255x4 5 255x18 4x6 255 4x2 255x12 4 255x12 4x2",
+      "4 255x4 5x2 255x17 4x5 5x2 4 255x12 4 5 4 255x8 5 4x4",
+      "4x60"
+    ],
+    "collision": [
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x60"
+    ],
+    "regions": [
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20",
+      "0x20 1x20 2x20"
+    ],
+    "encounters": [
+      "0x60",
+      "0x49 3 0x10",
+      "0x60",
+      "0x60",
+      "0x60",
+      "0x26 2x4 0 2x6 0x23",
+      "0x3 1x3 0x6 1 0x12 2x5 0 2x6 0x18 3x4 0",
+      "0x3 1x3 0x5 1x3 0x9 2x7 0 2x6 0x15 3x7 0",
+      "0x3 1x3 0x5 1x3 0x9 2x7 0 2x6 0x14 3x8 0",
+      "0x3 1x3 0x5 1x3 0x12 2x4 0 2x7 0x10 3x2 0 3x8 0",
+      "0 1x3 0x29 2x6 0x13 3x7 0",
+      "0 1x2 0x30 2x7 3 0x13 3x5 0",
+      "0 1x2 0x16 1 0x13 2x3 0 2x3 3x2 0x12 3x5 0",
+      "0x19 1 2x2 0x10 2x2 0x20 3x5 0",
+      "0x19 1 2x2 0x9 2x2 0x22 3x4 0",
+      "0x18 1x2 2x3 0x8 2 0x13 3x5 0x5 3x4 0",
+      "0x12 1x3 0x6 2x2 0x8 2 0x12 3x6 0x5 3x4 0",
+      "0x12 1 0x18 2 0x11 3x7 0x5 3x4 0",
+      "0x60",
+      "0x60",
+      "0x5 1x2 0x21 2x2 0x22 3 0x7",
+      "0x28 2x2 0x18 3 0x3 3 0x7",
+      "0x18 1x2 2x2 0x6 2x2 0 2x5 0x11 3x2 0x11",
+      "0x17 1x3 2x2 0x6 2x2 0 2x4 0x12 3x3 0x4 3x5 0",
+      "0x15 1x5 2x2 0x7 2 0 2x4 0x13 3x2 0x4 3x5 0",
+      "0x16 1x4 2x2 0x7 2 0 2x4 0x13 3x2 0x4 3x5 0",
+      "0x18 1x2 2x2 0x9 2x4 0x13 3x2 0x3 3x6 0",
+      "0x7 1x2 0x22 2x3 0x19 3x5 0x2",
+      "0x5 1x5 0x21 2x3 0x18 3x6 0x2",
+      "0x4 1x3 0x25 2x2 0x19 3x5 0x2",
+      "0x4 1x2 0x5 1x4 0x32 3x3 0x4 3x4 0x2",
+      "0x4 1x2 0x5 1x6 0x18 2x4 0x7 3x4 0x5 3x3 0x2",
+      "0x3 1x3 0x5 1x7 0x21 2 0x6 3x4 0x6 3 0x3",
+      "0x2 1x3 0x6 1x5 0x30 3x4 0x6 3x2 0x2",
+      "0x2 1x3 0x6 1x3 0x46",
+      "0x60"
+    ]
+  },
+  "entities": [
+    {
+      "id": "road-sign",
+      "kind": "sign",
+      "sprite": "signpost",
+      "x": 11,
+      "y": 17,
+      "facing": "south",
+      "interact": {
+        "text": "Fernreach. The road runs east through Tarnwater to Emberlow. Stand on a beacon to open a region's full colour."
+      }
+    },
+    {
+      "id": "keeper",
+      "kind": "person",
+      "x": 9,
+      "y": 8,
+      "facing": "east",
+      "script": [
+        {
+          "when": {
+            "flag": "beacon:10,3"
+          },
+          "steps": [
+            {
+              "do": "face",
+              "entity": "keeper",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The basin is burning. I have not seen the meadow so loud with colour since I was small."
+              ],
+              "speaker": "Keeper"
+            },
+            {
+              "do": "add",
+              "flag": "talks",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "met-keeper"
+          },
+          "steps": [
+            {
+              "do": "face",
+              "entity": "keeper",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Back already? The basin is still dark. Follow the causeway north and stand in it."
+              ],
+              "speaker": "Keeper"
+            },
+            {
+              "do": "add",
+              "flag": "talks",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "face",
+              "entity": "keeper",
+              "facing": "player"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "I keep the old signal basin at the end of this causeway. Nothing has burned in it for years.",
+                "Light it, and the whole of Fernreach remembers its colours. Take this lamp; reeds burn slowly."
+              ],
+              "speaker": "Keeper"
+            },
+            {
+              "do": "give",
+              "item": "reed-lamp"
+            },
+            {
+              "do": "give",
+              "item": "mist-tonic",
+              "count": 2
+            },
+            {
+              "do": "set",
+              "flag": "met-keeper"
+            },
+            {
+              "do": "add",
+              "flag": "talks",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tarn-angler",
+      "kind": "person",
+      "x": 30,
+      "y": 6,
+      "facing": "south",
+      "challenger": {
+        "sight": 5,
+        "party": [
+          {
+            "species": "brookit",
+            "level": 4
+          },
+          {
+            "species": "mistling",
+            "level": 3
+          }
+        ],
+        "skill": "steady",
+        "before": "You walk the shore as if no one had ever bested you. Let the tarn judge that.",
+        "after": "Fair fishing. The tarn keeps its colours for those who earn them.",
+        "flag": "tarn-angler-beaten"
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 21,
+      "y": 5,
+      "to": {
+        "map": "hut",
+        "x": 7,
+        "y": 9,
+        "facing": "north"
+      }
+    },
+    {
+      "x": 1,
+      "y": 18,
+      "to": {
+        "map": "reedway",
+        "x": 53,
+        "y": 14,
+        "facing": "west"
+      }
+    },
+    {
+      "x": 58,
+      "y": 18,
+      "to": {
+        "map": "cinderstair",
+        "x": 2,
+        "y": 12,
+        "facing": "east"
+      }
+    }
+  ]
+}

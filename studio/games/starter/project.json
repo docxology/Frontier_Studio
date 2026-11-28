@@ -1,0 +1,208 @@
+{
+  "format": 2,
+  "id": "starter",
+  "name": "Starter Frontier",
+  "languages": { "default": "en", "others": ["es"] },
+  "world": {
+    "maps": ["meadow", "hut", "reedway", "lanternford", "cinderstair", "glasswell"],
+    "start": { "map": "meadow", "x": 10, "y": 18 }
+  },
+  "tilesets": [
+    {
+      "id": "frontier",
+      "kinds": [
+        { "key": "grass", "solid": false, "wall": false, "color": [0.36, 0.66, 0.3], "accent": [0.5, 0.78, 0.36] },
+        { "key": "path", "solid": false, "wall": false, "color": [0.78, 0.66, 0.44], "accent": [0.66, 0.54, 0.36] },
+        { "key": "tallgrass", "solid": false, "wall": false, "color": [0.2, 0.52, 0.24], "accent": [0.42, 0.74, 0.3] },
+        { "key": "water", "solid": true, "wall": false, "color": [0.2, 0.46, 0.82], "accent": [0.5, 0.74, 0.95] },
+        { "key": "tree", "solid": true, "wall": true, "tall": true, "color": [0.14, 0.4, 0.2], "accent": [0.42, 0.28, 0.16] },
+        { "key": "rock", "solid": true, "wall": true, "color": [0.5, 0.48, 0.5], "accent": [0.68, 0.62, 0.56] },
+        { "key": "sand", "solid": false, "wall": false, "color": [0.9, 0.82, 0.56], "accent": [0.82, 0.72, 0.46] },
+        { "key": "beacon", "solid": false, "wall": false, "color": [0.95, 0.8, 0.25], "accent": [0.95, 0.35, 0.6] },
+        { "key": "door", "solid": false, "wall": false, "color": [0.62, 0.42, 0.24], "accent": [0.3, 0.19, 0.11] },
+        { "key": "floor", "solid": false, "wall": false, "roofed": true, "color": [0.74, 0.58, 0.38], "accent": [0.5, 0.36, 0.22] }
+      ],
+      "atlas": {
+        "file": "frontier-tiles.png",
+        "size": 16,
+        "cells": [
+          { "name": "path", "col": 0, "row": 0 }, { "name": "path-n", "col": 1, "row": 0 }, { "name": "path-e", "col": 2, "row": 0 }, { "name": "path-ne", "col": 3, "row": 0 }, { "name": "path-s", "col": 4, "row": 0 }, { "name": "path-ns", "col": 5, "row": 0 }, { "name": "path-es", "col": 6, "row": 0 }, { "name": "path-nes", "col": 7, "row": 0 }, { "name": "path-w", "col": 8, "row": 0 }, { "name": "path-nw", "col": 9, "row": 0 }, { "name": "path-ew", "col": 10, "row": 0 }, { "name": "path-new", "col": 11, "row": 0 }, { "name": "path-sw", "col": 12, "row": 0 }, { "name": "path-nsw", "col": 13, "row": 0 }, { "name": "path-esw", "col": 14, "row": 0 }, { "name": "path-nesw", "col": 15, "row": 0 },
+          { "name": "sand", "col": 0, "row": 1 }, { "name": "sand-n", "col": 1, "row": 1 }, { "name": "sand-e", "col": 2, "row": 1 }, { "name": "sand-ne", "col": 3, "row": 1 }, { "name": "sand-s", "col": 4, "row": 1 }, { "name": "sand-ns", "col": 5, "row": 1 }, { "name": "sand-es", "col": 6, "row": 1 }, { "name": "sand-nes", "col": 7, "row": 1 }, { "name": "sand-w", "col": 8, "row": 1 }, { "name": "sand-nw", "col": 9, "row": 1 }, { "name": "sand-ew", "col": 10, "row": 1 }, { "name": "sand-new", "col": 11, "row": 1 }, { "name": "sand-sw", "col": 12, "row": 1 }, { "name": "sand-nsw", "col": 13, "row": 1 }, { "name": "sand-esw", "col": 14, "row": 1 }, { "name": "sand-nesw", "col": 15, "row": 1 },
+          { "name": "water", "col": 0, "row": 2 }, { "name": "water-n", "col": 1, "row": 2 }, { "name": "water-e", "col": 2, "row": 2 }, { "name": "water-ne", "col": 3, "row": 2 }, { "name": "water-s", "col": 4, "row": 2 }, { "name": "water-ns", "col": 5, "row": 2 }, { "name": "water-es", "col": 6, "row": 2 }, { "name": "water-nes", "col": 7, "row": 2 }, { "name": "water-w", "col": 8, "row": 2 }, { "name": "water-nw", "col": 9, "row": 2 }, { "name": "water-ew", "col": 10, "row": 2 }, { "name": "water-new", "col": 11, "row": 2 }, { "name": "water-sw", "col": 12, "row": 2 }, { "name": "water-nsw", "col": 13, "row": 2 }, { "name": "water-esw", "col": 14, "row": 2 }, { "name": "water-nesw", "col": 15, "row": 2 },
+          { "name": "tallgrass", "col": 0, "row": 3 }, { "name": "tallgrass-n", "col": 1, "row": 3 }, { "name": "tallgrass-e", "col": 2, "row": 3 }, { "name": "tallgrass-ne", "col": 3, "row": 3 }, { "name": "tallgrass-s", "col": 4, "row": 3 }, { "name": "tallgrass-ns", "col": 5, "row": 3 }, { "name": "tallgrass-es", "col": 6, "row": 3 }, { "name": "tallgrass-nes", "col": 7, "row": 3 }, { "name": "tallgrass-w", "col": 8, "row": 3 }, { "name": "tallgrass-nw", "col": 9, "row": 3 }, { "name": "tallgrass-ew", "col": 10, "row": 3 }, { "name": "tallgrass-new", "col": 11, "row": 3 }, { "name": "tallgrass-sw", "col": 12, "row": 3 }, { "name": "tallgrass-nsw", "col": 13, "row": 3 }, { "name": "tallgrass-esw", "col": 14, "row": 3 }, { "name": "tallgrass-nesw", "col": 15, "row": 3 },
+          { "name": "grass", "col": 0, "row": 4 }, { "name": "tree", "col": 1, "row": 4 }, { "name": "tree-face", "col": 2, "row": 4 }, { "name": "rock", "col": 3, "row": 4 }, { "name": "rock-face", "col": 4, "row": 4 }, { "name": "beacon", "col": 5, "row": 4 }, { "name": "door", "col": 8, "row": 4 }, { "name": "floor", "col": 9, "row": 4 },
+          { "name": "traveler-south-0", "col": 0, "row": 5 }, { "name": "traveler-south-1", "col": 1, "row": 5 }, { "name": "traveler-north-0", "col": 2, "row": 5 }, { "name": "traveler-north-1", "col": 3, "row": 5 }, { "name": "traveler-east-0", "col": 4, "row": 5 }, { "name": "traveler-east-1", "col": 5, "row": 5 }, { "name": "signpost", "col": 6, "row": 5 }
+        ],
+        "kinds": [
+          { "key": "grass", "cell": "grass" },
+          { "key": "path", "cell": "path", "edges": true },
+          { "key": "tallgrass", "cell": "tallgrass", "edges": true },
+          { "key": "water", "cell": "water", "edges": true },
+          { "key": "tree", "cell": "tree", "face": "tree-face" },
+          { "key": "rock", "cell": "rock", "face": "rock-face" },
+          { "key": "sand", "cell": "sand", "edges": true },
+          { "key": "beacon", "cell": "beacon" },
+          { "key": "door", "cell": "door" },
+          { "key": "floor", "cell": "floor" }
+        ],
+        "sprites": [
+          {
+            "id": "traveler",
+            "south": ["traveler-south-0", "traveler-south-1"],
+            "north": ["traveler-north-0", "traveler-north-1"],
+            "east": ["traveler-east-0", "traveler-east-1"],
+            "mirrorWest": true
+          },
+          { "id": "signpost", "south": ["signpost"], "north": ["signpost"], "east": ["signpost"], "mirrorWest": true }
+        ]
+      }
+    }
+  ],
+  "player": { "sprite": "traveler" },
+  "moves": [
+    { "id": "nudge", "name": "Nudge", "hue": null, "power": 35, "accuracy": 100, "category": "strike", "uses": 35 },
+    { "id": "frond-lash", "name": "Frond Lash", "hue": 128, "power": 45, "accuracy": 95, "category": "strike", "uses": 25, "effects": [{ "kind": "lower", "stat": "guard", "amount": 1 }] },
+    { "id": "cold-spill", "name": "Cold Spill", "hue": 208, "power": 45, "accuracy": 90, "category": "surge", "uses": 25, "effects": [{ "kind": "lower", "stat": "pace", "amount": 1 }] },
+    { "id": "coal-breath", "name": "Coal Breath", "hue": 24, "power": 55, "accuracy": 90, "category": "strike", "uses": 15, "effects": [{ "kind": "recoil", "amount": 20 }] },
+    { "id": "glint-dart", "name": "Glint Dart", "hue": 56, "power": 45, "accuracy": 95, "category": "surge", "uses": 25 },
+    { "id": "sedge-snap", "name": "Sedge Snap", "hue": 92, "power": 45, "accuracy": 95, "category": "strike", "uses": 25 },
+    { "id": "mire-wash", "name": "Mire Wash", "hue": 170, "power": 45, "accuracy": 90, "category": "surge", "uses": 25, "effects": [{ "kind": "lower", "stat": "force", "amount": 1 }] },
+    { "id": "dusk-flutter", "name": "Dusk Flutter", "hue": 252, "power": 40, "accuracy": 100, "category": "surge", "uses": 25, "effects": [{ "kind": "raise", "stat": "pace", "amount": 1 }] },
+    { "id": "thorn-snarl", "name": "Thorn Snarl", "hue": 300, "power": 50, "accuracy": 90, "category": "strike", "uses": 20, "effects": [{ "kind": "lower", "stat": "guard", "amount": 1 }] },
+    { "id": "slag-slam", "name": "Slag Slam", "hue": 350, "power": 60, "accuracy": 85, "category": "strike", "uses": 15, "effects": [{ "kind": "recoil", "amount": 25 }] },
+    { "id": "hedge-brace", "name": "Hedge Brace", "hue": 300, "power": 0, "accuracy": 100, "category": "support", "uses": 15, "effects": [{ "kind": "raise", "stat": "guard", "amount": 2 }] },
+    { "id": "sun-mend", "name": "Sun Mend", "hue": 56, "power": 0, "accuracy": 100, "category": "support", "uses": 10, "effects": [{ "kind": "mend", "amount": 40 }] }
+  ],
+  "species": [
+    { "id": "mistling", "name": "Mistling", "hue": null, "stats": { "vigor": 40, "force": 35, "guard": 35, "pace": 50 }, "moves": ["nudge"], "learnset": [{ "level": 5, "move": "cold-spill" }, { "level": 12, "move": "frond-lash" }], "yield": 30 },
+    { "id": "fernwick", "name": "Fernwick", "hue": 128, "stats": { "vigor": 45, "force": 49, "guard": 49, "pace": 45 }, "moves": ["nudge", "frond-lash"], "learnset": [{ "level": 8, "move": "coal-breath" }], "yield": 45, "becomes": { "species": "canopant", "level": 16, "attunement": { "stage": "mono", "share": 0.6 } } },
+    { "id": "brookit", "name": "Brookit", "hue": 208, "stats": { "vigor": 44, "force": 48, "guard": 65, "pace": 43 }, "moves": ["nudge", "cold-spill"], "learnset": [{ "level": 8, "move": "frond-lash" }], "yield": 50 },
+    { "id": "cindrel", "name": "Cindrel", "hue": 24, "stats": { "vigor": 39, "force": 52, "guard": 43, "pace": 65 }, "moves": ["nudge", "coal-breath"], "learnset": [{ "level": 8, "move": "cold-spill" }], "yield": 50 },
+    { "id": "canopant", "name": "Canopant", "hue": 128, "stats": { "vigor": 62, "force": 66, "guard": 64, "pace": 55 }, "moves": ["nudge", "frond-lash"], "learnset": [{ "level": 14, "move": "cold-spill" }, { "level": 24, "move": "coal-breath" }], "yield": 90 },
+    { "id": "sunnet", "name": "Sunnet", "hue": 56, "stats": { "vigor": 41, "force": 50, "guard": 38, "pace": 60 }, "moves": ["nudge", "glint-dart", "sun-mend"], "learnset": [{ "level": 14, "move": "frond-lash" }], "yield": 45 },
+    { "id": "sedgewren", "name": "Sedgewren", "hue": 92, "stats": { "vigor": 38, "force": 46, "guard": 42, "pace": 62 }, "moves": ["nudge", "sedge-snap"], "learnset": [{ "level": 7, "move": "dusk-flutter" }, { "level": 13, "move": "glint-dart" }], "yield": 45 },
+    { "id": "reedling", "name": "Reedling", "hue": 170, "stats": { "vigor": 43, "force": 44, "guard": 46, "pace": 50 }, "moves": ["nudge", "mire-wash"], "learnset": [{ "level": 8, "move": "cold-spill" }, { "level": 12, "move": "sedge-snap" }], "yield": 50, "becomes": { "species": "waderon", "level": 16, "attunement": { "stage": "mono", "share": 0.6 } } },
+    { "id": "waderon", "name": "Waderon", "hue": 170, "stats": { "vigor": 66, "force": 62, "guard": 66, "pace": 58 }, "moves": ["nudge", "mire-wash"], "learnset": [{ "level": 20, "move": "thorn-snarl" }], "yield": 90 },
+    { "id": "duskmoth", "name": "Duskmoth", "hue": 252, "stats": { "vigor": 36, "force": 44, "guard": 36, "pace": 70 }, "moves": ["nudge", "dusk-flutter"], "learnset": [{ "level": 10, "move": "thorn-snarl" }], "yield": 50 },
+    { "id": "thistlemaw", "name": "Thistlemaw", "hue": 300, "stats": { "vigor": 52, "force": 55, "guard": 55, "pace": 35 }, "moves": ["nudge", "thorn-snarl", "hedge-brace"], "learnset": [{ "level": 15, "move": "slag-slam" }], "yield": 55 },
+    { "id": "kilnback", "name": "Kilnback", "hue": 350, "stats": { "vigor": 50, "force": 60, "guard": 60, "pace": 30 }, "moves": ["nudge", "slag-slam"], "learnset": [{ "level": 9, "move": "coal-breath" }, { "level": 16, "move": "hedge-brace" }], "yield": 60 }
+  ],
+  "items": [
+    { "id": "mist-tonic", "name": "Mist Tonic", "kind": "tonic", "amount": 20, "description": "Cool fernwater in a reed flask. Restores 20 vigor." },
+    { "id": "burr-stone", "name": "Burr Stone", "kind": "whetstone", "stat": "force", "amount": 1, "description": "Rub it on a claw before a fight: force up one step for the battle." },
+    { "id": "clear-pane", "name": "Clear Pane", "kind": "lens-filter", "amount": 10, "description": "A sliver of lamp glass. Wild creatures settle a little easier under it." },
+    { "id": "reed-lamp", "name": "Reed Lamp", "kind": "key", "description": "The keeper's lamp. Reeds burn slowly." },
+    { "id": "sun-tonic", "name": "Sun Tonic", "kind": "tonic", "amount": 45, "description": "Warm honey-water in a clay cup. Restores 45 vigor." },
+    { "id": "thorn-stone", "name": "Thorn Stone", "kind": "whetstone", "stat": "guard", "amount": 1, "description": "A hedge thorn set in pitch. Guard up one step for the battle." }
+  ],
+  "encounters": [
+    { "zone": 1, "chance": 0.12, "entries": [{ "species": "fernwick", "weight": 6, "level": { "min": 2, "max": 5 } }, { "species": "mistling", "weight": 3, "level": { "min": 2, "max": 4 } }, { "species": "brookit", "weight": 1, "level": { "min": 3, "max": 5 } }] },
+    { "zone": 2, "chance": 0.12, "entries": [{ "species": "brookit", "weight": 6, "level": { "min": 2, "max": 5 } }, { "species": "mistling", "weight": 3, "level": { "min": 2, "max": 4 } }, { "species": "fernwick", "weight": 1, "level": { "min": 3, "max": 5 } }] },
+    { "zone": 3, "chance": 0.12, "entries": [{ "species": "cindrel", "weight": 6, "level": { "min": 2, "max": 5 } }, { "species": "mistling", "weight": 3, "level": { "min": 3, "max": 5 } }, { "species": "brookit", "weight": 1, "level": { "min": 3, "max": 5 } }] },
+    { "zone": 4, "chance": 0.12, "entries": [{ "species": "reedling", "weight": 6, "level": { "min": 3, "max": 6 } }, { "species": "sedgewren", "weight": 3, "level": { "min": 3, "max": 5 } }, { "species": "mistling", "weight": 2, "level": { "min": 3, "max": 5 } }] },
+    { "zone": 5, "chance": 0.2, "entries": [{ "species": "thistlemaw", "weight": 6, "level": { "min": 5, "max": 8 } }, { "species": "duskmoth", "weight": 3, "level": { "min": 5, "max": 7 } }, { "species": "sedgewren", "weight": 1, "level": { "min": 4, "max": 6 } }] },
+    { "zone": 6, "chance": 0.12, "entries": [{ "species": "sunnet", "weight": 6, "level": { "min": 4, "max": 7 } }, { "species": "sedgewren", "weight": 3, "level": { "min": 4, "max": 6 } }, { "species": "mistling", "weight": 2, "level": { "min": 4, "max": 6 } }] },
+    { "zone": 7, "chance": 0.12, "entries": [{ "species": "kilnback", "weight": 6, "level": { "min": 7, "max": 10 } }, { "species": "cindrel", "weight": 3, "level": { "min": 6, "max": 9 } }, { "species": "duskmoth", "weight": 2, "level": { "min": 6, "max": 8 } }] }
+  ],
+  "start": { "party": [{ "species": "mistling", "level": 3 }] },
+  "flags": [
+    { "id": "met-keeper", "kind": "flag" },
+    { "id": "talks", "kind": "counter" },
+    { "id": "fernreach-awake", "kind": "flag" },
+    { "id": "tarn-angler-beaten", "kind": "flag" },
+    { "id": "hearth-tended", "kind": "flag" },
+    { "id": "tarn-lit", "kind": "flag" },
+    { "id": "ember-lit", "kind": "flag" },
+    { "id": "reed-lit", "kind": "flag" },
+    { "id": "hedge-lit", "kind": "flag" },
+    { "id": "lamps-lit", "kind": "flag" },
+    { "id": "stair-lit", "kind": "flag" },
+    { "id": "heron-beaten", "kind": "flag" },
+    { "id": "gardener-beaten", "kind": "flag" },
+    { "id": "hawker-beaten", "kind": "flag" },
+    { "id": "scout-beaten", "kind": "flag" },
+    { "id": "kiln-beaten", "kind": "flag" },
+    { "id": "gate-open", "kind": "flag" },
+    { "id": "pillars-solved", "kind": "flag" },
+    { "id": "journey-complete", "kind": "flag" },
+    { "id": "pillar-step", "kind": "counter" }
+  ],
+  "tasks": [
+    { "id": "light-fernreach", "name": "Light the Fernreach basin", "region": "Fernreach", "when": { "flag": "beacon:10,3" }, "done": [{ "do": "set", "flag": "fernreach-awake" }, { "do": "deed", "kind": "bloom", "place": { "x": 10, "y": 3 }, "radius": 8, "amount": 0.5 }] },
+    { "id": "tend-hearth", "name": "Tend the hearth", "region": "Hearth", "when": { "flag": "hearth-tended" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 7, "y": 7 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The hut warms through, wall by wall, and the hearth glows."] }] },
+    { "id": "still-the-tarn", "name": "Still the Tarnwater", "region": "Tarnwater", "when": { "all": [{ "flag": "tarn-angler-beaten" }, { "flag": "tarn-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 30, "y": 30 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Tarnwater settles. Its colours rise like a held breath let go."] }] },
+    { "id": "kindle-emberlow", "name": "Kindle the Emberlow lamp", "region": "Emberlow", "when": { "flag": "ember-lit" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 50, "y": 4 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Emberlow glows from edge to edge, like a coal blown on."] }] },
+    { "id": "ford-reedway", "name": "Ford the Reedway", "region": "Reedway", "when": { "all": [{ "flag": "heron-beaten" }, { "flag": "reed-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 24, "y": 5 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The Reedway is crossed, and every reed in it remembers its colour."] }] },
+    { "id": "heart-of-the-hedge", "name": "Reach the heart of the hedge", "region": "Hedgeknot", "when": { "flag": "hedge-lit" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 28, "y": 27 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The hedge knot unfolds in colour, from its heart to its last leaf."] }] },
+    { "id": "light-the-lanterns", "name": "Light the Lanternford lamps", "region": "Lanternford", "when": { "flag": "lamps-lit" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 19, "y": 14 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Lanternford shines from its street corners to its garden walls."] }] },
+    { "id": "climb-the-stair", "name": "Walk the Cinderstair", "region": "Cinderstair", "when": { "all": [{ "flag": "kiln-beaten" }, { "flag": "stair-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 34, "y": 11 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The Cinderstair glows from its first step to its last."] }] }
+  ],
+  "events": [
+    { "id": "basin-lit", "trigger": { "kind": "flag", "flag": "fernreach-awake" }, "steps": [{ "do": "say", "pages": ["The Fernreach basin is alight. Far to the east, Tarnwater is waiting."] }] },
+    { "id": "fernreach-gleams", "trigger": { "kind": "flag", "flag": "fernreach-awake" }, "steps": [{ "do": "deed", "kind": "task", "place": { "x": 10, "y": 3 }, "radius": 1, "amount": 1 }] },
+    { "id": "hearth-tended-event", "map": "hut", "trigger": { "kind": "interact", "entity": "hearth-note" }, "steps": [{ "do": "set", "flag": "hearth-tended" }] },
+    { "id": "tarn-lamp", "map": "meadow", "trigger": { "kind": "flag", "flag": "beacon:30,30" }, "steps": [{ "do": "set", "flag": "tarn-lit" }, { "do": "say", "pages": ["The Tarnwater lamp catches, and the water answers with a long blue shimmer."] }] },
+    { "id": "ember-lamp", "map": "meadow", "trigger": { "kind": "flag", "flag": "beacon:50,4" }, "steps": [{ "do": "set", "flag": "ember-lit" }, { "do": "say", "pages": ["The Emberlow lamp catches, and the far ridge glows like a coal."] }] },
+    { "id": "reed-lamp-lit", "map": "reedway", "trigger": { "kind": "flag", "flag": "beacon:24,5" }, "steps": [{ "do": "set", "flag": "reed-lit" }, { "do": "say", "pages": ["The reed lamp wakes. The marsh breathes out, green and slow."] }] },
+    { "id": "hedge-lamp", "map": "reedway", "trigger": { "kind": "flag", "flag": "beacon:28,27" }, "steps": [{ "do": "set", "flag": "hedge-lit" }, { "do": "say", "pages": ["The lamp at the heart of the hedge wakes, and the whole knot turns violet round you."] }] },
+    { "id": "stair-lamp", "map": "cinderstair", "trigger": { "kind": "flag", "flag": "beacon:34,11" }, "steps": [{ "do": "set", "flag": "stair-lit" }, { "do": "say", "pages": ["The stair lamp wakes, and the ash glows red along the whole climb."] }] },
+    { "id": "heron-gift", "map": "reedway", "trigger": { "kind": "flag", "flag": "heron-beaten" }, "steps": [{ "do": "say", "pages": ["The watcher presses a burr stone into your hand. \"Rub it on a claw before a hard fight. The hedge south of here bites.\""], "speaker": "Watcher" }, { "do": "give", "item": "burr-stone" }] },
+    { "id": "row-first-stone", "map": "lanternford", "trigger": { "kind": "enter", "x": 33, "y": 5 }, "steps": [{ "do": "set", "flag": "pillar-step", "value": 1 }] },
+    { "id": "row-second-stone", "map": "lanternford", "trigger": { "kind": "enter", "x": 27, "y": 5 }, "steps": [{ "do": "set", "flag": "pillar-step", "value": 2, "when": { "flag": "pillar-step", "op": "==", "value": 1 } }, { "do": "end", "when": { "flag": "pillar-step", "op": "==", "value": 2 } }, { "do": "set", "flag": "pillar-step", "value": 0 }] },
+    {
+      "id": "row-third-stone",
+      "map": "lanternford",
+      "trigger": { "kind": "enter", "x": 30, "y": 5 },
+      "when": { "flag": "pillars-solved", "value": false },
+      "steps": [
+        { "do": "set", "flag": "pillar-step", "value": 0, "when": { "flag": "pillar-step", "op": "!=", "value": 2 } },
+        { "do": "end", "when": { "flag": "pillar-step", "op": "==", "value": 0 } },
+        { "do": "set", "flag": "pillar-step", "value": 3 },
+        { "do": "set", "flag": "pillars-solved" },
+        {
+          "do": "say",
+          "pages": [
+            "The three pillars hum in turn, lowest to highest. A stone drawer slides out at the foot of the tallest one, with a thorn stone and two sun tonics in it."
+          ]
+        },
+        { "do": "give", "item": "thorn-stone" },
+        { "do": "give", "item": "sun-tonic", "count": 2 }
+      ]
+    },
+    {
+      "id": "journey-end",
+      "map": "glasswell",
+      "trigger": { "kind": "interact", "entity": "great-lens" },
+      "when": {
+        "all": [
+          { "flag": "task:light-fernreach" },
+          { "flag": "task:tend-hearth" },
+          { "flag": "task:still-the-tarn" },
+          { "flag": "task:kindle-emberlow" },
+          { "flag": "task:ford-reedway" },
+          { "flag": "task:heart-of-the-hedge" },
+          { "flag": "task:light-the-lanterns" },
+          { "flag": "task:climb-the-stair" }
+        ]
+      },
+      "steps": [
+        {
+          "do": "say",
+          "pages": [
+            "You lay both hands on the great lens, and it is cold as deep water.",
+            "A pale light climbs the glass. One by one the places you lit answer it: the hearth, the three basins of the meadow, the marsh and its hedge, the lamps of Lanternford, the kiln road."
+          ]
+        },
+        { "do": "set", "flag": "journey-complete" },
+        { "do": "deed", "kind": "task", "place": { "x": 12, "y": 9 }, "radius": 1, "amount": 1 },
+        {
+          "do": "say",
+          "pages": [
+            "The lens clears. Every colour you carried through the fog comes back at once, and the whole land gleams.",
+            "The road home is yours now. Walk it from above or on the ground; it is the same road."
+          ]
+        }
+      ]
+    }
+  ]
+}

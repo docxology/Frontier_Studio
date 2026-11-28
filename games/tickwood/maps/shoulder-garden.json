@@ -1,0 +1,569 @@
+{
+  "format": 1,
+  "name": "shoulder-garden",
+  "width": 34,
+  "height": 22,
+  "tileset": "tickwood",
+  "regions": [
+    {
+      "name": "Shoulder Garden",
+      "hue": 170,
+      "order": {
+        "mode": "counter"
+      },
+      "mist": {
+        "hue": 170,
+        "strength": 0.15
+      },
+      "sky": {
+        "top": [
+          0.2,
+          0.5,
+          0.55
+        ],
+        "horizon": [
+          0.75,
+          0.9,
+          0.88
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x2 2x7 0x3 6x11 0x3 2x6 0x2",
+      "0x2 2x7 0x3 6x11 0x3 2x6 0x2",
+      "0x2 2x7 0x3 6x11 0x3 2x6 0x2",
+      "0x2 2x7 0x3 6x11 0x3 2x6 0x2",
+      "0x2 2x7 0x3 6x11 0x3 2x6 0x2",
+      "0x2 2x7 0x3 6x11 0x3 2x6 0x2",
+      "0x12 6x11 0x11",
+      "0x12 6x11 0x11",
+      "0x34",
+      "0x16 8 0x17",
+      "0x16 1 0x17",
+      "0x16 1 0x17",
+      "0x16 1 0x17",
+      "0x16 1 0x17",
+      "0x16 1 0x17",
+      "0x16 1 0x17",
+      "0x16 1 0x17",
+      "0x16 8 0x17",
+      "0x34"
+    ],
+    "objects": [
+      "4x34",
+      "4 255x32 4",
+      "4 255x10 11x13 255x9 4",
+      "4 255x10 11 255x2 14 255x3 12 255x3 13 11 255x9 4",
+      "4 255x10 11 255x11 11 255x9 4",
+      "4 255x10 11 255x11 11 255x9 4",
+      "4 255x10 11 255x11 11 255x9 4",
+      "4 255x10 11 255x11 11 255x9 4",
+      "4 255x10 11 255x11 11 255x9 4",
+      "4 255 4 255x8 11 255x11 11 255x9 4",
+      "4 255x10 11 255x11 11 255x9 4",
+      "4 255x10 11x13 255x9 4",
+      "4 255x25 4 255x6 4",
+      "4 255x32 4",
+      "4 255x32 4",
+      "4 255x32 4",
+      "4 255x32 4",
+      "4 255x2 4 255x24 4 255x4 4",
+      "4 255x29 4 255x2 4",
+      "4 255x32 4",
+      "4 255x32 4",
+      "4x34"
+    ],
+    "collision": [
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34"
+    ],
+    "regions": [
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34"
+    ],
+    "encounters": [
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x2 5x7 0x17 5x6 0x2",
+      "0x2 5x7 0x17 5x6 0x2",
+      "0x2 5x7 0x17 5x6 0x2",
+      "0x2 5x7 0x17 5x6 0x2",
+      "0x2 5x7 0x17 5x6 0x2",
+      "0x2 5x7 0x17 5x6 0x2",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34"
+    ]
+  },
+  "entities": [
+    {
+      "id": "shoulder-dial-1",
+      "kind": "dial",
+      "sprite": "dial",
+      "x": 13,
+      "y": 17,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "shoulder-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The dial is still. The seal has opened."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "shoulder-d1",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "shoulder-d1",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to one mark."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "shoulder-d1",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "shoulder-d1",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to three marks."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "shoulder-d1",
+            "op": "<",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "shoulder-d1",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to two marks."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoulder-dial-2",
+      "kind": "dial",
+      "sprite": "dial",
+      "x": 15,
+      "y": 17,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "shoulder-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The dial is still. The seal has opened."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "shoulder-d2",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "shoulder-d2",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to one mark."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "shoulder-d2",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "shoulder-d2",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to three marks."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "shoulder-d2",
+            "op": "<",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "shoulder-d2",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to two marks."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoulder-dial-3",
+      "kind": "dial",
+      "sprite": "dial",
+      "x": 19,
+      "y": 17,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "shoulder-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The dial is still. The seal has opened."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "shoulder-d3",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "shoulder-d3",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to one mark."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "shoulder-d3",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "shoulder-d3",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to three marks."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "shoulder-d3",
+            "op": "<",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "shoulder-d3",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The dial turns to two marks."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoulder-gong",
+      "kind": "gong",
+      "sprite": "bell",
+      "x": 22,
+      "y": 17,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "shoulder-solved"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The gong hums softly. Its work is done."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "shoulder-hits",
+              "value": 0
+            },
+            {
+              "do": "add",
+              "flag": "shoulder-hits",
+              "amount": 1,
+              "when": {
+                "flag": "shoulder-d1",
+                "op": "==",
+                "value": 3
+              }
+            },
+            {
+              "do": "add",
+              "flag": "shoulder-hits",
+              "amount": 1,
+              "when": {
+                "flag": "shoulder-d2",
+                "op": "==",
+                "value": 1
+              }
+            },
+            {
+              "do": "add",
+              "flag": "shoulder-hits",
+              "amount": 1,
+              "when": {
+                "flag": "shoulder-d3",
+                "op": "==",
+                "value": 2
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "No note rings true."
+              ],
+              "when": {
+                "flag": "shoulder-hits",
+                "op": "<=",
+                "value": 0
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "One note rings true."
+              ],
+              "when": {
+                "flag": "shoulder-hits",
+                "op": "==",
+                "value": 1
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Two notes ring true."
+              ],
+              "when": {
+                "flag": "shoulder-hits",
+                "op": "==",
+                "value": 2
+              }
+            },
+            {
+              "do": "set",
+              "flag": "shoulder-solved",
+              "when": {
+                "flag": "shoulder-hits",
+                "op": ">",
+                "value": 2
+              }
+            },
+            {
+              "do": "say",
+              "pages": [
+                "All three notes ring true, and the gong sings."
+              ],
+              "when": {
+                "flag": "shoulder-hits",
+                "op": ">",
+                "value": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoulder-plaque",
+      "kind": "sign",
+      "sprite": "plaque",
+      "x": 14,
+      "y": 12,
+      "facing": "north",
+      "interact": {
+        "text": "Three tablets stand in the ring, behind a rail too high for your own eye. Stand on the plate and look over it from behind your own shoulders, where the camera stands higher. Set the dials, left to right, to the bars on the tablets, west to east, then strike the gong."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 16,
+      "y": 20,
+      "to": {
+        "map": "hollow",
+        "x": 28,
+        "y": 30,
+        "facing": "north"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x34",
+      "0x34",
+      "0x11 3x13 0x10",
+      "0x11 3 0x11 3 0x10",
+      "0x11 3 0x11 3 0x10",
+      "0x11 3 0x11 3 0x10",
+      "0x11 3 0x11 3 0x10",
+      "0x11 3 0x11 3 0x10",
+      "0x11 3 0x11 3 0x10",
+      "0x11 3 0x11 3 0x10",
+      "0x11 3 0x11 3 0x10",
+      "0x11 3x13 0x10",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34",
+      "0x34"
+    ]
+  }
+}
