@@ -151,7 +151,9 @@ async function apply(backlog, repo) {
     const number = numbers.get(i.key);
     const body = issueBody(i, numbers);
     const title = `[${i.key}] ${i.title}`;
-    if (live.get(number).body === body && live.get(number).title === title) continue;
+    // An issue made a moment ago may not be in the listing yet; ask for it by number.
+    const now = live.get(number) ?? api('GET', `issues/${number}`);
+    if (now.body === body && now.title === title) continue;
     api('PATCH', `issues/${number}`, { title, body });
     updated++;
     console.log(`updated #${number} [${i.key}]`);
