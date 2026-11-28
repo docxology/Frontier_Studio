@@ -2,7 +2,7 @@
 //
 // `target(state)` is the one definition of "what the player is pointing at". The step, the
 // heads-up display's reticle and prompt, and the entity markers all call it; nothing else
-// decides. The rule is the same in both views: from above the player faces a tile, on the
+// decides. The rule is the same in all three views: from above the player faces a tile, on the
 // ground the reticle points along the facing, and both are "along the facing direction".
 //
 // The rule. A candidate is an interactable entity (`isInteractable`) or an interactable tile
@@ -18,7 +18,7 @@
 // on the player's own tile is the target (the nearest, if several): the thing faced comes first, so standing on an item never
 // takes the press away from a sign the player has turned to.
 //
-// The facing is the player's angle in either view and is not snapped: from above a diagonal
+// The facing is the player's angle in any view and is not snapped: from above a diagonal
 // facing is allowed, and the half-tile width absorbs the difference to the tile it nearly faces.
 //
 // A tile target raises no event yet (there is no event for looking at a beacon); a lit

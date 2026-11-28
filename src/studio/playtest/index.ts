@@ -548,7 +548,7 @@ function createSession(ctx: WorkshopContext): Session {
 export const playtest: Workshop = {
   id: 'playtest',
   title: 'Playtest',
-  blurb: 'Walk the world in either view.',
+  blurb: 'Walk the world in any view.',
   status: 'live',
   mount(host, context) {
     const session = context.keep('playtest', () => createSession(context));

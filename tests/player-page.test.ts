@@ -187,6 +187,21 @@ describe('the exported player in a page', () => {
     });
   });
 
+  it('an on-screen button answers a mouse or a pen as well as a finger', async () => {
+    for (const pointerType of ['mouse', 'pen']) {
+      await boot({ coarse: true }, page => {
+        page.start.dispatch('click', {});
+        page.run(5);
+        const before = page.canvas.drawn.at(-1)!.hash;
+        const menu = page.stage.find(e => e.className === 'touch-ui touch-menu')[0]!;
+        menu.dispatch('pointerdown', { pointerType });
+        menu.dispatch('pointerup', { pointerType });
+        page.run(3);
+        assert.notEqual(page.canvas.drawn.at(-1)!.hash, before, `${pointerType} opened the menu`);
+      });
+    }
+  });
+
   it('a thumb on the pad walks the player; a tap on the pad never asks for pointer lock, a mouse click on the ground view does', async () => {
     await boot({ coarse: true }, page => {
       page.start.dispatch('click', {});

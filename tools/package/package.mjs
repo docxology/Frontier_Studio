@@ -54,7 +54,10 @@ export function singleFile(exportDir) {
   }
   const name = String(JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8')).name ?? '');
   const titled = name ? page.replace('<title>Game</title>', () => `<title>${escapeHtml(name)}</title>`) : page;
-  return titled.replace(SCRIPT_TAG, () => `<script>\n${script}\n</script>`);
+  // One file loads nothing, so the page's guard against a file that does not arrive has nothing to watch: it is left out.
+  const guard = /<!-- load-guard -->[\s\S]*?<!-- \/load-guard -->\n/;
+  if (!guard.test(titled)) throw new Error("player.html has no '<!-- load-guard -->' block; the desktop page expects one to leave out.");
+  return titled.replace(guard, '').replace(SCRIPT_TAG, () => `<script>\n${script}\n</script>`);
 }
 
 /** Writes the desktop folder into `outDir` (emptied first). Returns the sorted list of files written. */

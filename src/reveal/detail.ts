@@ -5,7 +5,7 @@
 // picture to a finer one in a single frame. This module keeps the level continuous: a tile is
 // drawn from the two neighbouring powers of two, mixed by the fractional part of the level
 // ("blend"), or, for a hard-pixel look, by an ordered dither that picks one of the two per
-// pixel with the same fraction ("dither"). Both views call `blendDetail`, so they cannot differ.
+// pixel with the same fraction ("dither"). Every view calls `blendDetail`, so they cannot differ.
 // At a whole level the fraction is 0 and the result is the plain quantized sample, as before.
 // Pure: no browser globals, no allocation per pixel.
 

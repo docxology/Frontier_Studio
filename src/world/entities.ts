@@ -121,7 +121,7 @@ export const INTERACT_WIDTH = 0.5;
 /**
  * The entity the player would interact with: the nearest one that has an interaction,
  * lies ahead along the facing within `reach`, and is no more than `INTERACT_WIDTH` off
- * the facing line. Defined once here so both views, the step and the markers agree.
+ * the facing line. Defined once here so all three views, the step and the markers agree.
  */
 export function interactionTarget(entities: readonly Entity[], player: { readonly x: number; readonly y: number; readonly angle: number }, reach = INTERACT_REACH): Entity | null {
   const fx = Math.cos(player.angle);

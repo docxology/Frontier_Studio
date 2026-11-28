@@ -217,18 +217,17 @@ export function createTouchControls(surface: HTMLElement, mount: HTMLElement, op
     state.up(e.pointerId);
     redraw();
   };
+  // A button that can be seen answers whatever presses it: a finger, a pen, or a mouse on a touch-screen laptop.
   const onButton = (e: PointerEvent) => {
-    if (e.pointerType !== 'touch') return;
     e.preventDefault();
     state.tapToggle();
   };
   const uiDown = (action: UiAction) => (e: PointerEvent) => {
-    if (e.pointerType !== 'touch') return;
     e.preventDefault();
     state.pressUi(action);
   };
   const uiUp = (action: UiAction) => (e: PointerEvent) => {
-    if (e.pointerType === 'touch') state.releaseUi(action);
+    state.releaseUi(action);
   };
   const uiHandlers = uiButtons.map(({ action, b }) => ({ b, down: uiDown(action), up: uiUp(action) }));
   for (const h of uiHandlers) {

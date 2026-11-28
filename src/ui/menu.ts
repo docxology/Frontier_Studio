@@ -1,6 +1,6 @@
 // The menu framework: a stack of screens, each a titled list with a cursor.
 // It is plain data stepped by `stepMenu` and overlaid on a finished frame by
-// `drawMenu`, so both views share it, like the dialogue box.
+// `drawMenu`, so every view shares it, like the dialogue box.
 //
 // Input is its own tiny type rather than `Intent`. `stepMenu` takes the
 // buttons as they are held and turns them into presses itself: a held button

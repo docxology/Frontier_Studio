@@ -1,7 +1,7 @@
 // The battle screen's picture. It draws a `BattleScene`, plain data a presentation (src/ui/battle.ts)
 // hands it: both creatures, their names, levels and vigor bars, the message box and the action menu.
 // It knows no rules and reads no game state. Where each part goes comes from `battleLayout`, a
-// function of the frame's size alone, so the same battle can be staged in either view's frame, and a
+// function of the frame's size alone, so the same battle can be staged in any view's frame, and a
 // later staging in the world can reuse the plates, the message box and the menu with a layout of its own.
 
 import type { Rgb } from '../core/color.ts';
@@ -43,7 +43,7 @@ export const MENU_ROWS = 4;
 /** Lines of text the message box holds. */
 export const MESSAGE_LINES = 3;
 
-/** The layout for a frame `width` by `height` pixels; both views' frames are large enough (at least 160 by 120). */
+/** The layout for a frame `width` by `height` pixels; every view's frame is large enough (at least 160 by 120). */
 export function battleLayout(width: number, height: number): BattleLayout {
   const band = MENU_ROWS * LINE_HEIGHT + 2 * PADDING;
   const bandY = height - MARGIN - band;
