@@ -1,6 +1,6 @@
 # src/input
 
-Devices reduced to what the simulation takes: an `Intent` (axes, turn, view switch, look, sprint, interact) for moving, and seven interface actions (up, down, left, right, accept, back, menu) for menus, the battle screen and the dialogue box. Keyboard, mouse look, gamepad and touch each make both. Layer map: [src/README.md](../README.md).
+Devices reduced to what the simulation takes: an `Intent` (axes, turn, view switch, look, sprint, interact) for moving, and the interface actions (up, down, left, right, accept, back, menu) for menus, the battle screen and the dialogue box. Keyboard, mouse look, gamepad and touch each make both. Layer map: [src/README.md](../README.md).
 
 **Imports:** `sim`. Not headless: the wrappers listen to the browser, but the browser objects are passed in, and the pure cores take plain numbers and run in Node.
 
@@ -10,8 +10,8 @@ Devices reduced to what the simulation takes: an `Intent` (axes, turn, view swit
 | `keyboard.ts` | Keys to an intent for the active view, using the bindings, plus the `V` view switch and Shift for sprint. The keys for the interface actions are the table in `interface.ts`. |
 | `pointer.ts` | Mouse look: turn counts only while the pointer is locked to the canvas. |
 | `gamepad.ts` | A standard-mapping pad as an intent (`read`) and as interface actions (`readUi`); the list of pads is passed in. |
-| `touch.ts` | Touch controls: from above a floating directional pad, on the ground a move stick on the left and look drag on the right, plus on-screen OK, Back and Menu buttons drawn as page elements over the canvas. |
-| `interface.ts` | The seven interface actions as levels (`UiHeld`) that every device can make, pulses with repeat for the four directions, the keyboard's table, the pad's mapping, and `routeUi`, which sends one step's actions to a battle, the pause menu, a dialogue box or the world. |
+| `touch.ts` | Touch controls: from above a floating directional pad, on the ground a move stick on the left and look drag on the right, plus on-screen OK, Back and Menu buttons drawn as page elements over the canvas. They stay hidden until a touch is seen; `show()` makes them appear at once for a page that knows it runs on a touch screen (the player does when the pointer is coarse). |
+| `interface.ts` | The interface actions as levels (`UiHeld`) that every device can make, pulses with repeat for the four directions, the keyboard's table, the pad's mapping, and `routeUi`, which sends one step's actions to a battle, the pause menu, a dialogue box or the world. |
 | `merge.ts` | Pure helpers: dead zones and `mergeIntents`, which combines several devices into the one intent the simulation takes. |
 
 ## Before you change it

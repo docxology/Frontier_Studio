@@ -1,6 +1,6 @@
 # src/ui
 
-The in-game interface, drawn over a finished frame and the same in both views: the dialogue box, the menu stack and its screens, the battle screen's presentation, and the interface's own words in more than one language. It holds no rules; the simulation decides and this layer tells. Layer map: [src/README.md](../README.md).
+The in-game interface, drawn over a finished frame and the same in all three views: the dialogue box, the menu stack and its screens, the battle screen's presentation, and the interface's own words in more than one language. It holds no rules; the simulation decides and this layer tells. Layer map: [src/README.md](../README.md).
 
 **Imports:** `core`, `reveal`, `sim`, `render`. Headless.
 
@@ -11,11 +11,11 @@ The in-game interface, drawn over a finished frame and the same in both views: t
 | `menu.ts` | The menu framework: a stack of screens, each a titled list with a cursor, `stepMenu`, `drawMenu`, held-key repeat. |
 | `battle.ts` | The battle screen as a presentation state machine: plays the `battle-turn` events back one at a time, opens the menus for the next choice, builds the `BattleScene` that `render/battle.ts` draws. |
 | `battle-session.ts` | The glue between a page's keys and loop and that machine: key handling, device buttons, `shape` (replaces the intent while a battle is on) and `draw` (flat, or staged on the ground in first person). |
-| `notices.ts` | What the game says on its own account (a creature changed form, a lost battle's return) waits in a queue and is shown one box at a time, only when nothing else is being said. |
-| `growth.ts` | The lines told when a creature changes form (`growthLines`). |
+| `notices.ts` | `createNotices`: what the game says on its own account (a creature changed form, a lost battle's return) waits in a queue and is shown one box at a time, only when nothing else is being said. |
+| `growth.ts` | The lines told when a creature changes form (`growthLines`): the change and the moves the new form knew at once. |
 | `strings.ts` | The interface's own words: built-in English and Spanish tables, `t(key)`, the active language, project string tables, `tr` and `localizeSpeech`, which translate text as it is about to be shown. |
-| `screens/pause.ts` | The pause menu (`PAUSE_DESTINATIONS`). Party, Bag and Index open their screens when given a `PauseEnv` and a placeholder naming the backlog issue otherwise; World map, Save and Settings always open the placeholder. |
-| `screens/settings.ts` | The settings screen of the pause menu: view at start, comfort, stage marks, language and sound, read and written through a `SettingsEnv`; the step rules for its stepped rows. |
+| `screens/pause.ts` | The pause menu (`PAUSE_DESTINATIONS`, `createPauseMenu`). Party, Bag, Index and Settings open their screens when the `PauseEnv` supplies them, and a placeholder naming the backlog issue otherwise; World map and Save always open the placeholder. With `onlyReal` (the exported player) a destination with no real screen is left out. |
+| `screens/settings.ts` | The settings screen of the pause menu: view at start, comfort, stage marks, language and sound, read and written through a `SettingsEnv` (the player's is built by `player/settings-env.ts`); the step rules for its stepped rows. |
 | `screens/party.ts` | The party screen: one row each with a vigor bar and hue swatch, and a page of stats, moves and party actions. |
 | `screens/bag.ts` | The bag: held items with counts, an item page, and use on a party member outside battle. |
 | `screens/index.ts` | The index of every species of the project, gray until met, through the reveal. |
@@ -23,7 +23,7 @@ The in-game interface, drawn over a finished frame and the same in both views: t
 
 ## Before you change it
 
-- This layer may not import `rules`, `content` or `world`. Screens receive what they need through an `Env` object the page builds (`PartyEnv`, `BagEnv`, `IndexEnv`, `PauseEnv`); the studio's playtest builds them in `studio/playtest/pause-env.ts`.
+- This layer may not import `rules`, `content` or `world`. Screens receive what they need through an `Env` object the page builds (`PartyEnv`, `BagEnv`, `IndexEnv`, `SettingsEnv`, `PauseEnv`); the studio's playtest builds the first three in `studio/playtest/pause-env.ts` and the player builds the settings one in `player/settings-env.ts`.
 - Input is a small type of its own (`MenuInput`, `DialogueInput`), edge-detected here. Gamepad and touch reach it as interface actions from [input](../input/README.md).
 - The language is a presentation concern: text is translated by key when shown, so recordings and digests never depend on it. A new piece of interface text needs a line in each built-in table.
 - Species have no drawn art; the blob is what stands in, and the reveal acts on it.

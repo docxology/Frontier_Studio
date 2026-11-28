@@ -49,11 +49,10 @@ Entries are listed so that anything an entry is blocked by comes before it. Each
 - parallel-safe: yes
 - owns: `LICENSE`, `README.md`, `docs/DECISIONS.md`
 
-**Why.** The repository has no licence. Whether the engine and the games made with it are licensed together or apart affects the export format and what a creator may do with a game.
+**Why.** Whether the engine and the games made with it are licensed together or apart affects the export format and what a creator may do with a game.
 
 **Do.**
-- The owner chooses: a licence for the studio and engine, and whether exported games carry it or are the creator's alone.
-- Add `LICENSE`, update the README, and move the entry in `docs/DECISIONS.md` to Settled.
+- Settled: the whole repository is under the Apache License 2.0, and an exported game carries the engine files' licence and notice. `LICENSE`, `NOTICE` and the README state it, and `docs/DECISIONS.md` gives the reasons.
 
 **Done when.**
 - `LICENSE` exists and the README states the terms in one paragraph.
@@ -1570,3 +1569,336 @@ Entries are listed so that anything an entry is blocked by comes before it. Each
 **Done when.**
 - The game can be played from start to end in either view, and a recorded full playthrough replays to the same digest.
 - Every problem found in the studio while making it is filed as an issue.
+
+### C-10: Fit the battle screen at the smallest frame
+
+- milestone: M5
+- labels: type:feature, area:rules, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/render/battle.ts`, `src/ui/battle.ts`
+
+**Why.** The battle menu shows `MENU_ROWS` rows, so Bag and the rows after the fourth are reached by scrolling. In the staged first-person battle at the smallest frame, the player's creature stands partly under the message box. Neither has been judged by eye.
+
+**Do.**
+- Render the battle at the smallest supported frame in every view and read the frames.
+- Show every row of a short menu without scrolling, or say in `docs/RULES.md` why the count is fixed.
+- Move the staged creature clear of the message box at the smallest frame.
+
+**Done when.**
+- A test reads the boxes the battle draws at the smallest frame and shows that none overlaps a creature.
+- A menu of up to five entries shows all of them at once, or the reason for the limit is written down.
+
+### C-11: A sprite slot for species
+
+- milestone: M5
+- labels: type:feature, type:design, area:content, size:L, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/content/schema.ts`, `src/ui/screens/blob.ts`, `src/studio/creatures/`
+
+**Why.** Species have no art. The index, the party screen, the battle screen and the creature workshop draw a placeholder shape generated from the species' id, so every game's creatures look alike and a game cannot show its own.
+
+**Do.**
+- Add an optional sprite reference to a species, drawn from the game's atlas like a person's, and validate it.
+- Draw it through the reveal with the species' own knowledge, as the placeholder is drawn now.
+- Keep the placeholder for a species with no sprite.
+- Let the art workshop and the creature workshop show and pick it.
+
+**Done when.**
+- A species with a sprite shows it in the index, the party screen, the battle and the creature workshop; one without still shows the placeholder.
+- `docs/handbook/creatures.md` and `docs/PROJECT_FORMAT.md` describe the field.
+
+### F-08: Golden frames for what no frame shows yet
+
+- milestone: M0
+- labels: type:infra, area:tooling, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tests/golden/`, `tools/golden.mjs`
+
+**Why.** The golden scenes draw one place on a uniform field. No frame shows a smoothed edge between explored and unexplored ground, a region with an `order` or `mist`, a map with heights, or the stage marks, so nothing pins how those look.
+
+**Do.**
+- Add scenes, each with a line saying what it would catch: a half-explored edge, a region with a colour order and a tinted mist, a map with wall heights and ground levels, and stage marks switched on.
+- Draw them from a small fixed project in `tests/support/project.ts`, not from a game's maps, so a game can change without breaking them.
+- Record the frames and look at each.
+
+**Done when.**
+- `sceneCount()` includes the new scenes and `node tools/golden.mjs` compares every one.
+- `docs/TESTING.md` says what the new scenes guard.
+
+### F-09: Benchmark a half-explored frontier
+
+- milestone: M0
+- labels: type:infra, area:tooling, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tools/bench.mjs`
+
+**Why.** `node tools/bench.mjs` draws a fully explored scene. Smoothing and detail blending cost more where the field is ragged, so the numbers it prints may understate the worst case.
+
+**Do.**
+- Add a scene whose field is half explored along a ragged edge, drawn in all three views.
+- Print it beside the full scene and compare both with the budget.
+
+**Done when.**
+- The bench prints both scenes for each view and says which are over budget.
+- If the ragged scene is over budget, a new entry says what to cut.
+
+### F-10: Record menu input
+
+- milestone: M0
+- labels: type:feature, area:sim, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/sim/replay.ts`, `docs/TESTING.md`
+
+**Why.** A recording carries movement, interaction, confirmation, view switches and battle choices, but not menu input or anything done with the Playtest tools. A session that used the bag or the party screen cannot be replayed to its digest.
+
+**Do.**
+- Decide which menu actions change the state (using an item, switching the lead creature) and record those as part of the intent stream.
+- Replay them through the same code the menus call.
+- Keep presentation-only actions (opening a screen, moving a cursor) out of the recording.
+
+**Done when.**
+- A session that uses an item from the bag replays to the digest it recorded.
+- Recordings made before the change still replay, or the format is versioned and migrated.
+- `docs/TESTING.md` says what a recording carries.
+
+### F-11: Check the documented Node floor and the test index
+
+- milestone: M0
+- labels: type:infra, area:tooling, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tools/check.mjs`, `tools/lib.mjs`, `tests/README.md`
+
+**Why.** The minimum Node version in `.node-version` is tested only on a newer one, so a feature newer than the floor could pass the gate. Separately, `tests/README.md` needs a hand-written row for each test file and nothing checks that it has one.
+
+**Do.**
+- Run the gate under the minimum Node version, in the clean-export run, and report a missing runtime as a failure.
+- Add a check that every `tests/*.test.ts` file has a row in `tests/README.md` and that no row names a missing file.
+
+**Done when.**
+- The gate fails if a test file has no row, and names the file.
+- The gate was run once on the floor version and the result is recorded in `docs/TESTING.md`.
+
+### P-09: Hide boards behind a low fence
+
+- milestone: M4
+- labels: type:feature, area:firstperson, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/render/billboard.ts`, `src/render/lowwall.ts`
+
+**Why.** In the ground views the boards (people, signs, items) are drawn after the walls and tested only against the depth of the tall wall in each column. A board behind a low fence is drawn over the fence strip, as if the fence were not there.
+
+**Do.**
+- Record the depth of the nearest low strip in each column and test boards against it, while the board's top above the fence stays visible.
+- Cover first person and chase, which share the column code.
+
+**Done when.**
+- A test places a person behind a half-tile fence and shows the fence covers the person's lower rows and not their head, in both ground views.
+- `docs/TRIPLE_VIEW.md` states the rule.
+
+### P-10: Let the player step up one ground level
+
+- milestone: M4
+- labels: type:feature, type:design, area:world, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/world/heights.ts`, `docs/PROJECT_FORMAT.md`
+
+**Why.** A step to a higher ground level is refused and a step down of up to two levels is allowed, so a climb can be made only with a warp. A game with stairs or ledges has to fake them.
+
+**Do.**
+- Allow a step up of one level (a half tile), keeping two or more levels a cliff, in `canStepTo`.
+- Decide whether the view follows the player up smoothly, and record the choice.
+- Re-record the recordings that change on purpose.
+
+**Done when.**
+- A test walks up a one-level ledge and is refused at a two-level one.
+- The rule is in `docs/PROJECT_FORMAT.md`, Heights.
+
+### Q-08: Interface text in more languages
+
+- milestone: M8
+- labels: type:feature, area:content, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/ui/strings.ts`, `docs/handbook/settings.md`
+
+**Why.** The engine's own words (menus, the party and index pages, growth text) exist only in English and Spanish, and a language without a table shows English. A game that ships a third language, as one of the example games does in French, shows English menus.
+
+**Do.**
+- Let a project supply interface tables for any language it declares, in its strings folder, and have them override the built-in ones key by key.
+- Report keys a declared language lacks, in the validator and the studio's problems list.
+- Add French as a built-in table, since a shipped example needs it.
+
+**Done when.**
+- A project can translate every interface key without changing `src/`.
+- A game in a language with no table shows English only for the keys it did not translate, and the problems list names them.
+
+### Q-09: More letters in the built-in font
+
+- milestone: M8
+- labels: type:feature, area:content, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/render/font.ts`, `assets/fonts/frontier-5x8.json`, `assets/PROVENANCE.json`
+
+**Why.** The font draws ASCII and the accented Latin letters of Spanish, French, German and Portuguese, but not the ligatures that common French words need, such as the one in the words for heart and eye.
+
+**Do.**
+- Draw the oe and ae ligatures in both cases, in the 5 by 8 grid, and any other letter a supported language needs that is missing.
+- Keep the JSON record identical to the module, and state what is still unsupported in the header of the module.
+
+**Done when.**
+- Text that uses the new letters draws without the missing-glyph mark.
+- The font test and the provenance record pass.
+
+### Q-10: Music for a region in the project format
+
+- milestone: M8
+- labels: type:feature, type:design, area:audio, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/content/schema.ts`, `src/audio/score.ts`, `src/audio/hookup.ts`
+
+**Why.** The format has no music. The engine's region-enter cue and score come from the region's hue alone, so a game cannot give a place its own tune.
+
+**Do.**
+- Add an optional music description to a region (a few voices of notes, a tempo and a scale), written as data in the same notation the score uses.
+- Play it on entering the region, with the existing cross-fade, and fall back to the hue-derived score when it is absent.
+- Keep it following the reveal as the score does.
+
+**Done when.**
+- A region with music plays it and a region without plays what it plays today.
+- The format, `docs/PROJECT_FORMAT.md` and `src/audio/README.md` agree on the field.
+
+### Q-11: Look at the player and the studio in real browsers
+
+- milestone: M8
+- labels: type:infra, area:tooling, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `docs/TESTING.md`
+
+**Why.** Every test runs in Node. Sound has never been heard, and the gamepad, pointer lock, touch on a real phone, the studio's file pickers, the staged battles and the maps added to the starter have not been tried in a real browser.
+
+**Do.**
+- Work through a written checklist in a desktop browser and on a phone: start card, pause menu, settings, sound after the first tap, gamepad, pointer lock, touch controls and scaling, Open, Open folder and Save.
+- Write what was seen in `docs/TESTING.md`, and file each defect as its own entry.
+
+**Done when.**
+- The checklist is in `docs/TESTING.md` with the browsers and devices used, and each defect is an entry in this file.
+
+### R-11: Blend sprites and figures between levels of detail
+
+- milestone: M2
+- labels: type:feature, area:reveal, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/render/sprite.ts`, `src/render/billboard.ts`, `src/reveal/detail.ts`
+
+**Why.** Tiles blend between levels of detail, so detail rises smoothly with exploration. Sprites and figures change detail in steps, so a person or an item can pop while the ground under them does not.
+
+**Do.**
+- Blend a sprite between the two nearest detail levels with the weights tiles use.
+- Apply it to the top-down sprites and to the boards in the ground views.
+
+**Done when.**
+- A test moves a sprite's knowledge through a stage boundary and shows no frame-to-frame jump larger than the tile's.
+- `docs/REVEAL.md` lists sprites among the things that blend.
+
+### R-12: Colour order and tinted mist for sprites, figures and previews
+
+- milestone: M2
+- labels: type:feature, area:reveal, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/reveal/order.ts`, `src/render/sprite.ts`, `src/studio/art/`
+
+**Why.** A region's colour order and its tinted mist apply to tiles only. Sprites, figures, the prompt and the studio previews use the symmetric window and the plain mist, so a person standing in a region with an order shows colours the ground under them does not.
+
+**Do.**
+- Pass a region's palette to sprites, figures and boards, as `withPalette` does for tiles.
+- Use it in the art and region workshop previews.
+
+**Done when.**
+- A sprite in a region with an order and a tint is drawn with that order and tint in all three views.
+- `docs/REVEAL.md` no longer lists sprites among the exceptions.
+
+### S-13: Settings in the Playtest pause menu
+
+- milestone: M8
+- labels: type:feature, area:studio, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/studio/playtest/pause-env.ts`, `src/studio/playtest/index.ts`
+
+**Why.** The exported player opens a real settings screen from its pause menu, but the Playtest's pause menu still opens a placeholder for Settings, so the studio cannot show a creator what a player will see.
+
+**Do.**
+- Give the Playtest's pause menu the same settings screen the player uses (`src/ui/screens/settings.ts`), reading and writing the studio's settings store.
+- Remove the Settings line from the placeholder list in `docs/handbook/playtest.md`.
+
+**Done when.**
+- Settings in the Playtest pause menu opens the real screen, and a change made there is the one the studio header shows.
+
+### S-14: A map for a task in the Story workshop
+
+- milestone: M6
+- labels: type:feature, area:studio, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/studio/story/model.ts`, `src/studio/story/index.ts`
+
+**Why.** A task, a deed step and a beacon condition may name a map, but the Story workshop has a field only for a task's name and region. A task that lives on another map has to be written in the file by hand.
+
+**Do.**
+- Add the map field to tasks, to deed steps and to the beacon condition editor, offering the project's maps.
+- Report a map that does not exist.
+
+**Done when.**
+- A task, a deed step and a beacon condition can name a map from the workshop, and the model tests show the file written.
+- `docs/handbook/story.md` describes the field.
+
+### S-15: Heights in the map workshop and the baker
+
+- milestone: M6
+- labels: type:feature, area:studio, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/studio/map/`, `tools/bake-map.mjs`
+
+**Why.** Maps may have wall heights and ground levels, but the map workshop cannot paint them and `tools/bake-map.mjs` neither writes nor keeps them. A creator has to edit the file by hand, and baking a map again drops them.
+
+**Do.**
+- Add two paint modes to the map workshop, wall height and ground level, with a view of each over the map.
+- Keep the `heights` of an existing file when `bake-map` rewrites it.
+- Show heights in the workshop's preview.
+
+**Done when.**
+- A height painted in the workshop is saved and drawn by the views.
+- Baking over a map that has heights keeps them.
+- `docs/handbook/maps.md` describes both.
+
+### Q-12: Balance the starter's first hours
+
+- milestone: M8
+- labels: type:design, area:content, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `games/starter/build/`, `games/starter/playthrough.mjs`, `games/starter/README.md`
+
+**Why.** The starter's party begins at level 3, and its recorded playthrough loses many of its battles (`node tools/frontier.mjs playthrough starter --check` prints the counts). A new creator who plays it meets setbacks the plan has to work around.
+
+**Do.**
+- Adjust the opening party, the first challengers' parties or the first encounter tables so a plain playthrough loses rarely and a lost battle is still possible.
+- Regenerate the recordings and say what the balance is in the README.
+
+**Done when.**
+- The recorded playthrough in each view loses at most a few battles.
+- `node tools/frontier.mjs test starter` passes.

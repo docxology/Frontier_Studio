@@ -1,6 +1,6 @@
 # src
 
-The engine and the studio, as seventeen layers. This guide says how the layers fit together and where each one is documented. It does not explain the design (that is [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md)), the reveal ([docs/REVEAL.md](../docs/REVEAL.md)) or the project format ([docs/PROJECT_FORMAT.md](../docs/PROJECT_FORMAT.md)).
+The engine and the studio, as one folder per layer. This guide says how the layers fit together and where each one is documented. It does not explain the design (that is [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md)), the reveal ([docs/REVEAL.md](../docs/REVEAL.md)) or the project format ([docs/PROJECT_FORMAT.md](../docs/PROJECT_FORMAT.md)).
 
 ## The layers
 
@@ -14,7 +14,7 @@ Each folder is a layer, and each has its own guide with a table of its files. Th
 | [rules](rules/README.md) | Creatures, battles, capture, growth, items, parties as pure functions. |
 | [content](content/README.md) | The project and map formats, scripts as data, string tables, validation, migration. |
 | [sim](sim/README.md) | Game state, intents, the fixed step, events, scripts, battles, saves, recordings. |
-| [render](render/README.md) | The two views, the battle picture, text, the heads-up display, camera and overlays. |
+| [render](render/README.md) | The three views (top-down, chase, first person), the battle picture, text, the heads-up display, camera and overlays. |
 | [ui](ui/README.md) | Dialogue, menus, the battle screen's presentation and the interface words. |
 | [input](input/README.md) | Keyboard, pointer, gamepad and touch reduced to an intent and interface actions. |
 | [settings](settings/README.md) | The settings store the studio page and the exported player both use. |

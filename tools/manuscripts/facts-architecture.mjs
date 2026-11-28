@@ -6,7 +6,7 @@
 // that function's text with a pattern that names the surrounding code, and the pattern throws, naming the
 // file, when the code no longer matches.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../lib.mjs';
 import { REVEAL_STAGES, MIST_COLOR, reveal } from '../../src/reveal/reveal.ts';
@@ -30,6 +30,8 @@ import { MAP_FORMAT } from '../../src/content/map.ts';
 import { SLOTS } from '../../src/runtime/storage.ts';
 import { DEFAULT_HISTORY_LIMIT } from '../../src/studio/commands.ts';
 import { SCRAMBLE } from '../../src/rules/battle.ts';
+import { catalog, coverageOf } from '../coverage.mjs';
+import { gameDir, gameIds, templateIds } from '../games.mjs';
 
 const read = path => readFileSync(join(ROOT, path), 'utf8');
 const one = v => Number(v).toFixed(1);
@@ -120,6 +122,41 @@ export function architectureFacts(fact) {
 
   // The studio.
   fact('historyLimit', String(DEFAULT_HISTORY_LIMIT), 'DEFAULT_HISTORY_LIMIT in src/studio/commands.ts');
+
+  // Games, skeletons and what each game uses: read from the folders under games/ and templates/.
+  const ids = gameIds();
+  const camel = id => id.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+  const features = catalog();
+  fact('gameCount', String(ids.length), 'folders under games/ that hold a project.json');
+  fact('skeletonCount', String(templateIds().length), 'folders under templates/');
+  fact('coverageFeatures', String(features.length), 'features in catalog() of tools/coverage.mjs');
+  let threeViews = 0;
+  const recordings = { topdown: 0, chase: 0, firstperson: 0 };
+  for (const id of ids) {
+    const dir = gameDir(id);
+    const project = JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8'));
+    const key = camel(id).replace(/^./, c => c.toUpperCase());
+    const maps = (project.world?.maps ?? []).length;
+    fact(`game${key}Maps`, String(maps), `maps listed by games/${id}/project.json`);
+    fact(`game${key}Species`, String(project.species.length), `species in games/${id}/project.json`);
+    fact(`game${key}Tasks`, String((project.tasks ?? []).length), `tasks in games/${id}/project.json`);
+    fact(`game${key}Languages`, String(1 + readdirSync(join(dir, 'strings')).filter(f => f.endsWith('.json')).length), `the default language and the tables under games/${id}/strings/`);
+    fact(`game${key}Features`, String(coverageOf(dir, features).filter(f => f.count > 0).length), `features of tools/coverage.mjs that games/${id} uses`);
+    const have = view => existsSync(join(dir, 'recordings', view === 'topdown' ? 'playthrough.json' : `playthrough-${view}.json`));
+    for (const view of Object.keys(recordings)) if (have(view)) recordings[view]++;
+    if (Object.keys(recordings).every(have)) threeViews++;
+  }
+  fact('playthroughTopdown', String(recordings.topdown), 'games with recordings/playthrough.json');
+  fact('playthroughChase', String(recordings.chase), 'games with recordings/playthrough-chase.json');
+  fact('playthroughFirstperson', String(recordings.firstperson), 'games with recordings/playthrough-firstperson.json');
+  fact('playthroughRecordings', String(recordings.topdown + recordings.chase + recordings.firstperson), 'whole-game recordings of the three views, summed over the games');
+  fact('gamesInThreeViews', String(threeViews), 'games with a whole-game recording in each of the three views');
+  fact('licenceName', grab('tools/export.mjs', /export const LICENCE = \{ name: '([^']+)'/), 'LICENCE.name in tools/export.mjs');
+
+  // The gate: one line for each check of tools/check.mjs (the test run and the type check report without run()).
+  const gate = read('tools/check.mjs');
+  if (!gate.includes("`tests: ") || !gate.includes("'types: ")) throw new Error('tools/check.mjs: could not find the tests and types checks');
+  fact('gateChecks', String((gate.match(/^\s*run\('/gm) ?? []).length + 2), 'run( calls in tools/check.mjs plus the test run and the type check');
 
   // Verification.
   const parity = read('tests/parity.test.ts');

@@ -1,6 +1,6 @@
 # Regions and reveal
 
-The Regions and reveal workshop edits two things that decide how a game looks as it is explored: the **regions** (each one's name, signature hue, the order its colours arrive in, the tint of its mist and, in a map file, its first-person sky) and the **reveal curves** (how exploration turns into detail, mist, saturation, open hues and sheen). It also holds a scrubber that draws the open project in both views at one exploration value. This page covers the workshop's screen and what each control writes. It does not cover why the reveal is built this way ([REVEAL.md](../REVEAL.md)), how to choose hues and pace deeds ([designing-for-the-reveal.md](designing-for-the-reveal.md)), or which tile each region covers, which is painted in the [Maps workshop](maps.md). The code is `src/studio/reveal/`; the edits are in `model.ts` and are tested in Node.
+The Regions and reveal workshop edits two things that decide how a game looks as it is explored: the **regions** (each one's name, signature hue, the order its colours arrive in, the tint of its mist and, in a map file, its sky in the chase and first-person views) and the **reveal curves** (how exploration turns into detail, mist, saturation, open hues and sheen). It also holds a scrubber that draws the open project in all three views at one exploration value. This page covers the workshop's screen and what each control writes. It does not cover why the reveal is built this way ([REVEAL.md](../REVEAL.md)), how to choose hues and pace deeds ([designing-for-the-reveal.md](designing-for-the-reveal.md)), or which tile each region covers, which is painted in the [Maps workshop](maps.md). The code is `src/studio/reveal/`; the edits are in `model.ts` and are tested in Node.
 
 ## What a region is
 
@@ -29,9 +29,9 @@ Regions cannot be added or removed here: the map's regions layer refers to them 
 | **Opening order**, **Mode** | `order.mode`: `both ways (default)` (no `order` field), `clockwise`, `counter` or `bands`. In order, the signature hue first and then the other hues open evenly both ways; or upward from it; or downward; or in the arcs you name. |
 | **Band n from**, **to**, **Remove**, **Add a band** | For `bands` only: arcs of the wheel in degrees, opened one after another in the order listed, up to `MAX_BANDS` (12) of them. Choosing `bands` starts with one arc of 120 degrees from the signature hue. A band whose ends are equal is refused. |
 | **Mist tint**: **Hue**, **Strength**, **No tint** | `mist.hue` and `mist.strength`, from 0 to `MAX_MIST_TINT` (0.3). The region's mist leans toward that hue, by that much at most, as colour arrives. Setting the hue of a region with no tint starts it at strength 0.1; setting the strength first starts it at the region's own hue. **No tint** removes the field. |
-| **Sky (first person)**: **Top**, **Horizon**, **Default sky** | Two colours, shown only for a region of a map file. They are the sky the first-person view shows while the player stands in that region. **Default sky** removes the field; a generated world's regions have no sky and use the default gradient. |
+| **Sky (first person)**: **Top**, **Horizon**, **Default sky** | Two colours, shown only for a region of a map file. They are the sky the chase and first-person views show while the player stands in that region. **Default sky** removes the field; a generated world's regions have no sky and use the default gradient. |
 
-Both order and tint are applied to tiles and roofs, in both views. Sprites, figures and the studio's previews still draw with the plain window of open hues and the plain gray mist.
+Both order and tint are applied to tiles and roofs, in all three views. Sprites, figures and the studio's previews still draw with the plain window of open hues and the plain gray mist.
 
 An edit that the format refuses (a name left empty, a hue out of range, a bad band) is shown as a sentence under the form, and nothing changes. Each edit that is made is one undo step.
 
@@ -55,7 +55,7 @@ The reveal tuning has one more field that no control here edits: `detail`, which
 
 ### The scrubber
 
-A slider for an exploration value from 0 to 1, with the open project's game drawn in both views, top-down and first person, with every tile at that value. It draws a throwaway copy of the game, so the Playtest's running game is never touched, and it follows your edits as you make them. With the project invalid it says so and draws nothing. Use it to see a region's order, tint and sky and the curves' effect together, and to compare stages without walking there.
+A slider for an exploration value from 0 to 1, with the open project's game drawn in all three views, top-down, chase and first person, with every tile at that value. It draws a throwaway copy of the game, so the Playtest's running game is never touched, and it follows your edits as you make them. With the project invalid it says so and draws nothing. Use it to see a region's order, tint and sky and the curves' effect together, and to compare stages without walking there.
 
 ## Checks outside the workshop
 

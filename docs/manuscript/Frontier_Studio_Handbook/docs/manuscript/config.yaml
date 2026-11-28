@@ -46,7 +46,7 @@ keywords:
   - "storybook"
 
 metadata:
-  license: "MIT"
+  license: "Apache-2.0"
   language: "en"
   tagged_pdf: true
 

@@ -1,6 +1,6 @@
 # Testing
 
-This page covers how the tests are organised, how to run them, the support code they share, and the four stored or reference artefacts that guard the picture and the simulation: the golden frames, the reveal table, the recordings, and the parity and render-fast references. It does not cover the gate that runs the tests with the other checks, local CI or the tools that re-record ([CLI.md](CLI.md)), the frame budget ([PERFORMANCE.md](PERFORMANCE.md)), or the rules each test holds in place, which each feature's own document owns ([REVEAL.md](REVEAL.md), [RULES.md](RULES.md), [SCRIPTS.md](SCRIPTS.md), [PROJECT_FORMAT.md](PROJECT_FORMAT.md)).
+This page covers how the tests are organised, how to run them, the support code they share, and the stored or reference artefacts that guard the picture and the simulation: the golden frames, the reveal table, the recordings, and the parity and render-fast references. It does not cover the gate that runs the tests with the other checks, local CI or the tools that re-record ([CLI.md](CLI.md)), the frame budget ([PERFORMANCE.md](PERFORMANCE.md)), or the rules each test holds in place, which each feature's own document owns ([REVEAL.md](REVEAL.md), [RULES.md](RULES.md), [SCRIPTS.md](SCRIPTS.md), [PROJECT_FORMAT.md](PROJECT_FORMAT.md)).
 
 ## Running the tests
 
@@ -20,18 +20,18 @@ A test file is named for the thing it tests, `tests/<area>.test.ts`, and holds e
 | Area | Files |
 |------|-------|
 | The reveal | `reveal`, `reveal-order`, `reveal-project`, `knowledge`, `detail`, `mist`, `metal`, `moments`, `regions`, `access`, `field`, `sight`, `deeds`, `world` |
-| The views and what they draw | `views`, `parity`, `render-fast`, `golden`, `camera`, `transition`, `billboard`, `figures`, `atlas`, `heights`, `hud`, `worldmap`, `comfort`, `text`, `menu` |
+| The views and what they draw | `views`, `parity`, `render-fast`, `golden`, `camera`, `chase`, `triple-view`, `transition`, `billboard`, `figures`, `atlas`, `heights`, `hud`, `worldmap`, `comfort`, `text`, `menu` |
 | The simulation | `walk`, `interact`, `entities`, `events`, `script`, `script-maps`, `rest`, `warps`, `map`, `map-model`, `generators`, `replay`, `save`, `storage` |
-| Creatures and battles | `creature`, `creatures`, `party`, `growth`, `growth-play`, `battle`, `battles`, `battle-items`, `battle-screen`, `battle3d`, `capture`, `opponent`, `challengers`, `encounters` |
+| Creatures and battles | `creature`, `party`, `growth`, `growth-play`, `battle`, `battles`, `battle-items`, `battle-screen`, `battle3d`, `capture`, `opponent`, `challengers`, `encounters` |
 | Input | `input`, `interface-input`, `touch`, `settings`, `player-settings` |
 | Sound | `audio`, `audio.reveal` |
 | Languages | `strings`, `completions` |
 | The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics` |
-| Projects and the format | `project`, `new-game`, `handbook` |
+| Projects and the format | `project`, `new-game`, `handbook`, `manuscripts` |
 | Games and composing | `games`, `starter`, `playthrough`, `playthrough-views`, `playthrough-driver`, `coverage`, `composing` |
 | Export and the command line | `export`, `package`, `player-page`, `site`, `cli`, `toolchain` |
 
-Some pairs are worth telling apart. `creature` tests the project format's creature fields; `creatures` tests the creature workshop. `battle` tests the rules as pure functions, `battles` the battle inside the simulation, `battle-screen` and `battle3d` how it is shown. `map` tests the map file and its coding, `map-model` the map workshop's commands, `map-workshop` the workshop's page code.
+Some pairs are worth telling apart. `chase` tests the chase camera and its picture; `triple-view` tests everything around the three views that is not a picture: the switch, the keys, recordings, saves and settings. `creature` tests the project format's creature fields; `creatures` tests the creature workshop. `battle` tests the rules as pure functions, `battles` the battle inside the simulation, `battle-screen` and `battle3d` how it is shown. `map` tests the map file and its coding, `map-model` the map workshop's commands, `map-workshop` the workshop's page code.
 
 ### The workshops
 
@@ -39,11 +39,11 @@ Each workshop has a model, a pure module whose every edit is a command that undo
 
 ### Tests that run a process or use a folder
 
-`cli`, `new-game`, `package`, `site`, `composing` and `toolchain` start `node` as a child process on the tools. `cli` asks the studio's and the player's request handlers (`tools/serve.mjs`) for pages with stand-in requests, so no test opens a port. `cli`, `export`, `handbook`, `new-game`, `package`, `player-page`, `site`, `strings`, `games` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
+`cli`, `composing`, `manuscripts`, `new-game`, `package`, `site` and `toolchain` start `node` as a child process on the tools. `cli` asks the studio's and the player's request handlers (`tools/serve.mjs`) for pages with stand-in requests, so no test opens a port. `cli`, `coverage`, `export`, `games`, `handbook`, `manuscripts`, `new-game`, `package`, `player-page`, `playthrough-views`, `site`, `strings` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
 
 ### Tests that read the documents
 
-A few tests hold a document to the code, so a change to one needs the other: `audio.reveal` checks the Sound table of [REVEAL.md](REVEAL.md) against the constants; `project` checks that `docs/project.schema.json` is the file `tools/schema.mjs` would write; `strings` checks that [PROJECT_FORMAT.md](PROJECT_FORMAT.md) states the font's limits (non-Latin scripts, right-to-left text, combining marks); `studio` checks that every planned workshop names a backlog entry that exists; and `handbook` checks the handbook against the code and the files it describes (that the tutorial's project validates, boots, can be walked to its beacon and exports; that the numbers it shows are recomputed; that every `node tools/...` command it quotes names a tool and options that exist and, for `frontier`, a command listed in the first column of [CLI.md](CLI.md); and that every relative link in the documents resolves).
+A few tests hold a document to the code, so a change to one needs the other: `audio.reveal` checks the Sound table of [REVEAL.md](REVEAL.md) against the constants; `composing` runs the examples of [COMPOSING.md](COMPOSING.md) and requires every export of the engine to be listed there; `project` checks that `docs/project.schema.json` is the file `tools/schema.mjs` would write; `strings` checks that [PROJECT_FORMAT.md](PROJECT_FORMAT.md) states the font's limits (non-Latin scripts, right-to-left text, combining marks); `studio` checks that every planned workshop names a backlog entry that exists; and `handbook` checks the handbook against the code and the files it describes (that the tutorial's project validates, boots, can be walked to its beacon and exports; that the numbers it shows are recomputed; that every `node tools/...` command it quotes names a tool and options that exist and, for `frontier`, a command listed in the first column of [CLI.md](CLI.md); and that every relative link in the documents resolves).
 
 ## Support code
 
@@ -61,19 +61,21 @@ Most tests boot the starter (`games/starter/`), so a change to the starter can b
 
 ## Golden frames
 
-Stored frames catch what property tests cannot: a wall in the wrong place, a changed texture, a moved reveal curve. `tests/golden/scenes.ts` defines 30 scenes, every combination of
+Stored frames catch what property tests cannot: a wall in the wrong place, a changed texture, a moved reveal curve. `tests/golden/scenes.ts` defines the scenes, and their number is `sceneCount()`, derived from the file and never typed. The grid is every combination of
 
-- a view: top-down at 240x160 or first person at 160x100;
-- an exploration level: 0, 0.3, 0.5, 0.7 or 1, filled over the whole map, so each reveal stage is on screen;
-- one of three places in the starter's world, listed in the file, each looking a different way.
+- a view: `VIEWS` in the file lists top-down, first person and chase with the frame size each is drawn at;
+- an exploration level from `LEVELS`, spread across the stages and filled over the whole map, so each reveal stage is on screen;
+- one of the places in `PLACES`, on the starter's road, each looking a different way;
 
-Every scene boots a fresh starter, sets the field, the clock (12.5 hours), the player and the view, and draws one frame. A scene is named `<view>-e<level as three digits>-<place>`, for example `topdown-e030-west`. A frame's digest is the SHA-256 of its size and every byte. `tests/golden/digests.json` holds the digest of each scene, and `tests/golden/<scene>.png` holds each frame for the eye.
+and `EXTRA_CHASE` adds scenes of the chase view alone, each with its own place, level and options and a `why` that says what it would catch (a wall behind pulling the boom in, a person ahead and to the left, a held horizon).
 
-`tests/golden.test.ts` renders each scene and compares it with the stored digest, then decodes the stored PNG and compares that too, so the picture and its digest cannot drift apart. It also requires that every stored digest belongs to a scene and that there are 30. The failure names the scene.
+Every scene boots a fresh starter, sets the field, the clock, the player and the view, and draws one frame. A grid scene is named `<view>-e<level as three digits>-<place>`, for example `topdown-e030-west`. A frame's digest is the SHA-256 of its size and every byte. `tests/golden/digests.json` holds the digest of each scene, and `tests/golden/<scene>.png` holds each frame for the eye.
+
+`tests/golden.test.ts` renders each scene and compares it with the stored digest, then decodes the stored PNG and compares that too, so the picture and its digest cannot drift apart. It also requires that every stored digest belongs to a scene and that there are `sceneCount()` of them. The failure names the scene. It reads the chase PNGs back and measures them (the figure's outline in the lower middle, plain sky on top and lighter toward the horizon, the ground at the bottom another colour, gray from top to bottom at exploration 0).
 
 `node tools/golden.mjs` runs the same comparison outside the suite; `node tools/golden.mjs --record` re-renders and replaces every digest and PNG ([CLI.md](CLI.md)). Re-record only when you changed a view, a texture or the reveal on purpose, and look at the PNGs that changed before committing them. Never replace the starter's own art with a PNG saved from the studio ([CLI.md](CLI.md), `draw-tiles`).
 
-The scenes use a uniform field and the default drawing options, so none shows how exploration is smoothed between tiles of different value or the stage marks, and the colour order, tinted mist and heights appear only if the starter has them. Tests of those features check them directly (`field`, `reveal-order`, `mist`, `heights`, `access`).
+The scenes use a uniform field and, apart from the chase scene that holds the horizon fixed, the default drawing options, so none shows how exploration is smoothed between tiles of different value or the stage marks, and the colour order, tinted mist and heights appear only if the starter has them. Tests of those features check them directly (`field`, `reveal-order`, `mist`, `heights`, `access`).
 
 `tests/cli.test.ts` renders with `tools/frontier.mjs` the place, exploration and clock of some scenes and requires the PNG to equal the stored one byte for byte, so the command line and the tests draw the same pictures.
 
@@ -85,9 +87,9 @@ The scenes use a uniform field and the default drawing options, so none shows ho
 
 ## Recordings
 
-A recording is a play session as data, in the format of `src/sim/replay.ts`: the project's id, the start map or the world seed, the intents one stretch of equal steps at a time (`runs`), and the digest of the state after the last step. The simulation takes fixed steps and draws its randomness from a seed, so replaying the intents from the start of the project reproduces the digest exactly. A replay also reports a digest after every 100th step, so a mismatch can be placed. A recording carries movement, interaction, confirmation, view switches and battle choices; it does not carry menu input or anything done with the Playtest's tools. The digest covers the player, the view, the clock, the exploration field and the lit beacons, and, once they have moved off their start, the pending deeds, the encounter generator, the story, the other maps and a battle in progress.
+A recording is a play session as data, in the format of `src/sim/replay.ts`: the project's id, the start map or the world seed, the intents one stretch of equal steps at a time (`runs`), and the digest of the state after the last step. The simulation takes fixed steps and draws its randomness from a seed, so replaying the intents from the start of the project reproduces the digest exactly. A replay also reports a digest after every 100th step, so a mismatch can be placed. The format number is `RECORDING_FORMAT`; `OLDEST_FORMAT` still replays, with a toggle read as the old flip between two views ([TRIPLE_VIEW.md](TRIPLE_VIEW.md#saves-recordings-digests)). A recording carries movement, interaction, confirmation, view switches and battle choices; it does not carry menu input or anything done with the Playtest's tools. The digest covers the player, the view, the clock, the exploration field and the lit beacons, and, once they have moved off their start, the pending deeds, the encounter generator, the story, the other maps and a battle in progress.
 
-A game keeps its recordings in `games/<id>/recordings/`. The studio's Playtest records one (**Record**, **Stop**, **Download recording**; [the handbook](handbook/playtest.md)); save the downloaded file into that folder. `node tools/frontier.mjs play <game> <recording>` replays one from the shell, and `node tools/frontier.mjs test <game>` replays every one against its stored digest ([CLI.md](CLI.md)). The export and `new` leave recordings behind, since they belong to the game they were made in. A game with a plan, `games/<id>/playthrough.mjs`, can also make whole-game recordings with `node tools/frontier.mjs playthrough <game>`; `test` plays the plan again and requires the stored files byte for byte.
+A game keeps its recordings in `games/<id>/recordings/`. The studio's Playtest records one (**Record**, **Stop**, **Download recording**; [the handbook](handbook/playtest.md)); save the downloaded file into that folder. `node tools/frontier.mjs play <game> <recording>` replays one from the shell, and `node tools/frontier.mjs test <game>` replays every one against its stored digest ([CLI.md](CLI.md)). The export and `new` leave recordings behind, since they belong to the game they were made in. A game with a plan, `games/<id>/playthrough.mjs`, can also make whole-game recordings with `node tools/frontier.mjs playthrough <game>`; `test` plays the plan again and requires the stored files byte for byte. A plan may record a playthrough in each of the three views (`playthrough.json` from above, `playthrough-firstperson.json`, `playthrough-chase.json`), and `--view` regenerates one.
 
 `tests/replay.test.ts` replays the committed recording and requires its stored digest, requires that two replays and a hand-stepped live game give the same checkpoints, that recording a live game and replaying it agree, that the digest sees what play changes, and that a recording that does not fit the project or its own format is refused loudly. Other tests record their own sessions in memory, for example a battle with an item (`battle-items`), and replay them; `strings` requires the committed recording to digest the same in both languages it tests.
 
@@ -95,11 +97,11 @@ A change to how the simulation behaves, made on purpose, makes the committed rec
 
 ## Parity and the references
 
-`tests/parity.test.ts` holds the project's first principle: the two views show one world. `src/render/visible.ts` says, without drawing, what each view should show for a state. Over seeded random states of the starter and of several generated worlds, with mixed exploration, the test requires that
+`tests/parity.test.ts` holds the project's first principle: the views show one world. `src/render/visible.ts` says, without drawing, what each view should show for a state. Over seeded random states of the starter and of several generated worlds, with mixed exploration, the test requires that
 
 - what first person shows lies in the sight set;
-- what both views list has one reveal stage, and the real pixels of both frames agree with it;
-- first person shows nothing the top-down frame, made large enough, leaves out;
-- the same holds for collision, targeting (the same thing is pointed at in either view) and the digest, so switching view and back changes nothing but two view-changed events.
+- what the views list has one reveal stage, and the real pixels of their frames agree with it;
+- first person shows nothing the top-down frame, made large enough, leaves out, and the chase view lists an entity only inside the player's tile's sight set;
+- the same holds for collision, targeting (the same thing is pointed at in every view) and the digest, so switching through the views and back round to the first changes nothing but the view-changed events.
 
 `tests/render-fast.test.ts` keeps the renderers honest while they are optimised. It holds copies of the slow, obvious code the fast paths replaced (the colour conversions, `applyReveal`, the procedural textures, `hueAt` and `steadyHue`, and a per-pixel loop for each view) and requires the real code to give exactly the same results on random inputs and the same bytes for whole frames at several sizes, angles and explorations. A deliberate change to what is drawn makes these tests fail until the reference changes with it, and then the golden frames and, if the simulation moved, the recordings need re-recording as above. [PERFORMANCE.md](PERFORMANCE.md) says why the fast paths exist.

@@ -6,7 +6,8 @@ The one simulation. It holds the game state as plain data and advances it in fix
 
 | File | What it holds |
 |------|---------------|
-| `state.ts` | `GameState`, `Intent` and `IDLE`, `SimEvent` (every kind of event), `Watch`, `Player`, `ViewMode`. |
+| `state.ts` | `GameState`, `Intent` and `IDLE`, `SimEvent` (every kind of event), `Watch`, `Player`, `ViewMode` (`topdown`, `chase`, `firstperson`) with `VIEW_ORDER` and `nextView`. |
+| `view.ts` | Switching views in one place (`requestedView`, `switchView`), used by the step and the battle step: a direct choice (`setView`, keys 1 to 3) wins over the cycle (`toggleView`: top-down, chase, first person); choosing the view already showing changes nothing. |
 | `step.ts` | `createGame` and `step(state, intent, dt)`, with the walk, sight and beacon constants in `TUNING`. |
 | `walk.ts` | Tile-to-tile walking from above: a turn press faces without moving, a held press steps to the next tile centre. |
 | `events.ts` | The typed event bus, the `Watch` bookkeeping that detects crossings (`trackCrossings`), `describeEvent`. |
@@ -34,4 +35,4 @@ The one simulation. It holds the game state as plain data and advances it in fix
 - The step is deterministic: the same state and intents give the same result. Randomness comes from generators carried in the state, never from `Math.random`.
 - While a battle is on the world stands still: no walking, no scripts, no time. A script that is running also holds the player.
 - A change to how the game behaves on purpose makes the committed recordings fail. Re-stamp them with `node tools/rerecord.mjs` and say so in the commit. A new part of the state joins `digest` only once it differs from its default, so older recordings keep their digests.
-- A new fact about the world belongs here, never in one view; both views must agree (`tests/parity.test.ts`). A new event type needs a case in `describeEvent`, and sound or interface that reacts to it subscribes through the bus.
+- A new fact about the world belongs here, never in one view; all three views must agree (`tests/parity.test.ts`). A new event type needs a case in `describeEvent`, and sound or interface that reacts to it subscribes through the bus.

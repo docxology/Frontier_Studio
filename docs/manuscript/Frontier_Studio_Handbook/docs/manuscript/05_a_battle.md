@@ -2,7 +2,7 @@
 
 *The gray shape in the sedge turns toward you at last, and the whole meadow seems to hold still. You hear your own companion take one step forward. Teasel does not move to help. "You have a lens," she says. "A lens is for looking closely. But looking closely at a thing that is afraid of you takes some patience." The reeds part. Something unknown appears.*
 
-A battle is part of the game itself, and the same in both views. Its chance is seeded, which means a recorded battle plays out again exactly as it did. While a battle is on, the world stands still around it. You cannot walk, no script advances, and no time passes outside it. You can still press V to change how you are looking at it.
+A battle is part of the game itself, and the same in all three views. Its chance is seeded, which means a recorded battle plays out again exactly as it did. While a battle is on, the world stands still around it. You cannot walk, no script advances, and no time passes outside it. You can still press V, or `1`, `2` or `3`, to change how you are looking at it: a flat screen from above, and staged in the world in front of you, seen from the chase camera or from your own eyes.
 
 ## What is on the screen
 
@@ -38,7 +38,7 @@ Each turn you choose, then the foe chooses, and both are carried out together. S
 
 A fainted creature stays at no vigor. If you have another that can fight, the screen shows **Next**, a list of your party, and you must pick one. It cannot be put off. If the foe loses a creature, you earn experience, shared evenly among your creatures that have faced it and can still fight, and the text tells you of any level reached or move learned.
 
-The battle ends when one side has nobody left, or when you run or attune successfully. The last line stays on the screen, and then the game says the battle is over. Press confirm to leave. The creatures that survive go back to your party, every creature you faced is now at least **seen**, and a creature you held is yours.
+The battle ends when one side has nobody left, or when you run or attune successfully. The last line stays on the screen, and then the game says the battle is over. Press confirm to leave. The creatures that survive go back to your party, every creature you faced is now at least **seen**, and a creature you held is yours. If a level won in the battle has made a creature ready to change form, the change comes as you leave, as the chapter on creatures described.
 
 ## Opponents
 

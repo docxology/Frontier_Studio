@@ -74,7 +74,7 @@ wrote renders/1-firstperson-1.png (firstperson, 160x100, player at 3.5, 8.5, ang
 (exit 0)
 ```
 
-Open the four PNGs. At 0 both views are gray and soft; the first-person picture is close to featureless. At 1 the grass is green, the path is tan and the sky is blue. These two ends are the range every picture in your game moves through, which is why [designing for the reveal](designing-for-the-reveal.md) matters.
+Open the four PNGs. At 0 both pictures are gray and soft; the first-person picture is close to featureless. At 1 the grass is green, the path is tan and the sky is blue. The game has a third view, the chase camera behind and above the player; `node tools/frontier.mjs render first-route --view chase --explore 1 --out renders/1-chase-1.png` draws it, and it moves through the same two ends ([TRIPLE_VIEW.md](../TRIPLE_VIEW.md)). These two ends are the range every picture in your game moves through, which is why [designing for the reveal](designing-for-the-reveal.md) matters.
 
 Finally, export it. The blank project is already a game.
 
@@ -363,7 +363,7 @@ wrote renders/6-beacon.png (topdown, 240x160, player at 21.5, 4.5, angle 0, expl
 
 At the start the picture shows a clear circle of ground around the player, all in the region's one green (the tan path is drawn as a paler green) and gray beyond it. At the beacon the circle is larger, the path is tan again, and the colours are the full ones. Sight alone ends at one colour; the beacon is a deed ([designing for the reveal](designing-for-the-reveal.md) says why). `tests/handbook.test.ts` walks the route to the beacon with the same intents the keyboard produces, lights it, and checks the meetings in the grass.
 
-**In the studio.** Open the **Playtest** workshop. It boots the open project and runs it. Walk with W, A, S, D or the arrow keys (V switches views). Walking is tile to tile from above: a press toward a way you are not facing turns you, a press toward the way you face steps. Follow the path to the beacon and stand on it, and watch the inspector at the right: the exploration value and the stage rise, and **Beacons lit** changes from 0 of 1 to 1 of 1. Walk into the tall grass and now and then a wild battle begins: fight, switch, run, attune to capture, or use the bag. Press Tab or P for the pause menu. The **Tools** panel in the inspector lets you light every beacon or make the whole map known to see the finished look. [playtest.md](playtest.md) lists all of it.
+**In the studio.** Open the **Playtest** workshop. It boots the open project and runs it. Walk with W, A, S, D or the arrow keys (V steps through the three views, top-down, chase and first person, and 1, 2 and 3 choose one). Walking is tile to tile from above; in the chase view and first person the player turns and walks freely. From above, a press toward a way you are not facing turns you, a press toward the way you face steps. Follow the path to the beacon and stand on it, and watch the inspector at the right: the exploration value and the stage rise, and **Beacons lit** changes from 0 of 1 to 1 of 1. Walk into the tall grass and now and then a wild battle begins: fight, switch, run, attune to capture, or use the bag. Press Tab or P for the pause menu. The **Tools** panel in the inspector lets you light every beacon or make the whole map known to see the finished look. [playtest.md](playtest.md) lists all of it.
 
 ### Step 7: export the game
 
@@ -377,7 +377,7 @@ exported N files into out/first-route
 
 Serve `out/first-route/` with any static file server and open it. Two details matter. First, `tools/serve.mjs` serves the repository, not an arbitrary folder; `node tools/frontier.mjs serve first-route` exports the game into a temporary folder and serves that, or use any other static server on `out/first-route/`. Second, the page loads `project.json`, the map files and its modules over HTTP, so it needs a server rather than a double click on `index.html`; step 15 makes a folder that opens without one.
 
-In the exported game you walk with W, A, S, D or the arrow keys, V switches views, F interacts, battles and dialogue work as in the Playtest, and the picture is scaled by whole numbers to fit the window. It has no inspector or tools and no saved games; Tab or P opens a pause menu whose Settings screen is kept for the game. A link to `CREDITS.md` sits at the bottom right. [EXPORT.md](../EXPORT.md) lists what is written and what the player does and does not have.
+In the exported game the page waits for a first tap or key behind a start card (and again after it has been hidden), then you walk with W, A, S, D or the arrow keys, V steps through the views, F interacts, battles and dialogue work as in the Playtest, and the picture is scaled by whole numbers to fit the window; touch controls and a gamepad work too. It has no inspector or tools and no saved games; Tab or P (a pad's Start, or the touch Menu button) opens a pause menu with Settings and Resume, and the Settings screen is kept for the game. A link to `CREDITS.md` sits at the bottom right. [EXPORT.md](../EXPORT.md) lists what is written and what the player does and does not have.
 
 ## Part two: a bigger game
 
@@ -640,7 +640,7 @@ first-route is a valid project (first-route).
 
 When the player reaches column 17, row 4, the trainer's first line is said; closing the box raises `battle-requested` and `battle-started` for a `trainer` battle. Winning it says the after line and sets `trainer-beaten`. The beacon is then reached and lights as before.
 
-A battle offers Fight, Switch, Run and Attune; Run and Attune are legal only against wild creatures, and the bag is used as a turn. From above it is a flat screen; in first person it is staged on the ground in front of the player. The rules are in [RULES.md](../RULES.md), "Battles", "Capture" and "Items in battle". A player who loses is healed and put back at the rest point, which is the hut's sign once it has been used and the start tile before that.
+A battle offers Fight, Switch, Run and Attune; Run and Attune are legal only against wild creatures, and the bag is used as a turn. From above it is a flat screen; in the chase view and first person it is staged on the ground in front of the player. The rules are in [RULES.md](../RULES.md), "Battles", "Capture" and "Items in battle". A player who loses is healed and put back at the rest point, which is the hut's sign once it has been used and the start tile before that.
 
 **In the studio.** Nothing edits a challenger: it is written in the map file. The Dialogue and events workshop reads its flag, so it appears in the table of where a name is set and read. The validation panel counts a challenger's party when it decides whether a species can be met. The Playtest's **Tools** panel has a **Battle** section that starts a wild battle with a species and level you pick, which is the quickest way to try Switch, Attune and the bag.
 
@@ -732,9 +732,9 @@ error: reveal: Invariant "stages come in order": the sketch, mono, spectrum and 
 (exit 1)
 ```
 
-What the tuning does not reach is also worth knowing: the Mono stage shows one hue per region (only the veil of mist can lean toward another, as in this step), the sight cap keeps sight alone below the Spectrum stage, and the studio warns when two neighbouring regions' hues are too close to tell apart under common kinds of colour-vision deficiency. Players can turn on **stage marks** and **high contrast** and change first-person comfort in the Settings drawer ([settings.md](settings.md)); those are the player's choices, not the project's.
+What the tuning does not reach is also worth knowing: the Mono stage shows one hue per region (only the veil of mist can lean toward another, as in this step), the sight cap keeps sight alone below the Spectrum stage, and the studio warns when two neighbouring regions' hues are too close to tell apart under common kinds of colour-vision deficiency. Players can turn on **stage marks** and **high contrast** and change the comfort of the chase and first-person views in the Settings drawer ([settings.md](settings.md)); those are the player's choices, not the project's.
 
-**In the studio.** **Regions and reveal** has a form for each region (name, hue, order, mist and, for a map file's region, sky), a control for every tuning number that shows the invariant message as you type, and a scrubber that draws both views of the open project at one exploration value. It does not choose `detail`; that is written in `project.json`.
+**In the studio.** **Regions and reveal** has a form for each region (name, hue, order, mist and, for a map file's region, sky), a control for every tuning number that shows the invariant message as you type, and a scrubber that draws all three views of the open project at one exploration value. It does not choose `detail`; that is written in `project.json`.
 
 ## Part three: test and ship
 
@@ -779,7 +779,9 @@ Each of these exists and is described where it is owned. The tutorial does not r
 | Heights: walls of any height, ledges, low fences, and the sight they change | [PROJECT_FORMAT.md](../PROJECT_FORMAT.md), "The map file", and [REVEAL.md](../REVEAL.md), "Sight" |
 | Drawn tiles, sprites, atlases and their provenance | [art.md](art.md), [PROJECT_FORMAT.md](../PROJECT_FORMAT.md), [ORIGINALITY.md](../ORIGINALITY.md) |
 | Growth, learned moves, change of form, party and storage, capture odds, knowledge of species | [RULES.md](../RULES.md), [creatures.md](creatures.md), [moves.md](moves.md) |
-| Keys, gamepad and touch interface actions, comfort, stage marks, high contrast, reduced motion, sound | [settings.md](settings.md), [playtest.md](playtest.md) |
+| Keys, gamepad and touch interface actions, the view a game starts in, comfort, stage marks, high contrast, reduced motion, sound | [settings.md](settings.md), [playtest.md](playtest.md) |
+| The three views, and what each one sees over | [TRIPLE_VIEW.md](../TRIPLE_VIEW.md), [PROJECT_FORMAT.md](../PROJECT_FORMAT.md), "Heights" |
+| Choosing a game in the studio, forking one of the games that ship, the public site | [README.md](README.md), [games/README.md](../../games/README.md), [EXPORT.md](../EXPORT.md) |
 | Saves, autosave and save slots (the Playtest has them; an export does not) | [playtest.md](playtest.md) |
 | The top-down camera, whole-pixel scaling, smoothing between tiles, the metallic stage, sight, deeds | [REVEAL.md](../REVEAL.md), [ARCHITECTURE.md](../ARCHITECTURE.md) |
 | Thinned mist and stage marks for colour-blind players, the hue-clash warning | [REVEAL.md](../REVEAL.md), "Reveal without colour vision" |
@@ -790,4 +792,4 @@ Each of these exists and is described where it is owned. The tutorial does not r
 
 - Read the page for each workshop: [playtest.md](playtest.md), [maps.md](maps.md), [regions.md](regions.md), [creatures.md](creatures.md), [moves.md](moves.md), [story.md](story.md), [encounters.md](encounters.md) and [art.md](art.md).
 - Read [designing for the reveal](designing-for-the-reveal.md) before you draw anything. The game's look depends on how pictures behave at each stage.
-- The starter game, `games/starter/`, is the worked example of everything here at a larger scale.
+- The games that ship are worked examples of everything here at a larger scale: `games/saltwrack/` is short and hand-written, `games/starter/` long and generated, `games/tickwood/` a showcase of the whole format ([games/README.md](../../games/README.md)).

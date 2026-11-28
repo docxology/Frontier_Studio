@@ -11,7 +11,7 @@ It does not describe what the fields do while the game runs. The meaning of the 
 - `src/content/map.ts` holds the map file: its types, its validation and its run-length coding. `src/content/warps.ts` and `src/content/warp-targets.ts` check warps, and `src/content/challenger.ts` checks challengers.
 - `src/content/strings.ts` lists and checks the string tables. `src/content/migrate.ts` upgrades older projects.
 - The JSON Schema covers `project.json` only. A map file's shape is checked by `validateMap()`.
-- A project lives in a game folder, `games/<id>/` ([games/README.md](../games/README.md)): `project.json` beside its `maps/`, `art/`, `strings/` and `recordings/`. `games/starter/` is the reference game and the worked example. The tests, the golden frames and the replay also load it, so it is not a skeleton to edit freely. Skeletons live in `templates/`, and any game can be forked.
+- A project lives in a game folder, `games/<id>/` ([games/README.md](../games/README.md)): `project.json` beside its `maps/`, `art/`, `strings/` and `recordings/`. `games/starter/` is the reference game and the worked example; the other games beside it are listed in that README. The tests, the golden frames and the replay also load the starter, so it is not a skeleton to edit freely. Skeletons live in `templates/`, and any game can be forked.
 
 ## A project
 
@@ -100,9 +100,9 @@ A region is a name and a signature hue, with two optional fields that shape how 
 |---|---|
 | `key` | An id, unique within the tileset. The renderer picks a texture by it, and the keys `tree`, `water`, `beacon` and `tallgrass` have their own. |
 | `solid` | Blocks walking. |
-| `wall` | Stands up in first person and blocks sight. |
+| `wall` | Stands up in the ground views (first person and chase) and blocks sight. |
 | `color`, `accent` | Colours. |
-| `roofed` | Optional. A roof stands over the kind: first person draws a ceiling above it (the kind's own picture, darker, through the reveal) instead of sky. This is how an interior is made. |
+| `roofed` | Optional. A roof stands over the kind: the ground views (first person and chase) draw a ceiling above it (the kind's own picture, darker, through the reveal) instead of sky. This is how an interior is made. |
 | `tall` | Optional, default false. The kind stands taller than its tile, as a tree does. From above, its upper half is drawn over any figure whose feet are above the tile's middle: a person behind it is hidden by its top, and one in front of it covers its trunk. |
 
 Every tileset needs a kind that is both solid and a wall: the first such kind is what lies beyond the edge of the map.
@@ -114,12 +114,12 @@ A tileset may carry drawn art in `atlas`. Without it, or when the caller supplie
 | `file` | The name of a `.png` under the project's `art/` folder. |
 | `size` | Pixels per cell side, 4 to 256. Tiles are 16. |
 | `cells[]` | The named cells: `name` (an id, unique), and `col` and `row` in the image, counted from 0. A cell outside the image is refused when the art is bound. |
-| `kinds[]` | Which cell draws which tile kind: `key`, `cell`, and optionally `face` (the cell for the standing wall face in first person) and `edges`. With `edges: true`, a tile touching a different kind on some sides draws the cell named `cell-` plus those sides in the order n, e, s, w (`path-ne`). An undrawn variant falls back to `cell`. |
+| `kinds[]` | Which cell draws which tile kind: `key`, `cell`, and optionally `face` (the cell for the standing wall face in the ground views) and `edges`. With `edges: true`, a tile touching a different kind on some sides draws the cell named `cell-` plus those sides in the order n, e, s, w (`path-ne`). An undrawn variant falls back to `cell`. |
 | `sprites[]` | Optional figures, below. |
 
 A figure has an `id`, and a list of one to eight cell names for each of `south`, `north` and `east`: the walk frames, in order. For `west` it has either its own list or `mirrorWest: true`, which flips the east cells. It has exactly one of the two; binding the art refuses both and neither. A figure is a 16-pixel cell with a see-through background and its feet on the bottom row, drawn so that its middle is its position. The top-down view draws figures, through the reveal with the exploration of the tile they stand on. The walk frame advances once per half tile walked (`player.walk` in the game state is the distance).
 
-The image is decoded by the caller and passed in: `bootProject(project, { maps, atlases: { 'file.png': { width, height, data } } })`. The page does this once for every boot with `setPageAtlases`, and tests and tools do it through `tests/support/project.ts`. Every map gets the art of its own tileset. Every file under `art/` needs a record in `art/PROVENANCE.json`; `tools/draw-tiles.mjs` redraws the starter's art.
+The image is decoded by the caller and passed in: `bootProject(project, { maps, atlases: { 'file.png': { width, height, data } } })`. The page does this once for every boot with `setPageAtlases`, and tests and tools do it through `tests/support/project.ts`. Every map gets the art of its own tileset. Every file under `art/` needs a record in `art/PROVENANCE.json`; `games/starter/build/draw-tiles.mjs` redraws the starter's art.
 
 `player` is optional: `{ "sprite": id }` names the figure that draws the player. It must exist in every atlas that is bound for a map. Absent, or with no atlas image supplied, the player is a dot and entities are markers. An entity names its figure with `sprite` in the map file.
 
@@ -187,7 +187,7 @@ Every number is from 0 to 1. Absent means the defaults. A tuning that breaks an 
 
 `validateProject(project, generators, maps)` checks the shape of everything above, then the rules a shape cannot say: references to moves, species, flags, tasks, entities and maps, duplicate ids, the solid wall kind of each tileset, one table for each zone, and the forms of species. When the map files are supplied it checks each of them too, with paths such as `maps/meadow.json#layers.ground[3]`: a listed map with no file, a file whose `name` differs, a tileset the project lacks, a start tile outside the map or blocked, and warps (below).
 
-The studio also shows warnings, from `warnings()` in `src/studio/problems.ts`. A warning is legal but probably not meant: a move no species knows, a species with no move of its own hue, a species no one can meet (no encounter table, starting party, challenger, `battle` step or earlier form names it), a map no warp or `warp` step leads to, a tileset no map uses, a region no tile belongs to, and neighbouring regions whose hues come too close to tell apart under some way of seeing. The first three apply to any world; the rest only to an authored one.
+The studio also shows warnings, from `warnings()` in `src/studio/problems.ts`. A warning is legal but probably not meant: a move no species starts with or learns, a species with no move of its own hue, a species no one can meet (no encounter table, starting party, challenger, `battle` step or earlier form names it), a map no warp or `warp` step leads to, a tileset no map uses, a region no tile belongs to, and neighbouring regions whose hues come too close to tell apart under some way of seeing. The first three apply to any world; the rest only to an authored one.
 
 Headless code cannot read files, so whoever boots a project reads the map files and passes them in: `bootProject(project, { maps: { meadow: parsedFile } })`. `mapNames(project)` lists which. The page fetches them; tests and tools read them from disk through `tests/support/project.ts`.
 
@@ -223,7 +223,7 @@ The example shows two rows of each layer; a real file has `height` rows in every
 | `width`, `height` | Integers from 16 to 255. |
 | `tileset` | The `id` of a tileset in the project. |
 | `generated` | Optional. The generator and seed the map was baked from, so it can be baked again. |
-| `regions` | One to 255 regions. Each has a name, a hue, the optional `order` and `mist` of [Regions](#regions), and an optional `sky`: `{ "top": colour, "horizon": colour }`, the sky first person shows while the player stands in that region. Absent means the default blue gradient. The `regions` layer indexes this list. |
+| `regions` | One to 255 regions. Each has a name, a hue, the optional `order` and `mist` of [Regions](#regions), and an optional `sky`: `{ "top": colour, "horizon": colour }`, the sky the ground views show while the player stands in that region. Absent means the default blue gradient. The `regions` layer indexes this list. |
 | `layers` | All five layers, each with exactly `height` rows, and no other layer. |
 | `entities` | Optional. The things standing on the map. See [Entities](#entities). |
 | `warps` | Optional. The tiles that lead to other maps. See [Warps](#warps). |
@@ -234,7 +234,7 @@ Each layer is a list of rows, top row first, and a row is a string of runs separ
 | Layer | Values |
 |---|---|
 | `ground` | A tile kind of the map's tileset: what the ground is. |
-| `objects` | A tile kind for something standing on the ground (a tree, a rock, a beacon), or `255` for nothing. An object hides the ground under it, in both views. |
+| `objects` | A tile kind for something standing on the ground (a tree, a rock, a beacon), or `255` for nothing. An object hides the ground under it, in every view. |
 | `collision` | `0`: the tile kind decides whether the cell blocks walking. `1`: blocked. `2`: open, whatever the kind says. Sight is decided by the kind (and by the map's [heights](#heights)), never by this layer. |
 | `regions` | A region id: an index into the map's `regions`. |
 | `encounters` | An encounter zone id, `0` for none. A zone gets meaning from the project's `encounters` table with that `zone`. |
@@ -255,7 +255,7 @@ Each entity in `entities` is an object:
 | `script` | Optional. A list of one to 32 cases of steps; see [SCRIPTS.md](SCRIPTS.md#where-a-script-lives). |
 | `challenger` | Optional. A person who battles on sight; see [Challengers](#challengers). |
 
-Only an entity with an `interact`, a `script` or a `challenger` can be interacted with. The player faces it, within 1.5 tiles and about half a tile off the facing line, with no wall or blocking entity between, and presses the interact key (F). An entity that does not block, such as an item on the path, can also be stood on: with nothing else faced, the press reaches the one on the player's own tile. That raises an `entity-interacted` event and queues what the entity says or does (a sign's text is a one-step `say`). Both views decide this the same way, in `src/sim/interact.ts`. What an interaction runs is in [SCRIPTS.md](SCRIPTS.md#where-a-script-lives).
+Only an entity with an `interact`, a `script` or a `challenger` can be interacted with. The player faces it, within 1.5 tiles and about half a tile off the facing line, with no wall or blocking entity between, and presses the interact key (F). An entity that does not block, such as an item on the path, can also be stood on: with nothing else faced, the press reaches the one on the player's own tile. That raises an `entity-interacted` event and queues what the entity says or does (a sign's text is a one-step `say`). Every view decides this the same way, in `src/sim/interact.ts`. What an interaction runs is in [SCRIPTS.md](SCRIPTS.md#where-a-script-lives).
 
 `tools/bake-map.mjs` carries over the `entities` of an existing map file, its encounter layer when the size is unchanged, its `warps`, and the objects an author placed by hand over a baked map. It does not carry `heights`.
 
@@ -287,7 +287,7 @@ Validation reports, with a path into the map file, a target map the project does
 - `walls` is how tall a wall stands, in quarter tiles, from 0 to 40. `0` follows the tile kind: a wall kind is one tile tall, and anything else has no wall. A low fence is a blocked cell (collision `1`) with a wall height of 2; a tall tree is a wall cell with a height of 8.
 - `ground` is the ground level, in steps of half a tile, from 0 to 8.
 - The eye is half a tile above the ground (`HEIGHTS.eye`). A tile whose top is higher stops the view, and a lower one is seen over and drawn as a strip in first person. A ray may pass several such tiles: each is drawn, the farthest first, so a nearer one covers what it hides and a taller one behind a lower one shows above it.
-- The chase camera's eye is higher: `CHASE.height` (`src/render/chase.ts`) above the ground at full boom, coming down to the player's eye as the boom shortens ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)). So the chase view sees over more than first person does. A worked example with the shipped constants (0.5 and 0.9): a wall of 3 quarters is 0.75 tall, which stops the view in first person and is seen over, and drawn as a strip, from the chase camera at full boom. Draw the walls of a map for both views, and keep a wall that must hide what is behind it at 4 quarters or more.
+- The chase camera's eye is higher: `CHASE.height` (`src/render/chase.ts`) above the ground at full boom, coming down to the player's eye as the boom shortens ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)). So the chase view sees over more than first person does. A worked example with the shipped constants (0.5 and 0.9): a wall of 3 quarters is 0.75 tall, which stops the view in first person and is seen over, and drawn as a strip, from the chase camera at full boom. Draw the walls of a map for first person and for chase, and keep a wall that must hide what is behind it at 4 quarters or more.
 - A step to a higher level cannot be walked. A step down of up to two levels can; a longer one is a cliff.
 - Height never makes a tile blocked. Use `collision` or a solid kind.
 
@@ -326,12 +326,14 @@ Each other language has a string table, `games/<id>/strings/<code>.json`: an obj
 
 **Where translation happens.** When text is about to be shown, never in the simulation, so recordings and digests are the same in every language. A `dialogue-requested` event carries the default text and an optional `key` (the step's key, or the sign's text key) so the presentation can translate it. The engine's own words (pause menu, party and index screens, the prompt's verbs, the "Something stirs in the grass" line) are built-in tables in `src/ui/strings.ts`, English and Spanish; a language with no table shows English.
 
-**Choosing a language.** The player's choice is the `language` setting (null means the project's default), made in the settings panel's *Language* list, or for one session with `__frontier.language('es')`. The exported player picks its starting language in `src/player/language.ts`, in this order:
+**Choosing a language.** The player's choice is the `language` setting (null means the project's default), made in the settings panel's *Language* list, or for one session with `__frontier.language('es')`. The exported player picks its starting language in `chooseStart` in `src/player/language.ts`, the first of these that the project offers:
 
-1. `?lang=es` in the address, when the project has that language. The choice is then remembered in the browser.
-2. A remembered choice from an earlier visit (or the `language` of the studio's saved settings, when the player shares its origin), when the project has it.
-3. The first of the browser's preferred languages the project has; `es-MX` matches `es`.
-4. The project's default.
+1. `?lang=es` in the address. The choice is then kept in the game's settings for the next visit.
+2. The language chosen in the game's own Settings screen (kept for that game in the browser).
+3. A language an earlier version of the player remembered after `?lang=`.
+4. The `language` of the studio's saved settings, when the page shares the studio's origin.
+5. The first of the browser's preferred languages the project has; `es-MX` matches `es`.
+6. The project's default.
 
 **Characters.** The font (`src/render/font.ts`, recorded in `assets/fonts/frontier-5x8.json`) covers printable ASCII and the accented Latin letters of Spanish, French, German and Portuguese: `á é í ó ú ñ ü à è ì ò ù â ê î ô û ä ö ë ï ç ã õ ß`, the same capitals, `¿ ¡ « » ’ “ ” — … °`. A lowercase accent sits in rows 0 and 1 above the letter. A capital has no room above its top row in the eight-row cell, so an accented capital is merged: the letter is squeezed into rows 1 to 5 (one of its middle rows is dropped) and the accent is one row of ink in row 0; a cedilla hangs in rows 6 and 7. Text is composed (NFC) before it is drawn, so a letter followed by a combining accent that makes a letter above is drawn as that letter.
 

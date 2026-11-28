@@ -1,33 +1,48 @@
 # Next actions
 
-Keys refer to [docs/BACKLOG.md](docs/BACKLOG.md); [docs/ISSUES.md](docs/ISSUES.md) gives each key's issue number.
+Keys refer to [docs/BACKLOG.md](docs/BACKLOG.md); [docs/ISSUES.md](docs/ISSUES.md) gives each key's issue number. Run issues one at a time, or in pairs that share no files; each entry's `owns` line says which.
 
 ## Do next
 
-Three issues are open, and Q-01 waits to be reviewed. Run them one at a time or in pairs that share no files.
+In the order that most improves a game someone forks.
 
-1. **Q-01** A complete starter game is built ([the starter game](docs/handbook/starter-game.md)): six maps, twelve creatures, six people to battle, eight tasks, an ending, and two recordings of a whole game, one from above and one on the ground. It needs a look in a browser in both views, and the problems found making it filed as issues.
-2. **P-03** Looking up and down, doors and tall walls. Heights (W-09) are in: walls draw at their height and low fences are seen over; the floor is still flat in first person and the camera cannot pitch.
-3. **R-08** A WebGL2 renderer that matches the reference. The reference picture has stopped moving (detail blending, colour order, metallic, stage marks and field smoothing are all in), so this can start. It needs a real browser to verify.
-4. **D-01** The licence, which is the owner's decision.
+1. **Q-08** Interface text in more languages. A game with a third language shows English menus and growth text today.
+2. **C-11** A sprite slot for species. Creatures are drawn as generated placeholder shapes in every screen, so no game can show its own.
+3. **S-15** Heights in the map workshop and `tools/bake-map.mjs`. A creator can use wall heights and ground levels only by editing the map file.
+4. **S-14** A map field for tasks, deed steps and beacon conditions in the Story workshop.
+5. **Q-12** Balance the starter's first hours: it begins at level 3 and its recorded playthrough loses many battles.
+6. **P-10** Let the player step up one ground level, so stairs and ledges need no warp.
+7. **P-09** Boards behind a low fence are drawn over it in the ground views.
+8. **P-03** Looking up and down in first person, and doors that open.
+9. **Q-10** Music for a region in the project format.
+10. **S-13** The Playtest pause menu's Settings opens a placeholder; the exported player has a real screen.
+11. **R-11** and **R-12** Sprites and figures blend between levels of detail and take a region's colour order and tinted mist, as tiles do.
+12. **Q-09** The oe and ae ligatures in the built-in font.
+13. **C-10** The battle menu and the staged first-person battle at the smallest frame.
+14. **F-10** Recordings that carry menu input.
+15. **Q-11** A written look at the player and the studio in real browsers.
+16. **F-08**, **F-09** and **F-11** Golden frames for what none shows yet, a benchmark scene with a ragged frontier, and gate checks for the Node floor and the test index.
+17. **R-08** A WebGL2 renderer that matches the reference. It needs a real browser to verify.
 
-A test that loads the starter and then swaps part of it (its world, its species) can break when the starter gains something that refers to the swapped part; `coreStarter()` (the hut and the meadow, five creatures, one task) and `generatedStarter()` (its story cut to what one generated map holds) in `tests/support/project.ts` are the usual fixes. Changes to the picture need the golden frames re-recorded on main (`node tools/golden.mjs --record`) and looked at.
+A test that loads the starter and then swaps part of it (its world, its species) can break when the starter gains something that refers to the swapped part; `coreStarter()` and `generatedStarter()` in `tests/support/project.ts` are the usual fixes. Changes to the picture need the golden frames re-recorded on main (`node tools/golden.mjs --record`) and looked at.
 
 ## Known gaps
 
-- Field smoothing and detail blending cost more at a frontier of half-explored tiles than the bench shows: `node tools/bench.mjs` draws a fully explored scene, where every view is within budget. A bench scene with a ragged field, and a look at the worst case, are owed.
-- No golden frame shows a smoothed edge, a region with an `order` or `mist`, a map with heights, or the stage marks; the 30 scenes use a uniform field on the starter. Tests cover each, but nothing pins their look.
-- Heights: the map workshop, `tools/bake-map.mjs` and the playtest overlays do not know about them and challenger sight ignores them. The starter's new maps use wall heights (the hedge maze, Lamp Row, low walls) and ground levels (the Cinderstair's cliffs), and walking up a ledge is refused, so a climb can only be made with a warp.
-- Colour order and tinted mist apply to tiles only; sprites, figures and the studio previews still use the plain window.
-- Sprites and figures still change detail in steps; only tiles blend.
-- The pause menu's Settings screen is a placeholder, and an exported game has no settings at all, so comfort settings and stage marks are reachable only from the studio's Settings.
-- The staged first-person battle has not been looked at by eye; at the smallest frame the player's creature stands partly under the message box.
-- The battle menu shows four rows, so Bag is reached by scrolling.
-- Recordings carry movement, interact, confirm and battle choices, but not menu input or anything done with the playtest tools. A recording made with a turn-speed setting other than 1 stores the scaled turns.
-- Creatures have no art: the index, the party screen, the battle screen and the creature workshop draw a generated placeholder shape.
-- Not yet exercised in a browser: the starter's four new maps in either view (the hedge maze, Lamp Row's three pillars, the cliffs and sky of the Cinderstair, the sky and mist of the new regions) and its two recordings played on screen; the fifth wave's work (staged battles, items in battle, rest and recovery, gamepad and touch in menus, the camera at map edges, comfort settings, stage marks, metallic glint, the Story and Battle playtest tools, the desktop folder and its launchers), and from before it pointer lock, sound, and the Open, Open folder and Save pickers. All have Node tests; no sound has been heard.
-- The minimum Node version (24) is the documented floor, tested only on Node 26.
+- Interface strings exist only in English and Spanish ([Q-08](docs/BACKLOG.md)), and the font lacks the oe and ae ligatures ([Q-09](docs/BACKLOG.md)).
+- Region music is not in the project format ([Q-10](docs/BACKLOG.md)).
+- Species have no art ([C-11](docs/BACKLOG.md)).
+- The map workshop and `tools/bake-map.mjs` do not know heights, and a step up a ground level is refused ([S-15](docs/BACKLOG.md), [P-10](docs/BACKLOG.md)).
+- The Story workshop has no map field for a task ([S-14](docs/BACKLOG.md)).
+- The Playtest's pause-menu Settings is a placeholder ([S-13](docs/BACKLOG.md)).
+- Boards behind a low fence are not hidden by it in the ground views ([P-09](docs/BACKLOG.md)).
+- Sprites and figures change detail in steps, and colour order and tinted mist apply to tiles only ([R-11](docs/BACKLOG.md), [R-12](docs/BACKLOG.md)).
+- The battle menu shows four rows, so Bag is reached by scrolling, and the staged first-person battle has not been looked at by eye ([C-10](docs/BACKLOG.md)).
+- Recordings carry movement, interaction, confirmation, view switches and battle choices, but not menu input or anything done with the playtest tools ([F-10](docs/BACKLOG.md)).
+- No golden frame shows a smoothed edge, a region with an `order` or `mist`, a map with heights, or the stage marks; the bench draws only a fully explored scene ([F-08](docs/BACKLOG.md), [F-09](docs/BACKLOG.md)).
+- The starter's recorded playthrough loses many battles ([Q-12](docs/BACKLOG.md)).
+- Sound has never been heard, and the gamepad, pointer lock, touch on a phone and the file pickers have not been tried in a real browser ([Q-11](docs/BACKLOG.md)).
+- The minimum Node version is tested only on a newer one, and nothing checks that `tests/README.md` lists every test file ([F-11](docs/BACKLOG.md)).
 
 ## Waiting on a decision
 
-Only D-01, the licence, which is the owner's.
+Nothing blocks work. [C-11](docs/BACKLOG.md), [P-10](docs/BACKLOG.md) and [Q-10](docs/BACKLOG.md) each carry a design choice to record in [docs/DECISIONS.md](docs/DECISIONS.md) when it is made.

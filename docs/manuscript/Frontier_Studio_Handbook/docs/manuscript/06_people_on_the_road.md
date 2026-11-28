@@ -6,7 +6,7 @@ The world is not empty. Signs say things, people talk, and some people will not 
 
 ## Facing, and the interact key
 
-You act on what you are facing. Press **F** (the interact key) to read a sign, talk to a person, take an item from the ground, open a door, or look at what is there. The game looks along the way you face for the nearest thing within {{INTERACT_REACH}} tiles, and that is the thing you act on. A wall or a person standing between you and something behind them hides it. The reticle in the first-person view and the prompt always point at the same thing the key will act on, so you can trust them.
+You act on what you are facing. Press **F** (the interact key) to read a sign, talk to a person, take an item from the ground, open a door, or look at what is there. The game looks along the way you face for the nearest thing within {{INTERACT_REACH}} tiles, and that is the thing you act on. A wall or a person standing between you and something behind them hides it. The reticle in the first-person view, the outline the chase view draws round the thing you face, and the prompt always point at the same thing the key will act on, so you can trust them. There is one more case. Something you can step onto, such as an item lying in the road, ends up on your own tile, where no facing points at it; when you are pointing at nothing else, the key takes it from under your feet. A sign or a person you have turned to still comes first.
 
 The prompt names the key and the action: "F  Read" for a sign, "Talk" for a person, "Take" for an item, "Open" for a door, "Look" for a creature or a beacon, and "Use" for anything the game's maker invented a kind for. On a gamepad the same action is the bottom button, and on a touch screen it is **OK**.
 

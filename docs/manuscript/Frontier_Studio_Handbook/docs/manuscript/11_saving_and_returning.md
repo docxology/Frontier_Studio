@@ -2,11 +2,11 @@
 
 *You do not remember deciding to stop. You only remember the lamp-hut at dusk, and Teasel setting the kettle down, and a long breath of woodsmoke. The next thing you know it is morning and the hut is the same, except that the lantern in the window is the colour it was when you left it. Your lens is in your hand. Teasel does not ask where you have been. "Back, then," she says, and holds the door.*
 
-A Frontier game has no save button that you have to remember to press. In the studio's Playtest window it saves itself, and picks up where you left off.
+A Frontier game has no save button that you have to remember to press. In the studio's Playtest window it saves itself, and picks up where you left off. A game played from a link works differently, and the next section is honest about how, because it is worth knowing before you settle in for a long walk.
 
 ## What the game saves
 
-While the Playtest is showing, the game saves every {{AUTOSAVE_SECONDS}} seconds of play, and also whenever the page is hidden or closed, or the game is about to be replaced by an edit. The save goes into a slot called **auto**. A save holds everything about your game: where you are, which way you face, which view you are in, how well you know every tile, which beacons are lit, your party and your store, what you have attuned, what you carry, the story's flags, the tasks you have done, your rest point, and a battle if one is under way.
+While the Playtest is showing, the game saves every {{AUTOSAVE_SECONDS}} seconds of play, and also whenever the page is hidden or closed, or the game is about to be replaced by an edit. The save goes into a slot called **auto**. A save holds everything about your game: where you are, which way you face, which of the three views you are in, how well you know every tile, which beacons are lit, your party and your store, what you have attuned, what you carry, the story's flags, the tasks you have done, your rest point, and a battle if one is under way.
 
 ## Coming back
 
@@ -14,11 +14,17 @@ When you open the same game again in the same browser, it resumes from its autos
 
 Saves are kept in your browser's own storage, one set for each game, so they survive a reload and a closed tab. They do not travel to another browser or another machine, and clearing a browser's site data clears them.
 
+## Playing from a link: what is kept and what is not
+
+A game played from a link has no saved games in this version. It does not save as you go, it has no slot to load, and closing the page ends the walk. Switching to another tab or locking your phone only pauses the game, which waits behind its card until you tap or press a key to continue. Once the page is closed, the next time you open the link the game begins again from its first picture.
+
+What the browser does remember is your **settings**, one set for each game: the view you like to start in, the comfort choices, stage marks, your language, the volume. They are kept when you close the page and come back, so you will not have to set them twice. They are choices about how to look, not about where you are.
+
+So a game on a link is best played in a sitting you can finish, or as a way to taste a game before you open it in the studio. If you want a walk to survive a closed tab, play it in the studio's Playtest, where it saves itself.
+
 ## What is not there yet
 
-The pause menu has a **Save** entry, but it is a note saying that menu saving is not built yet. There is no on-screen list of saves. A maker or a curious player can reach the autosave and the other slots, which are named by numbers, from the browser's console, to save, load, list, export and import them, but that is a tool for testing and not part of playing.
-
-A game exported as a page of its own has no saved games at all in this version, and closing it loses the walk. That is the plainest difference between the two, and it is the first thing to check if you are handing a game to someone else.
+The Playtest's pause menu has a **Save** entry, but it is a note saying that menu saving is not built yet. There is no on-screen list of saves. A maker or a curious player can reach the autosave and the other slots, which are named by numbers, from the browser's console, to save, load, list, export and import them, but that is a tool for testing and not part of playing. A game played from a link has no **Save** entry at all, since its pause menu holds only Settings and Resume.
 
 ## Losing is not the same as starting over
 

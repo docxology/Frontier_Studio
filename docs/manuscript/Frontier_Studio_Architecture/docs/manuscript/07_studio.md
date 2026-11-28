@@ -1,6 +1,8 @@
 # The studio {#sec:studio}
 
-The studio is a shell around one open project. A game is a project, and the studio is a set of workshops,
+The studio is a shell around one open project. It names no game: the page address picks a game among the folders under
+`games/`, a picker in the header lists them, and the default is the one setting at the repository root. A game is a project,
+and the studio is a set of workshops,
 {{WORKSHOPS_LIVE}} built and {{WORKSHOPS_PLANNED}} planned of {{WORKSHOP_COUNT}}, around a live playtest that updates
 as the project is edited.
 
@@ -42,9 +44,9 @@ A validation panel lists errors, which stop a game from booting, and warnings, w
 map no warp reaches, and touching regions whose hues are too close under common colour-vision deficiencies
 ([@sec:things]).
 
-The playtest owns the canvas, the loop, input, a reveal inspector, the pause menu, saves and sound. Its session is kept, so
+The playtest owns the canvas, the loop, input, a reveal inspector, the pause menu and its settings screen, saves and sound. Its session is kept, so
 switching workshops and back shows the same game; a new project value boots a new game that keeps the player's place when
-it can. Its tools add overlays, a time scale, a second view, recording and story and
+it can. Its tools add overlays, a time scale, a second view of the same game beside the first in any of the three, recording and story and
 battle tools; because they change the game in ways a recording could not repeat, they are refused while one is
 recording.
 
@@ -52,4 +54,6 @@ recording.
 
 A command-line tool does without a browser what the studio does with one: it validates a project exactly as booting does,
 renders a frame of any view to an image, replays a recording to its digest, and makes, exports and packages a game.
-Every command can print one JSON object, and every problem exits non-zero with all problems listed.
+Every command can print one JSON object, and every problem exits non-zero with all problems listed. The same tool lists the
+games, reports which features of the format a game uses, makes a game from a skeleton or forks one, plays a whole game from the
+plan the game supplies in any of the three views and records it, and builds the public site ([@sec:site]).

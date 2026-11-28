@@ -7,6 +7,28 @@ fact of the world depends on which view is showing ([@fig:triple]).
 
 ![One scene in the three views, drawn by the real renderers from the same game state at one exploration value. Each frame is drawn at its shipped size and all are enlarged by the same factor.](../../output/figures/fig_triple.png){#fig:triple width=100%}
 
+The three are named `topdown`, `chase` and `firstperson`, and one list, `VIEW_ORDER`, orders them from far to near
+({{VIEW_COUNT}} in all). Nothing in the simulation depends on which is showing except how the player is steered: from above
+a press walks to the next tile, and in the other two the axes are strafe and forward and the turn is free. All three are
+reached through the same intent, so no view has behaviour of its own ([@tbl:views]).
+
+| | Top-down | Chase | First person |
+|------------------|------------------------|--------------------------|--------------------------|
+| Drawn by | `drawTopDown` | `drawChase` | `drawFirstPerson` |
+| Camera | follows the player, whole-pixel origin | behind and above the player, a function of position and facing | the player's own eye |
+| Shipped frame | {{TOPDOWN_WIDTH}} by {{TOPDOWN_HEIGHT}} | {{FIRSTPERSON_WIDTH}} by {{FIRSTPERSON_HEIGHT}} | {{FIRSTPERSON_WIDTH}} by {{FIRSTPERSON_HEIGHT}} |
+| Steered by | tile steps | turn and walk, strafe | turn and walk, strafe |
+| The player | a sprite | one more board, thinned when near | not drawn |
+| Battle | the flat screen | staged from the chase camera | staged from the player's eyes |
+
+: What each view draws and how it is steered. {#tbl:views}
+
+**Switching.** One step along the order moves one view closer in and wraps from first person to top-down; the key `V`, the
+gamepad's toggle button and the touch Switch view button all do it. The keys one, two and three choose a view directly,
+and the exported player starts in the view its address names. Choosing the view already showing does nothing and raises
+no event. Those keys and `V` are reserved, so none can be bound to an action, and every switch raises one view-changed event
+that carries the view it came from as well as the one it went to.
+
 ## What the views share {#sec:shared}
 
 Every view takes the colour of a tile through one function, so none can disagree about what a tile looks like. Every view
@@ -24,17 +46,25 @@ not shimmer.
 The first-person view is a grid raycaster. One ray for each screen column finds the wall after crossing at most
 {{RAY_STEP_LIMIT}} cells, and each ground pixel is traced back to the tile it lands on. The camera plane has a
 half-length of {{PLANE_LENGTH}}, which comfort settings may widen or narrow between {{FOV_MIN}} and {{FOV_MAX}} degrees
-of horizontal field of view. Walls stand at their height, a low fence is drawn as a strip, and above the horizon a pixel is
+of horizontal field of view. Walls stand at their height, every low fence a ray crosses is drawn as a strip, the farthest first, and above the horizon a pixel is
 the region's sky or a ceiling over a roofed tile. Entities are boards stood on the ground, clipped against each column's
 wall depth. A shipped frame is {{FIRSTPERSON_WIDTH}} by {{FIRSTPERSON_HEIGHT}} pixels. The camera
 turns but does not tilt, which keeps the geometry a grid.
 
-The chase view is the same raycaster drawn from another eye. The camera sits {{CHASE_BACK}} tiles behind the player and
+The chase view is the same raycaster drawn from another eye. A function draws the world from an eye, a position, a
+facing and a height above the ground; the first-person view is that function with the player's own eye, and the chase view
+is it with the camera's eye and the player's figure added. At the player's own eye height every operand is the one first
+person always used, so first person is the picture it always was, and its golden frames hold that. The camera sits {{CHASE_BACK}} tiles behind the player and
 {{CHASE_HEIGHT}} tiles above the ground, on a boom that a wall or a blocking entity shortens, and tips the horizon down a
 little so the player stands in the lower middle of the picture. The player is one more board, whole from
 {{CHASE_SHOW_FIGURE}} tiles out, thinned between {{CHASE_HIDE_FIGURE}} tile and that distance, and not drawn closer. The
 camera is a pure function of the player's position and facing, with no state of its own, so a replay and a live game draw
-the same picture. Sight stays the player's: an entity is drawn only inside the player's sight set, out to
+the same picture. The boom is the clearance along the line behind the player, found exactly over the grid and eased by a
+fan of neighbouring lines so that a wall swinging across it as the player turns is met gradually; with the boom shortened to
+nothing the frame is first person's, except for the entities that the chase view cuts to the player's sight set, and a test
+draws both and compares. What belongs to the eye is the wall search, the ground and ceiling, the boards and the
+haze; what stays the player's, because it is a fact about where the player stands, is the sky and everything about
+exploration and sight. Sight stays the player's: an entity is drawn only inside the player's sight set, out to
 {{CHASE_SIGHT_DEPTH}} tiles. A shipped frame is the size of a first-person frame.
 
 A battle is the same battle in every view; from the ground views it is staged where the player stands, reading the state

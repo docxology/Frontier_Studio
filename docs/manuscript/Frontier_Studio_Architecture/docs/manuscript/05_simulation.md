@@ -12,8 +12,10 @@ rebuilt.
 
 An **intent** is what the player wants this step: two axes, a turn, a view toggle, and optionally a direct choice of view,
 a mouse turn, a sprint, an interaction, a confirmation that a dialogue box or a finished battle was closed, and a battle
-choice. The toggle steps through the views in a fixed order, top-down, chase, first person, and back to the start. From
-above the axes are compass directions; in the chase and first-person views they are strafe and forward.
+choice. The toggle steps through the views in a fixed order, top-down, chase, first person, and back to the start; the direct
+choice names one. Both go through one function that the step and the battle step call, so a switch means the same during a
+battle. From above the axes are compass directions; in the chase and first-person views they are strafe and forward, and
+that is the only thing about the active view that the simulation reads.
 
 The step is `step(state, intent, dt)`, and the time it advances is an argument. The fixed step is the convention of its
 callers, the playtest, the player and the replay, which all advance by the same time, {{STEP_RATE}} steps per second.
@@ -21,7 +23,8 @@ In order, a step does only battle work while a battle is on; freezes movement wh
 asked; moves the player; raises exploration ([@sec:sight]); lights a beacon and applies deeds ([@sec:deeds]); queues
 crossing events and rolls the encounter table of a zone entered; on entering a tile starts its scripts and takes a warp;
 interacts with the target; runs the running script; lets challengers notice the player and advances the clock; and begins
-a battle that was asked for, in the same step.
+a battle that was asked for, in the same step. When a tile reaches a new stage in a step, and when a battle is left or a
+one-shot deed has been applied, the step also asks the growth rule, described below.
 
 **Tile steps from above, free movement on the ground.** Positions are continuous in every view. From above, the rule
 that turns a press into a walk to the next tile centre lives in the simulation, so a recording replays the same walk; a
@@ -32,7 +35,7 @@ so walls are slid along. A solid tile, a blocking entity or a climb is refused, 
 {{HEIGHT_MAX_DROP}} levels is allowed.
 
 **Target and events.** What the player points at is one function of the state, the nearest interactable thing along the
-facing within {{INTERACT_REACH}} tiles, so the interaction, reticle and prompt cannot disagree. Events are facts the
+facing within {{INTERACT_REACH}} tiles, or, when nothing is faced, an item that does not block on the player's own tile, so the interaction, reticle and prompt cannot disagree. Events are facts the
 presentation may react to, queued by the step and drained once a frame; the handler type has one handler for each event
 type, so adding a type breaks every place that handles all of them.
 
@@ -46,7 +49,8 @@ slot's, so a view never needs to know there are others.
 adds read-only names for a lit beacon, a finished task and an item count. A script is a list of at most {{MAX_STEPS}}
 steps drawn from {{STEP_TYPE_COUNT}} kinds, among them saying text, setting flags, giving items, warping, resting,
 starting a battle and opening a deed. Scripts live on entities, in events with a trigger, and in tasks, which finish once
-when their condition first holds. One script runs at a time, and a line of dialogue waits for the confirmation intent, so
+when their condition first holds. A task or an event may name the map it speaks of, so that its steps are checked against that map and a task acts there
+when it finishes ([@sec:project]). One script runs at a time, and a line of dialogue waits for the confirmation intent, so
 a recording that carries intents carries the script as well.
 
 ## Creatures and the rules of play {#sec:rules}
@@ -97,6 +101,18 @@ hopeless and none is certain.
 **Opponents and rest.** A challenger is a map entity that battles with its whole party, at one of {{SKILL_COUNT}} skills,
 with randomness that is a function of the battle, so a recorded session replays exactly. A script's rest step heals the
 party and sets the one rest point a lost battle returns the player to.
+
+## Growth in play {#sec:growth}
+
+The rule is pure, and the simulation asks it at the three moments something that feeds it can have changed: when a battle is
+left, because a level may have been gained; in a step in which a tile reached a new stage, because a region's attunement
+may have risen; and when a one-shot deed has been applied, because a finished task, a capture or a script's deed can open a
+whole region, or another map, with no tile near the player reaching a stage. It reads every region of every map of the
+game, so a region of the creature's hue on any map counts. A creature that is ready is replaced in its place, in the party
+first and then in storage, and a creature-changed event is raised; a form that is itself ready changes again in the same
+pass. The change draws no random number and lives in the party and storage, so it is the same in every view, in a recording
+and in a save. The interface says it in the active language through the box a script's lines use, but never over one: the
+line waits in a queue until no box is open, no script is running and no battle is on.
 
 ## Saves and recordings {#sec:saves}
 

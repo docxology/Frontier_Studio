@@ -4,9 +4,9 @@ This document owns the choices that shape Frontier Studio and the reason for eac
 
 ## Settled
 
-### One simulation, two views
+### One simulation, three views
 
-The game is simulated once. Top-down and first person are two functions that draw the same state. The alternative, two modes with their own movement and rules, would let the views drift apart and would double every feature. Consequences: positions are continuous numbers on a tile grid; a view may never change the state; anything true in one view is true in the other. `tests/parity.test.ts` holds the views to this.
+The game is simulated once. Top-down, chase and first person are three functions that draw the same state ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)). The alternative, a mode for each with its own movement and rules, would let the views drift apart and would multiply every feature. Consequences: positions are continuous numbers on a tile grid; a view may never change the state; anything true in one view is true in the others. `tests/parity.test.ts` holds the views to this.
 
 ### The reveal is a single pure function
 
@@ -26,11 +26,11 @@ Player-visible text lives in the project in its default language, and string tab
 
 ### TypeScript with no build step and no runtime dependencies
 
-Source is TypeScript restricted to syntax Node can strip. Node runs the tests directly and the development server strips types on the way to the browser. The engine imports nothing from outside. The alternative, a bundler and a framework, buys little for a canvas game and adds an install step to every agent run. Consequences: no `enum`, `namespace` or parameter properties; imports carry the `.ts` ending; the only installed packages are the type checker and Node's type declarations, both development-only.
+Source is TypeScript restricted to syntax Node can strip. Node runs the tests directly and the development server strips types on the way to the browser. The engine imports nothing from outside. The alternative, a bundler and a framework, buys little for a canvas game and adds an install step to every agent run. Consequences: no `enum`, `namespace` or parameter properties; imports carry the `.ts` ending; the only installed packages are development-only: the type checker, Node's type declarations, and `pako` with its types, which `tests/support/png.ts` uses to encode PNGs so that the bytes of the stored golden frames and art do not change between Node builds (`package.json`).
 
 ### The CPU renderers are the reference
 
-Both views are plain code drawing into a byte buffer. They run in Node, so tests can look at real frames. A faster renderer may replace them on screen but must match them.
+All three views are plain code drawing into a byte buffer. They run in Node, so tests can look at real frames. A faster renderer may replace them on screen but must match them.
 
 ### Local CI only
 
@@ -38,7 +38,7 @@ The gate runs on a clean export of a commit, from a push hook. Nothing depends o
 
 ### Allow-list for assets
 
-Originality is enforced by requiring a provenance record for every asset, not by scanning for forbidden names. See [ORIGINALITY.md](ORIGINALITY.md).
+Originality of assets is enforced by requiring a provenance record for every asset, not by scanning for forbidden names. The manuscripts' text, which has no records, is checked against a list of digests of such names instead. See [ORIGINALITY.md](ORIGINALITY.md).
 
 ### The screen may use WebGL2; the CPU views stay the reference (D-02)
 
@@ -46,11 +46,19 @@ A WebGL2 renderer may draw the screen, with the reveal as a shader generated fro
 
 ### Tile steps from above, free movement on the ground (D-03)
 
-Positions stay continuous in the simulation. The top-down controller turns a key press into a walk to the next tile centre; first person moves freely. Both produce the same intents. Switching to first person mid-step hands over control at once, from wherever the player is. Switching to top-down first walks the player to the nearest open tile centre, then takes input.
+Positions stay continuous in the simulation. The top-down controller turns a key press into a walk to the next tile centre; the two ground views, chase and first person, move freely. All produce the same intents. Switching to a ground view mid-step hands over control at once, from wherever the player is. Switching to top-down first walks the player to the nearest open tile centre, then takes input.
 
-### A battle is the same battle in both views (D-04)
+### A battle is the same battle in every view (D-04)
 
-Battles are turn-based and resolved by one set of rules. From above they use a flat screen; on the ground they are staged at eye level where the encounter happened, with the camera framing both sides. There is no separate real-time combat. Switching views during a battle changes only the staging; the battle state is untouched.
+Battles are turn-based and resolved by one set of rules. From above they use a flat screen; on the ground they are staged where the encounter happened, with the camera framing both sides: the player's eyes in first person, the chase camera in chase. There is no separate real-time combat. Switching views during a battle changes only the staging; the battle state is untouched.
+
+### The chase camera is a pure function of the player's state
+
+The chase view's camera is computed from the player's position and facing alone, with a boom that stops short of walls, and keeps no state of its own: no lag, no sway, no smoothing over time. Consequences: a replay and a live game draw the same picture for the same state, and a golden frame is named by a place and a facing; smoothness comes from measuring the boom along a fan of lines rather than from history; the camera comes all the way in to first person's when backed against a wall; a test draws both and compares ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)).
+
+### A game is a folder, and the studio names none
+
+A game is a folder under `games/` and nothing in `src/` or `tools/` names one; a tool takes a game on its command line and the one default is `studio.json`. Consequences: one command line operates any folder; a game can be forked, tested, exported and played on its own; `tests/games.test.ts` fails a tool that names a game ([COMPOSING.md](COMPOSING.md), [../games/README.md](../games/README.md)).
 
 ### Elements are hues (D-05)
 
@@ -58,11 +66,15 @@ Creatures and moves carry a hue, or none. Advantage is the function `effectivene
 
 ### Static web export first (D-06)
 
-A game is exported as a folder of static files that any web server can host and that plays offline once loaded. That is the only supported target. No browser engine is bundled: `tools/package/` turns an export into a folder that opens by double-click in the browser already installed, and [EXPORT.md](EXPORT.md) says how a creator wraps the same folder in a third-party shell.
+A game is exported as a folder of static files that any web server can host and that plays offline once loaded. That is the only supported target. No browser engine is bundled: `tools/package/` turns an export into a folder that opens by double-click in the browser already installed, and [EXPORT.md](EXPORT.md) says how a creator wraps the same folder in a third-party shell. Exports of every game can also be put together as one public static site that plays from a link ([EXPORT.md](EXPORT.md)).
 
 ### Deeds (D-07)
 
 Three deeds raise exploration past the sight cap. Standing on a beacon raises a wide circle around it toward full for as long as the player stays. The first capture of a species opens a small circle where it happened by a quarter. Finishing a region's task sets the whole region to full. So a region gleams around its beacons early, and gleams everywhere only when its task is done. The radii and amounts are in [REVEAL.md](REVEAL.md).
+
+### Publishing is an ordinary push of static files
+
+The public site is plain static files built by `frontier site` ([EXPORT.md](EXPORT.md), "A public site"), and publishing it is an ordinary, never forced, push of one more commit to a `gh-pages` branch. The tool never contacts GitHub, and nothing here depends on a hosted runner (see Local CI only).
 
 ### One permissive licence for everything (D-01)
 

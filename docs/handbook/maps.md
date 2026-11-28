@@ -9,7 +9,7 @@ A map is a file, `maps/<name>.json`, beside `project.json`, and a project's worl
 | Layer | A cell holds |
 |---|---|
 | Ground | A tile kind: what the ground is. |
-| Objects | A tile kind for something standing on the ground (a tree, a rock, a beacon), or none. An object hides the ground under it in both views. |
+| Objects | A tile kind for something standing on the ground (a tree, a rock, a beacon), or none. An object hides the ground under it in every view. |
 | Collision | `0` the tile kind decides whether the cell blocks walking, `1` blocked, `2` open whatever the kind says. The palette names them "The tile decides", "Blocked" and "Open". |
 | Regions | A region: an index into the map's list of regions. |
 | Encounters | An encounter zone number, `0` for none. |
@@ -60,8 +60,8 @@ Every stroke, fill, rectangle, resize, new map, delete and set-start is one step
 These are written by hand in the map file ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md) has the fields and the checks), and `node tools/frontier.mjs validate <game>` reports a mistake with its path.
 
 - **Entities**: the people, signs, items and doors standing on a map, their facing, whether they block, what they say and the scripts they run. The Dialogue and events workshop edits an entity's script but not the entity.
-- **Warps**: a warp is a tile that, when the player walks onto it, takes the player to a tile of a listed map, so one game can have several maps. A map that nothing leads to is a warning in the validation panel. A `warp` step in a script can also cross maps.
-- **Heights**: walls that stand taller than a tile, ledges and low fences the eye sees over. Neither the workshop nor the Playtest's overlays show them.
+- **Warps**: a warp is a tile that, when the player walks onto it, takes the player to a tile of a listed map, so one game can have several maps. A map that nothing leads to is a warning in the validation panel. A `warp` step in a script can also cross maps, and a warp may lead to a tile of its own map (a ladder up onto a ledge).
+- **Heights**: walls that stand taller than a tile, ledges and low fences the eye sees over. Neither the workshop nor the Playtest's overlays show them, and the three views read them differently: first person and the chase camera stand at different heights, so a wall one sees over the other may not. Check them by playing or with `node tools/frontier.mjs render <game> --view chase --map <name> --out <file.png>` ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md), "Heights"; [TRIPLE_VIEW.md](../TRIPLE_VIEW.md)).
 - **Regions list**: the regions a map names and their hues; see [regions.md](regions.md). Add one by appending to the list and paint its number.
 - **Challengers**: people who battle on sight, a field of an entity.
 - **Tile kinds**: whether a kind blocks walking or stands up as a wall, whether it is roofed or tall, and its colours are `tilesets` fields of `project.json`.

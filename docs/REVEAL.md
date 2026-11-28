@@ -31,7 +31,7 @@ Each step the player's surroundings gain exploration (`observeSight`, called fro
 
 The distance is measured from the player to the centre of each tile. Sight lifts a tile no higher than the **sight cap**, `stages.spectrum - sightCapOffset`: 0.598046875 with the default tuning, just short of the Spectrum start, so a tile known only by sight is Mono. A tile already above the cap is left alone. Standing still, the player's own tile reaches the cap in about a second, and the tiles next to it in a second or two.
 
-Which tiles are in sight is the **eye-wide sight set** (`eyeVisibleTiles` in `src/world/sight.ts`): a tile counts when an eye standing anywhere in the player's own tile could see any part of it. It is the symmetric shadow-casting set from the tile's centre, plus rays fanned from a grid of nine eye positions across the tile (corners, edges and middle). It is a sampled bound, and it is what the first-person view can draw from that tile. Walls that stop the view are in the set (they are seen) but nothing behind them is, so the far side of a forest stays unknown until the player goes around. The set is cached while the player stays in one tile.
+Which tiles are in sight is the **eye-wide sight set** (`eyeVisibleTiles` in `src/world/sight.ts`): a tile counts when an eye standing anywhere in the player's own tile could see any part of it. It is the symmetric shadow-casting set from the tile's centre, plus rays fanned from a grid of nine eye positions across the tile (corners, edges and middle). It is a sampled bound, and it is what first person can draw from that tile. The chase camera may look at ground outside it, which draws as its exploration says, but shows an entity only inside it ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)). Walls that stop the view are in the set (they are seen) but nothing behind them is, so the far side of a forest stays unknown until the player goes around. The set is cached while the player stays in one tile.
 
 Heights ([PROJECT_FORMAT.md](PROJECT_FORMAT.md#heights)) change what stops the view: on a map with heights, a tile stops sight when its top is above the observer's eye, half a tile above the ground the observer stands on. A fence half a tile tall is seen over, a one-tile wall is not, and a rise of two ground steps is a cliff. A map without heights uses its wall kinds.
 
@@ -84,7 +84,7 @@ The numbers that shape the curves are one plain value, `RevealTuning` in `src/re
 
 `DEFAULT_TUNING` holds the numbers in the tables above. `reveal(e, tuning)` and `stageOf(e, tuning)` take one and default to it; `sightCap(tuning)` gives its sight cap.
 
-A project may carry its own under `reveal` ([PROJECT_FORMAT.md](PROJECT_FORMAT.md)); the whole object is given, not single fields. `bootProject` puts the active tuning on the game state as `state.tuning`, and the views, the sight cap in the step, the stage events and sound read it from there; none reads a constant. The validator checks shapes and ranges; `checkTuning(tuning)` then checks every invariant below by sampling the curves (a grid of 2001 points and the neighbourhood of every edge) and returns one sentence per broken invariant, naming it. `bootProject` refuses a project whose tuning breaks any, reporting each under the path `reveal`; `frontier validate` does the same ([CLI.md](CLI.md)). The Regions and reveal workshop has a control for every number and shows the same sentences live, with a scrubber that draws both views at one exploration value.
+A project may carry its own under `reveal` ([PROJECT_FORMAT.md](PROJECT_FORMAT.md)); the whole object is given, not single fields. `bootProject` puts the active tuning on the game state as `state.tuning`, and the views, the sight cap in the step, the stage events and sound read it from there; none reads a constant. The validator checks shapes and ranges; `checkTuning(tuning)` then checks every invariant below by sampling the curves (a grid of 2001 points and the neighbourhood of every edge) and returns one sentence per broken invariant, naming it. `bootProject` refuses a project whose tuning breaks any, reporting each under the path `reveal`; `frontier validate` does the same ([CLI.md](CLI.md)). The Regions and reveal workshop has a control for every number and shows the same sentences live, with a scrubber that draws all three views at one exploration value.
 
 ## Drawing a colour
 
@@ -99,9 +99,9 @@ A view also uses `texels` itself: it snaps its texture coordinates with `quantiz
 
 ### Mist
 
-The extra mist a view hands in may carry drifting noise (`src/reveal/mist.ts`): three layers of value noise over world position and the clock, the same in both views, with scales of 0.35, 0.9 and 2.3 per tile, weights 0.55, 0.3 and 0.15, and each layer drifting at its own velocity. The extra mist is `mist * (noise - 0.5) * 0.7 * body`, so it swings the veil around its mean (zero on average) and is scaled by the tile's own `mist`: a clear tile gets exactly nothing and a fully veiled tile, being gray, stays gray. `body` is `1 + 0.6 * smoothstep(2, 14, distance) + 0.4 * floor`: on ground seen in perspective the swing is stronger with distance (tiles) and near the floor (`floor` is 1 at floor level, 0 up in the air); from above both are 0.
+The extra mist a view hands in may carry drifting noise (`src/reveal/mist.ts`): three layers of value noise over world position and the clock, the same in all three views, with scales of 0.35, 0.9 and 2.3 per tile, weights 0.55, 0.3 and 0.15, and each layer drifting at its own velocity. The extra mist is `mist * (noise - 0.5) * 0.7 * body`, so it swings the veil around its mean (zero on average) and is scaled by the tile's own `mist`: a clear tile gets exactly nothing and a fully veiled tile, being gray, stays gray. `body` is `1 + 0.6 * smoothstep(2, 14, distance) + 0.4 * floor`: on ground seen in perspective the swing is stronger with distance (tiles) and near the floor (`floor` is 1 at floor level, 0 up in the air); from above both are 0.
 
-First person adds its distance haze to the extra mist: `smoothstep(3, 16, distance) * lerp(0.9, 0.3, e)`, so haze is heavier on unknown ground. The sky goes through the reveal with the exploration of the tile the player stands on, with an extra veil that grows from 0 at the top of the view to 0.35 at the horizon, and a roof with the exploration of the tile it covers.
+The ground views, first person and chase, add their distance haze to the extra mist: `smoothstep(3, 16, distance) * lerp(0.9, 0.3, e)`, so haze is heavier on unknown ground. The sky goes through the reveal with the exploration of the tile the player stands on, with an extra veil that grows from 0 at the top of the view to 0.35 at the horizon, and a roof with the exploration of the tile it covers.
 
 With `reducedMotion` set in the view options, the noise keeps its shape but time is held at 0.
 
@@ -110,8 +110,8 @@ With `reducedMotion` set in the view options, the noise keeps its shape but time
 Below the Metallic stage nothing here is called. `spec`, in 0 to 1, is the highlight term; it only ever adds light. Each view supplies its own (`src/reveal/metal.ts`):
 
 - **From above** (`metalTop`): a glint sweeps across the ground along the diagonal: the band position is `(tx + ty) * 0.12 - time / 8`, so one sweep takes `SWEEP_SECONDS` (8) and the whole tile glints together. One wavelength is about 8.3 tiles when walking along a row or a column (the band moves with the sum of the tile's two coordinates), and the band reaches 0.14 of a wavelength either side of its centre.
-- **On the ground in first person** (`metalGround`): a Blinn-style term. The light is a low sun (0.25 radians above the horizon, azimuth -0.9 radians) and the eye is half a tile above the ground; the highlight peaks where the sun is mirrored toward the eye, as `smoothstep(0.96, 0.998, cos)` of the angle between the half-way direction and straight up. It depends on the view direction, so turning moves it across the floor, and it does not use the clock.
-- **On walls in first person**: `0.5 + 0.5 * sin((along + v) * 5 - time * 2.2)`, a moving band along the face. It follows the clock whatever `reducedMotion` says.
+- **On the ground in first person and chase** (`metalGround`; the chase view takes it from its own eye): a Blinn-style term. The light is a low sun (0.25 radians above the horizon, azimuth -0.9 radians) and the eye is half a tile above the ground; the highlight peaks where the sun is mirrored toward the eye, as `smoothstep(0.96, 0.998, cos)` of the angle between the half-way direction and straight up. It depends on the view direction, so turning moves it across the floor, and it does not use the clock.
+- **On walls in first person and chase**: `0.5 + 0.5 * sin((along + v) * 5 - time * 2.2)`, a moving band along the face. It follows the clock whatever `reducedMotion` says.
 
 Top and ground highlights are scaled by what the ground takes: `0.15 + 0.85 * band`, times a gain per tile kind (`MATERIAL_GAIN`): water 1, beacon 0.9, rock 0.85, path 0.4, sand 0.3, tree 0.2, grass 0.12, tallgrass 0.1. A kind the table does not know (a project's own) takes `DEFAULT_GAIN`, 0.3. Sprites and ceilings have no highlight.
 
@@ -122,7 +122,7 @@ Top and ground highlights are scaled by what the ground takes: `0.15 + 0.85 * ba
 - `blend` (the default): the colours of both quantized samples are mixed by `w`.
 - `dither`: each pixel takes the finer level when `w` beats a threshold from an ordered 4 by 4 pattern read over a 16 by 16 lattice across the tile, the coarser otherwise: a hard-pixel look with the same weights.
 
-At a whole level `w` is 0 and the result is the plain quantized sample. Both views call `blendDetail`, for ground, walls and tiles alike. Tests: `tests/detail.test.ts`.
+At a whole level `w` is 0 and the result is the plain quantized sample. All three views call `blendDetail`, for ground, walls and tiles alike. Tests: `tests/detail.test.ts`.
 
 ### Smoothing between tiles
 
@@ -142,9 +142,9 @@ A region is a name and a signature hue, plus optional fields, in a generated wor
   `hueSpan` is how many degrees have opened in all, so a longer band takes proportionally longer. In every mode the open set always holds the signature hue, only grows as `hueSpan` grows, and is the whole wheel at 360. A source hue outside the open set is drawn as the nearest open hue.
 - **`mist`**: `{ "hue", "strength" }`, a tint for the region's mist, `strength` from 0 to `MAX_MIST_TINT` (0.3). The mist colour a tile mixes toward moves from the shared gray toward a colour of that hue (HSL saturation 0.55, the lightness of the gray) by `strength * saturation`. A tile below the start of the saturation ramp is exactly gray whatever its region says, and the tint arrives with the first colour. This is the one place a Mono-stage pixel can carry a hue other than the signature; the pull is at most 0.3 of the way and only on the veil.
 
-Logic: `src/reveal/order.ts` (`buildPlan`, `openArcs`, `snapHue`, `withPalette`). Views call `withPalette(reveal, region)` once per tile; it returns the same object for a region with the default order and no tint, so such a region draws as the symmetric window with the plain mist. The top-down view, the first-person view and the roofs use the plan; sprites, the prompt and the studio previews draw with the symmetric window and the plain mist. Tests: `tests/reveal-order.test.ts` (nesting, and the full wheel in every mode).
+Logic: `src/reveal/order.ts` (`buildPlan`, `openArcs`, `snapHue`, `withPalette`). Views call `withPalette(reveal, region)` once per tile; it returns the same object for a region with the default order and no tint, so such a region draws as the symmetric window with the plain mist. The three views and the roofs use the plan; sprites, the prompt and the studio previews draw with the symmetric window and the plain mist. Tests: `tests/reveal-order.test.ts` (nesting, and the full wheel in every mode).
 
-**Soft borders.** `hueAt(map, wx, wy)` in `src/world/regions.ts` gives the signature hue at a continuous position. A region's own hue shows exactly from `BLEND_TILES` (2) tiles away from any other region; closer in, it moves toward each neighbouring region's hue by a smoothstep of the distance to that region, reaching the halfway point on the border itself, so the hue is continuous across it. Blending takes the short way round the wheel, and where several regions meet the result is a running weighted mean of them, in ascending region order. A per-tile "near a border" flag is computed once per map, so the interior costs a lookup (`steadyHue`). Both views draw with `hueAt`; the world map and the heads-up display keep per-tile hues. `region-entered` follows the tile's region, unblended.
+**Soft borders.** `hueAt(map, wx, wy)` in `src/world/regions.ts` gives the signature hue at a continuous position. A region's own hue shows exactly from `BLEND_TILES` (2) tiles away from any other region; closer in, it moves toward each neighbouring region's hue by a smoothstep of the distance to that region, reaching the halfway point on the border itself, so the hue is continuous across it. Blending takes the short way round the wheel, and where several regions meet the result is a running weighted mean of them, in ascending region order. A per-tile "near a border" flag is computed once per map, so the interior costs a lookup (`steadyHue`). All three views draw with `hueAt`; the world map and the heads-up display keep per-tile hues. `region-entered` follows the tile's region, unblended.
 
 ## Things: knowledge and sprites
 
@@ -162,7 +162,7 @@ When a place changes stage, a short pulse spreads from where it happened. `src/r
 - **Walking pulses.** Per settling, the highest stage reached makes one pulse at the centre of the tiles that reached it, radius `WALK_RADIUS` (3.5 tiles), at most one a second (`WALK_INTERVAL`). Crossings that arrive while a pulse is too recent are dropped.
 - **Beacon and task pulses.** Radius `STRONG_RADIUS` (9), always shown, with a stage of Spectrum for a beacon and Metallic for a task. The crossings their bloom causes are absorbed for `BLOOM_HOLD` (3) seconds, and for as long as they keep coming within `BLOOM_GAP` (1) second of each other, up to `BLOOM_MAX` (12) seconds in all, so a bloom shows one pulse, not a stream. A beacon and a task in the same step share one pulse.
 - **Life.** A pulse lasts `PULSE_SECONDS` (1.2). At most `MAX_PULSES` (6) live at once; the oldest go first. Each carries the name of the sound cue the audio layer plays for the moment.
-- **Look.** The glow is white, so gray ground stays exactly gray. Its strength rises with the stage (0.25, 0.4, 0.6, 0.8, 1 from Unseen to Metallic) and is 1.25 times that for a beacon or task; no pixel moves more than 0.55 of the way. It is tinted with the region's hue only where both the pulse (Mono or later) and the tile it passes over (Mono or later) carry colour. From above it is a spreading ring (band half-width 0.9 tile) that grows quickly and eases out; in first person it is the same ring laid on the ground in front of the camera, with a soft lift of the whole frame scaled by nearness.
+- **Look.** The glow is white, so gray ground stays exactly gray. Its strength rises with the stage (0.25, 0.4, 0.6, 0.8, 1 from Unseen to Metallic) and is 1.25 times that for a beacon or task; no pixel moves more than 0.55 of the way. It is tinted with the region's hue only where both the pulse (Mono or later) and the tile it passes over (Mono or later) carry colour. From above it is a spreading ring (band half-width 0.9 tile) that grows quickly and eases out; in the ground views (first person and chase) it is the same ring laid on the ground in front of the camera, with a soft lift of the whole frame scaled by nearness.
 - **Reduced motion.** The ring is replaced by a gentle change of brightness over the same area: the same pixels at every moment, only the amount rises and falls.
 
 `__frontier.moments()` lists the live pulses in the playtest. Tests: `tests/moments.test.ts`.
@@ -171,7 +171,7 @@ When a place changes stage, a short pulse spreads from where it happened. `src/r
 
 Colour is the main signal of the reveal, so `src/reveal/access.ts` gives it a second channel that works in gray. It is off by default; with it off every view draws exactly what it drew without it (the golden frames, the replay digest and the reveal table do not move).
 
-**Stage marks.** A pattern is laid over each tile (and each wall face in first person) on an 8 by 8 grid of cells across the tile, a different one per stage, so a player who cannot tell hues apart still reads how well a place is known:
+**Stage marks.** A pattern is laid over each tile (and each wall face in the ground views) on an 8 by 8 grid of cells across the tile, a different one per stage, so a player who cannot tell hues apart still reads how well a place is known:
 
 | Stage | Mark | Share of cells |
 |-------|------|----------------|
@@ -183,7 +183,7 @@ Colour is the main signal of the reveal, so `src/reveal/access.ts` gives it a se
 
 Detail (`texels`) and mist still do their work; the marks add to them and take nothing away. A marked pixel moves 92 percent of the way to ink (on ground lighter than 0.45 in luminance) or to paper (on darker ground), so it ends below `DARK_MARK` (0.1) or above `LIGHT_MARK` (0.88) in luminance whatever lay under it, and the marks are luminance, not hue: simulating protanopia, deuteranopia or tritanopia on the drawn frame leaves them readable. `readStage` reads a tile's stage back from its marks alone; `tests/access.test.ts` and `node tools/access-check.mjs [project folder]` use it on frames in gray and under each simulated deficiency. So that nothing else can pass for a mark, unmarked ground is held just inside those thresholds while the marks are shown: a pale tile or the metallic glint is dimmed, a near-black tile lifted, its hue kept.
 
-**Thinner mist.** The high-contrast setting multiplies the mist by `THIN_MIST` (0.45) for every stage, in both views: the same ramps, a thinner veil. Detail and saturation are untouched.
+**Thinner mist.** The high-contrast setting multiplies the mist by `THIN_MIST` (0.45) for every stage, in all three views: the same ramps, a thinner veil. Detail and saturation are untouched.
 
 **Options.** Both ride on the view options as `options.access = { cues, thinMist }` (`AccessOptions`, `src/render/frame.ts`). The settings screen has "High contrast" (thin mist) and "Stage marks" (the cues); `accessOptions(settings)` turns the settings into the options and gives `undefined` when neither is on. The playtest passes it to the main view; the small side preview does not carry it.
 
@@ -214,7 +214,7 @@ These hold for every view and for every tuning `bootProject` accepts. `checkTuni
 - **Mono shows only the signature hue:** no second hue opens before the Spectrum start, so in the Mono stage every coloured pixel carries the region's signature hue (apart from the mist tint above).
 - **Sight alone ends at one full colour:** the sight cap sits between 0 and the Spectrum start, and at the cap saturation is 1 and `hueSpan` is 0.
 - **At `e` of 1 with no highlight**, a colour passes through unchanged apart from the metallic contrast.
-- **An unexplored world drawn in either view contains no coloured pixel.**
+- **An unexplored world drawn in any of the three views contains no coloured pixel.**
 
 ## Extending it
 

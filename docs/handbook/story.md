@@ -8,10 +8,10 @@ The Dialogue and events workshop edits what happens in a game besides walking an
 |---|---|---|
 | **Flag** or **counter** | `flags` in `project.json` | A name that is true or false (a flag, starts false) or a whole number (a counter, starts at 0). Scripts may only set names declared here. |
 | **Event** | `events` in `project.json` | A script with a trigger and, optionally, a condition. When the trigger fires and the condition holds, its steps run. |
-| **Task** | `tasks` in `project.json` | A named goal tied to a region. It is done once, the first time its condition holds; then its steps run. A deed step is how finishing a task fills its region with colour. |
+| **Task** | `tasks` in `project.json` | A named goal tied to a region. It is done once, the first time its condition holds; then its steps run. A deed step is how finishing a task fills its region with colour. A task may also name the map it is a story of (`map`), so its condition and its steps act on that map whichever map the player is on. |
 | **Entity script** | `entities[].script` in a map file | The cases tried when the player talks to a person or sign: the first case whose condition holds runs. |
 
-A condition compares a name with a value. Besides declared flags and counters, scripts can read `beacon:<x>,<y>` (1 once the beacon at that tile is lit), `task:<id>` (1 once the task is done) and `item:<id>` (how many of that item the player holds). Those three are read-only and need no declaration.
+A condition compares a name with a value. Besides declared flags and counters, scripts can read `beacon:<x>,<y>` (1 once the beacon at that tile is lit), `task:<id>` (1 once the task is done) and `item:<id>` (how many of that item the player holds). Those three are read-only and need no declaration. A `beacon:` or `task:` name can say which map it speaks of, as in `beacon:12,4@meadow` ([SCRIPTS.md](../SCRIPTS.md#which-map-a-script-speaks-of)), so a condition can read a beacon of a map the player is not on.
 
 ## The screen
 
@@ -40,7 +40,7 @@ Choosing another trigger kind replaces the trigger with that kind's default. Und
 
 ### A task
 
-**Name**, **Region** (a text box that offers the regions of the open map files; blank for none), **Done when** (a condition, required) and **When done, run** (steps). **Delete task** is refused while anything reads `task:<id>`, and the refusal lists where.
+**Name**, **Region** (a text box that offers the regions of the open map files; blank for none), **Done when** (a condition, required) and **When done, run** (steps). **Delete task** is refused while anything reads `task:<id>`, and the refusal lists where. The task's `map` has no field here: it is written in `project.json` ([SCRIPTS.md](../SCRIPTS.md#which-map-a-script-speaks-of)), and the `deed` and `warp` steps inside it can name their map in their own **Map** field.
 
 ### An entity's script
 
@@ -73,7 +73,7 @@ A script is a list of steps, run in order. Each step has a kind chosen from a li
 | Move the player | **Column**, **Row**, **Facing**, **Map** | Puts the player on a tile of this map, or, with a **Map**, of that map, which then becomes the current one. |
 | Rest here | none | Heals the whole party and makes this tile the place the player comes back to after a lost battle. |
 | Start a battle | **Species**, **Level** (1 to 100), **Wait for it** | Asks for a battle against a creature; with **Wait for it**, the script pauses until the battle ends. |
-| Do a deed | **Kind**, **Column**, **Row**, **Radius** (0.5 to 64 tiles), **Amount** (0 to 1) | Raises exploration past what sight gives. A **Kind** of `task` sets every tile of the region the place lies in to full; `capture` opens the standard small circle round the place and ignores the radius and amount; any other kind opens a circle of that radius, once, by that amount. |
+| Do a deed | **Kind**, **Column**, **Row**, **Radius** (0.5 to 64 tiles), **Amount** (0 to 1), **Map** | Raises exploration past what sight gives. A **Kind** of `task` sets every tile of the region the place lies in to full; `capture` opens the standard small circle round the place and ignores the radius and amount; any other kind opens a circle of that radius, once, by that amount. |
 | Wait | **Seconds** (0 to 60) | Pauses the script. |
 | End | none | Stops the script here; with a condition, it is an early exit. |
 
