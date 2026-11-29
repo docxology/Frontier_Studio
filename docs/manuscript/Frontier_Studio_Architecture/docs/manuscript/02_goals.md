@@ -1,7 +1,8 @@
 # Design goals and constraints {#sec:goals}
 
-This section states what the design must achieve, the mechanism that holds each goal, and what each choice costs
-([@tbl:goals]). Later sections show the mechanisms; the tests named in the table are the ones that notice a break.
+This section establishes what the design must achieve, the mechanism that holds each goal, and what each choice costs
+([@tbl:goals]). Later sections state each mechanism as a numbered statement, which the last column of the table names, and the tests named in
+the table are the ones that notice a break.
 
 **One world, three views.** The game is simulated once and every view draws the same state; modes with their own movement
 and rules would drift apart and multiply the cost of every feature. **One reveal.** One pure function maps exploration to
@@ -16,17 +17,17 @@ defaults to one except through a single setting. **Agents are authors.** Everyth
 command-line tool can do too. **Fail loudly.** No empty handler and no silent fallback; the validator reports every problem
 with a path.
 
-| Goal | Mechanism | What notices a break |
-|----------------------|---------------------------------------------|-----------------------------------|
-| One world, three views | `GameState`; a view is `(state, frame) => void` | the parity and views tests |
-| One reveal | `reveal()` and `applyReveal()` | the reveal test and the golden table |
-| Earned colour | the sight cap | `checkTuning` and the reveal test |
-| Determinism | a fixed step and seeded generators | the replay test and the recordings |
-| No build step | erasable TypeScript, `.ts` imports | the gate's layer and type checks |
-| Originality | provenance records | the gate's provenance checks |
-| The studio names no game | `resolveGame` and `studio.json` in `tools/games.mjs` | the games test |
-| Agents as authors | commands and a command line over one project value | the command-line and commands tests |
-| Fail loudly | the validator reports every problem | the project test |
+| Goal | Mechanism | What notices a break | Stated |
+|------------------|-------------------------------|---------------------------|-----------------|
+| One world, three views | `GameState`; a view is `(state, frame) => void` | the parity and views tests | \ref{def:view}, \ref{ppt:single-writer}, \ref{ppt:parity} |
+| One reveal | `reveal()` and `applyReveal()` | the reveal test and the golden table | \ref{def:reveal}, \ref{def:colour} |
+| Earned colour | the sight cap | `checkTuning` and the reveal test | \ref{inv:sight-cap} |
+| Determinism | a fixed step and seeded generators | the replay test and the recordings | \ref{prop:determinism} |
+| No build step | erasable TypeScript, `.ts` imports | the gate's layer and type checks | \ref{def:layers}, \ref{prop:gate} |
+| Originality | provenance records | the gate's provenance checks | none |
+| The studio names no game | `resolveGame` and `studio.json` in `tools/games.mjs` | the games test | none |
+| Agents as authors | commands and a command line over one project value | the command-line and commands tests | \ref{def:project} |
+| Fail loudly | the validator reports every problem | the project test | \ref{prop:boot} |
 
 : The goals, the mechanism that holds each, and the tests that notice a break; test names omit the `tests/` folder and the `.test.ts` ending. {#tbl:goals}
 

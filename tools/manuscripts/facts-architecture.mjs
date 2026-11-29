@@ -7,8 +7,11 @@
 // file, when the code no longer matches.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { ROOT } from '../lib.mjs';
+import { dirname, join, posix } from 'node:path';
+import { ROOT, walk } from '../lib.mjs';
+import { LAYERS } from '../boundaries.mjs';
+import { FIGURES } from './figure-files.mjs';
+import { sourceDir } from './paths.mjs';
 import { REVEAL_STAGES, MIST_COLOR, reveal } from '../../src/reveal/reveal.ts';
 import { SWEEP_SECONDS, DEFAULT_GAIN } from '../../src/reveal/metal.ts';
 import { CELLS, MARK_STRENGTH, MIN_HUE_DELTA_E, STAGE_MARKS } from '../../src/reveal/access.ts';
@@ -230,4 +233,79 @@ export function architectureFacts(fact) {
   fact('benchDoubleBudgetMs', String(budget * 4), 'four times BUDGET_MS: the budget of a frame twice as wide and tall');
   fact('benchDoubleFailMs', String(budget * 4 * factor), 'four times BUDGET_MS times FAIL_FACTOR: where a double-size frame fails');
   fact('frameBudgetMs', String(Math.round(1000 / Number(grab('src/studio/playtest/index.ts', /const STEP = 1 \/ (\d+);/)) * 10) / 10), 'one thousand over the step rate, in milliseconds');
+
+  formalFacts(fact);
+}
+
+
+// ---- The formal reading: what the statements and diagrams of the paper count ---------------------------------------
+
+/** The import statements of the source tree: every `import` or `export ... from` (also over several lines) and every literal dynamic import, comments removed. */
+const IMPORTS = /(?:^|\n)\s*(?:import|export)\b[^'";]*?from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+/** The pattern of tools/boundaries.mjs, which stops at the end of a line: it misses an import whose from clause is on a later line. */
+const GATE_IMPORTS = /(?:^|\n)\s*(?:import|export)\b[^'"\n]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+
+function formalFacts(fact) {
+  // Layers as an order: ranks, maximal layers, and the pairs that lie below a layer without being imported by it.
+  const names = Object.keys(LAYERS);
+  const below = new Map();
+  const reach = l => {
+    if (below.has(l)) return below.get(l);
+    below.set(l, null); // a cycle would come back here
+    const set = new Set();
+    for (const k of LAYERS[l]) {
+      set.add(k);
+      const inner = reach(k);
+      if (inner === null) throw new Error(`tools/boundaries.mjs: ${l} and ${k} import each other through a cycle; the paper says the layers are partially ordered`);
+      for (const r of inner) set.add(r);
+    }
+    below.set(l, set);
+    return set;
+  };
+  for (const l of names) reach(l);
+  for (const l of names) if (l !== 'core' && !below.get(l).has('core')) throw new Error(`tools/boundaries.mjs: ${l} does not lie above core; the paper says core is the least layer`);
+  const rank = {};
+  const rankOf = l => (rank[l] ??= LAYERS[l].length === 0 ? 0 : 1 + Math.max(...LAYERS[l].map(rankOf)));
+  names.forEach(rankOf);
+  const imported = new Set(Object.values(LAYERS).flat());
+  const maximal = names.filter(l => !imported.has(l));
+  if (names.filter(l => LAYERS[l].length === 0).join() !== 'core') throw new Error('tools/boundaries.mjs: core is no longer the only layer that imports nothing');
+  if (maximal.join() !== 'engine,player,app') throw new Error(`tools/boundaries.mjs: the maximal layers are ${maximal.join(', ')}; the paper names engine, player and app`);
+  fact('layerRankCount', String(Math.max(...Object.values(rank)) + 1), 'the number of ranks of the layer order: one more than the longest chain of imports');
+  fact('maximalLayerCount', String(maximal.length), 'layers that no layer may import (engine, player, app)');
+  let indirect = 0;
+  for (const l of names) for (const k of below.get(l)) if (!LAYERS[l].includes(k)) indirect++;
+  fact('layerIndirectPairs', String(indirect), 'pairs of layers where one lies below the other through a chain and not by a direct import');
+  if (!(LAYERS.ui.includes('sim') && LAYERS.ui.includes('render') && !LAYERS.ui.includes('world') && below.get('ui').has('world'))) throw new Error('tools/boundaries.mjs: the ui layer no longer reaches world only through sim; the paper uses that pair as its example');
+
+  // The import statements of the tree, and the ones the gate's own pattern cannot see.
+  const src = join(ROOT, 'src');
+  let all = 0;
+  let seen = 0;
+  for (const rel of walk(src)) {
+    if (!rel.endsWith('.ts')) continue;
+    const layer = rel.split('/')[0];
+    const code = readFileSync(join(src, rel), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+    for (const m of code.matchAll(IMPORTS)) {
+      all++;
+      const spec = m[1] || m[2] || m[3];
+      if (!spec.startsWith('.')) throw new Error(`src/${rel} imports ${spec}; the paper says no import names a package`);
+      const target = posix.normalize(posix.join(dirname(rel), spec)).split('/')[0];
+      if (target !== layer && !LAYERS[layer].includes(target)) throw new Error(`src/${rel}: the ${layer} layer may not import from ${target}, and the gate's pattern cannot see this import; the paper says no violation exists`);
+    }
+    seen += [...code.matchAll(GATE_IMPORTS)].length;
+  }
+  fact('importStatements', String(all), 'import and re-export statements under src/, read with a pattern that also matches over several lines');
+  fact('importsUnseenByGate', String(all - seen), 'of those, the ones the pattern of tools/boundaries.mjs does not match: the from clause is on a later line than the keyword');
+
+  // Tuning: the constants of checkTuning.
+  fact('detailFirstTexels', grab('src/reveal/reveal.ts', /p\.saturation > NEAR && p\.texels < (\d+)\)/), 'the texel count below which no saturation may appear, in checkTuning of src/reveal/reveal.ts');
+  fact('tuningTolerance', `10^{-${grab('src/reveal/reveal.ts', /const NEAR = 1e-(\d+);/)}}`, 'NEAR in src/reveal/reveal.ts: the tolerance of checkTuning, as a power of ten for use in mathematics');
+
+  // The paper's own statements and diagrams, counted from its sources and from the figure list.
+  const dir = sourceDir('architecture');
+  let statements = 0;
+  for (const f of readdirSync(dir).filter(f => /^\d\d_.*\.md$/.test(f))) statements += (readFileSync(join(dir, f), 'utf8').match(/\\begin\{(?:definition|invariant|proposition|lemma|corollary|property|procedure)\}/g) ?? []).length;
+  fact('statementCount', String(statements), 'definitions, invariants, lemmas, propositions, corollaries, properties and algorithms in the sections of the architecture paper');
+  fact('figureDiagramCount', String(Object.keys(FIGURES).filter(f => f.startsWith('fig_ar_') && !/^fig_ar_(cover|plate\d)\.png$/.test(f)).length), 'diagrams of the architecture paper in tools/manuscripts/figure-files.mjs, besides its cover and plates');
 }

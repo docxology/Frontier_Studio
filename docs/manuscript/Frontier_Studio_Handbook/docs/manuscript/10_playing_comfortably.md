@@ -1,5 +1,7 @@
 # Playing Comfortably {#sec:comfort}
 
+![The ferry deck. Notice the five posts on the far landing, each notched in its own pattern, and the horizon that stays perfectly still.](../../output/figures/fig_hb_vignette_deck.png){#fig:hb_vignette_deck width=100%}
+
 *The ferryman, Ambrose, has crossed the sound so many times that he has stopped noticing the sway, but the new passengers have not. Teasel walks the deck with a paper bag of crystallised ginger. She presses a piece into the hand of the green-faced traveller by the rail. "Look at the horizon, not the water," she says, and to the quiet woman by the winch, who cannot tell the red buoys from the green: "Notch the posts. A pattern for every stage of the shore. You will not need the colour." Nobody is made to do without anything.*
 
 A game that is about looking should be easy to look at, and the settings that keep it comfortable belong to you, not to the game's maker. This chapter covers them. There are two homes for them.
@@ -9,6 +11,10 @@ In the studio window they live in a drawer that opens from the **Settings** butt
 In a game played from a link there is no drawer. Tab or P, a pad's Start, or the touch **Menu** button opens the pause menu, and its **Settings** entry holds these rows, in this order: the view at start, field of view, turn speed, head bob, fixed horizon, reduced motion, stage marks, the language (when the game has more than one), volume and mute. A row changes with left and right, or with confirm, and shows at once. What the link's Settings leaves out is the key list and high contrast, which follows your system.
 
 Nothing in this chapter changes the game itself. A comfort choice changes what is drawn or shown and never the state of the game, a save, or a replay. The single exception is turn speed, which scales how fast you turn before the game moves you.
+
+The three screens of [@fig:hb_pause_settings] are the real ones.
+
+![The pause menu of a game played from a link and its Settings screen. Notice how the list scrolls, and that every row shows its value.](../../output/figures/fig_hb_pause_settings.png){#fig:hb_pause_settings width=100%}
 
 ## Keys
 

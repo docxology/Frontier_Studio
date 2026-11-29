@@ -1,5 +1,7 @@
 # People on the Road {#sec:people}
 
+![The crossing at dusk, and the hearth afterwards. Notice the crook planted like a flag, and the bowl of barley.](../../output/figures/fig_hb_vignette_crossing.png){#fig:hb_vignette_crossing width=100%}
+
 *The drover stands very still at the crossing, facing down the lane, her crook planted like a flag. You are three steps along that lane when she says, without turning her head, "You will do." Her dog-shaped creature, ember-coloured, rises from the verge. You lose, and it is not close. The next thing you know there is a low fire, a smell of boiled barley, and Teasel's face over a bowl. "Hearth at Oldcairn," she says. "You are whole. So is everything you carry. The road will still be there."*
 
 The world is not empty. Signs say things, people talk, and some people will not let you pass without a contest. All of it works through one small action.
@@ -15,6 +17,10 @@ When someone speaks, a dialogue box appears over the picture and types its words
 ## Challengers
 
 A **challenger** is a person who battles on sight. A challenger notices you when you step onto a tile in a straight line along the way they are facing, near enough for them to see, with nothing solid between you. This is why the top-down view is such a good place to plan: it shows you the line. Once you are noticed, you stop where you are, the challenger speaks, and a battle begins with their whole party in the order they set.
+
+The gold tiles in [@fig:hb_sight_line] are the very ones the game would count.
+
+![The tiles a challenger notices, tinted gold, on a real map. Notice that they run straight along the way the challenger faces, and that one tile to the side you are not seen.](../../output/figures/fig_hb_sight_line.png){#fig:hb_sight_line width=100%}
 
 Battles with challengers are the same as the battles in the grass, with three differences. You cannot run, and you cannot attune the lens, so those rows are greyed. The foe's creatures are replaced for them automatically as they fall, so you never have to wait for their choice. And you earn experience for every one of their creatures that you fell.
 
