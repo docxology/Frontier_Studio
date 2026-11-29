@@ -40,5 +40,29 @@
     "filename": "fig_hues.png",
     "generated_by": "tools/manuscripts/figures.mjs",
     "alt_text": "The hue wheel with the starter project's species and region signature hues placed on it; achromatic species sit in the centre."
+  },
+  {
+    "label": "fig:hb_cover",
+    "filename": "fig_hb_cover.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The handbook cover: a full page."
+  },
+  {
+    "label": "fig:hb_plate1",
+    "filename": "fig_hb_plate1.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The handbook, second page: a full-page plate."
+  },
+  {
+    "label": "fig:hb_plate2",
+    "filename": "fig_hb_plate2.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The handbook, third page: a full-page plate."
+  },
+  {
+    "label": "fig:hb_plate3",
+    "filename": "fig_hb_plate3.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The handbook, fourth page: a full-page plate."
   }
 ]
