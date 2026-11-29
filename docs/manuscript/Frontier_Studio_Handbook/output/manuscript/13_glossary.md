@@ -1,5 +1,7 @@
 # Glossary {#sec:glossary .unnumbered}
 
+![A shelf of curios, each with its label. Notice the creature on the lower shelf, shown four ways: unmet, seen, captured and mastered.](../../output/figures/fig_hb_vignette_shelf.png){#fig:hb_vignette_shelf width=100%}
+
 **Achromatic.** Having no hue. A creature or move with no colour gains and loses nothing by the hue chart.
 
 **Attune.** To bring a wild creature into your lens in a battle, so that it comes with you.
@@ -7,6 +9,8 @@
 **Attunement.** How much of a region you know: the share of its tiles at Mono or later, shown as the percentage beside its name, with a bar of the stages.
 
 **Bag.** What you carry, with a count for each kind of item. In the Playtest it is a screen of the pause menu, and in a battle it is a row of the battle menu.
+
+![A lantern in the dark, and the moths that find it.](../../output/figures/fig_hb_spot_lantern_moth.png){#fig:hb_spot_lantern_moth width=60%}
 
 **Beacon.** A special tile that lights the first time you stand on it and raises the ground around it for as long as you stay.
 

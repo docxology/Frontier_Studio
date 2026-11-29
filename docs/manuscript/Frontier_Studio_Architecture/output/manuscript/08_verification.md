@@ -1,34 +1,109 @@
 # Determinism and verification {#sec:verification}
 
-This section shows what evidence backs the claims of the earlier sections and how each piece is checked. The claims are
-checkable because the game is deterministic and the evidence is stored next to the code: digests, recordings, golden
-frames, two independent descriptions, and a gate that runs them all.
+This section establishes what evidence backs the claims of the earlier sections, and how strong each piece is. It states determinism
+as a proposition with a proof sketch and a list of what would break it, defines the two digests and the recording, and then
+describes the stored evidence, the independent descriptions and the gate that runs them. The evidence forms a pyramid
+([@fig:ar_evidence]): cheap checks at its base that run on every change, and expensive stored artifacts above it that pin the look
+and the behaviour. A claim is only as strong as the layer that backs it, and the sections above say which layer that is.
+
+![The verification pyramid, with the counts read from disk. At the base, the checks that run on every change; above them the stored artifacts that pin the look and the behaviour; at the top, what the evidence does not cover. Note that each layer is stronger on one kind of claim and silent on others, and that benchmarks are outside the gate.](../../output/figures/fig_ar_evidence.png){#fig:ar_evidence width=100%}
 
 ## A seeded, stepped simulation {#sec:determinism}
 
-Given a project, a seed and a list of intents, the game reaches the same state. The step takes its time as an argument,
-and every caller advances it by the same fixed amount (60 steps per second). Every random choice comes from a
-seeded generator, `mulberry32` in `src/core/rng.ts`, whose state is part of the game state; a battle carries its seed and
-the number of draws it has made, and the encounter generator starts from a hash of the project identifier. Text is
-translated only when shown.
+\begin{proposition}[Determinism]\label{prop:determinism}
+Let \(\Pi\) be a valid project with its map files (\defref{def:project}), let \(a_{1}, \dots, a_{n}\) be intents, and let every step advance by the
+same \(\Delta t\). Let \(G_{0}\) be the game that \texttt{newGame} builds from \(\Pi\) and \(G_{i} = \operatorname{step}(G_{i-1}, a_{i}, \Delta t)\). On one
+implementation of JavaScript, the states \(G_{1}, \dots, G_{n}\), and so the digests \(D(G_{i})\) of \defref{def:digest}, are the same on every run,
+whatever views are drawn between the steps and however the calls are scheduled.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+By induction on \(i\). The step reads only the state, the intent, the duration and constants of the source (\defref{def:step}). Every random choice
+comes from a generator carried in the state, the encounter generator and the battle generator, each a seeded function of plain
+data; the seed of the encounter generator is a hash of the project identifier, a starting creature's variation is seeded by its
+place in the list, and a battle's seed is drawn from the encounter generator. The source of the step, the world, the rules, the
+reveal and the content layers names no clock and no unseeded random function. The state is plain data, including the progress of the story (\defref{def:story}), so a copy of it at any moment is the
+same state, and the resolver of a battle is a function of the battle and its generator (\propref{prop:battle-machine}), as is a capture attempt (\propref{prop:capture}). A view that only reads does not change it (\propertyref{ppt:single-writer}). So \(G_{i}\) is a function of \(G_{i-1}\), \(a_{i}\) and
+\(\Delta t\), and \(G_{0}\) is a function of \(\Pi\).
+\end{proof}
+
+The proof is a sketch because three of its premises are checked and not proved. That no clock and no unseeded random function is named is a
+search of the source, which finds none in the layers the step reaches; no gate check enforces it. That a view does not write the state is the property above. And that
+the arithmetic gives the same bits on every run holds for one engine. **Held in** `src/core/rng.ts` (the generator, `mulberry32`), `src/sim/replay.ts`
+and the step. **Checked by** `tests/replay.test.ts`: two replays give equal digests at every 100th step, a replayed checkpoint
+matches a live session stepped by hand, and a changed step is caught by a stored digest; and by the whole-game recordings below.
+
+What would break it, and what notices:
+
+- **A clock or an unseeded random function in the step.** Nothing in the gate looks for one; a recording fails on the run that uses it.
+- **Iteration whose order is not fixed.** The digest sorts the lit beacons and the keys of the story; a new unordered structure in the state would not be sorted
+  by anything but a review, and a recording would notice only if the order changed.
+- **A view or a presentation that writes the state** (\propertyref{ppt:single-writer}). The tests that drawing changes nothing notice part of it.
+- **Different arithmetic on another engine.** The step uses `Math.sin`, `Math.cos` and `Math.hypot`, whose results the language leaves to the engine to
+  approximate. Two engines may round differently, and a digest hashes the bits of the player's position, so a recording made on one engine need not
+  replay on another. Every recording in the repository was made and replayed on one Node version, and nothing checks another; the proposition is for one engine, as the abstract says.
+- **A change to the step.** It changes digests on purpose or by accident, and the recordings fail until they are regenerated, which is how an accident is found.
+
+The step takes its time as an argument, and every caller advances it by the same fixed amount (60 steps per second). Every random
+choice comes from a seeded generator, `mulberry32` in `src/core/rng.ts`, whose state is part of the game state; a battle carries its seed and
+the number of draws it has made, and the encounter generator starts from a hash of the project identifier. Text is translated only when shown.
 
 ## Two kinds of digest {#sec:digests}
 
-A **state digest** compares simulation states. It is an FNV-style hash computed in two lanes, not cryptographic, and it
-covers a stated subset of the state: the player, the view, the clock, the exploration field and the
-lit beacons, and, when they are present or have moved off their start, the pending deeds, the encounter generator, the
-story, the other maps and a battle in progress. A **frame digest** is a `SHA-256` over a frame's size and bytes and
-compares pictures.
+\begin{definition}[State digest and frame digest]\label{def:digest}
+The \emph{state digest} \(D(G)\) is a hash in the style of FNV, computed in two lanes over the bytes of these parts in this order: the player's
+position and facing, the clock and the view bit; the exploration field; the lit beacons, sorted; the encounter generator, when the project has
+tables or it has moved; the pending deeds, when there are any; the story, once it has moved off its start; the other maps, once one has changed or
+the player stands on another; and the battle, while one is on. It is not cryptographic. The \emph{frame digest} of a frame is a cryptographic hash over its size and bytes.
+\end{definition}
+
+The state digest compares simulation states and covers a stated subset of the state, so equal digests are necessary and not sufficient for equal states:
+the party, the storage, the book of knowledge and the rest point are outside it, and enter only through the battle that is on and the story's inventory. The parts that
+are joined only when present are what keeps a game that never uses them digesting as it always did. The frame digest, a `SHA-256` of the size and the bytes, compares pictures. **Held in**
+`src/sim/replay.ts`, `src/sim/script.ts` (`storyDigest`) and `src/sim/worldsave.ts` (`worldDigest`). **Checked by** the test that the digest sees the player, the
+view, the field and the lit beacons (`tests/replay.test.ts`) and the tests of the other joined parts. **Not shown:** that the digest sees every part that matters; that is why
+the digest is paired with the golden frames and the playthroughs, which look at other things.
 
 ## Recordings {#sec:recordings}
 
-A recording is the project identifier, the seed or start map, the intents in run-length form and the state digest after the
-last step. Replaying reproduces the digest exactly, and a replay reports a digest every 100th step so a
-mismatch can be placed. The view toggle of format 2 cycles the three views; the older format still
-replays, with the toggle as the old flip between top-down and first person. The tests require that the committed recordings
-replay to their stored digests, that two replays and a live game stepped by hand agree at every checkpoint, and that a
-recording that does not fit its project or format is refused. A deliberate change to the simulation makes the recordings
-fail, and a tool re-stamps their digests while keeping their inputs.
+\begin{definition}[Recording]\label{def:recording}
+A \emph{recording} is a record of the project identifier; the seed of a generated world or the name of the start map of an authored one; the
+intents in run-length form, each run a count and the fields of an intent, expanded to exactly one intent per step; the format version, currently
+2; and the state digest after the last step.
+\end{definition}
+
+\begin{procedure}[Replaying a recording]\label{alg:replay}
+Given a project and a recording:
+\begin{enumerate}
+\item Refuse a recording (\defref{def:recording}) that is not well formed: a format other than the current or the oldest that still replays, a run with the wrong
+  number of fields or a field out of its range, or a battle or view choice that no code stands for.
+\item Refuse a recording made in another project, with another world seed, or from another start map.
+\item Build the game from the project and its map files.
+\item For each run and each of its steps, step the game by the fixed duration with the run's intent; after every 100th step,
+  record the state digest as a checkpoint.
+\item Return the final digest and the checkpoints; the caller compares them with the stored ones.
+\end{enumerate}
+\end{procedure}
+
+The loop of recording, replaying and comparing is drawn in [@fig:ar_replay].
+
+![The replay loop. A live game is recorded, as a file of the project identifier, the seed or start map, the run-length intents and a digest; the file is replayed against the project to a digest and checkpoints; and the two digests are compared. Note that a mismatch is placed by the checkpoint it first appears at, and that a deliberate change to the step is answered by regenerating, not by re-stamping, the whole-game recordings.](../../output/figures/fig_ar_replay.png){#fig:ar_replay width=100%}
+
+\begin{corollary}[A replay reproduces a recording]\label{cor:replay}
+On the engine that made it, replaying a recording of a valid project reproduces the stored digest, and the digest at every 100th step
+that a replay reports is the same on every replay. A recording that does not fit its project or its format is refused with a sentence.
+\end{corollary}
+
+\begin{proof}
+By \propref{prop:determinism} the states of two replays of the same intents are equal step for step, so are their digests; the recording's own digest was
+taken from the game that made it, with the intents that \algref{alg:replay} feeds back.
+\end{proof}
+
+The tests require that the committed recordings replay to their stored digests, that two replays and a live game stepped by hand agree at every
+checkpoint, and that a recording that does not fit its project or format is refused (`tests/replay.test.ts`). The view toggle of format
+2 cycles the three views; the older format still replays, with the toggle as the old flip between top-down and first person. A deliberate change to
+the simulation makes the recordings fail, and a tool re-stamps their digests while keeping their inputs. **Not shown:** that a recording says anything about
+play that it does not contain: it omits menu input and the playtest's tools, and one made with a turn speed other than the default stores the scaled turns.
 
 A recording of a whole game is made differently. A scripted player plays a game from a plan that the game supplies, a list of
 goals such as talking to a person, beating a challenger, resting and walking to a tile, and it can play in any of the three

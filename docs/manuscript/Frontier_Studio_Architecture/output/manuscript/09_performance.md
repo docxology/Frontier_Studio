@@ -1,6 +1,6 @@
 # Performance {#sec:performance}
 
-This section shows what a frame costs against a budget, how that was measured, and where the budget is missed. Every pixel of
+This section establishes what a frame costs against a budget, how that was measured, and where the budget is missed. Every pixel of
 the three views passes through `applyReveal`, so the cost of a frame is the cost of the CPU renderer.
 
 ## Budget and method {#sec:budget}
@@ -12,6 +12,15 @@ milliseconds. The benchmark fails when the median frame exceeds its budget by a 
 12 milliseconds at the shipped size and 48 at double. The scene is the starter project
 at its spawn point with every tile fully explored; each case draws 20 frames to warm up, then times
 100 and reports the median. The benchmark is not part of the gate, because timing depends on the machine.
+
+\begin{definition}[Budget and verdict]\label{def:budget}
+At a shipped frame size the \emph{budget} is \(b = 8\) milliseconds, and \(4b\) at twice the width and height. A case \emph{meets} its budget when
+the median of its timed frames is at most the budget; the benchmark \emph{fails} a case when the median exceeds \(\phi b\) with \(\phi = 1.5\).
+\end{definition}
+
+The definition separates two statements that are easy to run together: a case can miss its budget and still not fail the benchmark, and the verdict
+of the benchmark, which the gate does not run, says nothing about a scene the benchmark does not contain. **Held in** `tools/bench.mjs`. **Not shown:** the budget is a design
+target, not a derived limit, and the factor is a tolerance for the machine, not a measured spread.
 
 ## Measured {#sec:measured}
 
@@ -32,7 +41,7 @@ not a confidence interval, and the times are those of drawing a frame, with no s
 
 : Median milliseconds per frame. The third column is the benchmark's fully explored scene; the fourth is the same scene with exploration rising from none at one edge of the map to full at the other. {#tbl:frames}
 
-Every case meets its budget on the fully explored scene, at the shipped sizes and at twice that. That scene is the cheapest
+Every case meets its budget, in the sense of \defref{def:budget}, on the fully explored scene, at the shipped sizes and at twice that. That scene is the cheapest
 field the views meet: with every tile at one value the mist is exactly zero, every tile is at a whole level of detail so
 nothing blends, and no pixel samples the field; the marks and pulses are off. A field in which exploration varies engages
 mist, blending and smoothing at once, and the gradient column shows the result: at the shipped sizes all three views are over

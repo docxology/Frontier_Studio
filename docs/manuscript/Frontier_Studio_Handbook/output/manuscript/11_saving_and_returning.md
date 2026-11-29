@@ -1,5 +1,7 @@
 # Saving and Coming Back {#sec:saving}
 
+![Dusk and morning in the lamp-hut. Notice that the lantern in the window has kept its colour overnight.](../../output/figures/fig_hb_vignette_morning.png){#fig:hb_vignette_morning width=100%}
+
 *You do not remember deciding to stop. You only remember the lamp-hut at dusk, and Teasel setting the kettle down, and a long breath of woodsmoke. The next thing you know it is morning and the hut is the same, except that the lantern in the window is the colour it was when you left it. Your lens is in your hand. Teasel does not ask where you have been. "Back, then," she says, and holds the door.*
 
 A Frontier game has no save button that you have to remember to press. In the studio's Playtest window it saves itself, and picks up where you left off. A game played from a link works differently, and the next section is honest about how, because it is worth knowing before you settle in for a long walk.
@@ -19,6 +21,8 @@ Saves are kept in your browser's own storage, one set for each game, so they sur
 A game played from a link has no saved games in this version. It does not save as you go, it has no slot to load, and closing the page ends the walk; the next time you open the link, the game begins again from its first picture. Leaving the page for a while is different. Switch to another tab or lock your phone and the game only pauses, and when you come back its card asks you to "Tap or press any key to continue". The walk is where you left it.
 
 What the browser does remember is your **settings**, one set for each game: the view you like to start in, the comfort choices, stage marks, your language, the volume. They are kept when you close the page and come back, so you will not have to set them twice. They are choices about how to look, not about where you are.
+
+![What is kept. Notice that a game played from a link keeps only the jar of settings, and that the Playtest also keeps the place where you stand.](../../output/figures/fig_hb_kept.png){#fig:hb_kept width=100%}
 
 So a game on a link is best played in a sitting you can finish, or as a way to taste a game before you open it in the studio. If you want a walk to survive a closed tab, play it in the studio's Playtest, where it saves itself. Each game's card on the site has an **Open in the studio** button that takes you there.
 

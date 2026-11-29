@@ -40,6 +40,14 @@ xcolor, hyperref, cleveref, natbib).
 \usepackage{geometry}
 \geometry{margin=0.62in,includefoot}
 \usepackage{float}
+% A figure may share a page with text freely, so a picture does not leave a page mostly empty.
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.78}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
 \usepackage{graphicx}
 
 % Tables

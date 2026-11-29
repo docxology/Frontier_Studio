@@ -11,20 +11,20 @@ and the behaviour. A claim is only as strong as the layer that backs it, and the
 ## A seeded, stepped simulation {#sec:determinism}
 
 \begin{proposition}[Determinism]\label{prop:determinism}
-Let $\Pi$ be a valid project with its map files (\defref{def:project}), let $a_{1}, \dots, a_{n}$ be intents, and let every step advance by the
-same $\Delta t$. Let $G_{0}$ be the game that \texttt{newGame} builds from $\Pi$ and $G_{i} = \operatorname{step}(G_{i-1}, a_{i}, \Delta t)$. On one
-implementation of JavaScript, the states $G_{1}, \dots, G_{n}$, and so the digests $D(G_{i})$ of \defref{def:digest}, are the same on every run,
+Let \(\Pi\) be a valid project with its map files (\defref{def:project}), let \(a_{1}, \dots, a_{n}\) be intents, and let every step advance by the
+same \(\Delta t\). Let \(G_{0}\) be the game that \texttt{newGame} builds from \(\Pi\) and \(G_{i} = \operatorname{step}(G_{i-1}, a_{i}, \Delta t)\). On one
+implementation of JavaScript, the states \(G_{1}, \dots, G_{n}\), and so the digests \(D(G_{i})\) of \defref{def:digest}, are the same on every run,
 whatever views are drawn between the steps and however the calls are scheduled.
 \end{proposition}
 
 \begin{proof}[Proof sketch]
-By induction on $i$. The step reads only the state, the intent, the duration and constants of the source (\defref{def:step}). Every random choice
+By induction on \(i\). The step reads only the state, the intent, the duration and constants of the source (\defref{def:step}). Every random choice
 comes from a generator carried in the state, the encounter generator and the battle generator, each a seeded function of plain
 data; the seed of the encounter generator is a hash of the project identifier, a starting creature's variation is seeded by its
 place in the list, and a battle's seed is drawn from the encounter generator. The source of the step, the world, the rules, the
 reveal and the content layers names no clock and no unseeded random function. The state is plain data, including the progress of the story (\defref{def:story}), so a copy of it at any moment is the
-same state, and the resolver of a battle is a function of the battle and its generator (\propref{prop:battle-machine}), as is a capture attempt (\propref{prop:capture}). A view that only reads does not change it (\propertyref{ppt:single-writer}). So $G_{i}$ is a function of $G_{i-1}$, $a_{i}$ and
-$\Delta t$, and $G_{0}$ is a function of $\Pi$.
+same state, and the resolver of a battle is a function of the battle and its generator (\propref{prop:battle-machine}), as is a capture attempt (\propref{prop:capture}). A view that only reads does not change it (\propertyref{ppt:single-writer}). So \(G_{i}\) is a function of \(G_{i-1}\), \(a_{i}\) and
+\(\Delta t\), and \(G_{0}\) is a function of \(\Pi\).
 \end{proof}
 
 The proof is a sketch because three of its premises are checked and not proved. That no clock and no unseeded random function is named is a
@@ -51,7 +51,7 @@ the number of draws it has made, and the encounter generator starts from a hash 
 ## Two kinds of digest {#sec:digests}
 
 \begin{definition}[State digest and frame digest]\label{def:digest}
-The \emph{state digest} $D(G)$ is a hash in the style of FNV, computed in two lanes over the bytes of these parts in this order: the player's
+The \emph{state digest} \(D(G)\) is a hash in the style of FNV, computed in two lanes over the bytes of these parts in this order: the player's
 position and facing, the clock and the view bit; the exploration field; the lit beacons, sorted; the encounter generator, when the project has
 tables or it has moved; the pending deeds, when there are any; the story, once it has moved off its start; the other maps, once one has changed or
 the player stands on another; and the battle, while one is on. It is not cryptographic. The \emph{frame digest} of a frame is a cryptographic hash over its size and bytes.

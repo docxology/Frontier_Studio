@@ -45,24 +45,96 @@
     "label": "fig:ar_cover",
     "filename": "fig_ar_cover.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The architecture paper cover: a full page."
+    "alt_text": "The architecture paper cover: a panorama of one game swept from Unseen to Metallic, and below the title panel one game state drawn by the real top-down, chase and first-person views with the cameras' fans and the five reveal curves on the same exploration axis."
   },
   {
     "label": "fig:ar_plate1",
     "filename": "fig_ar_plate1.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The architecture paper, second page: a full-page plate."
+    "alt_text": "Plate 1, the system at a glance: the layers of src/ as read from tools/boundaries.mjs with their file and line counts, the three seams, the games that feed them, the path of a frame and a step, the gate, the tools and the evidence."
   },
   {
     "label": "fig:ar_plate2",
     "filename": "fig_ar_plate2.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The architecture paper, third page: a full-page plate."
+    "alt_text": "Plate 2, the reveal contract on one page: the five ramps of reveal() on one exploration axis with the stage starts and the sight cap, real top-down tiles at twenty-one exploration values, the four lines of the colour function, and the invariants as checks run when the page is drawn."
   },
   {
     "label": "fig:ar_plate3",
     "filename": "fig_ar_plate3.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The architecture paper, fourth page: a full-page plate."
+    "alt_text": "Plate 3, one state, three views, three games: each shipped game drawn by the top-down, chase and first-person views from one state at a radial reveal, with plan and elevation insets of each camera, the parity guarantee and the frame sizes."
+  },
+  {
+    "label": "fig:ar_bands",
+    "filename": "fig_ar_bands.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The stage partition of exploration: the five stages as bands, where sight stops and deeds take over, and the five ramps of reveal() drawn on the same axis."
+  },
+  {
+    "label": "fig:ar_colour",
+    "filename": "fig_ar_colour.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "What happens to one pixel between a texture sample and the frame: hue window, saturation, lightness and glint, mist, with the parameter or view input that each step takes."
+  },
+  {
+    "label": "fig:ar_step",
+    "filename": "fig_ar_step.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "One call of step() as a numbered flow, in the order of its source: the battle check, the script check, the view switch, movement, sight, beacons, deeds, crossings, encounters, growth, scripts, interaction, the clock and the start of a battle."
+  },
+  {
+    "label": "fig:ar_state",
+    "filename": "fig_ar_state.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The components of GameState, read from its interface, each with the module of the simulation that writes it: the step itself, another simulation module, the presentation that empties the event queue, or nothing after boot."
+  },
+  {
+    "label": "fig:ar_battle",
+    "filename": "fig_ar_battle.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The battle as a state machine in two layers: the resolver phases choose, replace and ended with what moves between them, and the simulation around them that begins a battle and ends it on a confirmation."
+  },
+  {
+    "label": "fig:ar_story",
+    "filename": "fig_ar_story.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The model of scripts: triggers start a script, its steps change flags, items, things, places and battles or request a deed, tasks complete once and run a script, and beacons and deeds are the only way the exploration field rises past sight."
+  },
+  {
+    "label": "fig:ar_replay",
+    "filename": "fig_ar_replay.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The replay loop: a live game is recorded, the recording is replayed against its project to a digest and checkpoints, and the digest is compared with the stored one."
+  },
+  {
+    "label": "fig:ar_cameras",
+    "filename": "fig_ar_cameras.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The top-down, chase and first-person cameras in plan and in elevation for one player and one wall, with the chase camera computed by chaseCamera and its boom shortened by the wall."
+  },
+  {
+    "label": "fig:ar_raycast",
+    "filename": "fig_ar_raycast.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "One ray of the first-person view crossing grid cells by the raycaster's recurrence, passing two low fences and ending at a wall, in plan and in elevation along the ray."
+  },
+  {
+    "label": "fig:ar_project",
+    "filename": "fig_ar_project.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "A game folder as it is on disk, with what an export carries, the keys of its project file, and the stages of bootProject with the problems each stage can report."
+  },
+  {
+    "label": "fig:ar_export",
+    "filename": "fig_ar_export.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "What a game export, a desktop folder and the public site contain, with the layers of the source that an export reaches counted from the player's imports."
+  },
+  {
+    "label": "fig:ar_evidence",
+    "filename": "fig_ar_evidence.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The verification pyramid: the gate, the tests, parity and the reference renderer, whole-game recordings, golden frames and what the evidence does not cover, with the counts read from disk."
   }
 ]

@@ -1,5 +1,7 @@
 # Making Your Own Frontier {#sec:makers}
 
+![The wall of pencilled maps. Notice the bare patch of plaster at the edge, and the charcoal waiting for you.](../../output/figures/fig_hb_vignette_wall.png){#fig:hb_vignette_wall width=100%}
+
 *Teasel puts a stub of charcoal in your hand and turns you to face the wall of the lamp-hut. It is covered, floor to rafters, with the pencilled outlines of places: the Stair, the sound, the sedge, the crossing where the drover waits. Some are fine and some are crooked. At the edge, one patch of plaster is still bare. "Everyone who has walked far enough ends up here," she says. "The map has your handwriting in it by now. Draw the next piece."*
 
 If you have played this far, you already know most of what a maker needs to know, because a Frontier game is the same four ideas every time, in different clothes: one world seen three ways, a rule for how a place looks as it becomes known, creatures whose colours are their rules, and a story made of simple conditions and deeds. This chapter is the studio in two pages. The full book for makers is the creator's handbook in the repository's `docs/handbook/` folder, with 13 pages, and this chapter points you to it. If you have not yet played, begin at the games' own address, <https://docxology.github.io/Frontier_Studio/>, and come back.
@@ -7,6 +9,8 @@ If you have played this far, you already know most of what a maker needs to know
 ## Page one: what a game is made of
 
 A game is plain data, and a game is a folder. Each game that comes with the studio lives in a folder of its own under `games/`, and a folder there holds a project file and the files it names: the maps, the string tables for each language, and the art. There is no code to write. The maps say where the tiles, walls, regions, wild places and people are; the project file says which creatures, moves and items exist, what the wild places hold, what the story's tasks and events are, and which creature you start with. Because it is data, a game can be changed in a text editor, in the studio or from the command line, and all three change the same files. The studio checks a project and lists every problem it finds, rather than starting a half-broken game.
+
+![A game as a picnic basket: maps, creatures, words and pictures all in one folder, and a fork beside it. Notice that nothing in it is code.](../../output/figures/fig_hb_basket.png){#fig:hb_basket width=100%}
 
 Everything in a game has to be the maker's own. The repository's checks fail for any art that has no record of where it came from, and it keeps no names, characters, pictures, music or text from anyone else's game.
 

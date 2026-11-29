@@ -1,30 +1,83 @@
 # The simulation {#sec:simulation}
 
-This section shows what the simulation holds and does: the state and the step that advances it, maps and story, the rules
-of creatures, battles and capture, growth, and saves. It is the one place where a fact of the world lives, and it knows
-which view is active only to interpret the controls.
+This section establishes what the simulation holds and what it does. It defines the state and the intent, the step as a transition
+with an ordered procedure, and the story and the battle as data and as a state machine. The simulation is the one place where a
+fact of the world lives; it knows which view is active only to interpret the controls.
 
 ## State, intents and the fixed step {#sec:step}
 
-The state, `GameState`, is one plain object: the current map and its exploration field, the player, the active view,
-the clock, beacons, deeds, entities, the event queue, the reveal tuning, encounter generators, the party, the story, the
-world of maps and the battle in progress.
+\begin{definition}[Game state]\label{def:state}
+A \emph{game state} \(G\) is one record of plain data. Its components are the map being played and its exploration field
+(\defref{def:field}); the player, a position and a facing, with the walk memory the top-down view needs; the active view, one of
+\texttt{topdown}, \texttt{chase} and \texttt{firstperson}; the clock, in simulated seconds; the lit beacons; the deeds
+requested and not yet applied (\defref{def:deed}); the things on the map; the event queue; the bookkeeping that tells a crossing
+from a position held; the reveal tuning; the encounter tables with the generator that rolls them; the party, the storage and the
+book of what is known of each species; the story, which is fixed when the world is loaded, and its progress (flags, inventory,
+tasks done and the script that runs); the maps of the world with the state of each; the battle in progress, or none; the
+species and moves a battle reads, from the project; and, once set, the place the player last rested.
+\end{definition}
 
-An **intent** is what the player wants this step: two axes, a turn, a view toggle, and optionally a direct choice of view,
-a mouse turn, a sprint, an interaction, a confirmation that a dialogue box or a finished battle was closed, and a battle
-choice. The toggle steps through the views in a fixed order, top-down, chase, first person, and back to the start; the direct
+The components and the module that writes each are drawn in [@fig:ar_state].
+
+![The game state as a structure. Each box is a component of the state and its colour says which module writes it; the components that are fixed once the game is built are gray. Note that every component is written from the simulation layer, and that the event queue is the one component another layer, the presentation, empties.](../../output/figures/fig_ar_state.png){#fig:ar_state width=100%}
+
+\begin{definition}[Intent]\label{def:intent}
+An \emph{intent} \(a\) is what the player wants in one step: two movement axes and a turn, each in \([-1, 1]\); a request to step
+through the views and, optionally, a direct choice of one; optionally a mouse-look angle, a sprint, an interaction and a
+confirmation that a dialogue box or a finished battle was closed; and, optionally, a battle choice. The idle intent has every axis
+zero and every request false. From above the axes are compass directions; in the chase and first-person views they are strafe
+and forward, and that is the only thing about the active view that the step reads for movement.
+\end{definition}
+
+The toggle steps through the views in a fixed order, top-down, chase, first person, and back to the start; the direct
 choice names one. Both go through one function that the step and the battle step call, so a switch means the same during a
-battle. From above the axes are compass directions; in the chase and first-person views they are strafe and forward, and
-that is the only thing about the active view that the simulation reads.
+battle. A state is plain data: a walk over the object graph of a freshly booted game of each shipped game, made for this
+paper, finds no function-valued component and no handle to the browser. The sight cache of the field is derived from the map and
+rebuilt on demand, so it is not part of what a state means.
 
-The step is `step(state, intent, dt)`, and the time it advances is an argument. The fixed step is the convention of its
-callers, the playtest, the player and the replay, which all advance by the same time, 60 steps per second.
-In order, a step does only battle work while a battle is on; freezes movement while a script runs; switches the view if
-asked; moves the player; raises exploration ([@sec:sight]); lights a beacon and applies deeds ([@sec:deeds]); queues
-crossing events and rolls the encounter table of a zone entered; on entering a tile starts its scripts and takes a warp;
-interacts with the target; runs the running script; lets challengers notice the player and advances the clock; and begins
-a battle that was asked for, in the same step. When a tile reaches a new stage in a step, and when a battle is left or a
-one-shot deed has been applied, the step also asks the growth rule, described below.
+\begin{definition}[Step]\label{def:step}
+The \emph{step} is the transition \(G' = \operatorname{step}(G, a, \Delta t)\) from a state, an intent and a duration to the next state,
+together with the events it appends to the queue of \(G'\). While a battle is on, only the battle step runs: it reads the view
+switch, the battle choice and the confirmation, and neither the clock nor the world advances. Otherwise the phases of
+\algref{alg:step} run in order and the clock advances by \(\Delta t\). The step never removes an event from the queue.
+\end{definition}
+
+The step is `step(state, intent, dt)` in `src/sim/step.ts`, and the time it advances is an argument. The fixed step is the
+convention of its callers, the playtest, the player and the replay, which all advance by the same time, 60 steps per
+second. The code mutates the state it is given and returns nothing; the transition of \defref{def:step} is the map from the state
+before the call to the state after it, and where this paper writes $G'$ it means the state after the call.
+
+\begin{procedure}[The step]\label{alg:step}
+For a state \(G\), an intent \(a\) and a duration \(\Delta t\), when no battle is on:
+\begin{enumerate}
+\item If a script is running, set the movement part of \(a\) to nothing: the player stands still, and the view may still be switched.
+\item Switch the view if \(a\) asks, and queue a view-changed event.
+\item Move the player: from above by the tile-walk rule, on the ground by turning and then moving along the facing and the strafe,
+  trying each axis on its own against solid tiles, blocking things and the step of the ground, so that walls are slid along.
+\item Raise exploration by sight (\defref{def:sight}).
+\item If the player's tile is a beacon, light it once and set its flag; request the beacon deed.
+\item Apply every requested deed (\defref{def:deed}), and if any was a one-shot deed ask the growth rule.
+\item Compare the player's tile, region and the stages of the tiles near the player with the bookkeeping, and queue the
+  crossing events: a tile entered, a region entered, a stage reached.
+\item Roll the encounter table of a zone just entered, drawing from the game's generator.
+\item If a stage was reached in this step, ask the growth rule.
+\item If the tile changed, start the scripts of the tile entered and take a warp that was walked onto.
+\item If \(a\) asks, interact with the target.
+\item Run the running script for \(\Delta t\) and let challengers notice the player.
+\item Advance the clock by \(\Delta t\).
+\item Begin a battle that an encounter or a script asked for in this step.
+\end{enumerate}
+\end{procedure}
+
+The same order is drawn as a numbered flow in [@fig:ar_step].
+
+![The step in order, drawn from the order of the calls in `src/sim/step.ts`. A step that finds a battle on takes only the first branch. Note that exploration is written in two phases only, sight and deeds, and that a battle that is asked for begins in the same step.](../../output/figures/fig_ar_step.png){#fig:ar_step width=100%}
+
+The procedure is the body of `step` read from top to bottom; the order of the calls is checked when the diagram is drawn, which
+stops if the calls in the file change order, and recordings pin the behaviour, because any change to a phase changes a digest
+([@sec:recordings]). **Held in** `src/sim/step.ts`, `src/sim/view.ts`, `src/sim/walk.ts` and `src/sim/battles.ts`. **Checked by**
+`tests/replay.test.ts`, `tests/walk.test.ts`, `tests/triple-view.test.ts` and `tests/battles.test.ts`. **Not shown:** that a phase
+touches nothing outside its own components; the single-writer claim of [@sec:views] is about layers, not about phases within one.
 
 **Tile steps from above, free movement on the ground.** Positions are continuous in every view. From above, the rule
 that turns a press into a walk to the next tile centre lives in the simulation, so a recording replays the same walk; a
@@ -55,17 +108,56 @@ when it finishes, even while the player is elsewhere, and a deed step can open g
 scripts reference, and a test holds it to the validator and the step. One script runs at a time, and a line of dialogue waits for the confirmation intent, so
 a recording that carries intents carries the script as well.
 
+\begin{definition}[Story]\label{def:story}
+A \emph{story} is the data of a world's scripts and the state they change. A \emph{flag} is true or false and a \emph{counter} is a
+whole number; the game adds read-only names for a lit beacon, a finished task and an item count. A \emph{condition} is a
+comparison of one of these names with a value, or a conjunction, a disjunction or a negation of conditions. A \emph{script} is a
+list of steps, each of a fixed set of kinds and each optionally guarded by a condition. A \emph{trigger} starts a script: the game
+beginning, an interaction with a named thing, a tile entered, or a flag taking a value. A \emph{task} is a name, an optional
+region and map, and a condition; the first time its condition holds it is done once, a task-completed event is raised and its
+own script runs. A \emph{beacon} is a tile that lights once when the player stands on it and then holds a deed (\defref{def:deed}).
+Progress is the values of flags and counters, the inventory, the tasks done and the one script that runs, with where it has
+reached and what it waits for.
+\end{definition}
+
+The model is drawn in [@fig:ar_story].
+
+![The model of scripts, tasks, deeds and beacons. Triggers start scripts; a script's steps set flags, give items, warp, start a battle or request a deed; flags and beacons feed the conditions of tasks; a finished task runs its own script, and a deed raises the exploration field. Note that the field is raised only by deeds and sight, never by a script directly.](../../output/figures/fig_ar_story.png){#fig:ar_story width=100%}
+
+One script runs at a time and the others a trigger starts meanwhile queue behind it. A script runs one step after another until a
+step waits: a line of dialogue waits for the confirmation intent, a battle with a wait flag waits until the battle ends, and a pause
+counts down simulated time. Because the progress of a script is part of the state and the dialogue box only raises the
+confirmation, a recording that carries intents carries the script as well. A step that would start more than 64
+scripts, or a task chain that runs more than that many rounds, fails with a sentence naming the script, which is how two events that
+set each other off are caught. **Held in** `src/sim/script.ts`, `src/sim/flags.ts` and `src/content/script.ts`. **Checked by**
+`tests/script.test.ts`, `tests/script-maps.test.ts` and the playthrough tests, which replay whole games ([@sec:recordings]).
+**Not shown:** that a script cannot loop for ever in a way the limit does not catch; the limit counts scripts started and rounds
+of tasks, not the steps of one script, which the length bound of a script limits instead.
+
 ## Creatures and the rules of play {#sec:rules}
 
 The rules are pure functions in a layer that imports only the base. Creatures carry a hue instead of a named element,
-so the combat chart is the colour wheel itself ([@fig:hues]). An attack of hue $a$ against a defender of hue $d$, in
+so the combat chart is the colour wheel itself ([@fig:hues]). An attack of hue $h_{a}$ against a defender of hue $h_{d}$, in
 degrees, is scaled by a multiplier $m$ ([@eq:effectiveness]),
 
-$$ m(a, d) = 1 + \tfrac{1}{2}\sin(a - d) $$ {#eq:effectiveness}
+$$ m(h_{a}, h_{d}) = 1 + \tfrac{1}{2}\sin(h_{a} - h_{d}) $$ {#eq:effectiveness}
 
 which ranges from 0.5 to 1.5. An attack is strongest against a hue a quarter of the
 wheel behind its own and weakest against one a quarter ahead, and an achromatic creature or move is always even. The
 chart a player learns is the wheel the world is painted with.
+
+\begin{lemma}[The chart is balanced]\label{lem:effectiveness}
+For hues \(h_{a}\) and \(h_{d}\) the multiplier \(m\) lies between 0.5 and 1.5, and the two directions of a
+pairing sum to two: \(m(h_{a}, h_{d}) + m(h_{d}, h_{a}) = 2\). When either hue is missing the multiplier is one, and the sum is two too.
+\end{lemma}
+
+\begin{proof}
+\(\sin\) is odd, so \(\sin(h_{a} - h_{d}) + \sin(h_{d} - h_{a}) = 0\) and the sum is \(2 + \tfrac{1}{2}\cdot 0\); and \(\lvert \sin \rvert \le 1\) bounds
+\(m\) between one half and three halves.
+\end{proof}
+
+The lemma is the balance of the chart: what one side gains by hue the other loses. **Held in** `src/rules/elements.ts`; **checked by**
+`tests/battle.test.ts` (hue advantage multiplies damage, and the two directions of a pairing sum to two).
 
 ![The hue wheel with the starter project's species and region signature hues placed on it. Achromatic species sit in the centre. Note that the species are spread all the way round the wheel.](../../output/figures/fig_hues.png){#fig:hues width=75%}
 
@@ -81,24 +173,80 @@ left, a switch, a run in a wild battle, a capture (attunement, in the interface)
 not moves come first; among equals the higher staged pace goes first, and a tie is one seeded draw. Stats take stages
 from minus to plus 6. A hit does the damage given by [@eq:damage],
 
-$$ b = \Big\lfloor \frac{p\,(\ell + 9)\,A}{G \cdot 36} \Big\rfloor, \qquad \text{damage} = \max\big(1,\ \lfloor b\, r\, m \rfloor\big) $$ {#eq:damage}
+$$ b = \Big\lfloor \frac{p\,(n + 9)\,A}{K \cdot 36} \Big\rfloor, \qquad \text{damage} = \max\big(1,\ \lfloor b\, r\, m \rfloor\big) $$ {#eq:damage}
 
-where $p$ is the move's power, $\ell$ the user's level, $A$ the user's staged force or pace, $G$ the target's staged
-guard, $m$ the hue multiplier rounded to hundredths and $r$ a spread drawn once from 90 to 100
+where $p$ is the move's power, $n$ the user's level, $A$ the user's staged force or pace, $K$ the target's staged
+guard, $m$ the hue multiplier (\lemref{lem:effectiveness}) rounded to hundredths and $r$ a spread drawn once from 90 to 100
 percent, written as a fraction; the damage never exceeds the target's remaining vigor. The scramble has power
 30, no hue and a recoil of 25 percent of the damage dealt. A run gains 15
 percentage points for each earlier failure.
+
+\begin{definition}[Battle and resolver]\label{def:battle}
+A \emph{battle} is a record of plain data: its kind, wild or trainer; the number of the turn about to be chosen; a phase, one of
+\texttt{choose}, \texttt{replace} and \texttt{ended}; the sides that owe a switch; an outcome, won, lost, fled or captured, or none;
+two sides, each a party with the creature in play, the stat stages of that creature and the failed attempts to run; the positions
+that have fought the creature in play; the lens shift a bag item has added; and its generator as a seed and a count of draws. The
+\emph{resolver} is the function \texttt{choose} of \texttt{src/rules/battle.ts}: from a battle, one action for each side and the
+project's species and moves, it returns the next battle and the list of events that happened.
+\end{definition}
+
+\begin{proposition}[The battle is a state machine]\label{prop:battle-machine}
+Let \(B\) be a battle whose phase is not \texttt{ended}, and let \((B', \varepsilon)\) be the resolver's result for legal actions. From
+\texttt{choose}, \(B'\) is \texttt{ended} with an outcome, or \texttt{replace} with the sides whose creature fell and the turn
+advanced by one, or \texttt{choose} with the turn advanced by one. From \texttt{replace}, \(B'\) is \texttt{choose} with the same turn. The phase
+\texttt{ended} has no successor: the resolver refuses it. The result is a function of \(B\), the actions and the data, and \(B\)
+itself is not changed.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+The resolver builds a working copy of \(B\) and replays the generator from its seed by the number of draws already made, so
+every draw it takes is the next one of the sequence \(B\) names; it returns a new record carrying the generator's new count. The
+three exits from \texttt{choose} are the three ways the code finishes a turn, and the exit from \texttt{replace} is the only one
+it has.
+\end{proof}
+
+The two layers of the machine are drawn in [@fig:ar_battle].
+
+![The battle as a state machine, in two layers. Inside, the resolver's phases: choose, replace and ended, with what moves a battle between them. Outside, what the simulation adds: a battle begins from an encounter or a script, the world stands still while it is on, and a confirmation after it has ended hands the party back. Note that ended is left only by the confirmation, and never by another turn.](../../output/figures/fig_ar_battle.png){#fig:ar_battle width=100%}
+
+In the simulation the battle is one more component of the state. It begins when an encounter or a script asks and the project has
+battle data, a creature able to act and a valid opponent; the opponent's choice is a seeded function of the battle's own seed and
+where it stands, so the same battle always gets the same choice; a replacement the opponent alone owes is made at once; and a
+finished battle stays in the state until a confirmation leaves it. **Held in** `src/rules/battle.ts` and `src/sim/battles.ts`.
+**Checked by** `tests/battle.test.ts`, which holds that the same seed and choices give the same battle event for event, that the
+input is never changed, and that many seeded random battles between the starter's species terminate without reaching an illegal
+state; and by `tests/battles.test.ts` for the simulation's side. **Not shown:** that every battle terminates. The test samples
+seeded battles, and the uses of moves and the recoil of the scramble make a stalemate unlikely, but no argument is given for all.
 
 **Capture.** Attuning the lens to a creature in a wild battle comes before moves, so a failed attempt costs the turn.
 The odds $P$ are a plain function of what is known ([@eq:capture]):
 
 $$ \theta = 0.5\,\omega + 0.3\,\alpha + 0.2\,\phi, \qquad P = \min\big(P_{\max},\ P_{\min} + (P_{\max} - P_{\min})\,\theta + \delta\big) $$ {#eq:capture}
 
-where $\omega = 1 - v / v_{\max}$ is the share of vigor lost ($v$ is the target's current vigor and $v_{\max}$ its greatest), $\alpha = \tfrac{1}{2}(1 + \cos(\lambda - \kappa))$ is how near the
-lens hue $\lambda$, the signature hue of the region the player stands in, is to the creature's hue $\kappa$
+where $\omega = 1 - v / v_{\max}$ is the share of vigor lost ($v$ is the target's current vigor and $v_{\max}$ its greatest), $\alpha = \tfrac{1}{2}(1 + \cos(h_{\mathrm{l}} - h_{\mathrm{c}}))$ is how near the
+lens hue $h_{\mathrm{l}}$, the signature hue of the region the player stands in, is to the creature's hue $h_{\mathrm{c}}$
 (0.5 when either is missing), $\phi$ is the species' knowledge, $\delta$ is the shift of a lens filter, at most
 50 percentage points, $P_{\min}$ is 0.05 and $P_{\max}$ is 0.95: no attempt is
-hopeless and none is certain.
+hopeless and none is certain. The code also reads each of $\omega$, $\alpha$ and $\phi$ and the shift as a share clamped to zero and one,
+treats a number that is not finite as zero, and rounds the result to hundredths.
+
+\begin{proposition}[Capture odds]\label{prop:capture}
+For every input the odds \(P\) of (\ref{eq:capture}), as the code computes them, are a multiple of one hundredth between \(P_{\min}\) and
+\(P_{\max}\). They do not fall as the share of vigor lost grows, as the two hues come nearer, as the species is better known or as the
+lens shift grows. One attempt draws one number \(\xi\) from the battle's generator and succeeds exactly when \(\xi < P\).
+\end{proposition}
+
+\begin{proof}
+The three weights sum to one and each share is in \([0,1]\), so \(\theta \in [0,1]\) and the lifted value lies between \(P_{\min}\) and
+\(P_{\min} + (P_{\max} - P_{\min}) + \delta\); the cap at \(P_{\max}\) and then the floor \(P_{\min}\) bring it inside, and both are
+multiples of one hundredth, so rounding to hundredths keeps it inside. Each share is a non-decreasing function of the quantity named,
+and minimum, sum and rounding preserve that.
+\end{proof}
+
+**Held in** `src/rules/capture.ts`; **checked by** `tests/capture.test.ts` (odds rise with weakness, accord and familiarity; they stay
+within the floor and the ceiling at every end and survive bad numbers; the same seed gives the same outcome). **Not shown:** the
+draw is uniform only if the generator is; the generator's distribution is not tested, and the odds describe the draw and not any
+rate of success a player will see.
 
 **Opponents and rest.** A challenger is a map entity that battles with its whole party, at one of 3 skills,
 with randomness that is a function of the battle, so a recorded session replays exactly. A script's rest step heals the

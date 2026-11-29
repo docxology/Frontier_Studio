@@ -1,5 +1,7 @@
 # Controls {#sec:controls}
 
+![The card pinned inside the door. Notice the hand with its fingers marked for walking, and the touch buttons stacked up one edge with Switch view at the foot.](../../output/figures/fig_hb_vignette_card.png){#fig:hb_vignette_card width=100%}
+
 *Teasel keeps a card pinned inside the door of the lamp-hut, and she unpins it for you. It is soft with handling. On one side, a hand with its fingers marked for walking; on the other, a hand with a thumb on a glass. "Every traveller learns it in an afternoon," she says. "It is not many things. It is the same few things in three languages: hand, hand and thumb."*
 
 There are three ways to play: a keyboard (with a mouse, if you like), a gamepad, and a touch screen. You can use them at the same time, and the game adds them together, so a hand on the keyboard and a thumb on the screen do not fight. The card in [@tbl:controls] is the whole list, one action to a row. Keep a finger on it the first time through.
@@ -33,6 +35,8 @@ There are three ways to play: a keyboard (with a mouse, if you like), a gamepad,
 **The touch controls.** On a phone or a tablet, a game played from a link shows them from the first picture. In the studio's Playtest they stay out of the way until the first touch, so someone with a keyboard never meets them. The left half of the picture is a pad that floats, centred wherever your thumb lands; the right half looks, in the chase view and on the ground only. These two answer a finger. The 4 buttons are stacked up the right edge: **Switch view** at the bottom, then **OK**, **Back** and **Menu**. A button answers whatever presses it, whether a finger, a pen or a mouse, so a touch-screen laptop works with any of them.
 
 **A gamepad.** Any standard gamepad your browser reports works with no setting. The page notices it when you press a button, so press one if the game does not seem to see it.
+
+![A keyboard, a pad and a phone. Notice the colours of the keys, the numbered buttons of the pad, and the touch buttons stacked up one edge of the phone with Switch view at the foot.](../../output/figures/fig_hb_hands.png){#fig:hb_hands width=100%}
 
 **Rebinding.** In the studio's Playtest, the keyboard's movement and interact keys can be changed in the settings drawer, one list for walking from above and one for the chase view and first person together. V, `1`, `2`, `3` and Escape cannot be bound, the gamepad and touch controls cannot be changed, and the keys for menus and battles are fixed. A game played from a link has no key rebinding. The next chapter describes the drawer where the Playtest's keys are changed.
 

@@ -1,5 +1,7 @@
 # A Battle, Turn by Turn {#sec:battle}
 
+![The reeds part. Notice the companion stepping forward and the gray shape that has turned toward you.](../../output/figures/fig_hb_vignette_meadow.png){#fig:hb_vignette_meadow width=100%}
+
 *The gray shape in the sedge turns toward you at last, and the whole meadow seems to hold still. You hear your own companion take one step forward. Teasel does not move to help. "You have a lens," she says. "A lens is for looking closely. But looking closely at a thing that is afraid of you takes some patience." The reeds part. Something unknown appears.*
 
 A battle is part of the game itself, and the same in all three views. While a battle is on, the world stands still around it. You cannot walk, no script advances, and no time passes outside it. You can still press V, or `1`, `2` or `3`, to change how you are looking at it: a flat screen from above, and staged in the world in front of you, seen from the chase camera or from your own eyes.
@@ -7,6 +9,10 @@ A battle is part of the game itself, and the same in all three views. While a ba
 ## What is on the screen
 
 Two **plates**, one for the foe at the upper left and one for your own creature on the right, each with a name, a level and a bar of vigor. Your own plate also shows the vigor as numbers. A foe you have never met shows question marks for its name and is drawn as a gray shape. Along the bottom, on the left, is the **message box**, where the game tells you what happens one line at a time, typed out as it goes. Press confirm to finish a line at once and again to move on, or just wait. While you are choosing, the box holds a line of help for whichever row the cursor is on. To the right of the box is the menu, which shows 4 rows at a time.
+
+Every part of the screen in [@fig:hb_battle_turn] is drawn by the game itself.
+
+![The real battle screen, numbered. Notice the two plates, the message box that helps with whichever row is under the cursor, and the menu that shows four rows at once.](../../output/figures/fig_hb_battle_turn.png){#fig:hb_battle_turn width=100%}
 
 ## Your five choices
 
@@ -21,6 +27,10 @@ The menu holds **Fight**, **Switch**, **Run**, **Attune** and **Bag**. Because o
 **Attune** tries to bring the foe into your lens, in a wild battle only. It is the game's way of keeping a creature, and the next section is about it.
 
 **Bag** opens the items you can use now, each with a count at the right. An item costs the turn. The chapter on things you carry says what the items do.
+
+The five choices fit on one page of cards in [@fig:hb_five_choices].
+
+![The five things you can do in a battle. Notice which two belong to the wild only, and which two cost the turn.](../../output/figures/fig_hb_five_choices.png){#fig:hb_five_choices width=100%}
 
 ## Attuning the lens
 

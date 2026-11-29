@@ -248,7 +248,7 @@ export function hands() {
   card(out, 760, 120, 420, 600, C.paper2);
   text(out, 'gamepad', 786, 136, C.ember, 3);
   const gx = 970;
-  const gy = 300;
+  const gy = 268;
   ellipse(out, gx - 124, gy + 74, 58, 80, hex('#4a4f66'));
   ellipse(out, gx + 124, gy + 74, 58, 80, hex('#4a4f66'));
   ellipse(out, gx, gy, 170, 92, hex('#4a4f66'));
@@ -268,8 +268,8 @@ export function hands() {
   rect(out, gx - 14, gy - 22, 28, 10, hex('#aab0c8'));
   [[1, gx + 96, gy - 52], [2, gx + 96, gy + 24], [3, gx + 130, gy - 14], [4, gx, gy - 17], [5, gx - 108, gy - 96], [6, gx - 96, gy - 14]].forEach(([n, x, y]) => badge(out, n, x, y, 12));
   [['top: step through the views'], ['bottom: interact and confirm'], ['right: go back'], ['Start: the pause menu'], ['left bumper: sprint'], ['left stick, d-pad: walk']].forEach(([label], i) => {
-    badge(out, i + 1, 790, 440 + i * 44 + 8, 12);
-    text(out, label, 814, 440 + i * 44, C.ink, 1 + 1);
+    badge(out, i + 1, 790, 452 + i * 42 + 8, 12);
+    text(out, label, 814, 452 + i * 42, C.ink, 1 + 1);
   });
   stamp(out, creature('bellwren'), 1070, 160, 3);
   // The phone.

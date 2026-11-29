@@ -1,7 +1,8 @@
 # Architecture {#sec:architecture}
 
-This section shows how the source is cut: the path a frame takes, the layers and the import rule that separate it, the
-three seams where new work plugs in, the project format, and games as folders.
+This section establishes how the source is cut and why the cut can be trusted. It gives the path a frame takes, then the layers
+as a partial order with an import rule a gate checks, the three seams where new work plugs in, and the project as validated
+plain data. Each claim says which file enforces it and what the check does not see.
 
 ## The shape of a frame and a step {#sec:shape}
 
@@ -19,12 +20,8 @@ simulation.
 ## Layers and their import rules {#sec:layers}
 
 The source under `src/` is 177 files, about 29330 lines, in 17 layers, one for each
-folder. A table in `tools/boundaries.mjs` lists the layers each may import, 87 imports in all, and the gate
-fails on any other. Every import names its file with the `.ts`
-ending, no import names a package, and a folder that is not in the table fails. Of the layers,
-11 are headless: the gate fails if their code names `document`, `window`, `navigator`,
-`localStorage`, `requestAnimationFrame` or an `HTML...Element` type. The settings store is headless because the storage it
-writes to is passed in. The other 6 layers may touch the page ([@tbl:layers]; [@fig:layers]).
+folder. The layers and the imports each may make are the data of one table, and the claim about structure is a claim about
+that table ([@tbl:layers]; [@fig:layers]).
 
 | Layer | Files | May import | Headless | Holds |
 |----------|------|------------------------------------|---------|---------------------------------------|
@@ -48,7 +45,66 @@ writes to is passed in. The other 6 layers may touch the page ([@tbl:layers]; [@
 
 : The layers of `src/`, their size in files, the layers each may import, and whether each is headless. {#tbl:layers}
 
+The same table is drawn as a diagram, with every arrow that another path already implies removed.
+
 ![The layers and the imports each may make, drawn from the rule the gate enforces. An arrow points from a layer to a layer it may import from, and an arrow that another path already implies is left out. Note that every path leads down to `core`, and that the orange layers, which may use the browser, lie on the outer right-hand side.](../../output/figures/fig_layers.png){#fig:layers width=100%}
+
+\begin{definition}[Layers and the import order]\label{def:layers}
+Let \(L\) be the set of the 17 folders of \texttt{src/} listed in \texttt{tools/boundaries.mjs}. For a layer
+\(\ell \in L\) let \(\operatorname{imp}(\ell) \subseteq L\) be the layers it may import; the table has 87 pairs
+\(\ell \to k\) with \(k \in \operatorname{imp}(\ell)\). A file of layer \(\ell\) \emph{keeps the import rule} when each relative
+import in it names a file of layer \(\ell\) itself or of a layer in \(\operatorname{imp}(\ell)\), names the file with the
+\texttt{.ts} ending, and no import names a package. Write \(k \preceq \ell\) when \(k = \ell\) or a chain
+\(\ell \to \cdots \to k\) of permitted imports leads from \(\ell\) to \(k\): layer \(k\) lies below layer \(\ell\).
+\end{definition}
+
+\begin{proposition}[The layers are partially ordered]\label{prop:layer-order}
+The relation \(\to\) has no cycle, so \(\preceq\) is a partial order on \(L\). The layer \texttt{core} is its least element. The
+maximal elements are 3 layers, \texttt{engine}, \texttt{player} and \texttt{app}. The order is not the
+relation: \(\to\) is not transitive, and 18 pairs \(k \prec \ell\) are not direct imports. For example
+\texttt{ui} may import \texttt{sim} and \texttt{render} but not \texttt{world}, which lies below it through
+\texttt{sim}.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+Give each layer a rank \(r(\ell) = 0\) when \(\operatorname{imp}(\ell)\) is empty and \(r(\ell) = 1 + \max_{k \in
+\operatorname{imp}(\ell)} r(k)\) otherwise. The recursion terminates exactly when \(\to\) is acyclic, and it does: the ranks
+take 8 values, \texttt{core} alone has rank zero, and a layer's rank exceeds that of every layer it may
+import. Reflexivity and transitivity of \(\preceq\) hold by construction, antisymmetry by acyclicity, and every layer reaches
+\texttt{core} by a chain of imports.
+\end{proof}
+
+The proposition is a computation over the table and is not itself a check of the gate: the gate tests files against the
+table, and a cycle in the table would pass it. The paper's layer figure ranks layers by this very recursion, so it could not
+be drawn from a table with a cycle, and the manuscript test draws it. What the order buys is the sentence that no layer can
+depend on a layer above it: the reveal, which decides every picture, lies below the world, the rules, the views and every
+page, and cannot come to depend on one. The same order is what keeps the studio out of a shipped game (\propref{prop:export}).
+
+\begin{invariant}[Headless layers name no browser global]\label{inv:headless}
+Of the layers, 11 are headless: after comments are removed, no file of a headless layer names
+\texttt{document}, \texttt{window}, \texttt{navigator}, \texttt{localStorage}, \texttt{requestAnimationFrame} or a type
+whose name begins with \texttt{HTML} and ends in \texttt{Element}. The other 6 layers may touch the page.
+\end{invariant}
+
+The invariant is a lexical property of the files of a layer and not of what the layer imports. The settings layer is headless
+and may import the input layer, which is not, because the settings store takes the storage it writes to as an argument. That a
+headless layer runs in Node is therefore shown by the tests that load and run it, which are most of the suite, and not by the
+invariant alone.
+
+\begin{proposition}[What the gate decides]\label{prop:gate}
+Let \(M(f)\) be the set of specifiers that the gate's import pattern matches in file \(f\): imports and re-exports whose
+\texttt{from} clause is on the line of the keyword, and dynamic imports with a literal specifier. The \texttt{layers} check of
+\texttt{tools/check.mjs} reports no problem if and only if every file under \texttt{src/} lies in a listed layer, every
+specifier in every \(M(f)\) is relative, ends in \texttt{.ts} and respects \defref{def:layers}, and every file of a headless layer
+satisfies \invref{inv:headless}.
+\end{proposition}
+
+The statement is exactly as strong as the pattern. Of the 896 import and re-export statements of the tree,
+9 spread their list over several lines and put the \texttt{from} clause on a later one; the pattern does not match
+them. A stricter scan written for this paper, which reads those too, finds no violation among them, so the rule holds of the
+whole tree now. The gate would not notice a new multi-line import that broke it, and the exporter, which follows imports to find
+the files a game needs, reads the same single-line shape; the convention that keeps both sound is a comment at the top of the
+file that most needs it, and no check holds it.
 
 The rule is a decision about what each layer may know, in the sense of Parnas [@parnas1972]. The reveal imports only the
 base, so the contract that decides every picture cannot depend on a map or a view; the rules layer imports only the base, so
@@ -78,9 +134,9 @@ value and nothing of the editor that made it.
 
 ## The project format {#sec:project}
 
-A game is a project: plain JSON in a game folder ([@sec:games]). It carries a format version, currently 2, an identifier and
-a name; the identifier is stored in recordings and the seed of the project's encounter rolls is a hash of it. The other
-fields are these.
+A game is a project: plain JSON in a game folder ([@sec:games]). It carries a format version, currently 2, an
+identifier and a name; the identifier is stored in recordings and the seed of the project's encounter rolls is a hash of it. The
+other fields are these, and [@fig:ar_project] shows them as the folder a game is.
 
 - **World and maps.** Authored, a list of map names with a start tile, or generated, a named generator with a seed. A map
   file has its own version, currently 1, with run-length coded layers named ground, objects, collision,
@@ -92,11 +148,31 @@ fields are these.
   ([@sec:simulation]); flags, counters, tasks and events with scripts ([@sec:story]); an optional tuning
   ([@sec:tuning]); and the languages that have string tables.
 
-Validation is a function that returns every problem with a path into the file. `bootProject` refuses a project with
-any problem, reports all of them, checks the reveal tuning's invariants, and builds the game. An older format is
-migrated as it is opened. A saved game and a recording each carry a version, currently 1 and 2. The starter project,
-the one the figures draw, is 6 maps joined by warps, 9 regions, 12 species
-and 12 moves.
+![A game is a folder. Left, the files of the starter game as they are on disk: the project, its maps, string tables, art with its provenance record, and recordings. Right, what booting does with them, in order: migrate, validate, check strings, check the reveal tuning, load the world. Note that the studio, the command line and the export all open the same folder, and that a problem stops the boot at the stage that found it.](../../output/figures/fig_ar_project.png){#fig:ar_project width=100%}
+
+\begin{definition}[Project and validity]\label{def:project}
+A \emph{project} is a JSON value \(\Pi\) together with the map files \(\mathcal{M}\) that \(\Pi\) lists, each also a JSON value. A project is
+\emph{valid} when \(\operatorname{validate}(\Pi, \mathcal{M})\), the function \texttt{validateProject} of
+\texttt{src/content/project.ts}, returns the empty list. Its result is always a list of problems, each a path into the file
+and a sentence; it does not stop at the first problem. Every field of \(\Pi\) is plain data, with no function or reference to the
+runtime, so a project can be stored, compared, digested and rebuilt.
+\end{definition}
+
+\begin{proposition}[Booting refuses a project with a problem]\label{prop:boot}
+\texttt{bootProject} returns a game only if four stages all succeed on the value given, in this order: migration to the newest
+format, validation of the project and its map files, the check of the string tables (or, for a project with no tables of its own,
+of its list of languages), and, when the project carries a reveal tuning, \texttt{checkTuning} on it. A stage that finds
+problems stops the boot and reports all of its own problems together; the later stages do not run.
+\end{proposition}
+
+The two statements are what the validator test and the project test pin: that the validator reports the same paths and messages as
+before, that the generated schema mirrors its rules and that a stored older project opens as the newest format with the original
+left untouched (`tests/project.test.ts`). They do not show that `validateProject` returns a list for every possible JSON
+value. A value that is not an object gets a problem, and the tests exercise malformed projects of many shapes, but nothing
+fuzzes the validator, so totality is a design aim that the tests support and do not establish. A reader who needs the problems
+of two stages at once must fix the first and boot again. An older format is migrated as it is opened. A saved game and a recording
+each carry a version, currently 1 and 2. The starter project, the one the figures draw, is
+6 maps joined by warps, 9 regions, 12 species and 12 moves.
 
 ## Games and skeletons {#sec:games}
 

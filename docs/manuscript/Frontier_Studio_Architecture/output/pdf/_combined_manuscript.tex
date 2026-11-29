@@ -141,9 +141,28 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{amsthm}
+\theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
-\newtheorem{remark}[theorem]{Remark}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{invariant}[theorem]{Invariant}
+\newtheorem{property}[theorem]{Property}
+\newtheorem{procedure}[theorem]{Algorithm}
 \newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+% One counter, numbered within each section, shared by every statement above. A reference names its kind in its own
+% macro because cleveref cannot tell kinds apart when they share a counter declared before it is loaded.
+\newcommand{\defref}[1]{Definition~\ref{#1}}
+\newcommand{\invref}[1]{Invariant~\ref{#1}}
+\newcommand{\propref}[1]{Proposition~\ref{#1}}
+\newcommand{\propertyref}[1]{Property~\ref{#1}}
+\newcommand{\lemref}[1]{Lemma~\ref{#1}}
+\newcommand{\corref}[1]{Corollary~\ref{#1}}
+\newcommand{\algref}[1]{Algorithm~\ref{#1}}
 \usepackage{listings}
 \lstset{basicstyle=\ttfamily\small,breaklines=true,columns=fullflexible}
 
@@ -151,6 +170,14 @@
 \usepackage{geometry}
 \geometry{margin=0.62in,includefoot}
 \usepackage{float}
+% A figure may share a page with text freely, so a picture does not leave a page mostly empty.
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.78}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
 \usepackage{graphicx}
 
 % Tables
@@ -241,7 +268,7 @@ resolution, clear air, one colour, the whole spectrum and last a
 metallic sheen. The same world can be played from above in a retro
 top-down view, from behind the player in a chase view, and from the
 ground in a first-person view, and the player may switch at any moment.
-This paper describes the architecture that keeps two promises checkable:
+This paper states the architecture that keeps two promises checkable:
 the views never disagree about the world, and every picture and sound
 agrees about how known a place is.
 
@@ -249,12 +276,17 @@ The design has three parts. One simulation advances the game in fixed
 steps and is the only writer of the state. Three views only read that
 state. One function, the reveal, turns a single exploration number per
 tile into the appearance of every drawn thing and the sound under the
-player. The source is 177 TypeScript files in 17 layers whose imports a
-gate enforces; 11 of the layers run in Node without a browser, so tests
-draw all three views and compare them. The studio names no game: a game
-is a folder, 3 ship with the repository and 2 skeletons start new ones,
-and an exported game or the public static site plays from a link, on a
-phone too.
+player. The paper gives each part as formal statements, 49 in all:
+definitions of the state, the step, the views and the reveal, invariants
+of the reveal, and propositions about layering, determinism, replay and
+capture, each tied to the file that enforces it and the test that checks
+it, with what the test does not show stated beside it. 12 diagrams drawn
+from the source show the structure. The source is 177 TypeScript files
+in 17 layers whose imports a gate enforces; 11 of the layers run in Node
+without a browser, so tests draw all three views and compare them. The
+studio names no game: a game is a folder, 3 ship with the repository and
+2 skeletons start new ones, and an exported game or the public static
+site plays from a link, on a phone too.
 
 The evidence is stored beside the code: recordings replayed to state
 digests, 48 golden frames, a parity test over at least 1000 random
@@ -262,8 +294,9 @@ states, a slow reference renderer that the fast one must match byte for
 byte, and a gate of 15 checks that runs on a clean export of a commit.
 We also report what the evidence does not show. All three views meet
 their frame budget on a fully explored scene and exceed it on a partly
-explored one, and parity is tested, not proved. Every number in the
-paper is computed from the repository.
+explored one, parity and the reveal's ordering are tested and sampled,
+not proved, and determinism is established for one JavaScript engine.
+Every number in the paper is computed from the repository.
 
 \section{Introduction}\label{sec:introduction}
 
@@ -294,14 +327,16 @@ Three promises follow, and a creator can break none of them by editing
 data. \textbf{The views agree}: a tree to the north from above is the
 wall ahead on the ground. \textbf{The reveal is one ramp}: every picture
 and sound agrees about how known a place is. \textbf{A project is
-reproducible}: the same project, seed and intents give the same game
-anywhere. The claim of this paper is that these promises can be held by
-structure and not by habit, and that the structure can be inspected as
-running code and tested against descriptions it does not share.
+reproducible}: the same project, seed and intents give the same game,
+step for step, on one JavaScript engine (sec.~\ref{sec:determinism} says
+exactly what that covers). The claim of this paper is that these
+promises can be held by structure and not by habit, and that the
+structure can be inspected as running code and tested against
+descriptions it does not share.
 
 \subsection{Contributions}\label{sec:contributions}
 
-The paper makes five contributions, each delivered in the section named.
+The paper makes six contributions, each delivered in the section named.
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
@@ -315,24 +350,33 @@ The paper makes five contributions, each delivered in the section named.
 \item
   \textbf{A reveal contract.} One pure function maps exploration to five
   appearance parameters, and one colour function applies them in every
-  view, sprite, menu and sound. We give both as the equations the code
-  computes, with the shipped constants (sec.~\ref{sec:reveal}).
+  view, sprite, menu and sound. We give both as definitions with the
+  shipped constants, state the invariants that every accepted tuning
+  keeps, and say which are proved and which are sampled
+  (sec.~\ref{sec:reveal}).
 \item
   \textbf{Layers enforced as data.} A table lists which folder of
   \texttt{src/} may import which, a gate fails on any other import, and
   the layers that must run without a browser are checked for browser
-  globals (sec.~\ref{sec:layers}).
+  globals. We state what the gate decides and what it cannot
+  (sec.~\ref{sec:layers}).
 \item
   \textbf{A game as a folder.} Rules, story, maps and reveal tuning are
   validated plain data, and the studio, the command line, the export and
   a public site all act on the same folder (sec.~\ref{sec:project};
   sec.~\ref{sec:studio}; sec.~\ref{sec:export}).
 \item
-  \textbf{Verification bound to the code.} Determinism, digests,
+  \textbf{Verification bound to the code.} Determinism is a proposition
+  with a proof sketch and a list of what would break it; digests,
   whole-game recordings in each view, golden frames, a parity test and a
-  reference renderer back the claims, and a frame-time benchmark records
-  what they cost and where they miss (sec.~\ref{sec:verification};
+  reference renderer back it, and a frame-time benchmark records what
+  they cost and where they miss (sec.~\ref{sec:verification};
   sec.~\ref{sec:performance}; sec.~\ref{sec:limitations}).
+\item
+  \textbf{A formal reading of the whole.} Each claim is a numbered
+  statement of a stated kind, with its notation in one table
+  (sec.~\ref{sec:notation}) and its diagram beside it, so that a reader
+  can check a claim against the file and the test it names.
 \end{enumerate}
 
 The paper follows the data. The layers and seams come first
@@ -387,24 +431,99 @@ checked about it.
 \subsection{Terms}\label{sec:terms}
 
 \textbf{Exploration} is the number from zero to one stored for each tile
-that says how well it is known; it only rises. \textbf{Sight} raises it
-to a cap just short of the Spectrum stage, and a \textbf{deed} raises it
-past the cap. A \textbf{stage} names where exploration sits: Unseen,
-Sketch, Mono, Spectrum or Metallic. An \textbf{intent} is what the
-player wants in one step. A \textbf{seam} is a small typed interface,
-with tests, where two large parts meet. A layer is \textbf{headless}
-when it never touches a browser global and so runs in Node. A
-\textbf{game} is a folder under \texttt{games/} that holds a project and
-what the project names; a \textbf{skeleton} is a folder under
-\texttt{templates/} that is only ever copied. The \textbf{view} is one
-of top-down, chase and first person, named \texttt{topdown},
-\texttt{chase} and \texttt{firstperson} in code.
+that says how well it is known; within a play it only rises.
+\textbf{Sight} raises it to a cap just short of the Spectrum stage, and
+a \textbf{deed} raises it past the cap. A \textbf{stage} names where
+exploration sits: Unseen, Sketch, Mono, Spectrum or Metallic. An
+\textbf{intent} is what the player wants in one step. A \textbf{seam} is
+a small typed interface, with tests, where two large parts meet. A layer
+is \textbf{headless} when its code never names a browser global and so
+runs in Node. A \textbf{game} is a folder under \texttt{games/} that
+holds a project and what the project names; a \textbf{skeleton} is a
+folder under \texttt{templates/} that is only ever copied. The
+\textbf{view} is one of top-down, chase and first person, named
+\texttt{topdown}, \texttt{chase} and \texttt{firstperson} in code.
+
+\subsection{Notation and the statements}\label{sec:notation}
+
+The claims of the paper are numbered statements, set in the text in one
+run of numbers for each section. A \textbf{definition} fixes a term or a
+function the code computes. A \textbf{lemma} or \textbf{proposition} is
+a mathematical consequence of definitions, with a proof or a proof
+sketch. An \textbf{invariant} is a condition that the code checks about
+every value it accepts. A \textbf{property} is a claim that tests check
+on many states but that nothing proves. An \textbf{algorithm} is an
+ordered procedure the code follows. A statement is followed by one
+paragraph that names the file that holds it, the test or gate that
+checks it, and what that check does not show; where the code does less
+than a clean statement would say, the statement says exactly what holds.
+The notation is in tbl.~\ref{tbl:notation}.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2273}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.5636}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2091}}@{}}
+\caption{The notation, with the statement that defines each
+symbol.}\label{tbl:notation}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+S\allowbreak{}y\allowbreak{}m\allowbreak{}b\allowbreak{}o\allowbreak{}l
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+M\allowbreak{}e\allowbreak{}a\allowbreak{}n\allowbreak{}i\allowbreak{}n\allowbreak{}g
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+S\allowbreak{}t\allowbreak{}a\allowbreak{}t\allowbreak{}e\allowbreak{}m\allowbreak{}e\allowbreak{}n\allowbreak{}t
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+S\allowbreak{}y\allowbreak{}m\allowbreak{}b\allowbreak{}o\allowbreak{}l
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+M\allowbreak{}e\allowbreak{}a\allowbreak{}n\allowbreak{}i\allowbreak{}n\allowbreak{}g
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+S\allowbreak{}t\allowbreak{}a\allowbreak{}t\allowbreak{}e\allowbreak{}m\allowbreak{}e\allowbreak{}n\allowbreak{}t
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\(G\), \(G'\) & a game state and the state after a step &
+\ref{def:state} \\
+\(a\), \(\Delta t\) & an intent and the time one step advances &
+\ref{def:intent} \\
+\(\operatorname{step}\) & the transition from \((G, a, \Delta t)\) to
+the next state & \ref{def:step} \\
+\(V\), \(F\) & a view, a function from state to frame, and a frame &
+\ref{def:view} \\
+\(T\), \(E\), \(e\) & the tiles of a map, the exploration field and one
+value of it & \ref{def:field} \\
+\(R\), \(\rho\), \(e_{\mathrm{cap}}\) & sight radius, sight rate and the
+sight cap & \ref{def:sight} \\
+\(\psi(e; \underline{e}, \overline{e})\) & the smoothstep ramp between
+two exploration values & \ref{lem:ramp} \\
+\(\theta_{0}, \dots, \theta_{4}\) & the starts of the five stages &
+\ref{def:stages} \\
+\(\tau, \mu, \sigma, \eta, M\) & texels, mist, saturation, hue span,
+metallic strength & \ref{def:reveal} \\
+\(h\), \(s\), \(l\), \(h_{s}\) & hue, saturation, lightness and a
+region's signature hue & \ref{def:colour} \\
+\(\preceq\) & the import order on layers & \ref{def:layers} \\
+\(D\) & a state digest & \ref{def:digest} \\
+\(m\), \(P\) & the hue multiplier of a hit and the odds of a capture &
+\ref{def:battle} \\
+\end{longtable}
+
+A reference to a statement names its kind and its number, and its number
+is set by the typesetter, so a statement can be added without
+renumbering by hand. The numbers of tuning constants, counts and sizes
+are tokens computed from the repository, like every number of the paper.
 
 \section{Design goals and constraints}\label{sec:goals}
 
-This section states what the design must achieve, the mechanism that
-holds each goal, and what each choice costs (tbl.~\ref{tbl:goals}).
-Later sections show the mechanisms; the tests named in the table are the
+This section establishes what the design must achieve, the mechanism
+that holds each goal, and what each choice costs (tbl.~\ref{tbl:goals}).
+Later sections state each mechanism as a numbered statement, which the
+last column of the table names, and the tests named in the table are the
 ones that notice a break.
 
 \textbf{One world, three views.} The game is simulated once and every
@@ -429,9 +548,10 @@ command-line tool can do too. \textbf{Fail loudly.} No empty handler and
 no silent fallback; the validator reports every problem with a path.
 
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2157}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4412}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3431}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1935}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2903}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1828}}@{}}
 \caption{The goals, the mechanism that holds each, and the tests that
 notice a break; test names omit the \protect\texttt{tests/} folder and
 the \protect\texttt{.test.ts} ending.}\label{tbl:goals}\tabularnewline
@@ -444,6 +564,8 @@ M\allowbreak{}e\allowbreak{}c\allowbreak{}h\allowbreak{}a\allowbreak{}n\allowbre
 W\allowbreak{}h\allowbreak{}a\allowbreak{}t
 n\allowbreak{}o\allowbreak{}t\allowbreak{}i\allowbreak{}c\allowbreak{}e\allowbreak{}s
 a b\allowbreak{}r\allowbreak{}e\allowbreak{}a\allowbreak{}k
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+S\allowbreak{}t\allowbreak{}a\allowbreak{}t\allowbreak{}e\allowbreak{}d
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
@@ -456,6 +578,8 @@ M\allowbreak{}e\allowbreak{}c\allowbreak{}h\allowbreak{}a\allowbreak{}n\allowbre
 W\allowbreak{}h\allowbreak{}a\allowbreak{}t
 n\allowbreak{}o\allowbreak{}t\allowbreak{}i\allowbreak{}c\allowbreak{}e\allowbreak{}s
 a b\allowbreak{}r\allowbreak{}e\allowbreak{}a\allowbreak{}k
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+S\allowbreak{}t\allowbreak{}a\allowbreak{}t\allowbreak{}e\allowbreak{}d
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -463,21 +587,23 @@ a b\allowbreak{}r\allowbreak{}e\allowbreak{}a\allowbreak{}k
 \endlastfoot
 One world, three views & \texttt{GameState}; a view is
 \texttt{(state,\ frame)\ =\textgreater{}\ void} & the parity and views
-tests \\
+tests & \ref{def:view}, \ref{ppt:single-writer}, \ref{ppt:parity} \\
 One reveal & \texttt{reveal()} and \texttt{applyReveal()} & the reveal
-test and the golden table \\
-Earned colour & the sight cap & \texttt{checkTuning} and the reveal
-test \\
+test and the golden table & \ref{def:reveal}, \ref{def:colour} \\
+Earned colour & the sight cap & \texttt{checkTuning} and the reveal test
+& \ref{inv:sight-cap} \\
 Determinism & a fixed step and seeded generators & the replay test and
-the recordings \\
+the recordings & \ref{prop:determinism} \\
 No build step & erasable TypeScript, \texttt{.ts} imports & the gate's
-layer and type checks \\
-Originality & provenance records & the gate's provenance checks \\
+layer and type checks & \ref{def:layers}, \ref{prop:gate} \\
+Originality & provenance records & the gate's provenance checks &
+none \\
 The studio names no game & \texttt{resolveGame} and \texttt{studio.json}
-in \texttt{tools/games.mjs} & the games test \\
+in \texttt{tools/games.mjs} & the games test & none \\
 Agents as authors & commands and a command line over one project value &
-the command-line and commands tests \\
-Fail loudly & the validator reports every problem & the project test \\
+the command-line and commands tests & \ref{def:project} \\
+Fail loudly & the validator reports every problem & the project test &
+\ref{prop:boot} \\
 \end{longtable}
 
 Three constraints shape the work, and each has a price. The CPU
@@ -491,9 +617,11 @@ gate runs only where someone runs it (sec.~\ref{sec:gate}).
 
 \section{Architecture}\label{sec:architecture}
 
-This section shows how the source is cut: the path a frame takes, the
-layers and the import rule that separate it, the three seams where new
-work plugs in, the project format, and games as folders.
+This section establishes how the source is cut and why the cut can be
+trusted. It gives the path a frame takes, then the layers as a partial
+order with an import rule a gate checks, the three seams where new work
+plugs in, and the project as validated plain data. Each claim says which
+file enforces it and what the check does not see.
 
 \subsection{The shape of a frame and a step}\label{sec:shape}
 
@@ -524,16 +652,9 @@ pictures.}\label{fig:frame}
 \subsection{Layers and their import rules}\label{sec:layers}
 
 The source under \texttt{src/} is 177 files, about 29330 lines, in 17
-layers, one for each folder. A table in \breaktt{tools/boundaries.mjs}
-lists the layers each may import, 87 imports in all, and the gate fails
-on any other. Every import names its file with the \texttt{.ts} ending,
-no import names a package, and a folder that is not in the table fails.
-Of the layers, 11 are headless: the gate fails if their code names
-\texttt{document}, \texttt{window}, \texttt{navigator},
-\texttt{localStorage}, \breaktt{requestAnimationFrame} or an
-\texttt{HTML...Element} type. The settings store is headless because the
-storage it writes to is passed in. The other 6 layers may touch the page
-(tbl.~\ref{tbl:layers}; fig.~\ref{fig:layers}).
+layers, one for each folder. The layers and the imports each may make
+are the data of one table, and the claim about structure is a claim
+about that table (tbl.~\ref{tbl:layers}; fig.~\ref{fig:layers}).
 
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1000}}
@@ -611,6 +732,9 @@ no & the exported game's page \\
 page \\
 \end{longtable}
 
+The same table is drawn as a diagram, with every arrow that another path
+already implies removed.
+
 \begin{figure}
 \centering
 \includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The layers of src/ and the imports each may make, drawn from tools/boundaries.mjs as a diagram with the redundant arrows removed.}]{../figures/fig_layers.png}
@@ -621,6 +745,73 @@ that every path leads down to \protect\texttt{core}, and that the orange
 layers, which may use the browser, lie on the outer right-hand
 side.}\label{fig:layers}
 \end{figure}
+
+\begin{definition}[Layers and the import order]\label{def:layers}
+Let \(L\) be the set of the 17 folders of \texttt{src/} listed in \breaktt{tools/boundaries.mjs}. For a layer
+\(\ell \in L\) let \(\operatorname{imp}(\ell) \subseteq L\) be the layers it may import; the table has 87 pairs
+\(\ell \to k\) with \(k \in \operatorname{imp}(\ell)\). A file of layer \(\ell\) \emph{keeps the import rule} when each relative
+import in it names a file of layer \(\ell\) itself or of a layer in \(\operatorname{imp}(\ell)\), names the file with the
+\texttt{.ts} ending, and no import names a package. Write \(k \preceq \ell\) when \(k = \ell\) or a chain
+\(\ell \to \cdots \to k\) of permitted imports leads from \(\ell\) to \(k\): layer \(k\) lies below layer \(\ell\).
+\end{definition}
+
+\begin{proposition}[The layers are partially ordered]\label{prop:layer-order}
+The relation \(\to\) has no cycle, so \(\preceq\) is a partial order on \(L\). The layer \texttt{core} is its least element. The
+maximal elements are 3 layers, \texttt{engine}, \texttt{player} and \texttt{app}. The order is not the
+relation: \(\to\) is not transitive, and 18 pairs \(k \prec \ell\) are not direct imports. For example
+\texttt{ui} may import \texttt{sim} and \texttt{render} but not \texttt{world}, which lies below it through
+\texttt{sim}.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+Give each layer a rank \(r(\ell) = 0\) when \(\operatorname{imp}(\ell)\) is empty and \(r(\ell) = 1 + \max_{k \in
+\operatorname{imp}(\ell)} r(k)\) otherwise. The recursion terminates exactly when \(\to\) is acyclic, and it does: the ranks
+take 8 values, \texttt{core} alone has rank zero, and a layer's rank exceeds that of every layer it may
+import. Reflexivity and transitivity of \(\preceq\) hold by construction, antisymmetry by acyclicity, and every layer reaches
+\texttt{core} by a chain of imports.
+\end{proof}
+
+The proposition is a computation over the table and is not itself a
+check of the gate: the gate tests files against the table, and a cycle
+in the table would pass it. The paper's layer figure ranks layers by
+this very recursion, so it could not be drawn from a table with a cycle,
+and the manuscript test draws it. What the order buys is the sentence
+that no layer can depend on a layer above it: the reveal, which decides
+every picture, lies below the world, the rules, the views and every
+page, and cannot come to depend on one. The same order is what keeps the
+studio out of a shipped game (\propref{prop:export}).
+
+\begin{invariant}[Headless layers name no browser global]\label{inv:headless}
+Of the layers, 11 are headless: after comments are removed, no file of a headless layer names
+\texttt{document}, \texttt{window}, \texttt{navigator}, \texttt{localStorage}, \breaktt{requestAnimationFrame} or a type
+whose name begins with \texttt{HTML} and ends in \texttt{Element}. The other 6 layers may touch the page.
+\end{invariant}
+
+The invariant is a lexical property of the files of a layer and not of
+what the layer imports. The settings layer is headless and may import
+the input layer, which is not, because the settings store takes the
+storage it writes to as an argument. That a headless layer runs in Node
+is therefore shown by the tests that load and run it, which are most of
+the suite, and not by the invariant alone.
+
+\begin{proposition}[What the gate decides]\label{prop:gate}
+Let \(M(f)\) be the set of specifiers that the gate's import pattern matches in file \(f\): imports and re-exports whose
+\texttt{from} clause is on the line of the keyword, and dynamic imports with a literal specifier. The \texttt{layers} check of
+\texttt{tools/check.mjs} reports no problem if and only if every file under \texttt{src/} lies in a listed layer, every
+specifier in every \(M(f)\) is relative, ends in \texttt{.ts} and respects \defref{def:layers}, and every file of a headless layer
+satisfies \invref{inv:headless}.
+\end{proposition}
+
+The statement is exactly as strong as the pattern. Of the 896 import and
+re-export statements of the tree, 9 spread their list over several lines
+and put the \texttt{from} clause on a later one; the pattern does not
+match them. A stricter scan written for this paper, which reads those
+too, finds no violation among them, so the rule holds of the whole tree
+now. The gate would not notice a new multi-line import that broke it,
+and the exporter, which follows imports to find the files a game needs,
+reads the same single-line shape; the convention that keeps both sound
+is a comment at the top of the file that most needs it, and no check
+holds it.
 
 The rule is a decision about what each layer may know, in the sense of
 Parnas \citep{parnas1972}. The reveal imports only the base, so the
@@ -699,7 +890,8 @@ value and nothing of the editor that made it.
 A game is a project: plain JSON in a game folder (sec.~\ref{sec:games}).
 It carries a format version, currently 2, an identifier and a name; the
 identifier is stored in recordings and the seed of the project's
-encounter rolls is a hash of it. The other fields are these.
+encounter rolls is a hash of it. The other fields are these, and
+fig.~\ref{fig:ar_project} shows them as the folder a game is.
 
 \begin{itemize}
 \tightlist
@@ -723,13 +915,47 @@ encounter rolls is a hash of it. The other fields are these.
   have string tables.
 \end{itemize}
 
-Validation is a function that returns every problem with a path into the
-file. \texttt{bootProject} refuses a project with any problem, reports
-all of them, checks the reveal tuning's invariants, and builds the game.
-An older format is migrated as it is opened. A saved game and a
-recording each carry a version, currently 1 and 2. The starter project,
-the one the figures draw, is 6 maps joined by warps, 9 regions, 12
-species and 12 moves.
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={A game folder as it is on disk, with what an export carries, the keys of its project file, and the stages of bootProject with the problems each stage can report.}]{../figures/fig_ar_project.png}
+\caption{A game is a folder. Left, the files of the starter game as they
+are on disk: the project, its maps, string tables, art with its
+provenance record, and recordings. Right, what booting does with them,
+in order: migrate, validate, check strings, check the reveal tuning,
+load the world. Note that the studio, the command line and the export
+all open the same folder, and that a problem stops the boot at the stage
+that found it.}\label{fig:ar_project}
+\end{figure}
+
+\begin{definition}[Project and validity]\label{def:project}
+A \emph{project} is a JSON value \(\Pi\) together with the map files \(\mathcal{M}\) that \(\Pi\) lists, each also a JSON value. A project is
+\emph{valid} when \(\operatorname{validate}(\Pi, \mathcal{M})\), the function \texttt{validateProject} of
+\breaktt{src/content/project.ts}, returns the empty list. Its result is always a list of problems, each a path into the file
+and a sentence; it does not stop at the first problem. Every field of \(\Pi\) is plain data, with no function or reference to the
+runtime, so a project can be stored, compared, digested and rebuilt.
+\end{definition}
+
+\begin{proposition}[Booting refuses a project with a problem]\label{prop:boot}
+\texttt{bootProject} returns a game only if four stages all succeed on the value given, in this order: migration to the newest
+format, validation of the project and its map files, the check of the string tables (or, for a project with no tables of its own,
+of its list of languages), and, when the project carries a reveal tuning, \texttt{checkTuning} on it. A stage that finds
+problems stops the boot and reports all of its own problems together; the later stages do not run.
+\end{proposition}
+
+The two statements are what the validator test and the project test pin:
+that the validator reports the same paths and messages as before, that
+the generated schema mirrors its rules and that a stored older project
+opens as the newest format with the original left untouched
+(\breaktt{tests/project.test.ts}). They do not show that
+\texttt{validateProject} returns a list for every possible JSON value. A
+value that is not an object gets a problem, and the tests exercise
+malformed projects of many shapes, but nothing fuzzes the validator, so
+totality is a design aim that the tests support and do not establish. A
+reader who needs the problems of two stages at once must fix the first
+and boot again. An older format is migrated as it is opened. A saved
+game and a recording each carry a version, currently 1 and 2. The
+starter project, the one the figures draw, is 6 maps joined by warps, 9
+regions, 12 species and 12 moves.
 
 \subsection{Games and skeletons}\label{sec:games}
 
@@ -802,21 +1028,59 @@ it is.
 
 \section{The reveal contract}\label{sec:reveal}
 
-This section shows how the reveal turns how well a place is known into
-how it looks and sounds. Every formula is the arithmetic of the reveal
-layer and of the view-side sampling in \breaktt{src/render/sample.ts}, in
-the order the code applies it, with the shipped defaults. It starts with
-the quantity everything depends on, exploration, and how play raises it;
-then it gives the function that maps exploration to appearance, the
-colour function that applies it, and what else reads the same value.
+This section establishes the reveal as three functions and the
+conditions they keep. The first is the exploration field, the one input,
+with the rules that raise it. The second is the reveal map, which turns
+one exploration value into five appearance parameters. The third is the
+colour function, which applies the parameters to a source colour. Every
+formula is the arithmetic of the reveal layer and of the view-side
+sampling in \breaktt{src/render/sample.ts}, in the order the code applies
+it, with the shipped defaults. Each statement says whether it is proved
+from the definitions, checked by sampling in the code, or only tested.
 
 \subsection{The exploration field}\label{sec:field}
 
-Each tile carries one number, its exploration \(e\), from zero (never
-seen) to one (mastered), in a flat array of single-precision floats
-owned by the game state. A value only rises, and only the simulation
-writes it (sec.~\ref{sec:views}). Sight raises a value up to a cap, and
-deeds past it.
+\begin{definition}[Exploration field]\label{def:field}
+Let \(T\) be the tiles of the map being played, a grid of cells. The \emph{exploration field} is a function \(E : T \to [0,1]\),
+stored as a flat array of single-precision floats owned by the game state. A value \(e = E(t)\) is how well tile \(t\) is known:
+zero is never seen, one is mastered. A position outside the map has no tile and reads as zero.
+\end{definition}
+
+Two things raise the field, sight and deeds, and between them they are
+the only writes the step makes to it.
+
+\begin{proposition}[The field rises along the step]\label{prop:field-rises}
+Let \(G_{0}\) be a state just booted, restored or restarted, and let \(G_{1}, G_{2}, \dots\) follow it by calls of \(\operatorname{step}\) with
+\(\Delta t \ge 0\) and with every deed amount and radius non-negative. Then for every tile \(t\) the values \(E_{n}(t)\) do not decrease
+with \(n\), and none exceeds one.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+The step writes the field in two ways. Sight (\defref{def:sight}) replaces a value \(e\) by
+\(\min(e_{\mathrm{cap}}, e + g)\) only where \(e < e_{\mathrm{cap}}\), with a gain \(g \ge 0\); since \(e < e_{\mathrm{cap}}\) the result is at
+least \(e\). A deed (\defref{def:deed}) either sets every tile of a region to one, which is at least any value, or raises a tile
+by a non-negative gain with the same rule and the cap one. A value that already meets its cap is left alone. The field stores
+single-precision numbers, rounding is monotone, and a stored value is representable, so rounding the new value cannot take it
+below the old.
+\end{proof}
+
+The proposition is scoped, and the scope matters. \textbf{Held in}
+\breaktt{src/world/exploration.ts} and \breaktt{src/world/deeds.ts};
+\textbf{checked by} the test that exploration never decreases
+(\breaktt{tests/world.test.ts}), by the sight and deed tests
+(\breaktt{tests/sight.test.ts}, \breaktt{tests/deeds.test.ts}) and by
+every recording replay. \textbf{Not shown:} the field is replaced
+wholesale at four places that are not the step. A boot starts it at
+zero. A restart sets it from a fresh game. A saved game keeps one byte
+for each tile, rounded down, so a loaded value can be up to one part in
+two hundred and fifty-five below the value saved. A switch of map
+re-points to the other map's field. Outside the step, the studio's
+playtest tools can set a tile or fill the field to a chosen value, which
+can lower it, and they are refused while a recording is being made.
+Tests and the figure code write the field directly to set a scene. The
+sentence that the simulation is the only writer is therefore exact for
+the play of a game between a boot or a load and the next restart or
+load.
 
 \subsection{Sight}\label{sec:sight}
 
@@ -830,30 +1094,55 @@ raised above the sight cap \(e_{\mathrm{cap}}\) (eq.~\ref{eq:sight}):
 
 with \(\rho\) equal to 0.55 per second, \(R\) equal to 4.5 tiles and
 \(\Delta t\) one step. The cap lies just short of the Spectrum start
-\(e_S\) (0.6),
+\(\theta_{3}\) (0.6),
 
-\begin{equation}\protect\phantomsection\label{eq:cap}{e_{\mathrm{cap}} = e_{S} - \frac{1}{D}}\end{equation}
+\begin{equation}\protect\phantomsection\label{eq:cap}{e_{\mathrm{cap}} = \theta_{3} - \varepsilon}\end{equation}
 
-with \(D\) equal to 512, so \(e_{\mathrm{cap}}\) is about 0.598. A tile
-lifted by sight alone is in the Mono stage: sharp, clear and one colour.
+with \(\varepsilon\) equal to one over 512, so \(e_{\mathrm{cap}}\) is
+about 0.598. A tile lifted by sight alone is in the Mono stage: sharp,
+clear and one colour.
+
+\begin{definition}[Sight]\label{def:sight}
+Let \(p\) be the player's position and \(S(p) \subseteq T\) the \emph{eye-wide sight set} of the tile that holds \(p\), out to
+\(\lceil R \rceil + 1\) tiles. \emph{Sight} is the update (\ref{eq:sight}) applied at one step to every tile \(t \in S(p)\) whose centre
+is nearer than \(R\) to \(p\) and whose value is below the cap (\ref{eq:cap}), with \(d\) the distance from \(p\) itself, not
+from its tile, to the centre of \(t\). The set \(S(p)\) is taken from the player's tile and never from a camera.
+\end{definition}
 
 Sight is taken from the player's tile and never from a camera, so the
 chase view may look at ground the player has not seen; such ground draws
 as its own exploration says.
 
-Which tiles are in sight is the \textbf{eye-wide sight set}: the tiles
-visible by symmetric shadow casting from the player's tile, widened by
-rays from 9 eye positions across it because the first-person eye can
-stand anywhere in the tile. Walls are in the set, because they are seen,
-but nothing behind them is. On a map with heights a tile stops sight
-when its top is above the eye, which stands 0.5 tiles above the ground
-the player stands on, so a low fence is seen over.
+The eye-wide set is a sampled bound and not an exact field of view. It
+starts from the tiles visible by symmetric shadow casting from the
+player's tile, with slopes as exact fractions, and widens them by rays
+from 9 eye positions across the tile, because the first-person eye can
+stand anywhere in it. Walls are in the set, because they are seen, but
+nothing behind them is. On a map with heights a tile stops sight when
+its top is above the eye, which stands 0.5 tiles above the ground the
+player stands on, so a low fence is seen over. \textbf{Held in}
+\breaktt{src/world/sight.ts} and \breaktt{src/world/exploration.ts};
+\textbf{checked by} \breaktt{tests/sight.test.ts}, which tests the
+falloff, the cap, the wall, the symmetry of visibility and the
+determinism of the set. \textbf{Not shown:} that the ray fan finds every
+tile an eye could see; the rays are fine enough for a tile a few tiles
+wide at the edge of the range and no finer.
 
 \subsection{Deeds and beacons}\label{sec:deeds}
 
-A deed is plain data, and one function is the only code that writes the
-field for it. Deeds reach past the sight cap up to one, never lower a
-tile, and, unlike sight, are not occluded by walls. There are three.
+\begin{definition}[Deed]\label{def:deed}
+A \emph{deed} is a record of plain data: a kind, a centre, a region, a radius, an amount, a flag that says whether the amount is
+a rate, a flag that says whether it fills a region, and optionally the map it opens. Applied for a step of \(\Delta t\) seconds, a
+filling deed sets every tile of its region to one; any other deed adds \(g(1 - d/r)\) to each tile within distance \(d < r\) of its
+centre, up to one, with \(g\) equal to the amount times \(\Delta t\) when the amount is a rate and to the amount otherwise.
+A deed is not occluded by walls and never lowers a tile. There are three kinds: a beacon, a first capture and a finished task.
+\end{definition}
+
+One function, \texttt{applyDeed} in \breaktt{src/world/deeds.ts}, is the
+only code that writes the field for a deed, and rules code never touches
+the field; it asks the deed system through \texttt{requestDeed} in
+\breaktt{src/sim/deeds.ts}, which the step applies at one place. Deeds
+reach past the sight cap up to one.
 
 \begin{itemize}
 \tightlist
@@ -879,8 +1168,26 @@ player.
 The stage is a name for where \(e\) sits. It labels interfaces, picks
 the stage marks and the number of music voices, and does not drive the
 picture; the five parameters below do (tbl.~\ref{tbl:stages};
-fig.~\ref{fig:stages}). The names are those of \texttt{REVEAL\_STAGES}
-in \breaktt{src/reveal/reveal.ts}, written with a capital in prose.
+fig.~\ref{fig:ar_bands}; fig.~\ref{fig:stages}). The names are those of
+\texttt{REVEAL\_STAGES} in \breaktt{src/reveal/reveal.ts}, written with a
+capital in prose.
+
+\begin{definition}[Stage partition]\label{def:stages}
+A tuning fixes four numbers \(0 = \theta_{0} < \theta_{1} < \theta_{2} < \theta_{3} < \theta_{4} < 1\), the starts of Sketch, Mono,
+Spectrum and Metallic, with the start of Unseen at zero. The \emph{stage} of a value \(e\) is the one with the largest start not
+above \(e\): the intervals \([\theta_{k}, \theta_{k+1})\) for the first four stages and \([\theta_{4}, 1]\) for the last partition \([0,1]\),
+and a value outside it is first brought into it. A tile is Unseen, Sketch, Mono, Spectrum or Metallic by where \(E(t)\) falls.
+\end{definition}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The stage partition of exploration: the five stages as bands, where sight stops and deeds take over, and the five ramps of reveal() drawn on the same axis.}]{../figures/fig_ar_bands.png}
+\caption{The stage partition of exploration, with where sight stops and
+the five ramps of the reveal map drawn from reveal() itself on the same
+axis. Note that the sight cap lies just short of the Spectrum start,
+that the detail ramp finishes before saturation starts, and that no hue
+opens before saturation is full.}\label{fig:ar_bands}
+\end{figure}
 
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1000}}
@@ -931,6 +1238,9 @@ Metallic & 0.85 & full colour with a moving sheen & a deed, such as a
 finished task \\
 \end{longtable}
 
+The next figure draws the five stages in the real top-down and
+first-person views.
+
 \begin{figure}
 \centering
 \includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The five reveal stages, left to right, each drawn by the real top-down view (upper row) and the real first-person view (lower row) at the same place in the starter project.}]{../figures/fig_stages.png}
@@ -948,7 +1258,18 @@ The function \texttt{reveal(e)} returns the stage and five parameters,
 each following a smoothstep (eq.~\ref{eq:ramp}) between two exploration
 values:
 
-\begin{equation}\protect\phantomsection\label{eq:ramp}{\psi(e; a, b) = t^{2}(3 - 2t), \qquad t = \operatorname{clamp}\!\Big(\frac{e - a}{b - a},\, 0,\, 1\Big)}\end{equation}
+\begin{equation}\protect\phantomsection\label{eq:ramp}{\psi(e; \underline{e}, \overline{e}) = t^{2}(3 - 2t), \qquad t = \operatorname{clamp}\!\Big(\frac{e - \underline{e}}{\overline{e} - \underline{e}},\, 0,\, 1\Big)}\end{equation}
+
+\begin{lemma}[The ramp]\label{lem:ramp}
+For \(\underline{e} < \overline{e}\) the function \(\psi(\cdot\,; \underline{e}, \overline{e})\) is continuous and non-decreasing, equals zero for \(e \le \underline{e}\) and one for \(e \ge \overline{e}\), and
+joins both ends with zero slope: on \((\underline{e}, \overline{e})\) its derivative is \(6t(1-t)/(\overline{e}-\underline{e})\), which is positive and vanishes at \(t = 0\) and
+\(t = 1\).
+\end{lemma}
+
+\begin{proof}
+On \((\underline{e},\overline{e})\) write \(\psi = 3t^{2} - 2t^{3}\) with \(t = (e-\underline{e})/(\overline{e}-\underline{e})\), so \(d\psi/de = 6t(1-t)/(\overline{e}-\underline{e})\), and \(0 < t < 1\) makes it
+positive. The clamp makes the two outer pieces constant, and \(\psi(0) = 0\), \(\psi(1) = 1\) make the pieces meet.
+\end{proof}
 
 Writing \(\psi_x\) for the ramp of parameter \(x\) with its own ends,
 the parameters are
@@ -961,7 +1282,14 @@ the parameters are
 M(e) &= \psi_{M}(e) &&\text{metallic strength}
 \end{aligned}}\end{equation}
 
-with the ends in tbl.~\ref{tbl:ramps}. The texel count takes the powers
+\begin{definition}[Reveal map]\label{def:reveal}
+Given a tuning, the \emph{reveal map} sends \(e \in [0,1]\) (a value outside is first clamped into it) to the stage of
+\defref{def:stages} and the five parameters of (\ref{eq:params}): a texel count \(\tau\), a mist \(\mu\), a saturation \(\sigma\), a hue
+span \(\eta\) in degrees and a metallic strength \(M\), each from its own ramp \(\psi_{x}(\cdot\,; \underline{e}_{x}, \overline{e}_{x})\) with ends \(\underline{e}_{x}
+< \overline{e}_{x}\) in \([0,1]\). It is the function \texttt{reveal} of \breaktt{src/reveal/reveal.ts}, and it is pure.
+\end{definition}
+
+The ends are in tbl.~\ref{tbl:ramps}. The texel count takes the powers
 of two from 2 to 16, stepping where \(1 + 3 \psi_\tau\) crosses a half.
 The curves are drawn from \texttt{reveal()} itself
 (fig.~\ref{fig:curves}).
@@ -1026,17 +1354,37 @@ hue span & one hue & 0.6 & 0.85 \\
 metallic & matte & 0.85 & 1 \\
 \end{longtable}
 
-The ramps are ordered on purpose, and the order is checked
-(sec.~\ref{sec:invariants}).
+\begin{proposition}[The ends and the direction]\label{prop:reveal-monotone}
+Let every ramp of a tuning have ends \(0 \le \underline{e}_{x} < \overline{e}_{x} \le 1\). Then \(\tau\), \(\sigma\), \(\eta\) and \(M\) do not decrease and \(\mu\) does
+not increase as \(e\) grows; the reveal map sends \(0\) to the least texel count, full mist, gray, one hue and matte, and sends \(1\) to
+the greatest texel count, no mist, full saturation, the whole wheel and full sheen; and \(\tau\) takes only powers of two.
+\end{proposition}
+
+\begin{proof}
+By \lemref{lem:ramp} each \(\psi_{x}\) is non-decreasing with \(\psi_{x}(0) = 0\) and \(\psi_{x}(1) = 1\), because \(\underline{e}_{x} \ge 0\) and \(\overline{e}_{x} \le 1\).
+Then \(\sigma\), \(\eta\) and \(M\) are non-decreasing images of \(\psi_{x}\), \(\mu = 1 - \psi_{\mu}\) is non-increasing, and \(\tau\)
+is a non-decreasing function of \(\psi_{\tau}\) because rounding and \(x \mapsto 2^{x}\) are.
+\end{proof}
+
+The proposition is the reason the first two invariants of
+sec.~\ref{sec:invariants} are cheap to keep: they follow from the shape
+of the ramps, and \texttt{checkTuning} tests the shape first. The order
+of the ramps relative to one another is not a consequence of the
+definition and is the content of the remaining invariants. \textbf{Held
+in} \breaktt{src/reveal/reveal.ts}; \textbf{checked by}
+\breaktt{tests/reveal.test.ts} (the ramp moves one way, the ends are
+fixed) and by the golden table of \texttt{reveal()} at 101 points.
+\textbf{Not shown:} that the stored table is the right look; it pins the
+look the paper describes and fails when it moves.
 
 \subsubsection{Tuning}\label{sec:tuning}
 
 The numbers that shape the curves are one plain value,
 \texttt{RevealTuning}, which a project may replace; the views, the sight
-cap, the stage events and sound read it from the game state.
-\texttt{checkTuning} checks every invariant of sec.~\ref{sec:invariants}
-on a grid of 2001 points and around every ramp end and stage start, and
-booting refuses a project whose tuning breaks any.
+cap, the stage events and sound read it from the game state. A tuning is
+\emph{accepted} when \texttt{checkTuning} returns no sentence for it,
+and booting refuses a project whose tuning is not accepted
+(sec.~\ref{sec:project}).
 
 \subsection{Drawing a colour}\label{sec:colour}
 
@@ -1066,6 +1414,76 @@ floor \(f\) tints grays with the signature hue while few hues are open,
 so the single colour reads on stone as well as grass. The third line
 only adds light. A view snaps texture coordinates to the texel count,
 \(\operatorname{quantize}(u, \tau) = (\lfloor u\tau \rfloor + \tfrac{1}{2})/\tau\).
+The steps are drawn in order (fig.~\ref{fig:ar_colour}).
+
+\begin{definition}[Colour function]\label{def:colour}
+The \emph{colour function} is \(\operatorname{apply}(\mathbf{c}, p, h_{s}, q, x) \mapsto \mathbf{u}'\), with \(\mathbf{c}\) a source colour
+in red, green and blue, \(p\) the parameters of \defref{def:reveal} and \(h_{s}\), \(q\) and \(x\) as above. It converts \(\mathbf{c}\) to hue,
+saturation and lightness \((h, s, l)\), forms \(\mathbf{u}\) from \(h'\), \(s'\) and \(l'\) of (\ref{eq:colour}), and mixes \(\mathbf{u}\) toward the
+mist colour by the weight in the last line. A region may carry a colour order and a mist tint; the order replaces the symmetric
+window of the first line, and the tint moves the mist colour toward a hue by an amount proportional to \(\sigma\)
+([@sec:regions]). It is the function \texttt{applyReveal}, with its allocation-free form \texttt{applyRevealInto}, which is the one
+copy of the arithmetic.
+\end{definition}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={What happens to one pixel between a texture sample and the frame: hue window, saturation, lightness and glint, mist, with the parameter or view input that each step takes.}]{../figures/fig_ar_colour.png}
+\caption{What happens to one pixel between a texture sample and the
+frame, in the order the source applies it, with the parameter or view
+input that each step takes. Note that the five parameters of the reveal
+map are the only things that depend on how well the place is known, and
+that the mist step comes last.}\label{fig:ar_colour}
+\end{figure}
+
+\begin{proposition}[Zero saturation gives gray]\label{prop:gray}
+If \(\sigma = 0\) then for every source colour, signature hue, highlight, veil and region palette the colour function returns a
+colour whose red, green and blue are equal.
+\end{proposition}
+
+\begin{proof}
+With \(\sigma = 0\) the saturation \(s' = \max(s, f)\,\sigma\) is zero, so the chroma of the conversion to red, green and blue is
+zero and the three channels are all the lightness \(l'\). The mist colour is a gray, and a region's tint is scaled by \(\sigma\), so
+it is zero as well; mixing a gray toward a gray leaves the three channels equal.
+\end{proof}
+
+The proposition is what makes the cheapest picture honest: ground at or
+below the saturation ramp's start is gray whatever was painted on it.
+\textbf{Held in} \breaktt{src/reveal/reveal.ts}
+(\texttt{applyRevealInto}); \textbf{checked by} the test that unexplored
+ground is exactly gray whatever the source colour
+(\breaktt{tests/reveal.test.ts}), and, on drawn frames, by the tests that
+a world with no exploration draws without a coloured pixel in each of
+the three views (\breaktt{tests/views.test.ts},
+\breaktt{tests/chase.test.ts}). \textbf{Not shown:} that every pixel of a
+frame goes through the colour function. The frame tests show it for the
+worlds they draw, but nothing prevents a new drawing path from bypassing
+it, and that, not the arithmetic, is the part a review has to watch.
+
+\begin{procedure}[Drawing one pixel through the reveal]\label{alg:pixel}
+For a ground or wall pixel of a view that reads the world through a tile:
+\begin{enumerate}
+\item Find the world point the pixel shows and the tile \(t\) that holds it, by the view's own geometry.
+\item Read exploration: the stored value \(E(t)\), or, when a neighbour differs, the value interpolated from the four nearest tile
+  centres and rounded to one part in 1024; take the parameters \(p\) of the reveal map for that value, keeping the texel
+  count of tile \(t\) so blocks stay on the grid.
+\item Apply the region of \(t\): its colour order and mist tint join \(p\).
+\item Snap the texture coordinates to \(\tau\) and sample the tile's texture; while the detail level is not whole, sample the two
+  nearest levels and mix them by the fractional part (or dither between them).
+\item From the view's highlight band \(\beta\) form \(q\) by (\ref{eq:highlight}) when \(M > 0\), and form the extra veil \(x\) from
+  distance haze and, if drawn, the drifting mist.
+\item Evaluate the colour function and, if the stage marks are on, lay the mark of the stage over the result.
+\item Write the pixel.
+\end{enumerate}
+\end{procedure}
+
+The steps of \algref{alg:pixel} are the one loop body that
+\breaktt{src/render/firstperson.ts} runs for each ground pixel, with the
+top-down and chase views using the same functions. \textbf{Checked by}
+\breaktt{tests/field.test.ts} (smoothing is exact at a tile centre and
+continuous across an edge), \breaktt{tests/detail.test.ts} and the golden
+frames. \textbf{Not shown:} the order of its steps is a description of
+the code and not a thing a type enforces.
 
 \subsubsection{Detail without popping}\label{sec:detail}
 
@@ -1166,9 +1584,9 @@ under simulated colour-vision deficiency \citep{machado2009}.
 \textbf{Sound.} Sound follows the same value under the same tuning. The
 cutoff of a low-pass filter on the music runs from 600 hertz in unknown
 ground to 18000 hertz, geometrically in a smoothstep of exploration up
-to the Mono start \(e_M\) (eq.~\ref{eq:cutoff}),
+to the Mono start \(\theta_{2}\) (eq.~\ref{eq:cutoff}),
 
-\begin{equation}\protect\phantomsection\label{eq:cutoff}{\nu(e) = \nu_{\text{fog}}\Big(\frac{\nu_{\text{open}}}{\nu_{\text{fog}}}\Big)^{\psi(e;\,0,\,e_{M})}}\end{equation}
+\begin{equation}\protect\phantomsection\label{eq:cutoff}{\nu(e) = \nu_{\text{fog}}\Big(\frac{\nu_{\text{open}}}{\nu_{\text{fog}}}\Big)^{\psi(e;\,0,\,\theta_{2})}}\end{equation}
 
 so fog is muffled (\(\nu_{\text{fog}}\) and \(\nu_{\text{open}}\) are
 the two cutoffs). Music voices grow with the stage to 8 from Spectrum,
@@ -1176,69 +1594,193 @@ and a shimmer joins at Metallic.
 
 \subsection{Invariants}\label{sec:invariants}
 
-These hold for every view and every tuning that boot accepts, each
-checked in \texttt{checkTuning} or on drawn frames by a test.
+The invariants hold for every tuning that boot accepts and for every
+view. Three kinds of evidence back them. Those that follow from the
+shape of the ramps are proved (\propref{prop:reveal-monotone}). The
+order of the ramps is checked by \texttt{checkTuning}, which samples a
+grid of 2001 points together with a hair either side of every ramp end,
+stage start and the sight cap, within a tolerance of \(10^{-9}\);
+because every parameter is monotone, a violation of an order condition
+is an interval that begins at a ramp end, so sampling just past each end
+finds any overlap wider than the hair and no narrower one. And the
+picture is held by tests on drawn frames. Each invariant below says
+which.
 
-\begin{itemize}
-\tightlist
-\item
-  \textbf{The ends are fixed.} Unseen exploration draws the coarsest,
-  gray, fully misted look; full exploration draws the finest.
-\item
-  \textbf{Stages come in order}, and \textbf{every parameter moves one
-  way} as exploration grows.
-\item
-  \textbf{The order is fixed:} detail before colour, saturation full
-  before any second hue, clear air before more hues, no metal before the
-  whole wheel.
-\item
-  \textbf{Sight alone ends at one full colour.}
-\item
-  \textbf{An unexplored world drawn in any view contains no coloured
-  pixel.}
-\end{itemize}
+\begin{invariant}[The ends are fixed]\label{inv:ends}
+At \(e = 0\) the reveal map gives the least texel count, full mist, gray, one hue and matte; at \(e = 1\) it gives the greatest texel
+count, no mist, full colour, the whole wheel and full sheen.
+\end{invariant}
+
+\begin{invariant}[The tuning is well formed]\label{inv:wellformed}
+Each ramp runs from a smaller number to a larger one inside \([0,1]\); the stage starts rise strictly inside \((0,1)\); and the sight cap
+offset is not negative.
+\end{invariant}
+
+\begin{invariant}[Every parameter moves one way]\label{inv:monotone}
+As \(e\) grows \(\tau\), \(\sigma\), \(\eta\) and \(M\) do not fall and \(\mu\) does not rise.
+\end{invariant}
+
+\begin{invariant}[The ramps are ordered]\label{inv:ramp-order}
+At every \(e\): if \(\sigma > 0\) then \(\tau \ge 8\) (detail comes before colour); if \(\eta > 0\) then \(\sigma = 1\) (no hue opens before saturation is
+full) and \(\mu = 0\) (clear air comes before more hues); if \(M > 0\) then \(\eta\) is the whole wheel (no metal before every hue).
+\end{invariant}
+
+\begin{invariant}[Gray to the first stage, one hue to the third]\label{inv:gray}
+If \(e \le \theta_{1}\) then \(\sigma = 0\), so by \propref{prop:gray} the tile is exactly gray, whatever its source colour. If \(e <
+\theta_{3}\) then \(\eta = 0\): below the Spectrum start every coloured pixel carries the region's signature hue.
+\end{invariant}
+
+\begin{invariant}[Sight alone ends at one full colour]\label{inv:sight-cap}
+The sight cap lies between zero and the Spectrum start, and at the cap \(\sigma = 1\) and \(\eta = 0\).
+\end{invariant}
+
+\textbf{Held in} \texttt{checkTuning} of \breaktt{src/reveal/reveal.ts},
+which returns one sentence naming each invariant it finds broken.
+\textbf{Checked by} \breaktt{tests/reveal.test.ts}: the default tuning
+keeps every invariant, a tuning that breaks each one is rejected with
+its name, a thin overlap between saturation and hue is found by
+sampling, and a tuning that keeps them but changes the picture still
+passes. \textbf{Not shown:} \invref{inv:ends}, \invref{inv:wellformed}
+and \invref{inv:monotone} are proved for a well-formed tuning, and the
+rest are decided by sampling. The default tuning has
+\(\theta_{3} - e_{\mathrm{cap}}\) positive, but a tuning with an offset
+of zero is accepted, and then the sight cap sits at the Spectrum start;
+\invref{inv:sight-cap} is the general form, and the sentence that sight
+alone stays in Mono holds for the default tuning and any whose offset is
+positive.
+
+The same conditions on drawn frames are two properties that tests check
+on the real views and that nothing proves.
+
+\begin{property}[An unexplored world has no coloured pixel]\label{ppt:no-colour}
+Drawn with every tile at zero, each of the three views produces a frame in which every pixel has equal red, green and blue.
+\end{property}
+
+\begin{property}[Sight alone shows one colour]\label{ppt:one-colour}
+Drawn with every tile at the sight cap, each of the three views produces a frame in which every coloured pixel carries the
+signature hue of its region, apart from the mist tint.
+\end{property}
+
+\textbf{Checked by} \breaktt{tests/views.test.ts} and
+\breaktt{tests/chase.test.ts}, on the starter project. \textbf{Not
+shown:} the tests draw one project and a few scenes; the invariants
+above, \invref{inv:gray} among them, are about the function, and these
+two properties are about every code path that draws, which only the
+golden frames and further scenes could widen.
 
 \section{The simulation}\label{sec:simulation}
 
-This section shows what the simulation holds and does: the state and the
-step that advances it, maps and story, the rules of creatures, battles
-and capture, growth, and saves. It is the one place where a fact of the
-world lives, and it knows which view is active only to interpret the
-controls.
+This section establishes what the simulation holds and what it does. It
+defines the state and the intent, the step as a transition with an
+ordered procedure, and the story and the battle as data and as a state
+machine. The simulation is the one place where a fact of the world
+lives; it knows which view is active only to interpret the controls.
 
 \subsection{State, intents and the fixed step}\label{sec:step}
 
-The state, \texttt{GameState}, is one plain object: the current map and
-its exploration field, the player, the active view, the clock, beacons,
-deeds, entities, the event queue, the reveal tuning, encounter
-generators, the party, the story, the world of maps and the battle in
-progress.
+\begin{definition}[Game state]\label{def:state}
+A \emph{game state} \(G\) is one record of plain data. Its components are the map being played and its exploration field
+(\defref{def:field}); the player, a position and a facing, with the walk memory the top-down view needs; the active view, one of
+\texttt{topdown}, \texttt{chase} and \texttt{firstperson}; the clock, in simulated seconds; the lit beacons; the deeds
+requested and not yet applied (\defref{def:deed}); the things on the map; the event queue; the bookkeeping that tells a crossing
+from a position held; the reveal tuning; the encounter tables with the generator that rolls them; the party, the storage and the
+book of what is known of each species; the story, which is fixed when the world is loaded, and its progress (flags, inventory,
+tasks done and the script that runs); the maps of the world with the state of each; the battle in progress, or none; the
+species and moves a battle reads, from the project; and, once set, the place the player last rested.
+\end{definition}
 
-An \textbf{intent} is what the player wants this step: two axes, a turn,
-a view toggle, and optionally a direct choice of view, a mouse turn, a
-sprint, an interaction, a confirmation that a dialogue box or a finished
-battle was closed, and a battle choice. The toggle steps through the
-views in a fixed order, top-down, chase, first person, and back to the
-start; the direct choice names one. Both go through one function that
-the step and the battle step call, so a switch means the same during a
-battle. From above the axes are compass directions; in the chase and
-first-person views they are strafe and forward, and that is the only
-thing about the active view that the simulation reads.
+The components and the module that writes each are drawn in
+fig.~\ref{fig:ar_state}.
 
-The step is \breaktt{step(state,\ intent,\ dt)}, and the time it advances
-is an argument. The fixed step is the convention of its callers, the
-playtest, the player and the replay, which all advance by the same time,
-60 steps per second. In order, a step does only battle work while a
-battle is on; freezes movement while a script runs; switches the view if
-asked; moves the player; raises exploration (sec.~\ref{sec:sight});
-lights a beacon and applies deeds (sec.~\ref{sec:deeds}); queues
-crossing events and rolls the encounter table of a zone entered; on
-entering a tile starts its scripts and takes a warp; interacts with the
-target; runs the running script; lets challengers notice the player and
-advances the clock; and begins a battle that was asked for, in the same
-step. When a tile reaches a new stage in a step, and when a battle is
-left or a one-shot deed has been applied, the step also asks the growth
-rule, described below.
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The components of GameState, read from its interface, each with the module of the simulation that writes it: the step itself, another simulation module, the presentation that empties the event queue, or nothing after boot.}]{../figures/fig_ar_state.png}
+\caption{The game state as a structure. Each box is a component of the
+state and its colour says which module writes it; the components that
+are fixed once the game is built are gray. Note that every component is
+written from the simulation layer, and that the event queue is the one
+component another layer, the presentation, empties.}\label{fig:ar_state}
+\end{figure}
+
+\begin{definition}[Intent]\label{def:intent}
+An \emph{intent} \(a\) is what the player wants in one step: two movement axes and a turn, each in \([-1, 1]\); a request to step
+through the views and, optionally, a direct choice of one; optionally a mouse-look angle, a sprint, an interaction and a
+confirmation that a dialogue box or a finished battle was closed; and, optionally, a battle choice. The idle intent has every axis
+zero and every request false. From above the axes are compass directions; in the chase and first-person views they are strafe
+and forward, and that is the only thing about the active view that the step reads for movement.
+\end{definition}
+
+The toggle steps through the views in a fixed order, top-down, chase,
+first person, and back to the start; the direct choice names one. Both
+go through one function that the step and the battle step call, so a
+switch means the same during a battle. A state is plain data: a walk
+over the object graph of a freshly booted game of each shipped game,
+made for this paper, finds no function-valued component and no handle to
+the browser. The sight cache of the field is derived from the map and
+rebuilt on demand, so it is not part of what a state means.
+
+\begin{definition}[Step]\label{def:step}
+The \emph{step} is the transition \(G' = \operatorname{step}(G, a, \Delta t)\) from a state, an intent and a duration to the next state,
+together with the events it appends to the queue of \(G'\). While a battle is on, only the battle step runs: it reads the view
+switch, the battle choice and the confirmation, and neither the clock nor the world advances. Otherwise the phases of
+\algref{alg:step} run in order and the clock advances by \(\Delta t\). The step never removes an event from the queue.
+\end{definition}
+
+The step is \breaktt{step(state,\ intent,\ dt)} in
+\texttt{src/sim/step.ts}, and the time it advances is an argument. The
+fixed step is the convention of its callers, the playtest, the player
+and the replay, which all advance by the same time, 60 steps per second.
+The code mutates the state it is given and returns nothing; the
+transition of \defref{def:step} is the map from the state before the
+call to the state after it, and where this paper writes \(G'\) it means
+the state after the call.
+
+\begin{procedure}[The step]\label{alg:step}
+For a state \(G\), an intent \(a\) and a duration \(\Delta t\), when no battle is on:
+\begin{enumerate}
+\item If a script is running, set the movement part of \(a\) to nothing: the player stands still, and the view may still be switched.
+\item Switch the view if \(a\) asks, and queue a view-changed event.
+\item Move the player: from above by the tile-walk rule, on the ground by turning and then moving along the facing and the strafe,
+  trying each axis on its own against solid tiles, blocking things and the step of the ground, so that walls are slid along.
+\item Raise exploration by sight (\defref{def:sight}).
+\item If the player's tile is a beacon, light it once and set its flag; request the beacon deed.
+\item Apply every requested deed (\defref{def:deed}), and if any was a one-shot deed ask the growth rule.
+\item Compare the player's tile, region and the stages of the tiles near the player with the bookkeeping, and queue the
+  crossing events: a tile entered, a region entered, a stage reached.
+\item Roll the encounter table of a zone just entered, drawing from the game's generator.
+\item If a stage was reached in this step, ask the growth rule.
+\item If the tile changed, start the scripts of the tile entered and take a warp that was walked onto.
+\item If \(a\) asks, interact with the target.
+\item Run the running script for \(\Delta t\) and let challengers notice the player.
+\item Advance the clock by \(\Delta t\).
+\item Begin a battle that an encounter or a script asked for in this step.
+\end{enumerate}
+\end{procedure}
+
+The same order is drawn as a numbered flow in fig.~\ref{fig:ar_step}.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={One call of step() as a numbered flow, in the order of its source: the battle check, the script check, the view switch, movement, sight, beacons, deeds, crossings, encounters, growth, scripts, interaction, the clock and the start of a battle.}]{../figures/fig_ar_step.png}
+\caption{The step in order, drawn from the order of the calls in
+\protect\texttt{src/sim/step.ts}. A step that finds a battle on takes
+only the first branch. Note that exploration is written in two phases
+only, sight and deeds, and that a battle that is asked for begins in the
+same step.}\label{fig:ar_step}
+\end{figure}
+
+The procedure is the body of \texttt{step} read from top to bottom; the
+order of the calls is checked when the diagram is drawn, which stops if
+the calls in the file change order, and recordings pin the behaviour,
+because any change to a phase changes a digest
+(sec.~\ref{sec:recordings}). \textbf{Held in} \texttt{src/sim/step.ts},
+\texttt{src/sim/view.ts}, \texttt{src/sim/walk.ts} and
+\breaktt{src/sim/battles.ts}. \textbf{Checked by}
+\breaktt{tests/replay.test.ts}, \breaktt{tests/walk.test.ts},
+\breaktt{tests/triple-view.test.ts} and \breaktt{tests/battles.test.ts}.
+\textbf{Not shown:} that a phase touches nothing outside its own
+components; the single-writer claim of sec.~\ref{sec:views} is about
+layers, not about phases within one.
 
 \textbf{Tile steps from above, free movement on the ground.} Positions
 are continuous in every view. From above, the rule that turns a press
@@ -1286,20 +1828,79 @@ step. One script runs at a time, and a line of dialogue waits for the
 confirmation intent, so a recording that carries intents carries the
 script as well.
 
+\begin{definition}[Story]\label{def:story}
+A \emph{story} is the data of a world's scripts and the state they change. A \emph{flag} is true or false and a \emph{counter} is a
+whole number; the game adds read-only names for a lit beacon, a finished task and an item count. A \emph{condition} is a
+comparison of one of these names with a value, or a conjunction, a disjunction or a negation of conditions. A \emph{script} is a
+list of steps, each of a fixed set of kinds and each optionally guarded by a condition. A \emph{trigger} starts a script: the game
+beginning, an interaction with a named thing, a tile entered, or a flag taking a value. A \emph{task} is a name, an optional
+region and map, and a condition; the first time its condition holds it is done once, a task-completed event is raised and its
+own script runs. A \emph{beacon} is a tile that lights once when the player stands on it and then holds a deed (\defref{def:deed}).
+Progress is the values of flags and counters, the inventory, the tasks done and the one script that runs, with where it has
+reached and what it waits for.
+\end{definition}
+
+The model is drawn in fig.~\ref{fig:ar_story}.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The model of scripts: triggers start a script, its steps change flags, items, things, places and battles or request a deed, tasks complete once and run a script, and beacons and deeds are the only way the exploration field rises past sight.}]{../figures/fig_ar_story.png}
+\caption{The model of scripts, tasks, deeds and beacons. Triggers start
+scripts; a script's steps set flags, give items, warp, start a battle or
+request a deed; flags and beacons feed the conditions of tasks; a
+finished task runs its own script, and a deed raises the exploration
+field. Note that the field is raised only by deeds and sight, never by a
+script directly.}\label{fig:ar_story}
+\end{figure}
+
+One script runs at a time and the others a trigger starts meanwhile
+queue behind it. A script runs one step after another until a step
+waits: a line of dialogue waits for the confirmation intent, a battle
+with a wait flag waits until the battle ends, and a pause counts down
+simulated time. Because the progress of a script is part of the state
+and the dialogue box only raises the confirmation, a recording that
+carries intents carries the script as well. A step that would start more
+than 64 scripts, or a task chain that runs more than that many rounds,
+fails with a sentence naming the script, which is how two events that
+set each other off are caught. \textbf{Held in}
+\breaktt{src/sim/script.ts}, \breaktt{src/sim/flags.ts} and
+\breaktt{src/content/script.ts}. \textbf{Checked by}
+\breaktt{tests/script.test.ts}, \breaktt{tests/script-maps.test.ts} and
+the playthrough tests, which replay whole games
+(sec.~\ref{sec:recordings}). \textbf{Not shown:} that a script cannot
+loop for ever in a way the limit does not catch; the limit counts
+scripts started and rounds of tasks, not the steps of one script, which
+the length bound of a script limits instead.
+
 \subsection{Creatures and the rules of play}\label{sec:rules}
 
 The rules are pure functions in a layer that imports only the base.
 Creatures carry a hue instead of a named element, so the combat chart is
-the colour wheel itself (fig.~\ref{fig:hues}). An attack of hue \(a\)
-against a defender of hue \(d\), in degrees, is scaled by a multiplier
-\(m\) (eq.~\ref{eq:effectiveness}),
+the colour wheel itself (fig.~\ref{fig:hues}). An attack of hue
+\(h_{a}\) against a defender of hue \(h_{d}\), in degrees, is scaled by
+a multiplier \(m\) (eq.~\ref{eq:effectiveness}),
 
-\begin{equation}\protect\phantomsection\label{eq:effectiveness}{m(a, d) = 1 + \tfrac{1}{2}\sin(a - d)}\end{equation}
+\begin{equation}\protect\phantomsection\label{eq:effectiveness}{m(h_{a}, h_{d}) = 1 + \tfrac{1}{2}\sin(h_{a} - h_{d})}\end{equation}
 
 which ranges from 0.5 to 1.5. An attack is strongest against a hue a
 quarter of the wheel behind its own and weakest against one a quarter
 ahead, and an achromatic creature or move is always even. The chart a
 player learns is the wheel the world is painted with.
+
+\begin{lemma}[The chart is balanced]\label{lem:effectiveness}
+For hues \(h_{a}\) and \(h_{d}\) the multiplier \(m\) lies between 0.5 and 1.5, and the two directions of a
+pairing sum to two: \(m(h_{a}, h_{d}) + m(h_{d}, h_{a}) = 2\). When either hue is missing the multiplier is one, and the sum is two too.
+\end{lemma}
+
+\begin{proof}
+\(\sin\) is odd, so \(\sin(h_{a} - h_{d}) + \sin(h_{d} - h_{a}) = 0\) and the sum is \(2 + \tfrac{1}{2}\cdot 0\); and \(\lvert \sin \rvert \le 1\) bounds
+\(m\) between one half and three halves.
+\end{proof}
+
+The lemma is the balance of the chart: what one side gains by hue the
+other loses. \textbf{Held in} \breaktt{src/rules/elements.ts};
+\textbf{checked by} \breaktt{tests/battle.test.ts} (hue advantage
+multiplies damage, and the two directions of a pairing sum to two).
 
 \begin{figure}
 \centering
@@ -1327,15 +1928,70 @@ equals the higher staged pace goes first, and a tie is one seeded draw.
 Stats take stages from minus to plus 6. A hit does the damage given by
 eq.~\ref{eq:damage},
 
-\begin{equation}\protect\phantomsection\label{eq:damage}{b = \Big\lfloor \frac{p\,(\ell + 9)\,A}{G \cdot 36} \Big\rfloor, \qquad \text{damage} = \max\big(1,\ \lfloor b\, r\, m \rfloor\big)}\end{equation}
+\begin{equation}\protect\phantomsection\label{eq:damage}{b = \Big\lfloor \frac{p\,(n + 9)\,A}{K \cdot 36} \Big\rfloor, \qquad \text{damage} = \max\big(1,\ \lfloor b\, r\, m \rfloor\big)}\end{equation}
 
-where \(p\) is the move's power, \(\ell\) the user's level, \(A\) the
-user's staged force or pace, \(G\) the target's staged guard, \(m\) the
-hue multiplier rounded to hundredths and \(r\) a spread drawn once from
-90 to 100 percent, written as a fraction; the damage never exceeds the
-target's remaining vigor. The scramble has power 30, no hue and a recoil
-of 25 percent of the damage dealt. A run gains 15 percentage points for
-each earlier failure.
+where \(p\) is the move's power, \(n\) the user's level, \(A\) the
+user's staged force or pace, \(K\) the target's staged guard, \(m\) the
+hue multiplier (\lemref{lem:effectiveness}) rounded to hundredths and
+\(r\) a spread drawn once from 90 to 100 percent, written as a fraction;
+the damage never exceeds the target's remaining vigor. The scramble has
+power 30, no hue and a recoil of 25 percent of the damage dealt. A run
+gains 15 percentage points for each earlier failure.
+
+\begin{definition}[Battle and resolver]\label{def:battle}
+A \emph{battle} is a record of plain data: its kind, wild or trainer; the number of the turn about to be chosen; a phase, one of
+\texttt{choose}, \texttt{replace} and \texttt{ended}; the sides that owe a switch; an outcome, won, lost, fled or captured, or none;
+two sides, each a party with the creature in play, the stat stages of that creature and the failed attempts to run; the positions
+that have fought the creature in play; the lens shift a bag item has added; and its generator as a seed and a count of draws. The
+\emph{resolver} is the function \texttt{choose} of \breaktt{src/rules/battle.ts}: from a battle, one action for each side and the
+project's species and moves, it returns the next battle and the list of events that happened.
+\end{definition}
+
+\begin{proposition}[The battle is a state machine]\label{prop:battle-machine}
+Let \(B\) be a battle whose phase is not \texttt{ended}, and let \((B', \varepsilon)\) be the resolver's result for legal actions. From
+\texttt{choose}, \(B'\) is \texttt{ended} with an outcome, or \texttt{replace} with the sides whose creature fell and the turn
+advanced by one, or \texttt{choose} with the turn advanced by one. From \texttt{replace}, \(B'\) is \texttt{choose} with the same turn. The phase
+\texttt{ended} has no successor: the resolver refuses it. The result is a function of \(B\), the actions and the data, and \(B\)
+itself is not changed.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+The resolver builds a working copy of \(B\) and replays the generator from its seed by the number of draws already made, so
+every draw it takes is the next one of the sequence \(B\) names; it returns a new record carrying the generator's new count. The
+three exits from \texttt{choose} are the three ways the code finishes a turn, and the exit from \texttt{replace} is the only one
+it has.
+\end{proof}
+
+The two layers of the machine are drawn in fig.~\ref{fig:ar_battle}.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The battle as a state machine in two layers: the resolver phases choose, replace and ended with what moves between them, and the simulation around them that begins a battle and ends it on a confirmation.}]{../figures/fig_ar_battle.png}
+\caption{The battle as a state machine, in two layers. Inside, the
+resolver's phases: choose, replace and ended, with what moves a battle
+between them. Outside, what the simulation adds: a battle begins from an
+encounter or a script, the world stands still while it is on, and a
+confirmation after it has ended hands the party back. Note that ended is
+left only by the confirmation, and never by another
+turn.}\label{fig:ar_battle}
+\end{figure}
+
+In the simulation the battle is one more component of the state. It
+begins when an encounter or a script asks and the project has battle
+data, a creature able to act and a valid opponent; the opponent's choice
+is a seeded function of the battle's own seed and where it stands, so
+the same battle always gets the same choice; a replacement the opponent
+alone owes is made at once; and a finished battle stays in the state
+until a confirmation leaves it. \textbf{Held in}
+\breaktt{src/rules/battle.ts} and \breaktt{src/sim/battles.ts}.
+\textbf{Checked by} \breaktt{tests/battle.test.ts}, which holds that the
+same seed and choices give the same battle event for event, that the
+input is never changed, and that many seeded random battles between the
+starter's species terminate without reaching an illegal state; and by
+\breaktt{tests/battles.test.ts} for the simulation's side. \textbf{Not
+shown:} that every battle terminates. The test samples seeded battles,
+and the uses of moves and the recoil of the scramble make a stalemate
+unlikely, but no argument is given for all.
 
 \textbf{Capture.} Attuning the lens to a creature in a wild battle comes
 before moves, so a failed attempt costs the turn. The odds \(P\) are a
@@ -1345,12 +2001,36 @@ plain function of what is known (eq.~\ref{eq:capture}):
 
 where \(\omega = 1 - v / v_{\max}\) is the share of vigor lost (\(v\) is
 the target's current vigor and \(v_{\max}\) its greatest),
-\(\alpha = \tfrac{1}{2}(1 + \cos(\lambda - \kappa))\) is how near the
-lens hue \(\lambda\), the signature hue of the region the player stands
-in, is to the creature's hue \(\kappa\) (0.5 when either is missing),
-\(\phi\) is the species' knowledge, \(\delta\) is the shift of a lens
-filter, at most 50 percentage points, \(P_{\min}\) is 0.05 and
-\(P_{\max}\) is 0.95: no attempt is hopeless and none is certain.
+\(\alpha = \tfrac{1}{2}(1 + \cos(h_{\mathrm{l}} - h_{\mathrm{c}}))\) is
+how near the lens hue \(h_{\mathrm{l}}\), the signature hue of the
+region the player stands in, is to the creature's hue \(h_{\mathrm{c}}\)
+(0.5 when either is missing), \(\phi\) is the species' knowledge,
+\(\delta\) is the shift of a lens filter, at most 50 percentage points,
+\(P_{\min}\) is 0.05 and \(P_{\max}\) is 0.95: no attempt is hopeless
+and none is certain. The code also reads each of \(\omega\), \(\alpha\)
+and \(\phi\) and the shift as a share clamped to zero and one, treats a
+number that is not finite as zero, and rounds the result to hundredths.
+
+\begin{proposition}[Capture odds]\label{prop:capture}
+For every input the odds \(P\) of (\ref{eq:capture}), as the code computes them, are a multiple of one hundredth between \(P_{\min}\) and
+\(P_{\max}\). They do not fall as the share of vigor lost grows, as the two hues come nearer, as the species is better known or as the
+lens shift grows. One attempt draws one number \(\xi\) from the battle's generator and succeeds exactly when \(\xi < P\).
+\end{proposition}
+
+\begin{proof}
+The three weights sum to one and each share is in \([0,1]\), so \(\theta \in [0,1]\) and the lifted value lies between \(P_{\min}\) and
+\(P_{\min} + (P_{\max} - P_{\min}) + \delta\); the cap at \(P_{\max}\) and then the floor \(P_{\min}\) bring it inside, and both are
+multiples of one hundredth, so rounding to hundredths keeps it inside. Each share is a non-decreasing function of the quantity named,
+and minimum, sum and rounding preserve that.
+\end{proof}
+
+\textbf{Held in} \breaktt{src/rules/capture.ts}; \textbf{checked by}
+\breaktt{tests/capture.test.ts} (odds rise with weakness, accord and
+familiarity; they stay within the floor and the ceiling at every end and
+survive bad numbers; the same seed gives the same outcome). \textbf{Not
+shown:} the draw is uniform only if the generator is; the generator's
+distribution is not tested, and the odds describe the draw and not any
+rate of success a player will see.
 
 \textbf{Opponents and rest.} A challenger is a map entity that battles
 with its whole party, at one of 3 skills, with randomness that is a
@@ -1395,14 +2075,54 @@ sec.~\ref{sec:recordings}.
 
 \section{Three views and their parity}\label{sec:views}
 
-This section shows how three renderers present one world and how the
-claim that they agree is tested. A view is a function from a game state,
-a frame and optional presentation options to pixels. A frame is a width,
-a height and RGBA bytes in a buffer shaped like the browser's image
-data. A view reads the state and never changes it. The consequence is
-the first promise of the paper: a tree to the north from above is the
-wall ahead on the ground, and no fact of the world depends on which view
-is showing (fig.~\ref{fig:triple}).
+This section establishes the views as functions of the state, the
+property that only the simulation writes the state, the three renderers
+and the camera of the chase view, and the parity property that says they
+present one world, with exactly what its test does and does not show.
+
+\begin{definition}[View]\label{def:view}
+A \emph{frame} \(F\) is a width, a height and red, green, blue and alpha bytes in a buffer shaped like the browser's image data. A
+\emph{view} is a function \(V\) that, given a game state \(G\), a frame and optional presentation options, writes pixels into the frame:
+\(F' = V(G, F, \mathit{opts})\). The options are presentation only: a field of view, a horizon, a mist, the stage marks. The three views
+are \texttt{drawTopDown}, \texttt{drawChase} and \texttt{drawFirstPerson}, and they are plain CPU code, the reference that any faster
+renderer must match.
+\end{definition}
+
+\begin{property}[Only the simulation writes the state]\label{ppt:single-writer}
+During the play of a game, between a boot or a load and the next restart or load, every change to a component of the state is made
+by code of the simulation layer, called from the step or from the few operations that the simulation offers (switching a map,
+beginning or ending a battle, applying a capture or a growth). A view reads the state and writes only its frame; a layer that
+listens to events or collects input does not assign to the state.
+\end{property}
+
+The property is a property of the whole tree and not of one function,
+and the types do not enforce it: the render layer may import the
+simulation, and the state's fields are not read-only. It is held by
+structure and tested by consequence. \textbf{Held in} the layer rule of
+sec.~\ref{sec:layers}, which makes the render, interface, audio, input
+and settings layers import the simulation and never the other way, and
+in the convention that the step is the one caller of the operations that
+change the state. \textbf{Checked by} a search for assignments to the
+state's components in the layers that draw, listen or read input, which
+finds none, and by the tests that drawing does not change the game
+(\breaktt{tests/views.test.ts} compares the player, the view, the clock
+and the leading values of the field before and after a draw, in each
+view; \breaktt{tests/chase.test.ts} adds the event queue and that the
+exploration field's sight cache is untouched). \textbf{Not shown:} the
+search is ours and is not a gate, so a new assignment would not fail
+anything, and the tests compare part of the state, not all of it. The
+exceptions are named and are not violations of the property as stated:
+the exported player sets the starting view once after boot; the studio's
+playtest tools can set a tile or place the player, and are refused while
+a recording is made; and the presentation empties the event queue once a
+frame. The views keep derived caches of their own, a memo of the
+player's sight set for the chase view and a memo of the attunement the
+heads-up display shows, outside the state and keyed by the map or the
+field.
+
+The consequence is the first promise of the paper: a tree to the north
+from above is the wall ahead on the ground, and no fact of the world
+depends on which view is showing (fig.~\ref{fig:triple}).
 
 \begin{figure}
 \centering
@@ -1480,8 +2200,10 @@ it went to.
 \subsection{What the views share}\label{sec:shared}
 
 Every view takes the colour of a tile through one function, so none can
-disagree about what a tile looks like. Every view reads exploration
-smoothly (sec.~\ref{sec:smoothing}), colour through
+disagree about what a tile looks like. The two properties of
+sec.~\ref{sec:invariants}, \propertyref{ppt:no-colour} and
+\propertyref{ppt:one-colour}, test this sharing. Every view reads
+exploration smoothly (sec.~\ref{sec:smoothing}), colour through
 \texttt{applyReveal()} (sec.~\ref{sec:colour}), blend between levels of
 detail (sec.~\ref{sec:detail}), apply region order, tint, borders and
 mist (secs.~\ref{sec:regions}, \ref{sec:mist}) and, from the Metallic
@@ -1505,7 +2227,20 @@ height, every low fence a ray crosses is drawn as a strip, the farthest
 first, and above the horizon a pixel is the region's sky or a ceiling
 over a roofed tile. Entities are boards stood on the ground, clipped
 against each column's wall depth. A shipped frame is 320 by 200 pixels.
-The camera turns but does not tilt, which keeps the geometry a grid.
+The camera turns but does not tilt, which keeps the geometry a grid. The
+walk of one ray over that grid is drawn in fig.~\ref{fig:ar_raycast}.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={One ray of the first-person view crossing grid cells by the raycaster's recurrence, passing two low fences and ending at a wall, in plan and in elevation along the ray.}]{../figures/fig_ar_raycast.png}
+\caption{The raycaster's grid traversal. Left, in plan: a ray leaves the
+eye and crosses cells, each step going to the nearer of the next
+vertical and horizontal cell edge; it passes two low fences, which it
+records, and ends at a wall. Right, in elevation along the ray: the low
+fences are drawn as strips from the farthest to the nearest over the
+wall behind them, because the eye is above them. Note that the search
+stops at the step limit even if it meets no wall.}\label{fig:ar_raycast}
+\end{figure}
 
 The chase view is the same raycaster drawn from another eye. A function
 draws the world from an eye, a position, a facing and a height above the
@@ -1535,6 +2270,58 @@ where the player stands, is the sky and everything about exploration and
 sight: an entity is drawn only inside the player's sight set, out to 24
 tiles. A shipped frame is the size of a first-person frame.
 
+\begin{definition}[Chase camera]\label{def:chase}
+Let \((x, y, \varphi)\) be the player's position and facing. The \emph{chase camera} is the function \texttt{chaseCamera} of the player's pose,
+the map, the blocking things in the player's sight set, two presentation preferences (reduced motion and a fixed horizon) and the frame
+height. It returns an eye at \((x, y) - \beta\,(\cos\varphi, \sin\varphi)\) looking along \(\varphi\), at a height that runs from the player's own eye height at
+\(\beta = 0\) to the camera height at full boom; a tilt that runs from none to the chase pitch over the same range, unless a preference holds
+both fixed; and a share of the player's figure to draw, zero at the hide distance and one from the show distance out. The boom \(\beta\) is
+the least of the full boom and the \emph{eased clearance} of the line behind the player, less a margin and not below zero, where the eased
+clearance is the least, over a fan of lines either side of the straight one, of the clearance of that line plus an allowance for each radian
+it lies from the straight line.
+\end{definition}
+
+\begin{proposition}[The camera is a function and stays out of walls]\label{prop:chase}
+The camera depends on nothing but the arguments of \defref{def:chase}: the same pose in the same map gives the same camera whatever came
+before. The boom satisfies \(0 \le \beta \le B\) with \(B\) the full boom, and \(\beta\) never exceeds the larger of zero and the clearance of the straight line behind the
+player less the margin, so the eye lies before the first tile on that line that stops it, or at the player when the clearance is smaller than the margin: a wall of any height, a solid tile, ground at another
+level, the edge of the map, or a blocking thing in the sight set. With the boom shortened to nothing the eye is the player's own and the
+frame is first person's.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+The fan contains the straight line with no allowance, so the eased clearance is at most the clearance of the straight line, and the
+boom is that less the margin, clipped at zero and at \(B\). The eye height, tilt and figure share are functions of \(\beta\) and the two
+preferences. Nothing is stored between calls.
+\end{proof}
+
+The camera and its two neighbours are drawn together in
+fig.~\ref{fig:ar_cameras}.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The top-down, chase and first-person cameras in plan and in elevation for one player and one wall, with the chase camera computed by chaseCamera and its boom shortened by the wall.}]{../figures/fig_ar_cameras.png}
+\caption{The three cameras in plan and in elevation, for one player and
+one wall. Left, in plan: the top-down camera sits above the player and
+looks straight down; the chase camera sits on a boom behind the player,
+which a wall shortens; the first-person eye is the player's own. Right,
+in elevation: the same player, the wall, and the three heights of eye,
+with the field of view that each sees. Note that the boom stops short of
+the wall by the margin and that the wall hides what is behind it from
+both ground cameras.}\label{fig:ar_cameras}
+\end{figure}
+
+\textbf{Held in} \breaktt{src/render/chase.ts} (\texttt{chaseCamera},
+\texttt{boomClearance}, \texttt{eased}). \textbf{Checked by}
+\breaktt{tests/chase.test.ts}: the camera is a function of the player
+alone; over random states it never enters a wall, never leaves the map
+and is only pulled in by something; it eases as the player turns; and a
+camera at the player is the first-person view byte for byte, bar the
+figure that is not drawn. \textbf{Not shown:} the random states are the
+starter's, generated worlds and random worlds with heights; and the
+equality with first person is for the picture, and holds except for the
+entities the chase view cuts to the player's sight set.
+
 A battle is the same battle in every view; from the ground views it is
 staged where the player stands, reading the state and changing none of
 it.
@@ -1554,45 +2341,45 @@ view is active and shares no drawing code with the views, only the
 geometry, and a test keeps the constants it mirrors equal to the views'
 own.
 
+\begin{property}[The views show one world]\label{ppt:parity}
+Let \(S_{v}(G)\) be the description of what view \(v\) should show for state \(G\), computed by the module \breaktt{src/render/visible.ts}, and let
+\(\Gamma\) be the states of the parity test. For every \(G \in \Gamma\): (i) what first person shows lies in the sight set of the player's tile; (ii)
+every entity the chase view shows, from the eye of \defref{def:chase}, lies in that set, while the walls and floors it shows may lie outside it; (iii) whatever the views list has
+one reveal stage, which the real pixels of every frame agree with; (iv) first person and the chase view show nothing that a large enough
+top-down frame leaves out; and (v) collision, targeting and the digest do not depend on the view: a neighbouring tile can be walked onto
+from above exactly when it can on the ground, the target is the same in every view, and three presses of the switch leave the digest as
+it was apart from three view-changed events.
+\end{property}
+
 The parity test holds the real frames to that description. It runs over
 seeded random states of the starter project and of generated worlds, 7
 worlds with 150 states each, with mixed exploration, and asserts a floor
-of 1000 states visited. For each state it requires that:
+of 1000 states visited, so \(\Gamma\) has at least that many members. It
+also asserts that the states produced floors, walls, entities and both
+gray and coloured tiles in large numbers, so a pass cannot hide an empty
+run.
 
-\begin{itemize}
-\tightlist
-\item
-  what first person shows lies in the sight set;
-\item
-  every entity the chase view shows lies in the same set, while the
-  walls and floors it shows may lie outside it, because the camera looks
-  at ground the player cannot see;
-\item
-  whatever the views list has one reveal stage, which the real pixels of
-  every frame agree with;
-\item
-  first person and the chase view show nothing that a large enough
-  top-down frame leaves out; and
-\item
-  collision, targeting and the digest do not depend on the view.
-\end{itemize}
-
-Separately, for a player at rest in the top-down view, three presses of
-the switch go all the way round and change nothing but three
-view-changed events. The test also asserts that the states produced
-floors, walls, entities and both gray and coloured tiles in large
-numbers, so a pass cannot hide an empty run.
-
-The guarantee is a property of the tested states and not a proof: the
-description and the views share the geometry they are meant to check,
-and the golden frames, not the parity test, pin the look of a frame
-(sec.~\ref{sec:verification}).
+It is a property and not a proposition, for three reasons. The
+quantifier ranges over every state of every project, and \(\Gamma\) is a
+sample of the starter and a few generated worlds. The description and
+the views share the geometry they are meant to check: the grid
+traversal, the camera plane and the boom (\propref{prop:chase}) are the
+same code or mirrored constants, so a wrong geometry would be wrong in
+both and pass. And parity is about pictures, which the golden frames,
+not this test, pin (sec.~\ref{sec:verification}). \textbf{Held in}
+\breaktt{src/render/visible.ts} and the three views. \textbf{Checked by}
+\breaktt{tests/parity.test.ts} and, for the digest,
+\breaktt{tests/triple-view.test.ts}: a recorded walk in chase and in
+first person reaches the same simulation digest apart from the view
+bits, and the digest tells the three views apart by exactly that bit.
+\textbf{Not shown:} anything about projects other than the ones drawn,
+and anything the shared geometry gets wrong in both places.
 
 \section{The studio}\label{sec:studio}
 
-This section shows how the studio edits a project without owning one.
-The studio is a shell around one open project. It names no game: the
-page address picks a game among the folders under \texttt{games/}, a
+This section establishes how the studio edits a project without owning
+one. The studio is a shell around one open project. It names no game:
+the page address picks a game among the folders under \texttt{games/}, a
 picker in the header lists them, and the default is the one setting at
 the repository root. A game is a project, and the studio is a set of
 workshops, 8 built and 1 planned of 9, around a live playtest that
@@ -1650,11 +2437,26 @@ current value and returns the next, and revalidates. A project that
 fails validation still opens, its problems are listed in the header, and
 the playtest shows a message instead of a game.
 
-Every editor changes the project through a command: a label and a pair
-of pure functions, apply and revert, each taking the target value and
-returning the next. The target is the project, one map file, one art
-image or one provenance record. The stack groups commands into one undo
-step and keeps at most 200 steps.
+\begin{definition}[Command and stack]\label{def:command}
+A \emph{command} is a label and a pair of pure functions, \(\mathit{apply}\) and \(\mathit{revert}\), each taking the target value and returning the next; the
+target is the project, one map file, one art image or one provenance record. A \emph{stack} runs commands on the store, groups several into one undo step,
+keeps at most 200 steps, drops the oldest first, clears the redo history when a new command runs, and forgets everything when another project is
+opened.
+\end{definition}
+
+\begin{property}[Undo restores]\label{ppt:undo}
+For commands (\defref{def:command}) whose \(\mathit{revert}\) inverts \(\mathit{apply}\), running any sequence of commands, grouped or not, and then undoing every step
+restores the start value exactly, and redoing every step restores the end.
+\end{property}
+
+\textbf{Held in} \breaktt{src/studio/commands.ts}. \textbf{Checked by}
+\breaktt{tests/commands.test.ts}, which runs random commands and compares
+the start and end values, and which tests the builders (\texttt{set},
+\texttt{insert}, \texttt{remove}) that make the commands the workshops
+use. \textbf{Not shown:} the stack does not check that a command's
+revert inverts its apply, so a hand-written command that does not would
+break \propertyref{ppt:undo} without failing anything in the stack
+itself; the property is for the builders and the tested commands.
 
 \subsection{Validation and the playtest}\label{sec:validation}
 
@@ -1690,18 +2492,92 @@ author a game with the same checks a person has.
 
 \section{Determinism and verification}\label{sec:verification}
 
-This section shows what evidence backs the claims of the earlier
-sections and how each piece is checked. The claims are checkable because
-the game is deterministic and the evidence is stored next to the code:
-digests, recordings, golden frames, two independent descriptions, and a
-gate that runs them all.
+This section establishes what evidence backs the claims of the earlier
+sections, and how strong each piece is. It states determinism as a
+proposition with a proof sketch and a list of what would break it,
+defines the two digests and the recording, and then describes the stored
+evidence, the independent descriptions and the gate that runs them. The
+evidence forms a pyramid (fig.~\ref{fig:ar_evidence}): cheap checks at
+its base that run on every change, and expensive stored artifacts above
+it that pin the look and the behaviour. A claim is only as strong as the
+layer that backs it, and the sections above say which layer that is.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The verification pyramid: the gate, the tests, parity and the reference renderer, whole-game recordings, golden frames and what the evidence does not cover, with the counts read from disk.}]{../figures/fig_ar_evidence.png}
+\caption{The verification pyramid, with the counts read from disk. At
+the base, the checks that run on every change; above them the stored
+artifacts that pin the look and the behaviour; at the top, what the
+evidence does not cover. Note that each layer is stronger on one kind of
+claim and silent on others, and that benchmarks are outside the
+gate.}\label{fig:ar_evidence}
+\end{figure}
 
 \subsection{A seeded, stepped simulation}\label{sec:determinism}
 
-Given a project, a seed and a list of intents, the game reaches the same
-state. The step takes its time as an argument, and every caller advances
-it by the same fixed amount (60 steps per second). Every random choice
-comes from a seeded generator, \texttt{mulberry32} in
+\begin{proposition}[Determinism]\label{prop:determinism}
+Let \(\Pi\) be a valid project with its map files (\defref{def:project}), let \(a_{1}, \dots, a_{n}\) be intents, and let every step advance by the
+same \(\Delta t\). Let \(G_{0}\) be the game that \texttt{newGame} builds from \(\Pi\) and \(G_{i} = \operatorname{step}(G_{i-1}, a_{i}, \Delta t)\). On one
+implementation of JavaScript, the states \(G_{1}, \dots, G_{n}\), and so the digests \(D(G_{i})\) of \defref{def:digest}, are the same on every run,
+whatever views are drawn between the steps and however the calls are scheduled.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+By induction on \(i\). The step reads only the state, the intent, the duration and constants of the source (\defref{def:step}). Every random choice
+comes from a generator carried in the state, the encounter generator and the battle generator, each a seeded function of plain
+data; the seed of the encounter generator is a hash of the project identifier, a starting creature's variation is seeded by its
+place in the list, and a battle's seed is drawn from the encounter generator. The source of the step, the world, the rules, the
+reveal and the content layers names no clock and no unseeded random function. The state is plain data, including the progress of the story (\defref{def:story}), so a copy of it at any moment is the
+same state, and the resolver of a battle is a function of the battle and its generator (\propref{prop:battle-machine}), as is a capture attempt (\propref{prop:capture}). A view that only reads does not change it (\propertyref{ppt:single-writer}). So \(G_{i}\) is a function of \(G_{i-1}\), \(a_{i}\) and
+\(\Delta t\), and \(G_{0}\) is a function of \(\Pi\).
+\end{proof}
+
+The proof is a sketch because three of its premises are checked and not
+proved. That no clock and no unseeded random function is named is a
+search of the source, which finds none in the layers the step reaches;
+no gate check enforces it. That a view does not write the state is the
+property above. And that the arithmetic gives the same bits on every run
+holds for one engine. \textbf{Held in} \texttt{src/core/rng.ts} (the
+generator, \texttt{mulberry32}), \breaktt{src/sim/replay.ts} and the
+step. \textbf{Checked by} \breaktt{tests/replay.test.ts}: two replays
+give equal digests at every 100th step, a replayed checkpoint matches a
+live session stepped by hand, and a changed step is caught by a stored
+digest; and by the whole-game recordings below.
+
+What would break it, and what notices:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{A clock or an unseeded random function in the step.} Nothing
+  in the gate looks for one; a recording fails on the run that uses it.
+\item
+  \textbf{Iteration whose order is not fixed.} The digest sorts the lit
+  beacons and the keys of the story; a new unordered structure in the
+  state would not be sorted by anything but a review, and a recording
+  would notice only if the order changed.
+\item
+  \textbf{A view or a presentation that writes the state}
+  (\propertyref{ppt:single-writer}). The tests that drawing changes
+  nothing notice part of it.
+\item
+  \textbf{Different arithmetic on another engine.} The step uses
+  \texttt{Math.sin}, \texttt{Math.cos} and \texttt{Math.hypot}, whose
+  results the language leaves to the engine to approximate. Two engines
+  may round differently, and a digest hashes the bits of the player's
+  position, so a recording made on one engine need not replay on
+  another. Every recording in the repository was made and replayed on
+  one Node version, and nothing checks another; the proposition is for
+  one engine, as the abstract says.
+\item
+  \textbf{A change to the step.} It changes digests on purpose or by
+  accident, and the recordings fail until they are regenerated, which is
+  how an accident is found.
+\end{itemize}
+
+The step takes its time as an argument, and every caller advances it by
+the same fixed amount (60 steps per second). Every random choice comes
+from a seeded generator, \texttt{mulberry32} in
 \texttt{src/core/rng.ts}, whose state is part of the game state; a
 battle carries its seed and the number of draws it has made, and the
 encounter generator starts from a hash of the project identifier. Text
@@ -1709,27 +2585,86 @@ is translated only when shown.
 
 \subsection{Two kinds of digest}\label{sec:digests}
 
-A \textbf{state digest} compares simulation states. It is an FNV-style
-hash computed in two lanes, not cryptographic, and it covers a stated
-subset of the state: the player, the view, the clock, the exploration
-field and the lit beacons, and, when they are present or have moved off
-their start, the pending deeds, the encounter generator, the story, the
-other maps and a battle in progress. A \textbf{frame digest} is a
-\texttt{SHA-256} over a frame's size and bytes and compares pictures.
+\begin{definition}[State digest and frame digest]\label{def:digest}
+The \emph{state digest} \(D(G)\) is a hash in the style of FNV, computed in two lanes over the bytes of these parts in this order: the player's
+position and facing, the clock and the view bit; the exploration field; the lit beacons, sorted; the encounter generator, when the project has
+tables or it has moved; the pending deeds, when there are any; the story, once it has moved off its start; the other maps, once one has changed or
+the player stands on another; and the battle, while one is on. It is not cryptographic. The \emph{frame digest} of a frame is a cryptographic hash over its size and bytes.
+\end{definition}
+
+The state digest compares simulation states and covers a stated subset
+of the state, so equal digests are necessary and not sufficient for
+equal states: the party, the storage, the book of knowledge and the rest
+point are outside it, and enter only through the battle that is on and
+the story's inventory. The parts that are joined only when present are
+what keeps a game that never uses them digesting as it always did. The
+frame digest, a \texttt{SHA-256} of the size and the bytes, compares
+pictures. \textbf{Held in} \breaktt{src/sim/replay.ts},
+\breaktt{src/sim/script.ts} (\texttt{storyDigest}) and
+\breaktt{src/sim/worldsave.ts} (\texttt{worldDigest}). \textbf{Checked
+by} the test that the digest sees the player, the view, the field and
+the lit beacons (\breaktt{tests/replay.test.ts}) and the tests of the
+other joined parts. \textbf{Not shown:} that the digest sees every part
+that matters; that is why the digest is paired with the golden frames
+and the playthroughs, which look at other things.
 
 \subsection{Recordings}\label{sec:recordings}
 
-A recording is the project identifier, the seed or start map, the
-intents in run-length form and the state digest after the last step.
-Replaying reproduces the digest exactly, and a replay reports a digest
-every 100th step so a mismatch can be placed. The view toggle of format
-2 cycles the three views; the older format still replays, with the
-toggle as the old flip between top-down and first person. The tests
-require that the committed recordings replay to their stored digests,
-that two replays and a live game stepped by hand agree at every
+\begin{definition}[Recording]\label{def:recording}
+A \emph{recording} is a record of the project identifier; the seed of a generated world or the name of the start map of an authored one; the
+intents in run-length form, each run a count and the fields of an intent, expanded to exactly one intent per step; the format version, currently
+2; and the state digest after the last step.
+\end{definition}
+
+\begin{procedure}[Replaying a recording]\label{alg:replay}
+Given a project and a recording:
+\begin{enumerate}
+\item Refuse a recording (\defref{def:recording}) that is not well formed: a format other than the current or the oldest that still replays, a run with the wrong
+  number of fields or a field out of its range, or a battle or view choice that no code stands for.
+\item Refuse a recording made in another project, with another world seed, or from another start map.
+\item Build the game from the project and its map files.
+\item For each run and each of its steps, step the game by the fixed duration with the run's intent; after every 100th step,
+  record the state digest as a checkpoint.
+\item Return the final digest and the checkpoints; the caller compares them with the stored ones.
+\end{enumerate}
+\end{procedure}
+
+The loop of recording, replaying and comparing is drawn in
+fig.~\ref{fig:ar_replay}.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The replay loop: a live game is recorded, the recording is replayed against its project to a digest and checkpoints, and the digest is compared with the stored one.}]{../figures/fig_ar_replay.png}
+\caption{The replay loop. A live game is recorded, as a file of the
+project identifier, the seed or start map, the run-length intents and a
+digest; the file is replayed against the project to a digest and
+checkpoints; and the two digests are compared. Note that a mismatch is
+placed by the checkpoint it first appears at, and that a deliberate
+change to the step is answered by regenerating, not by re-stamping, the
+whole-game recordings.}\label{fig:ar_replay}
+\end{figure}
+
+\begin{corollary}[A replay reproduces a recording]\label{cor:replay}
+On the engine that made it, replaying a recording of a valid project reproduces the stored digest, and the digest at every 100th step
+that a replay reports is the same on every replay. A recording that does not fit its project or its format is refused with a sentence.
+\end{corollary}
+
+\begin{proof}
+By \propref{prop:determinism} the states of two replays of the same intents are equal step for step, so are their digests; the recording's own digest was
+taken from the game that made it, with the intents that \algref{alg:replay} feeds back.
+\end{proof}
+
+The tests require that the committed recordings replay to their stored
+digests, that two replays and a live game stepped by hand agree at every
 checkpoint, and that a recording that does not fit its project or format
-is refused. A deliberate change to the simulation makes the recordings
-fail, and a tool re-stamps their digests while keeping their inputs.
+is refused (\breaktt{tests/replay.test.ts}). The view toggle of format 2
+cycles the three views; the older format still replays, with the toggle
+as the old flip between top-down and first person. A deliberate change
+to the simulation makes the recordings fail, and a tool re-stamps their
+digests while keeping their inputs. \textbf{Not shown:} that a recording
+says anything about play that it does not contain: it omits menu input
+and the playtest's tools, and one made with a turn speed other than the
+default stores the scaled turns.
 
 A recording of a whole game is made differently. A scripted player plays
 a game from a plan that the game supplies, a list of goals such as
@@ -1803,10 +2738,10 @@ sources.
 
 \section{Performance}\label{sec:performance}
 
-This section shows what a frame costs against a budget, how that was
-measured, and where the budget is missed. Every pixel of the three views
-passes through \texttt{applyReveal}, so the cost of a frame is the cost
-of the CPU renderer.
+This section establishes what a frame costs against a budget, how that
+was measured, and where the budget is missed. Every pixel of the three
+views passes through \texttt{applyReveal}, so the cost of a frame is the
+cost of the CPU renderer.
 
 \subsection{Budget and method}\label{sec:budget}
 
@@ -1821,6 +2756,19 @@ starter project at its spawn point with every tile fully explored; each
 case draws 20 frames to warm up, then times 100 and reports the median.
 The benchmark is not part of the gate, because timing depends on the
 machine.
+
+\begin{definition}[Budget and verdict]\label{def:budget}
+At a shipped frame size the \emph{budget} is \(b = 8\) milliseconds, and \(4b\) at twice the width and height. A case \emph{meets} its budget when
+the median of its timed frames is at most the budget; the benchmark \emph{fails} a case when the median exceeds \(\phi b\) with \(\phi = 1.5\).
+\end{definition}
+
+The definition separates two statements that are easy to run together: a
+case can miss its budget and still not fail the benchmark, and the
+verdict of the benchmark, which the gate does not run, says nothing
+about a scene the benchmark does not contain. \textbf{Held in}
+\texttt{tools/bench.mjs}. \textbf{Not shown:} the budget is a design
+target, not a derived limit, and the factor is a tolerance for the
+machine, not a measured spread.
 
 \subsection{Measured}\label{sec:measured}
 
@@ -1883,32 +2831,33 @@ first person, double & twice each side & 18.3 to 18.4 & not measured &
 chase, double & twice each side & 18.9 to 19.0 & not measured & 32 \\
 \end{longtable}
 
-Every case meets its budget on the fully explored scene, at the shipped
-sizes and at twice that. That scene is the cheapest field the views
-meet: with every tile at one value the mist is exactly zero, every tile
-is at a whole level of detail so nothing blends, and no pixel samples
-the field; the marks and pulses are off. A field in which exploration
-varies engages mist, blending and smoothing at once, and the gradient
-column shows the result: at the shipped sizes all three views are over
-the budget of 8 milliseconds and under the line of 12 at which the
-benchmark would fail. Real play in partly explored ground can therefore
-exceed the budget while the benchmark passes. The benchmark has no such
-case, so the gradient measurement is this paper's and not part of the
-gate, and it was not taken at double size
-(sec.~\ref{sec:evidence-gaps}). The consequence for the design is that
-the CPU reference is within budget on the cheapest scene and over it on
-a ragged one, and a faster renderer would have to match it
-(sec.~\ref{sec:unfinished}).
+Every case meets its budget, in the sense of \defref{def:budget}, on the
+fully explored scene, at the shipped sizes and at twice that. That scene
+is the cheapest field the views meet: with every tile at one value the
+mist is exactly zero, every tile is at a whole level of detail so
+nothing blends, and no pixel samples the field; the marks and pulses are
+off. A field in which exploration varies engages mist, blending and
+smoothing at once, and the gradient column shows the result: at the
+shipped sizes all three views are over the budget of 8 milliseconds and
+under the line of 12 at which the benchmark would fail. Real play in
+partly explored ground can therefore exceed the budget while the
+benchmark passes. The benchmark has no such case, so the gradient
+measurement is this paper's and not part of the gate, and it was not
+taken at double size (sec.~\ref{sec:evidence-gaps}). The consequence for
+the design is that the CPU reference is within budget on the cheapest
+scene and over it on a ragged one, and a faster renderer would have to
+match it (sec.~\ref{sec:unfinished}).
 
 \section{Export, packaging and the public site}\label{sec:export}
 
-This section shows what leaves the studio and how each form is checked.
-A game made in the studio ships without the studio. The decision log
-records a static web export first: a folder of plain files that any web
-server can host and that plays offline once loaded. No browser engine is
-bundled. Three things are built from the same export: the folder itself,
-a desktop folder that opens by double-click, and a public site that
-lists every game and plays each from a link.
+This section establishes what leaves the studio, why none of the studio
+does, and how each form is checked. A game made in the studio ships
+without the studio. The decision log records a static web export first:
+a folder of plain files that any web server can host and that plays
+offline once loaded. No browser engine is bundled. Three things are
+built from the same export: the folder itself, a desktop folder that
+opens by double-click, and a public site that lists every game and plays
+each from a link (fig.~\ref{fig:ar_export}).
 
 \subsection{Export}\label{sec:exporting}
 
@@ -1927,16 +2876,60 @@ its credits. Nothing records a time and the walks are sorted, so two
 exports of the same project are byte for byte identical, which the gate
 checks for every game and every skeleton by exporting each twice.
 
+\begin{definition}[Export]\label{def:export}
+The \emph{export} of a project is a folder of plain files: the page the player runs, the modules of \texttt{src/} that are
+reachable from the player's entry point by following imports of the type-stripped code, the project file copied byte for byte, the folders the
+project names (maps, art, string tables), the licence and notice, and the credits written from the provenance records. Recordings and the game's own
+build folder stay behind. The files are written sorted and no time is recorded.
+\end{definition}
+
+\begin{proposition}[The studio is not in an export]\label{prop:export}
+The set of source files an export writes is the import closure of \breaktt{src/player/main.ts}, and it holds no file of the layers \texttt{studio}
+and \texttt{app}, nor of \texttt{engine}. Two exports of the same project are byte for byte identical.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+By \defref{def:layers} the layer of the entry point, \texttt{player}, may not import \texttt{studio} or \texttt{app}. The layers it may import are those of
+its row of the table, and none of them may import \texttt{studio}, \texttt{app} or \texttt{engine}: the only layer that lists \texttt{studio} is \texttt{app},
+and no layer lists \texttt{app} or \texttt{engine} (\propref{prop:layer-order}). A chain of imports from the entry would have to pass through a layer that
+may import one of them, and there is none. Determinism of the output is the sorted walk and the absence of any time.
+\end{proof}
+
+The first half holds of the files the gate's pattern sees
+(\propref{prop:gate}); the exporter follows imports with a pattern of
+its own that reads the same single-line shape, and it stops with a
+sentence on any import it cannot resolve. \textbf{Held in}
+\breaktt{tools/export.mjs}. \textbf{Checked by} the gate's export check,
+which exports every game and every skeleton twice and requires the two
+to be identical and to hold no studio code, and by
+\breaktt{tests/export.test.ts}. \textbf{Not shown:} that an export plays
+in a real browser (sec.~\ref{sec:evidence-gaps}).
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={What a game export, a desktop folder and the public site contain, with the layers of the source that an export reaches counted from the player's imports.}]{../figures/fig_ar_export.png}
+\caption{What a game export, a desktop folder and the public site
+contain. Left, an export: the page, the modules of the layers the player
+reaches, the project and its folders, the licence and the credits, and
+no studio. Middle, a desktop folder made from an export: one page, the
+credits, three launchers and a small server. Right, the public site: a
+landing page, each game's export under its own path, the studio built
+statically with its own copy of the games, and the licence. Note that no
+export carries any of the studio, and that the site is the only one of
+the three that holds the studio, built as a separate
+page.}\label{fig:ar_export}
+\end{figure}
+
 \subsection{The exported player}\label{sec:player}
 
-The exported player runs the fixed-step loop with the same three views,
-battles, dialogue and stage pulses as the studio's playtest, and starts
-in the view its address names or its own settings name. Keyboard,
-pointer look, gamepad and touch are merged into one intent, and the
-browser's reduced-motion preference is honoured. It is smaller than the
-playtest on purpose: it has no heads-up display, no party, bag or index
-screens and no saved games, because each of those would ship in every
-exported game.
+The player of an export (\defref{def:export}) runs the fixed-step loop
+with the same three views, battles, dialogue and stage pulses as the
+studio's playtest, and starts in the view its address names or its own
+settings name. Keyboard, pointer look, gamepad and touch are merged into
+one intent, and the browser's reduced-motion preference is honoured. It
+is smaller than the playtest on purpose: it has no heads-up display, no
+party, bag or index screens and no saved games, because each of those
+would ship in every exported game.
 
 A failure is shown in the page and not left as a blank screen. A project
 that does not boot reports its problems, and a file of the game that
@@ -2046,11 +3039,12 @@ benchmark does not contain and the gate does not run. \textbf{Looks that
 nothing pins.} No golden frame shows smoothing, a region with its own
 order or mist, heights or the stage marks (sec.~\ref{sec:golden}).
 \textbf{What recordings carry.} Recordings omit menu input and the
-playtest's tools, and one made with a turn speed other than the default
-stores the scaled turns. \textbf{Balance.} The whole-game recordings
-show that a scripted player reaches each game's ending and replays
-exactly (sec.~\ref{sec:recordings}), not that the game is well balanced:
-the starter's scripted playthrough loses many battles because its party
+playtest's tools (\corref{cor:replay} holds of what they contain), and
+one made with a turn speed other than the default stores the scaled
+turns. \textbf{Balance.} The whole-game recordings show that a scripted
+player reaches each game's ending and replays exactly
+(sec.~\ref{sec:recordings}), not that the game is well balanced: the
+starter's scripted playthrough loses many battles because its party
 begins at a low level.
 
 \textbf{What has run in a browser.} Everything headless is exercised in
@@ -2069,12 +3063,36 @@ creature stands partly under the message box.
 a newer major version, and nothing checks that the test index lists
 every test file.
 
-\textbf{Method.} Parity is tested, not proved (sec.~\ref{sec:parity}),
-and originality is an allow-list whose records the gate cannot read
-(sec.~\ref{sec:provenance}). The figures fill a view with one
-exploration value for each stage, so they show stages and not the ragged
-edge of a frontier. The paper's numbers move with the games, so a
-rendered paper goes stale until it is rendered again.
+\textbf{Method.} Parity is tested, not proved
+(\propertyref{ppt:parity}), and originality is an allow-list whose
+records the gate cannot read (sec.~\ref{sec:provenance}). The figures
+fill a view with one exploration value for each stage, so they show
+stages and not the ragged edge of a frontier. The paper's numbers move
+with the games, so a rendered paper goes stale until it is rendered
+again.
+
+\subsubsection{What the statements leave open}\label{sec:open}
+
+Each statement of the paper carries its own ``not shown'' clause.
+Gathered, they say five things. \textbf{Determinism is for one engine.}
+The step uses trigonometric functions that the language does not fix to
+the bit, and every recording was made and replayed on one Node version
+(\propref{prop:determinism}). \textbf{The gate decides the import rule
+for the imports its pattern reads.} 9 of the 896 import statements of
+the tree spread over several lines and are not matched; none breaks the
+rule now (\propref{prop:gate}). \textbf{The simulation is the only
+writer of the state in play, not in every function.} The studio's
+playtest tools, the load and restart paths and the exported player's
+choice of a starting view are writers outside the step, and the property
+is held by structure and by tests of part of the state
+(\propertyref{ppt:single-writer}, \propref{prop:field-rises}).
+\textbf{The reveal's ordering is sampled.} The proved part is the shape
+of the ramps; the order of the ramps relative to one another is checked
+on a grid with a hair either side of every edge, and a tuning whose
+overlap is narrower than that hair would pass (\invref{inv:ramp-order}).
+\textbf{The validator is not shown to be total.} It returns a list and
+the tests exercise malformed projects, but nothing fuzzes it
+(\propref{prop:boot}).
 
 \subsection{What is unfinished}\label{sec:unfinished}
 
@@ -2145,15 +3163,16 @@ patent rights explicitly, and asks only that the licence and notice
 travel with what is passed on. A game made with the studio belongs to
 its maker; only the engine files it ships carry these terms.
 
-A person with the source can check the claims directly. Installing the
-development packages once and running the gate runs every check of
-sec.~\ref{sec:gate}; a development server serves the studio on the
-loopback address; and the command-line tool validates a game, reports
-which features it uses, draws a frame of any view, replays a recording
-to its digest, plays a whole game and records it, exports a game and
-builds the public site (sec.~\ref{sec:site}). The paper's numbers are
-computed from the source by one tool, and a separate command reports a
-rendered PDF that is older than its sources.
+A person with the source can check the claims directly. Every statement
+of the paper names the file that holds it and the test or gate that
+checks it. Installing the development packages once and running the gate
+runs every check of sec.~\ref{sec:gate}; a development server serves the
+studio on the loopback address; and the command-line tool validates a
+game, reports which features it uses, draws a frame of any view, replays
+a recording to its digest, plays a whole game and records it, exports a
+game and builds the public site (sec.~\ref{sec:site}). The paper's
+numbers are computed from the source by one tool, and a separate command
+reports a rendered PDF that is older than its sources.
 
 
 

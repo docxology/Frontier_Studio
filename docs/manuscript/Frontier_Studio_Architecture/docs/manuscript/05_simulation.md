@@ -7,7 +7,7 @@ fact of the world lives; it knows which view is active only to interpret the con
 ## State, intents and the fixed step {#sec:step}
 
 \begin{definition}[Game state]\label{def:state}
-A \emph{game state} $G$ is one record of plain data. Its components are the map being played and its exploration field
+A \emph{game state} \(G\) is one record of plain data. Its components are the map being played and its exploration field
 (\defref{def:field}); the player, a position and a facing, with the walk memory the top-down view needs; the active view, one of
 \texttt{topdown}, \texttt{chase} and \texttt{firstperson}; the clock, in simulated seconds; the lit beacons; the deeds
 requested and not yet applied (\defref{def:deed}); the things on the map; the event queue; the bookkeeping that tells a crossing
@@ -22,7 +22,7 @@ The components and the module that writes each are drawn in [@fig:ar_state].
 ![The game state as a structure. Each box is a component of the state and its colour says which module writes it; the components that are fixed once the game is built are gray. Note that every component is written from the simulation layer, and that the event queue is the one component another layer, the presentation, empties.](../../output/figures/fig_ar_state.png){#fig:ar_state width=100%}
 
 \begin{definition}[Intent]\label{def:intent}
-An \emph{intent} $a$ is what the player wants in one step: two movement axes and a turn, each in $[-1, 1]$; a request to step
+An \emph{intent} \(a\) is what the player wants in one step: two movement axes and a turn, each in \([-1, 1]\); a request to step
 through the views and, optionally, a direct choice of one; optionally a mouse-look angle, a sprint, an interaction and a
 confirmation that a dialogue box or a finished battle was closed; and, optionally, a battle choice. The idle intent has every axis
 zero and every request false. From above the axes are compass directions; in the chase and first-person views they are strafe
@@ -36,10 +36,10 @@ paper, finds no function-valued component and no handle to the browser. The sigh
 rebuilt on demand, so it is not part of what a state means.
 
 \begin{definition}[Step]\label{def:step}
-The \emph{step} is the transition $G' = \operatorname{step}(G, a, \Delta t)$ from a state, an intent and a duration to the next state,
-together with the events it appends to the queue of $G'$. While a battle is on, only the battle step runs: it reads the view
+The \emph{step} is the transition \(G' = \operatorname{step}(G, a, \Delta t)\) from a state, an intent and a duration to the next state,
+together with the events it appends to the queue of \(G'\). While a battle is on, only the battle step runs: it reads the view
 switch, the battle choice and the confirmation, and neither the clock nor the world advances. Otherwise the phases of
-\algref{alg:step} run in order and the clock advances by $\Delta t$. The step never removes an event from the queue.
+\algref{alg:step} run in order and the clock advances by \(\Delta t\). The step never removes an event from the queue.
 \end{definition}
 
 The step is `step(state, intent, dt)` in `src/sim/step.ts`, and the time it advances is an argument. The fixed step is the
@@ -48,10 +48,10 @@ second. The code mutates the state it is given and returns nothing; the transiti
 before the call to the state after it, and where this paper writes $G'$ it means the state after the call.
 
 \begin{procedure}[The step]\label{alg:step}
-For a state $G$, an intent $a$ and a duration $\Delta t$, when no battle is on:
+For a state \(G\), an intent \(a\) and a duration \(\Delta t\), when no battle is on:
 \begin{enumerate}
-\item If a script is running, set the movement part of $a$ to nothing: the player stands still, and the view may still be switched.
-\item Switch the view if $a$ asks, and queue a view-changed event.
+\item If a script is running, set the movement part of \(a\) to nothing: the player stands still, and the view may still be switched.
+\item Switch the view if \(a\) asks, and queue a view-changed event.
 \item Move the player: from above by the tile-walk rule, on the ground by turning and then moving along the facing and the strafe,
   trying each axis on its own against solid tiles, blocking things and the step of the ground, so that walls are slid along.
 \item Raise exploration by sight (\defref{def:sight}).
@@ -62,9 +62,9 @@ For a state $G$, an intent $a$ and a duration $\Delta t$, when no battle is on:
 \item Roll the encounter table of a zone just entered, drawing from the game's generator.
 \item If a stage was reached in this step, ask the growth rule.
 \item If the tile changed, start the scripts of the tile entered and take a warp that was walked onto.
-\item If $a$ asks, interact with the target.
-\item Run the running script for $\Delta t$ and let challengers notice the player.
-\item Advance the clock by $\Delta t$.
+\item If \(a\) asks, interact with the target.
+\item Run the running script for \(\Delta t\) and let challengers notice the player.
+\item Advance the clock by \(\Delta t\).
 \item Begin a battle that an encounter or a script asked for in this step.
 \end{enumerate}
 \end{procedure}
@@ -147,13 +147,13 @@ wheel behind its own and weakest against one a quarter ahead, and an achromatic 
 chart a player learns is the wheel the world is painted with.
 
 \begin{lemma}[The chart is balanced]\label{lem:effectiveness}
-For hues $h_{a}$ and $h_{d}$ the multiplier $m$ lies between {{EFFECTIVENESS_MIN}} and {{EFFECTIVENESS_MAX}}, and the two directions of a
-pairing sum to two: $m(h_{a}, h_{d}) + m(h_{d}, h_{a}) = 2$. When either hue is missing the multiplier is one, and the sum is two too.
+For hues \(h_{a}\) and \(h_{d}\) the multiplier \(m\) lies between {{EFFECTIVENESS_MIN}} and {{EFFECTIVENESS_MAX}}, and the two directions of a
+pairing sum to two: \(m(h_{a}, h_{d}) + m(h_{d}, h_{a}) = 2\). When either hue is missing the multiplier is one, and the sum is two too.
 \end{lemma}
 
 \begin{proof}
-$\sin$ is odd, so $\sin(h_{a} - h_{d}) + \sin(h_{d} - h_{a}) = 0$ and the sum is $2 + \tfrac{1}{2}\cdot 0$; and $\lvert \sin \rvert \le 1$ bounds
-$m$ between one half and three halves.
+\(\sin\) is odd, so \(\sin(h_{a} - h_{d}) + \sin(h_{d} - h_{a}) = 0\) and the sum is \(2 + \tfrac{1}{2}\cdot 0\); and \(\lvert \sin \rvert \le 1\) bounds
+\(m\) between one half and three halves.
 \end{proof}
 
 The lemma is the balance of the chart: what one side gains by hue the other loses. **Held in** `src/rules/elements.ts`; **checked by**
@@ -191,16 +191,16 @@ project's species and moves, it returns the next battle and the list of events t
 \end{definition}
 
 \begin{proposition}[The battle is a state machine]\label{prop:battle-machine}
-Let $B$ be a battle whose phase is not \texttt{ended}, and let $(B', \varepsilon)$ be the resolver's result for legal actions. From
-\texttt{choose}, $B'$ is \texttt{ended} with an outcome, or \texttt{replace} with the sides whose creature fell and the turn
-advanced by one, or \texttt{choose} with the turn advanced by one. From \texttt{replace}, $B'$ is \texttt{choose} with the same turn. The phase
-\texttt{ended} has no successor: the resolver refuses it. The result is a function of $B$, the actions and the data, and $B$
+Let \(B\) be a battle whose phase is not \texttt{ended}, and let \((B', \varepsilon)\) be the resolver's result for legal actions. From
+\texttt{choose}, \(B'\) is \texttt{ended} with an outcome, or \texttt{replace} with the sides whose creature fell and the turn
+advanced by one, or \texttt{choose} with the turn advanced by one. From \texttt{replace}, \(B'\) is \texttt{choose} with the same turn. The phase
+\texttt{ended} has no successor: the resolver refuses it. The result is a function of \(B\), the actions and the data, and \(B\)
 itself is not changed.
 \end{proposition}
 
 \begin{proof}[Proof sketch]
-The resolver builds a working copy of $B$ and replays the generator from its seed by the number of draws already made, so
-every draw it takes is the next one of the sequence $B$ names; it returns a new record carrying the generator's new count. The
+The resolver builds a working copy of \(B\) and replays the generator from its seed by the number of draws already made, so
+every draw it takes is the next one of the sequence \(B\) names; it returns a new record carrying the generator's new count. The
 three exits from \texttt{choose} are the three ways the code finishes a turn, and the exit from \texttt{replace} is the only one
 it has.
 \end{proof}
@@ -231,14 +231,14 @@ hopeless and none is certain. The code also reads each of $\omega$, $\alpha$ and
 treats a number that is not finite as zero, and rounds the result to hundredths.
 
 \begin{proposition}[Capture odds]\label{prop:capture}
-For every input the odds $P$ of (\ref{eq:capture}), as the code computes them, are a multiple of one hundredth between $P_{\min}$ and
-$P_{\max}$. They do not fall as the share of vigor lost grows, as the two hues come nearer, as the species is better known or as the
-lens shift grows. One attempt draws one number $\xi$ from the battle's generator and succeeds exactly when $\xi < P$.
+For every input the odds \(P\) of (\ref{eq:capture}), as the code computes them, are a multiple of one hundredth between \(P_{\min}\) and
+\(P_{\max}\). They do not fall as the share of vigor lost grows, as the two hues come nearer, as the species is better known or as the
+lens shift grows. One attempt draws one number \(\xi\) from the battle's generator and succeeds exactly when \(\xi < P\).
 \end{proposition}
 
 \begin{proof}
-The three weights sum to one and each share is in $[0,1]$, so $\theta \in [0,1]$ and the lifted value lies between $P_{\min}$ and
-$P_{\min} + (P_{\max} - P_{\min}) + \delta$; the cap at $P_{\max}$ and then the floor $P_{\min}$ bring it inside, and both are
+The three weights sum to one and each share is in \([0,1]\), so \(\theta \in [0,1]\) and the lifted value lies between \(P_{\min}\) and
+\(P_{\min} + (P_{\max} - P_{\min}) + \delta\); the cap at \(P_{\max}\) and then the floor \(P_{\min}\) bring it inside, and both are
 multiples of one hundredth, so rounding to hundredths keeps it inside. Each share is a non-decreasing function of the quantity named,
 and minimum, sum and rounding preserve that.
 \end{proof}

@@ -11,9 +11,28 @@ xcolor, hyperref, cleveref, natbib).
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{amsthm}
+\theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
-\newtheorem{remark}[theorem]{Remark}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{invariant}[theorem]{Invariant}
+\newtheorem{property}[theorem]{Property}
+\newtheorem{procedure}[theorem]{Algorithm}
 \newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+% One counter, numbered within each section, shared by every statement above. A reference names its kind in its own
+% macro because cleveref cannot tell kinds apart when they share a counter declared before it is loaded.
+\newcommand{\defref}[1]{Definition~\ref{#1}}
+\newcommand{\invref}[1]{Invariant~\ref{#1}}
+\newcommand{\propref}[1]{Proposition~\ref{#1}}
+\newcommand{\propertyref}[1]{Property~\ref{#1}}
+\newcommand{\lemref}[1]{Lemma~\ref{#1}}
+\newcommand{\corref}[1]{Corollary~\ref{#1}}
+\newcommand{\algref}[1]{Algorithm~\ref{#1}}
 \usepackage{listings}
 \lstset{basicstyle=\ttfamily\small,breaklines=true,columns=fullflexible}
 
@@ -21,6 +40,14 @@ xcolor, hyperref, cleveref, natbib).
 \usepackage{geometry}
 \geometry{margin=0.62in,includefoot}
 \usepackage{float}
+% A figure may share a page with text freely, so a picture does not leave a page mostly empty.
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.78}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
 \usepackage{graphicx}
 
 % Tables
