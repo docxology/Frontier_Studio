@@ -6,7 +6,7 @@ template's LaTeX path already loads: it compiles with XeLaTeX, and the template'
 `unicode-math`, which loads `fontspec`, so the faces below are set with `fontspec` and nothing else
 is added. The faces are TeX Gyre Pagella for the text and TeX Gyre Bonum for the display type, both
 in a standard TeX Live. Headings are restyled with the kernel's own `\@startsection`, so no sectioning
-package is needed. Margins are generous and the leading is loose.
+package is needed. Margins are narrow and the leading is loose.
 
 ```latex
 % Mathematics. The template expects the theorem environments and listings to be declared here,
@@ -20,9 +20,9 @@ package is needed. Margins are generous and the leading is loose.
 \usepackage{listings}
 \lstset{basicstyle=\ttfamily\small,breaklines=true,columns=fullflexible}
 
-% Layout: wide margins and loose leading give the page room to breathe.
+% Layout: narrow margins leave the page to the words and pictures; loose leading keeps it easy to read.
 \usepackage{geometry}
-\geometry{margin=1.35in,includefoot}
+\geometry{margin=0.8in,includefoot}
 \linespread{1.1}
 % No single line of a paragraph is left alone at the head or foot of a page.
 \widowpenalty=10000
@@ -54,13 +54,37 @@ package is needed. Margins are generous and the leading is loose.
 \PassOptionsToPackage{hyphens}{url}
 \usepackage{hyperref}
 \urlstyle{same}
+\definecolor{linkred}{HTML}{C8102E}
 \hypersetup{
     colorlinks=true,
-    allcolors=ember,
-    linkcolor=ember,
-    citecolor=ember,
-    urlcolor=ember
+    allcolors=linkred
 }
+\definecolor{covertitle}{HTML}{5A2408}
+\definecolor{coversub}{HTML}{3F5E3A}
+
+% The front of the book: a cover and three full-page plates, each a picture that fills the whole sheet
+% (drawn by tools/manuscripts/art-handbook.mjs). The template's own text title page is taken in and not printed;
+% the title, authors and date are set over the cover instead.
+\usepackage{eso-pic}
+\newcommand{\frontierplate}[1]{%
+  \clearpage\thispagestyle{empty}%
+  \AddToShipoutPictureBG*{\includegraphics[width=\paperwidth,height=\paperheight]{../figures/#1}}%
+  \null\clearpage}
+\makeatletter
+\renewenvironment{titlepage}{\setbox\z@=\vbox\bgroup}{\egroup
+  \clearpage\thispagestyle{empty}%
+  \AddToShipoutPictureBG*{\includegraphics[width=\paperwidth,height=\paperheight]{../figures/fig_hb_cover.png}}%
+  \AddToShipoutPictureFG*{%
+    \AtPageUpperLeft{\raisebox{-0.30\paperheight}{\makebox[\paperwidth][c]{\parbox{0.70\paperwidth}{\centering
+      {\sffamily\fontsize{34}{40}\selectfont\bfseries\color{covertitle} The Frontier Handbook\par}\vspace{0.9em}
+      {\sffamily\fontsize{14}{19}\selectfont\color{coversub} A Storybook for Playing the Reveal\par}}}}}%
+    \AtPageLowerLeft{\raisebox{0.030\paperheight}{\makebox[\paperwidth][c]{\parbox{0.86\paperwidth}{\centering\color{white}
+      {\normalsize\bfseries Daniel Ari Friedman\textsuperscript{1,2}\quad\textperiodcentered\quad Pru Mendez\textsuperscript{1}\par}\vspace{0.25em}
+      {\footnotesize \textsuperscript{1}FractiAI\quad \textsuperscript{2}Active Inference Institute\quad\textperiodcentered\quad \@date\par}}}}}}%
+  \null\clearpage
+  \frontierplate{fig_hb_plate1.png}\frontierplate{fig_hb_plate2.png}\frontierplate{fig_hb_plate3.png}}
+\makeatother
+
 \usepackage[capitalise,noabbrev]{cleveref}
 \usepackage{natbib}
 ```

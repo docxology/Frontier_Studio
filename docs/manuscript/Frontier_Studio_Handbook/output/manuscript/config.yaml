@@ -20,7 +20,13 @@ rendering:
 authors:
   - name: "Daniel Ari Friedman"
     orcid: "0000-0001-6232-9096"
+    affiliations:
+      - "FractiAI"
+      - "Active Inference Institute"
     corresponding: true
+  - name: "Pru Mendez"
+    affiliations:
+      - "FractiAI"
 
 publication:
   release_status: "unreleased"

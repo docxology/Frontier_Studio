@@ -40,5 +40,29 @@
     "filename": "fig_hues.png",
     "generated_by": "tools/manuscripts/figures.mjs",
     "alt_text": "The hue wheel with the starter project's species and region signature hues placed on it; achromatic species sit in the centre."
+  },
+  {
+    "label": "fig:ar_cover",
+    "filename": "fig_ar_cover.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The architecture paper cover: a full page."
+  },
+  {
+    "label": "fig:ar_plate1",
+    "filename": "fig_ar_plate1.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The architecture paper, second page: a full-page plate."
+  },
+  {
+    "label": "fig:ar_plate2",
+    "filename": "fig_ar_plate2.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The architecture paper, third page: a full-page plate."
+  },
+  {
+    "label": "fig:ar_plate3",
+    "filename": "fig_ar_plate3.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The architecture paper, fourth page: a full-page plate."
   }
 ]
