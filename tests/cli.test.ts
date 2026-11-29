@@ -36,7 +36,8 @@ describe('frontier validate', () => {
     assert.equal(r.code, 0);
     assert.equal(r.body.ok, true);
     assert.equal(r.body.project, 'starter');
-    assert.equal(r.err, '');
+    const typeStrippingWarning = /^\(node:\d+\) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time\r?\n\(Use `node --trace-warnings \.\.\.` to show where the warning was created\)\r?\n/;
+    assert.equal(r.err.replace(typeStrippingWarning, ''), '');
   });
 
   it('lists every problem of a broken project and exits non-zero', () => {

@@ -201,6 +201,7 @@ The same module serves an exported game for `frontier serve` and the studio for 
 | Check | Fails when |
 |-------|-----------|
 | `toolchain` | `.node-version`, `engines.node` in `package.json` (which must be `>=` the pinned version) and the root entry of `package-lock.json` (its `engines` and its `devDependencies`) disagree. |
+| `test index` | A top-level test file has no row in `tests/README.md`, or a row names a test file that is missing. |
 | `layers` | A file under `src/` imports from a layer its own layer may not use (the table is `LAYERS` in `tools/boundaries.mjs`, explained in [ARCHITECTURE.md](ARCHITECTURE.md)), imports a package, names a file without the `.ts` ending, sits in a folder that is not a layer, or, in a headless layer, mentions a browser global (`document`, `window`, `navigator`, `localStorage`, `requestAnimationFrame` or an `HTML...Element`) outside comments. |
 | `assets` | `assets/PROVENANCE.json` is missing, unreadable or has no `files` object, a file under `assets/` has no complete entry in `assets/PROVENANCE.json`, an entry is missing `origin`, `author` or `terms` or leaves one empty, or an entry names a file that is not there. |
 | `game art` | The same, for the `art/` folder of every game and skeleton. [ORIGINALITY.md](ORIGINALITY.md) explains the rule. |
@@ -228,6 +229,12 @@ node tools/ci.mjs --rev <sha>              check another commit (any revision gi
 node tools/ci.mjs --receipt-dir <folder>   also write <commit>.json there
 ```
 
+The clean export uses the exact Node version in that commit's
+[`.node-version`](../.node-version). Run CI with that Node, or point
+`FRONTIER_NODE_FLOOR` to its executable when launching from a newer Node.
+If the executable cannot run or reports a different version, the gate
+reports `FAIL Node floor` and exits 1.
+
 It exports the commit's tree with `git archive` into a temporary folder, links this checkout's `node_modules` into it, runs `tools/check.mjs` there, deletes the folder and prints the gate's output followed by one verdict line: `local CI: PASS for <12 hex> (tree <12 hex>): N ok, N failed, N skipped`. Only committed files are in the run, so it says `uncommitted changes were not part of this run` when the working copy holds any, untracked files included. The verdict is `pass` only when the gate exits 0, at least one check is `ok`, none `FAIL` and none `skip`, so a missing compiler fails here. It exits 0 on a pass and 1 otherwise.
 
 With `--receipt-dir`, it also writes `<commit>.json` there and prints its path. The folder must be outside the checkout, so a receipt is never part of what it certifies; inside it, the run happens, the verdict prints, nothing is written and the exit code is 2. A receipt holds:
@@ -240,7 +247,7 @@ With `--receipt-dir`, it also writes `<commit>.json` there and prints its path. 
 | `verdict` | `pass` or `fail`. |
 | `exit_status` | The gate's exit code. |
 | `checks` | Each check as `{ status, name }`. |
-| `node`, `platform` | The Node version and `<os>-<arch>`. |
+| `node`, `platform` | The verified Node version used for the export, or null if the version check failed, and `<os>-<arch>`. |
 | `started`, `finished` | ISO times. |
 | `working_tree_dirty_at_run` | Whether the working copy had uncommitted changes. |
 

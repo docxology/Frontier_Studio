@@ -2,8 +2,9 @@
 //
 // Nothing runs on GitHub. This exports the committed tree of a revision (HEAD
 // by default) into a temporary folder, lends it this checkout's node_modules,
-// runs tools/check.mjs there, and prints a verdict bound to that commit. A
-// skipped check fails here: run `npm ci` first so the compiler is present.
+// runs tools/check.mjs there using its exact .node-version, and prints a verdict
+// bound to that commit. A skipped check fails here. Run `npm ci` first so the
+// compiler is present.
 //
 //   node tools/ci.mjs                          check HEAD
 //   node tools/ci.mjs --rev <sha>              check another commit
@@ -13,7 +14,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { arch, platform, tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { ROOT, requireNode } from './lib.mjs';
+import { ROOT, floorRuntime, requireNode, requiredNode } from './lib.mjs';
 
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
 
@@ -27,12 +28,17 @@ const dirty = git('status', '--porcelain').length > 0;
 const started = new Date().toISOString();
 
 const work = mkdtempSync(join(tmpdir(), 'frontier-ci-'));
-let run;
+let run, runtime;
 try {
   const archive = execFileSync('git', ['-C', ROOT, 'archive', '--format=tar', commit], { maxBuffer: 256 * 1024 * 1024 });
   execFileSync('tar', ['-x', '-C', work], { input: archive });
   if (existsSync(join(ROOT, 'node_modules'))) symlinkSync(join(ROOT, 'node_modules'), join(work, 'node_modules'), 'dir');
-  run = spawnSync(process.execPath, [join(work, 'tools', 'check.mjs')], { cwd: work, encoding: 'utf8' });
+  runtime = floorRuntime(requiredNode(work), { cwd: work });
+  if (runtime.problem) {
+    run = { status: 1, stdout: `FAIL Node floor: ${runtime.problem}\n` };
+  } else {
+    run = spawnSync(runtime.executable, [join(work, 'tools', 'check.mjs')], { cwd: work, encoding: 'utf8' });
+  }
 } finally {
   rmSync(work, { recursive: true, force: true });
 }
@@ -46,7 +52,7 @@ const receipt = {
   commit, tree, verdict,
   exit_status: run.status,
   checks,
-  node: process.version,
+  node: runtime.version ?? null,
   platform: `${platform()}-${arch()}`,
   started,
   finished: new Date().toISOString(),
