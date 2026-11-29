@@ -1,7 +1,8 @@
 // Shared by the tools: where the repository is, and how to walk it.
 
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The repository these tools belong to, wherever they are run from. */
@@ -65,6 +66,39 @@ export function requireNode(version = process.versions.node, required = required
     console.error(problem);
     process.exit(1);
   }
+}
+
+/** Resolve and check the exact Node executable for a clean-export run. */
+export function floorRuntime(required, { executable = process.env.FRONTIER_NODE_FLOOR || process.execPath, cwd } = {}) {
+  const path = resolve(executable);
+  const probe = spawnSync(path, ['--print', 'process.version + "\\n" + process.execPath'], { cwd, encoding: 'utf8' });
+  const hint = `Run with Node ${required} or set FRONTIER_NODE_FLOOR to its executable path.`;
+  if (probe.status !== 0) {
+    return { problem: `Could not run Node at '${path}' (${probe.error?.code ?? `exit ${probe.status}`}). ${hint}` };
+  }
+  const [version, node] = probe.stdout.split(/\r?\n/);
+  if (version !== `v${required}`) {
+    return { problem: `Node at '${path}' reports '${version}', expected v${required}. ${hint}` };
+  }
+  if (!isAbsolute(node ?? '')) {
+    return { problem: `Node at '${path}' did not report its executable path. ${hint}` };
+  }
+  return { executable: node, version };
+}
+
+/** The Markdown index covers exactly the test files the gate runs directly. */
+export function checkTestIndex(root = ROOT) {
+  const dir = join(root, 'tests');
+  const files = new Set(readdirSync(dir, { withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith('.test.ts'))
+    .map(entry => entry.name));
+  const index = readFileSync(join(dir, 'README.md'), 'utf8');
+  const rows = new Set([...index.matchAll(/^[ \t]*\|[ \t]*`([^`\n]+\.test\.ts)`[ \t]*\|/gm)]
+    .map(row => row[1]));
+  return [
+    ...[...files].sort().filter(file => !rows.has(file)).map(file => `tests/README.md needs a row for ${file}.`),
+    ...[...rows].sort().filter(file => !files.has(file)).map(file => `tests/README.md lists missing top-level test file ${file}.`),
+  ];
 }
 
 /**

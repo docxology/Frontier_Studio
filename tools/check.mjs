@@ -17,7 +17,7 @@ import { GAMES, INDEX_PATH, defaultGame, gameIds, gamesIndex } from './games.mjs
 import { checkBacklog, parseBacklog } from './issues.mjs';
 import { checkDocLinks } from './doc-links.mjs';
 import { manuscriptProblems, names as manuscriptNames } from './manuscripts/facts.mjs';
-import { ROOT, checkToolchain, requireNode, walk } from './lib.mjs';
+import { ROOT, checkTestIndex, checkToolchain, requireNode, walk } from './lib.mjs';
 
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
 
@@ -37,6 +37,7 @@ const run = (name, fn) => {
 };
 
 run('toolchain: .node-version, package.json engines and package-lock.json agree', () => checkToolchain());
+run('test index: tests/README.md lists exactly the top-level test files', () => checkTestIndex());
 
 run('layers: imports follow tools/boundaries.mjs and headless layers stay headless', () => checkBoundaries());
 
@@ -102,10 +103,10 @@ run('games: studio.json names a game that exists, every game has a README.md, an
 run('export: every game and skeleton exports without studio or app code, with every import resolved, identically twice', () => projectFolders().flatMap(({ label, dir }) => checkExport(dir).map(p => `${label}: ${p}`)));
 
 {
-  const tsc = join(ROOT, 'node_modules', '.bin', 'tsc');
+  const tsc = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
   if (!existsSync(tsc)) report('skip', 'types: the compiler is not installed (run npm ci)');
   else {
-    const t = spawnSync(tsc, ['--noEmit', '-p', ROOT], { cwd: ROOT, encoding: 'utf8' });
+    const t = spawnSync(process.execPath, [tsc, '--noEmit', '-p', ROOT], { cwd: ROOT, encoding: 'utf8' });
     report(t.status === 0 ? 'ok' : 'FAIL', 'types: tsc --noEmit', t.status === 0 ? '' : t.stdout + t.stderr);
   }
 }

@@ -97,7 +97,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `strings.test.ts` | Languages: keys, tables, stale and missing keys, interface words, accented letters, a Spanish game. |
 | `studio.test.ts` | The project store, its file round trip and the workshop registry. |
 | `text.test.ts` | The font, word wrapping and the dialogue box without a browser. |
-| `toolchain.test.ts` | The Node version and toolchain pin checks. |
+| `toolchain.test.ts` | The Node version and toolchain pins, the clean-export runtime check, and the test index. |
 | `touch.test.ts` | Touch zones, floating pad, look drag. |
 | `transition.test.ts` | The switch between views: deterministic, presentation only, never invents a pixel. |
 | `triple-view.test.ts` | Everything around the chase view that is not its picture: the switch steps top-down, chase, first person; number keys pick a view; recordings, saves and digests carry the third view; the staged battle from the chase camera; input, settings, comfort, the heads-up display, the stage pulse and the transition know it. |
