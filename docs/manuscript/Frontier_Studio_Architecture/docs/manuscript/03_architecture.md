@@ -50,27 +50,27 @@ The same table is drawn as a diagram, with every arrow that another path already
 ![The layers and the imports each may make, drawn from the rule the gate enforces. An arrow points from a layer to a layer it may import from, and an arrow that another path already implies is left out. Note that every path leads down to `core`, and that the orange layers, which may use the browser, lie on the outer right-hand side.](../../output/figures/fig_layers.png){#fig:layers width=100%}
 
 \begin{definition}[Layers and the import order]\label{def:layers}
-Let $L$ be the set of the {{LAYER_COUNT}} folders of \texttt{src/} listed in \texttt{tools/boundaries.mjs}. For a layer
-$\ell \in L$ let $\operatorname{imp}(\ell) \subseteq L$ be the layers it may import; the table has {{ALLOWED_IMPORTS}} pairs
-$\ell \to k$ with $k \in \operatorname{imp}(\ell)$. A file of layer $\ell$ \emph{keeps the import rule} when each relative
-import in it names a file of layer $\ell$ itself or of a layer in $\operatorname{imp}(\ell)$, names the file with the
-\texttt{.ts} ending, and no import names a package. Write $k \preceq \ell$ when $k = \ell$ or a chain
-$\ell \to \cdots \to k$ of permitted imports leads from $\ell$ to $k$: layer $k$ lies below layer $\ell$.
+Let \(L\) be the set of the {{LAYER_COUNT}} folders of \texttt{src/} listed in \texttt{tools/boundaries.mjs}. For a layer
+\(\ell \in L\) let \(\operatorname{imp}(\ell) \subseteq L\) be the layers it may import; the table has {{ALLOWED_IMPORTS}} pairs
+\(\ell \to k\) with \(k \in \operatorname{imp}(\ell)\). A file of layer \(\ell\) \emph{keeps the import rule} when each relative
+import in it names a file of layer \(\ell\) itself or of a layer in \(\operatorname{imp}(\ell)\), names the file with the
+\texttt{.ts} ending, and no import names a package. Write \(k \preceq \ell\) when \(k = \ell\) or a chain
+\(\ell \to \cdots \to k\) of permitted imports leads from \(\ell\) to \(k\): layer \(k\) lies below layer \(\ell\).
 \end{definition}
 
 \begin{proposition}[The layers are partially ordered]\label{prop:layer-order}
-The relation $\to$ has no cycle, so $\preceq$ is a partial order on $L$. The layer \texttt{core} is its least element. The
+The relation \(\to\) has no cycle, so \(\preceq\) is a partial order on \(L\). The layer \texttt{core} is its least element. The
 maximal elements are {{MAXIMAL_LAYER_COUNT}} layers, \texttt{engine}, \texttt{player} and \texttt{app}. The order is not the
-relation: $\to$ is not transitive, and {{LAYER_INDIRECT_PAIRS}} pairs $k \prec \ell$ are not direct imports. For example
+relation: \(\to\) is not transitive, and {{LAYER_INDIRECT_PAIRS}} pairs \(k \prec \ell\) are not direct imports. For example
 \texttt{ui} may import \texttt{sim} and \texttt{render} but not \texttt{world}, which lies below it through
 \texttt{sim}.
 \end{proposition}
 
 \begin{proof}[Proof sketch]
-Give each layer a rank $r(\ell) = 0$ when $\operatorname{imp}(\ell)$ is empty and $r(\ell) = 1 + \max_{k \in
-\operatorname{imp}(\ell)} r(k)$ otherwise. The recursion terminates exactly when $\to$ is acyclic, and it does: the ranks
+Give each layer a rank \(r(\ell) = 0\) when \(\operatorname{imp}(\ell)\) is empty and \(r(\ell) = 1 + \max_{k \in
+\operatorname{imp}(\ell)} r(k)\) otherwise. The recursion terminates exactly when \(\to\) is acyclic, and it does: the ranks
 take {{LAYER_RANK_COUNT}} values, \texttt{core} alone has rank zero, and a layer's rank exceeds that of every layer it may
-import. Reflexivity and transitivity of $\preceq$ hold by construction, antisymmetry by acyclicity, and every layer reaches
+import. Reflexivity and transitivity of \(\preceq\) hold by construction, antisymmetry by acyclicity, and every layer reaches
 \texttt{core} by a chain of imports.
 \end{proof}
 
@@ -92,10 +92,10 @@ headless layer runs in Node is therefore shown by the tests that load and run it
 invariant alone.
 
 \begin{proposition}[What the gate decides]\label{prop:gate}
-Let $M(f)$ be the set of specifiers that the gate's import pattern matches in file $f$: imports and re-exports whose
+Let \(M(f)\) be the set of specifiers that the gate's import pattern matches in file \(f\): imports and re-exports whose
 \texttt{from} clause is on the line of the keyword, and dynamic imports with a literal specifier. The \texttt{layers} check of
 \texttt{tools/check.mjs} reports no problem if and only if every file under \texttt{src/} lies in a listed layer, every
-specifier in every $M(f)$ is relative, ends in \texttt{.ts} and respects \defref{def:layers}, and every file of a headless layer
+specifier in every \(M(f)\) is relative, ends in \texttt{.ts} and respects \defref{def:layers}, and every file of a headless layer
 satisfies \invref{inv:headless}.
 \end{proposition}
 
@@ -151,10 +151,10 @@ other fields are these, and [@fig:ar_project] shows them as the folder a game is
 ![A game is a folder. Left, the files of the starter game as they are on disk: the project, its maps, string tables, art with its provenance record, and recordings. Right, what booting does with them, in order: migrate, validate, check strings, check the reveal tuning, load the world. Note that the studio, the command line and the export all open the same folder, and that a problem stops the boot at the stage that found it.](../../output/figures/fig_ar_project.png){#fig:ar_project width=100%}
 
 \begin{definition}[Project and validity]\label{def:project}
-A \emph{project} is a JSON value $\Pi$ together with the map files $\mathcal{M}$ that $\Pi$ lists, each also a JSON value. A project is
-\emph{valid} when $\operatorname{validate}(\Pi, \mathcal{M})$, the function \texttt{validateProject} of
+A \emph{project} is a JSON value \(\Pi\) together with the map files \(\mathcal{M}\) that \(\Pi\) lists, each also a JSON value. A project is
+\emph{valid} when \(\operatorname{validate}(\Pi, \mathcal{M})\), the function \texttt{validateProject} of
 \texttt{src/content/project.ts}, returns the empty list. Its result is always a list of problems, each a path into the file
-and a sentence; it does not stop at the first problem. Every field of $\Pi$ is plain data, with no function or reference to the
+and a sentence; it does not stop at the first problem. Every field of \(\Pi\) is plain data, with no function or reference to the
 runtime, so a project can be stored, compared, digested and rebuilt.
 \end{definition}
 

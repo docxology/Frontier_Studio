@@ -193,6 +193,14 @@
 \widowpenalty=10000
 \clubpenalty=10000
 \usepackage{float}
+% A figure may share a page with text freely, so a picture does not leave a page mostly empty.
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.78}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
 \usepackage{graphicx}
 
 % Tables
@@ -279,6 +287,15 @@
 \section*{Before You Begin}
 \phantomsection\label{sec:preface}
 \addcontentsline{toc}{section}{Before You Begin}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.5\textheight,keepaspectratio,alt={The preface vignette: a traveller and a small creature on a knoll at the edge of a gray country, with a band of spectrum waiting low on the far horizon.}]{../figures/fig_hb_vignette_edge.png}
+\caption{The edge of the Lowlight. Notice that the ground under the
+traveller has its colour and the country ahead has none yet, and that a
+band of spectrum lies low on the far horizon,
+waiting.}\label{fig:hb_vignette_edge}
+\end{figure}
 
 \emph{You are standing at the edge of the Lowlight, a country that has
 not finished being drawn. The ground ahead is a rough gray and the air
@@ -431,6 +448,15 @@ best, you can finish.
   Spanish or French.
 \end{itemize}
 
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={Three postcards, one from each game that comes with the studio, each a real frame drawn by the game in a different view.}]{../figures/fig_hb_three_games.png}
+\caption{A postcard from each of the three games, each drawn by the game
+itself in a different view. Notice that the long one is shown from
+behind, the short one through your own eyes and the showcase from
+above.}\label{fig:hb_three_games}
+\end{figure}
+
 Start with whichever sounds like your afternoon. Everything in this book
 holds for all three, because a game made here shares the paradigm and
 differs in its map, creatures, people and words: one simulation drawn in
@@ -443,6 +469,14 @@ The first chapter begins where every walk begins, in the fog.
 \newpage
 
 \section{The World Before You Know It}\label{sec:fog}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The first chapter vignette: the ferry at the landing, gray crates for trees on the far shore, and the lamp-keeper holding up a lantern whose small light turns the planks to colour.}]{../figures/fig_hb_vignette_ferry.png}
+\caption{The ferry at the landing. Notice that only the lamp-keeper's
+small circle of light has colour, and that the trees on the far shore
+are gray crates.}\label{fig:hb_vignette_ferry}
+\end{figure}
 
 \emph{The ferry puts in at the landing at Oldcairn before you have found
 your feet. Ahead, the shore is a gray slope of crates stacked on crates,
@@ -496,6 +530,18 @@ You need not remember the numbers. They show the order: grayness fades
 first, then coarseness, then colour spreads outward from one hue, and
 last comes the shine.
 
+The tile in fig.~\ref{fig:hb_crate_tree} is the same four times over,
+which is the quickest way to see what the number does.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={One tile with a tree on it, drawn through the reveal at four levels of knowing, from a few gray blocks to full colour.}]{../figures/fig_hb_crate_tree.png}
+\caption{One tile with a tree on it, drawn through the same rule at four
+levels of knowing. Notice that the first two are gray, that far ground
+is only a few blocks, and that colour waits for the
+third.}\label{fig:hb_crate_tree}
+\end{figure}
+
 \subsection{Everything follows the same
 rule}\label{everything-follows-the-same-rule}
 
@@ -509,6 +555,14 @@ ways you can look at it.
 \newpage
 
 \section{Your Three Ways of Seeing}\label{sec:views}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The second chapter vignette: one place drawn by the real game from above, from behind and from the player's own eyes, in three frames.}]{../figures/fig_hb_vignette_threeways.png}
+\caption{Three questions asked of one place, each answered by the game
+itself. Notice that the signpost stands in every
+frame.}\label{fig:hb_vignette_threeways}
+\end{figure}
 
 \emph{From the hill above the landing, Oldcairn is a pattern: a road
 laid across a field like a stitch, a scatter of dark tree-crowns, a blue
@@ -533,7 +587,7 @@ the others, as the three pictures in fig.~\ref{fig:triple} show.
 
 \begin{figure}
 \centering
-\includegraphics[width=1\linewidth,height=0.5\textheight,keepaspectratio,alt={One scene in the three views: the top-down view, the chase view from behind the player and the first-person view, drawn from the same game state.}]{../figures/fig_triple.png}
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={One scene in the three views: the top-down view, the chase view from behind the player and the first-person view, drawn from the same game state.}]{../figures/fig_triple.png}
 \caption{One place, seen from above, from behind and from your own eyes,
 from the same state of the game. Notice that the road and the signpost
 are in all three: only the camera differs.}\label{fig:triple}
@@ -617,6 +671,18 @@ ground you have not seen, and then that ground is drawn as it is known,
 coarse, misted and gray. It never shows you a creature or a person that
 you could not have seen from where you stand.
 
+The camera's habit of drawing in is easier to watch than to describe,
+and fig.~\ref{fig:hb_chase_wall} shows it.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={Three real chase-view frames as a wall comes up behind the player: the camera draws in, and the figure thins out, until the chase view is first person.}]{../figures/fig_hb_chase_wall.png}
+\caption{The chase camera as a wall comes up behind the player. Notice
+that the camera draws in, and that the figure thins out as the camera
+nears it, until the chase view is first
+person.}\label{fig:hb_chase_wall}
+\end{figure}
+
 \subsection{On the ground}\label{on-the-ground}
 
 The first-person picture is 320 pixels wide and 200 tall. You move
@@ -652,6 +718,14 @@ and shows how a place earns each stage of its colour.
 \newpage
 
 \section{How Places Wake}\label{sec:stages}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The third chapter vignette: a lantern on a flat stone at the top of a stair, and colour spreading from it ring by ring across the field, drawn through the game's own reveal.}]{../figures/fig_hb_vignette_stair.png}
+\caption{The lantern wakes and the colour spreads outward ring by ring.
+Notice how far it has travelled, and where the gray still holds
+out.}\label{fig:hb_vignette_stair}
+\end{figure}
 
 \emph{A lantern stands on a flat stone at the top of the Lantern Stair,
 unlit, its brass gone dull. Teasel has told you only: ``Stand on it.''
@@ -758,6 +832,18 @@ the task this way the whole region settles into full colour with its
 sheen. Colour is what the game pays out, and you are paid in the places
 you worked.
 
+The two reaches are easier to see than to describe, and
+fig.~\ref{fig:hb_lantern_reach} draws both on a real map.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={A real map with the sight circle and the wider beacon circle drawn over the exploration they leave, ground outside both still gray.}]{../figures/fig_hb_lantern_reach.png}
+\caption{How far a lantern reaches, on a real map. Notice the small
+circle of sight, the wider circle of a beacon with its rainbow of
+stages, and the gray that still lies beyond
+both.}\label{fig:hb_lantern_reach}
+\end{figure}
+
 \subsection{Watching a place change}\label{watching-a-place-change}
 
 When a place reaches a new stage, a short pulse spreads from where it
@@ -800,6 +886,14 @@ Colour is also what the creatures carry. The next chapter is about them.
 \newpage
 
 \section{Creatures of the Hue Wheel}\label{sec:creatures}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The fourth chapter vignette: a round gray creature lifting its head above the sedge, with a traveller, a small companion and the lamp-keeper waiting in colour.}]{../figures/fig_hb_vignette_sedge.png}
+\caption{Something low and gray in the sedge. Notice that it has an
+outline and a pair of eyes but no colour yet, while the creature at the
+traveller's heel is bright.}\label{fig:hb_vignette_sedge}
+\end{figure}
 
 \emph{Past the last fence post the sedge comes up to your knees, and
 something in it moves against the wind. You stop, and the small creature
@@ -870,6 +964,18 @@ shown at the lower of what you know of its kind and what you know of the
 ground it stands on, so even a mastered creature in unseen ground is a
 gray shape.
 
+One creature, shown at each level in turn, makes the ramp plain in
+fig.~\ref{fig:hb_unknown_creature}.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={One creature drawn at each level of knowing, unmet, seen, seen often, captured and mastered, above the reveal ramp with each level marked.}]{../figures/fig_hb_unknown_creature.png}
+\caption{One creature at each level of knowing. Notice how the gray
+blocks sharpen and then take their colour, and how the ramp underneath
+marks the same five places on the way from nothing to
+everything.}\label{fig:hb_unknown_creature}
+\end{figure}
+
 \subsection{What a creature is}\label{what-a-creature-is}
 
 Every creature has \textbf{4 stats}: vigor, force, guard and pace. Vigor
@@ -897,6 +1003,19 @@ wheel ahead. The same hue, and the opposite hue, sit between. If either
 the move or the creature has no hue, there is no advantage either way.
 Because the wheel is a circle, no hue beats everything. In a battle the
 game tells you: ``A strong hit!'' or ``A weak hit.''
+
+Drawn as a ring of friends, the chart looks like
+fig.~\ref{fig:hb_hue_wheel_friends}: each arrow points at the creature
+that the one it leaves hits hardest.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The hue wheel as a ring of eight little creatures, with an arrow from each to the creature it hits hardest, a quarter of the wheel before its own colour.}]{../figures/fig_hb_hue_wheel_friends.png}
+\caption{The wheel as a ring of creatures. Notice that each arrow points
+a quarter of the wheel back, that the arrows form two squares, and that
+the gray creature in the middle is on no side of
+anything.}\label{fig:hb_hue_wheel_friends}
+\end{figure}
 
 \subsection{Your party and the store}\label{your-party-and-the-store}
 
@@ -958,6 +1077,13 @@ meet one.
 
 \section{A Battle, Turn by Turn}\label{sec:battle}
 
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The fifth chapter vignette: the reeds part around an unknown gray shape while a companion steps forward and the lamp-keeper holds up a lens.}]{../figures/fig_hb_vignette_meadow.png}
+\caption{The reeds part. Notice the companion stepping forward and the
+gray shape that has turned toward you.}\label{fig:hb_vignette_meadow}
+\end{figure}
+
 \emph{The gray shape in the sedge turns toward you at last, and the
 whole meadow seems to hold still. You hear your own companion take one
 step forward. Teasel does not move to help. ``You have a lens,'' she
@@ -984,6 +1110,17 @@ confirm to finish a line at once and again to move on, or just wait.
 While you are choosing, the box holds a line of help for whichever row
 the cursor is on. To the right of the box is the menu, which shows 4
 rows at a time.
+
+Every part of the screen in fig.~\ref{fig:hb_battle_turn} is drawn by
+the game itself.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The real battle screen with its foe plate, its own plate, message box and menu numbered, and the order of a turn along the foot.}]{../figures/fig_hb_battle_turn.png}
+\caption{The real battle screen, numbered. Notice the two plates, the
+message box that helps with whichever row is under the cursor, and the
+menu that shows four rows at once.}\label{fig:hb_battle_turn}
+\end{figure}
 
 \subsection{Your five choices}\label{your-five-choices}
 
@@ -1018,6 +1155,17 @@ is about it.
 \textbf{Bag} opens the items you can use now, each with a count at the
 right. An item costs the turn. The chapter on things you carry says what
 the items do.
+
+The five choices fit on one page of cards in
+fig.~\ref{fig:hb_five_choices}.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={Five cards for the five things you can do in a battle: Fight, Switch, Run, Attune and Bag.}]{../figures/fig_hb_five_choices.png}
+\caption{The five things you can do in a battle. Notice which two belong
+to the wild only, and which two cost the
+turn.}\label{fig:hb_five_choices}
+\end{figure}
 
 \subsection{Attuning the lens}\label{attuning-the-lens}
 
@@ -1084,6 +1232,14 @@ who have been watching the road, and the next chapter is about them.
 
 \section{People on the Road}\label{sec:people}
 
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The sixth chapter vignette: the drover and her ember-coloured creature at the crossing, beside the hearth where the traveller wakes.}]{../figures/fig_hb_vignette_crossing.png}
+\caption{The crossing at dusk, and the hearth afterwards. Notice the
+crook planted like a flag, and the bowl of
+barley.}\label{fig:hb_vignette_crossing}
+\end{figure}
+
 \emph{The drover stands very still at the crossing, facing down the
 lane, her crook planted like a flag. You are three steps along that lane
 when she says, without turning her head, ``You will do.'' Her dog-shaped
@@ -1137,6 +1293,17 @@ shows you the line. Once you are noticed, you stop where you are, the
 challenger speaks, and a battle begins with their whole party in the
 order they set.
 
+The gold tiles in fig.~\ref{fig:hb_sight_line} are the very ones the
+game would count.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={A real top-down map with the tiles a challenger notices tinted gold, as the game itself computes them, and a tile to the side where the player is not seen.}]{../figures/fig_hb_sight_line.png}
+\caption{The tiles a challenger notices, tinted gold, on a real map.
+Notice that they run straight along the way the challenger faces, and
+that one tile to the side you are not seen.}\label{fig:hb_sight_line}
+\end{figure}
+
 Battles with challengers are the same as the battles in the grass, with
 three differences. You cannot run, and you cannot attune the lens, so
 those rows are greyed. The foe's creatures are replaced for them
@@ -1177,6 +1344,14 @@ chapter is about what you carry and what the people you meet ask of you.
 
 \section{Things You Carry and Tasks You Take Up}\label{sec:carry}
 
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The seventh chapter vignette: at the foot of the stair the lamp-keeper holds out a flask and a sliver of lamp glass.}]{../figures/fig_hb_vignette_gifts.png}
+\caption{Two small gifts at the foot of the stair. Notice the flask of
+reed water and the sliver of lamp glass that
+glints.}\label{fig:hb_vignette_gifts}
+\end{figure}
+
 \emph{At the foot of the Lantern Stair, Teasel presses two things into
 your hands. The first is a flask of reed water, cool through the wicker.
 The second is a sliver of lamp glass, thin as a leaf. ``That one makes a
@@ -1213,6 +1388,13 @@ is for is fixed by its kind, however a game's maker names it.
   shows it as something that cannot be used here, and a battle's bag
   leaves it out.
 \end{itemize}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The four kinds of item, a tonic, a whetstone, a lens filter and a key, each with what it does.}]{../figures/fig_hb_items.png}
+\caption{The four kinds of item. Notice that the key has no use of its
+own.}\label{fig:hb_items}
+\end{figure}
 
 \subsection{Using what you carry}\label{using-what-you-carry}
 
@@ -1263,6 +1445,14 @@ game shows you while you hold them.
 \newpage
 
 \section{Reading the Screen}\label{sec:screen}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The eighth chapter vignette: a brass lens held up, with the real first-person view and its display seen through the glass.}]{../figures/fig_hb_vignette_lens.png}
+\caption{Looking through the lens. Notice the strip of letters along the
+top, the tiny square of country at the corner, and the name with its bar
+at the bottom.}\label{fig:hb_vignette_lens}
+\end{figure}
 
 \emph{Teasel takes the lens you have carried since the ferry and shows
 you how to hold it properly: brass ring, glass disc, a small warm core.
@@ -1330,6 +1520,17 @@ you can act on, the prompt appears just under it.
 The chase view has neither. You are in the picture, so there is no hand
 to hold a lens, and instead of a reticle the thing you face is outlined
 where it stands. Its prompt sits at the bottom centre.
+
+Each part of the display in fig.~\ref{fig:hb_screen_tour} has a number
+you can match to the list above.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The real first-person view with its heads-up display numbered: compass, corner map, region and bar, lens, reticle and prompt.}]{../figures/fig_hb_screen_tour.png}
+\caption{The first-person view with its heads-up display, numbered.
+Notice that the display is drawn through the reveal, so in ground you do
+not know it is sparse and gray.}\label{fig:hb_screen_tour}
+\end{figure}
 
 \subsection{The window around the
 game}\label{the-window-around-the-game}
@@ -1485,6 +1686,14 @@ place.
 
 \section{Controls}\label{sec:controls}
 
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The ninth chapter vignette: the worn card pinned inside the lamp-hut door, with a hand marked for walking on one side and a thumb on the touch buttons on the other.}]{../figures/fig_hb_vignette_card.png}
+\caption{The card pinned inside the door. Notice the hand with its
+fingers marked for walking, and the touch buttons stacked up one edge
+with Switch view at the foot.}\label{fig:hb_vignette_card}
+\end{figure}
+
 \emph{Teasel keeps a card pinned inside the door of the lamp-hut, and
 she unpins it for you. It is soft with handling. On one side, a hand
 with its fingers marked for walking; on the other, a hand with a thumb
@@ -1595,6 +1804,14 @@ works with any of them.
 no setting. The page notices it when you press a button, so press one if
 the game does not seem to see it.
 
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={A keyboard, a gamepad and a phone drawn as friendly objects, with the keys and buttons the game reads, matching src/input.}]{../figures/fig_hb_hands.png}
+\caption{A keyboard, a pad and a phone. Notice the colours of the keys,
+the numbered buttons of the pad, and the touch buttons stacked up one
+edge of the phone with Switch view at the foot.}\label{fig:hb_hands}
+\end{figure}
+
 \textbf{Rebinding.} In the studio's Playtest, the keyboard's movement
 and interact keys can be changed in the settings drawer, one list for
 walking from above and one for the chase view and first person together.
@@ -1609,6 +1826,14 @@ does not have to be. The next chapter is about making it comfortable.
 \newpage
 
 \section{Playing Comfortably}\label{sec:comfort}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The tenth chapter vignette: the ferry deck, with ginger for the unsteady, a still horizon, and posts notched in a different pattern for every stage of the shore.}]{../figures/fig_hb_vignette_deck.png}
+\caption{The ferry deck. Notice the five posts on the far landing, each
+notched in its own pattern, and the horizon that stays perfectly
+still.}\label{fig:hb_vignette_deck}
+\end{figure}
 
 \emph{The ferryman, Ambrose, has crossed the sound so many times that he
 has stopped noticing the sway, but the new passengers have not. Teasel
@@ -1641,6 +1866,16 @@ Nothing in this chapter changes the game itself. A comfort choice
 changes what is drawn or shown and never the state of the game, a save,
 or a replay. The single exception is turn speed, which scales how fast
 you turn before the game moves you.
+
+The three screens of fig.~\ref{fig:hb_pause_settings} are the real ones.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The real pause menu of a game played from a link, and its Settings screen at the top of its list and scrolled to the foot.}]{../figures/fig_hb_pause_settings.png}
+\caption{The pause menu of a game played from a link and its Settings
+screen. Notice how the list scrolls, and that every row shows its
+value.}\label{fig:hb_pause_settings}
+\end{figure}
 
 \subsection{Keys}\label{keys}
 
@@ -1768,6 +2003,14 @@ is about saving, and about what a game played from a link does not keep.
 
 \section{Saving and Coming Back}\label{sec:saving}
 
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The eleventh chapter vignette: the lamp-hut at dusk with the kettle set down, and the same hut in the morning with the lantern still in its window.}]{../figures/fig_hb_vignette_morning.png}
+\caption{Dusk and morning in the lamp-hut. Notice that the lantern in
+the window has kept its colour
+overnight.}\label{fig:hb_vignette_morning}
+\end{figure}
+
 \emph{You do not remember deciding to stop. You only remember the
 lamp-hut at dusk, and Teasel setting the kettle down, and a long breath
 of woodsmoke. The next thing you know it is morning and the hut is the
@@ -1822,6 +2065,14 @@ marks, your language, the volume. They are kept when you close the page
 and come back, so you will not have to set them twice. They are choices
 about how to look, not about where you are.
 
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={What a game played from a link keeps, only the settings, beside what the studio's Playtest keeps, the place you stand.}]{../figures/fig_hb_kept.png}
+\caption{What is kept. Notice that a game played from a link keeps only
+the jar of settings, and that the Playtest also keeps the place where
+you stand.}\label{fig:hb_kept}
+\end{figure}
+
 So a game on a link is best played in a sitting you can finish, or as a
 way to taste a game before you open it in the studio. If you want a walk
 to survive a closed tab, play it in the studio's Playtest, where it
@@ -1854,6 +2105,13 @@ your own, the last chapter shows where to begin.
 \newpage
 
 \section{Making Your Own Frontier}\label{sec:makers}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The twelfth chapter vignette: the lamp-hut wall of pencilled maps with one bare patch left for the next piece.}]{../figures/fig_hb_vignette_wall.png}
+\caption{The wall of pencilled maps. Notice the bare patch of plaster at
+the edge, and the charcoal waiting for you.}\label{fig:hb_vignette_wall}
+\end{figure}
 
 \emph{Teasel puts a stub of charcoal in your hand and turns you to face
 the wall of the lamp-hut. It is covered, floor to rafters, with the
@@ -1888,6 +2146,14 @@ creature you start with. Because it is data, a game can be changed in a
 text editor, in the studio or from the command line, and all three
 change the same files. The studio checks a project and lists every
 problem it finds, rather than starting a half-broken game.
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={A game as a picnic basket: maps, creatures, words and pictures, with a fork beside it for copying.}]{../figures/fig_hb_basket.png}
+\caption{A game as a picnic basket: maps, creatures, words and pictures
+all in one folder, and a fork beside it. Notice that nothing in it is
+code.}\label{fig:hb_basket}
+\end{figure}
 
 Everything in a game has to be the maker's own. The repository's checks
 fail for any art that has no record of where it came from, and it keeps
@@ -2031,6 +2297,14 @@ The glossary that follows gathers the book's terms in one place.
 \phantomsection\label{sec:glossary}
 \addcontentsline{toc}{section}{Glossary}
 
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=0.46\textheight,keepaspectratio,alt={The glossary vignette: a shelf of curios, each with a paper label, from a beacon and a key to a creature unmet, seen, captured and mastered.}]{../figures/fig_hb_vignette_shelf.png}
+\caption{A shelf of curios, each with its label. Notice the creature on
+the lower shelf, shown four ways: unmet, seen, captured and
+mastered.}\label{fig:hb_vignette_shelf}
+\end{figure}
+
 \textbf{Achromatic.} Having no hue. A creature or move with no colour
 gains and loses nothing by the hue chart.
 
@@ -2044,6 +2318,13 @@ bar of the stages.
 \textbf{Bag.} What you carry, with a count for each kind of item. In the
 Playtest it is a screen of the pause menu, and in a battle it is a row
 of the battle menu.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.6\linewidth,height=0.46\textheight,keepaspectratio,alt={A lantern in the dark with moths round its glass, the glossary's beacon.}]{../figures/fig_hb_spot_lantern_moth.png}
+\caption{A lantern in the dark, and the moths that find
+it.}\label{fig:hb_spot_lantern_moth}
+\end{figure}
 
 \textbf{Beacon.} A special tile that lights the first time you stand on
 it and raises the ground around it for as long as you stay.

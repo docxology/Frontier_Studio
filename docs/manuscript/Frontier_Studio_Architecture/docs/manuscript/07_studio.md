@@ -35,14 +35,14 @@ takes the current value and returns the next, and revalidates. A project that fa
 are listed in the header, and the playtest shows a message instead of a game.
 
 \begin{definition}[Command and stack]\label{def:command}
-A \emph{command} is a label and a pair of pure functions, $\mathit{apply}$ and $\mathit{revert}$, each taking the target value and returning the next; the
+A \emph{command} is a label and a pair of pure functions, \(\mathit{apply}\) and \(\mathit{revert}\), each taking the target value and returning the next; the
 target is the project, one map file, one art image or one provenance record. A \emph{stack} runs commands on the store, groups several into one undo step,
 keeps at most {{HISTORY_LIMIT}} steps, drops the oldest first, clears the redo history when a new command runs, and forgets everything when another project is
 opened.
 \end{definition}
 
 \begin{property}[Undo restores]\label{ppt:undo}
-For commands (\defref{def:command}) whose $\mathit{revert}$ inverts $\mathit{apply}$, running any sequence of commands, grouped or not, and then undoing every step
+For commands (\defref{def:command}) whose \(\mathit{revert}\) inverts \(\mathit{apply}\), running any sequence of commands, grouped or not, and then undoing every step
 restores the start value exactly, and redoing every step restores the end.
 \end{property}
 

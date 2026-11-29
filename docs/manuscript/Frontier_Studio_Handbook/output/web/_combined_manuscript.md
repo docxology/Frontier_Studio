@@ -1,5 +1,7 @@
 # Before You Begin {#sec:preface .unnumbered}
 
+![The edge of the Lowlight. Notice that the ground under the traveller has its colour and the country ahead has none yet, and that a band of spectrum lies low on the far horizon, waiting.](../figures/fig_hb_vignette_edge.png){#fig:hb_vignette_edge width=100%}
+
 *You are standing at the edge of the Lowlight, a country that has not finished being drawn. The ground ahead is a rough gray and the air is thick with something between mist and forgetting. Somewhere out in it, colour is waiting. This book is how you go and wake it.*
 
 This is a book for the person holding the controls. It tells you how to play a Frontier game and, more broadly, how to play the idea underneath one: a world that looks exactly as well as you know it. The ground you have never seen is coarse, misted and gray. Ground you have walked sharpens and takes on one colour. Ground you have earned opens into the whole wheel of colours, and the best of it gains a moving sheen. Everything you do in a Frontier game is, one way or another, a way of waking the world.
@@ -48,6 +50,8 @@ Three games come with the studio, and each plays from the link and opens in the 
 - **Saltwrack** is the short one, on a tidal coast: 3 places, 6 kinds of creature, 3 tasks and a bell that rings once colour has returned to every place. Each place has a small puzzle that reads best in a different view.
 - **Tickwood** is the showcase, in a forest that grew over a machine: 5 maps, 12 kinds of creature, shrines that each keep their answer in one of the three views and hide it from the other two, and a great wheel in the east that has stopped. It can be played in English, Spanish or French.
 
+![A postcard from each of the three games, each drawn by the game itself in a different view. Notice that the long one is shown from behind, the short one through your own eyes and the showcase from above.](../figures/fig_hb_three_games.png){#fig:hb_three_games width=100%}
+
 Start with whichever sounds like your afternoon. Everything in this book holds for all three, because a game made here shares the paradigm and differs in its map, creatures, people and words: one simulation drawn in three views, one rule for how a place looks, and a plain set of rules for creatures. When the book needs an example it says only "a game", because the games are data and they change.
 
 The first chapter begins where every walk begins, in the fog.
@@ -60,6 +64,8 @@ The first chapter begins where every walk begins, in the fog.
 
 
 # The World Before You Know It {#sec:fog}
+
+![The ferry at the landing. Notice that only the lamp-keeper's small circle of light has colour, and that the trees on the far shore are gray crates.](../figures/fig_hb_vignette_ferry.png){#fig:hb_vignette_ferry width=100%}
 
 *The ferry puts in at the landing at Oldcairn before you have found your feet. Ahead, the shore is a gray slope of crates stacked on crates, and the crates are the trees. The water is the colour of the sky and the sky is the colour of nothing. Teasel, the lamp-keeper, is the only thing for a hundred paces with an edge on it. She holds up her lantern, and its light does not reach very far. "Everybody arrives like this," she says. "Walk toward something."*
 
@@ -80,6 +86,10 @@ Four things change as the number climbs, and the game blends them smoothly rathe
 
 You need not remember the numbers. They show the order: grayness fades first, then coarseness, then colour spreads outward from one hue, and last comes the shine.
 
+The tile in [@fig:hb_crate_tree] is the same four times over, which is the quickest way to see what the number does.
+
+![One tile with a tree on it, drawn through the same rule at four levels of knowing. Notice that the first two are gray, that far ground is only a few blocks, and that colour waits for the third.](../figures/fig_hb_crate_tree.png){#fig:hb_crate_tree width=100%}
+
 ## Everything follows the same rule
 
 Creatures are drawn through the same rule, as well as you know their kind. So is whatever the game lays over the picture, and so is the sound: in fog the music is muffled and thin, and it opens up as the place wakes. A gray place means you have not been here, or not properly; a place full of colour means you have. The next chapter shows the three ways you can look at it.
@@ -92,6 +102,8 @@ Creatures are drawn through the same rule, as well as you know their kind. So is
 
 
 # Your Three Ways of Seeing {#sec:views}
+
+![Three questions asked of one place, each answered by the game itself. Notice that the signpost stands in every frame.](../figures/fig_hb_vignette_threeways.png){#fig:hb_vignette_threeways width=100%}
 
 *From the hill above the landing, Oldcairn is a pattern: a road laid across a field like a stitch, a scatter of dark tree-crowns, a blue strip of water at the edge. You trace the road with a finger in the air. Then you let your breath out, and the pattern lifts and tilts, and there you are on the lane in a small hooded cloak, seen from behind, with the road running ahead of you and the crowns standing up around you. Another breath, and the cloak is gone and the eyes are yours: the crowns are a wall of leaves taller than you are, and the road runs away toward a gray seam where the world has not been drawn. Teasel, from her stool: "Same place. Three questions."*
 
@@ -125,6 +137,10 @@ The camera keeps its distance but never goes into a wall. Back up against a tree
 
 Use the chase view when you want to **travel**: you can see where you are going, and where you are in it, and a battle is staged from the same camera. In the Playtest it has its own small display of a compass, a corner map and the name of the region, described in the chapter on reading the screen, but no lens in the corner and no reticle; instead the thing you face is outlined in the picture. The camera may look at ground you have not seen, and then that ground is drawn as it is known, coarse, misted and gray. It never shows you a creature or a person that you could not have seen from where you stand.
 
+The camera's habit of drawing in is easier to watch than to describe, and [@fig:hb_chase_wall] shows it.
+
+![The chase camera as a wall comes up behind the player. Notice that the camera draws in, and that the figure thins out as the camera nears it, until the chase view is first person.](../figures/fig_hb_chase_wall.png){#fig:hb_chase_wall width=100%}
+
 ## On the ground
 
 The first-person picture is 320 pixels wide and 200 tall. You move freely: forward and back, side to side, and you turn to look. On a computer you can click the picture to let the mouse do the looking, and press Escape to give the mouse back; that works in the chase view too. Holding Shift sprints, at 1.6 times your walking pace, and it works from above as well.
@@ -145,6 +161,8 @@ You now have three ways to look. The next chapter goes back to the fog and shows
 
 
 # How Places Wake {#sec:stages}
+
+![The lantern wakes and the colour spreads outward ring by ring. Notice how far it has travelled, and where the gray still holds out.](../figures/fig_hb_vignette_stair.png){#fig:hb_vignette_stair width=100%}
 
 *A lantern stands on a flat stone at the top of the Lantern Stair, unlit, its brass gone dull. Teasel has told you only: "Stand on it." You do. For a few breaths nothing happens. Then the ground under your boots remembers it was green, and the memory spreads outward, ring after ring, across the field below. Trees sharpen. A road finds its colour. Far away, at the edge of what you can see, the gray holds out, and then it too begins to let go.*
 
@@ -180,6 +198,10 @@ A deed is something you did in a place that the game counts as knowing it. Three
 
 So in practice a region goes like this. You arrive, and sight brings it to one clear colour. You find its beacon, and the colours open around it. You finish what its people ask of you, and in a game that rewards the task this way the whole region settles into full colour with its sheen. Colour is what the game pays out, and you are paid in the places you worked.
 
+The two reaches are easier to see than to describe, and [@fig:hb_lantern_reach] draws both on a real map.
+
+![How far a lantern reaches, on a real map. Notice the small circle of sight, the wider circle of a beacon with its rainbow of stages, and the gray that still lies beyond both.](../figures/fig_hb_lantern_reach.png){#fig:hb_lantern_reach width=100%}
+
 ## Watching a place change
 
 When a place reaches a new stage, a short pulse spreads from where it happened. From above it is a ring; in the chase view and in first person it is a band that crosses the floor in front of you. The pulse is a glow of white, so ground that is still gray stays exactly gray as it passes; it takes the region's colour only over ground that has reached Mono or later. Lighting a beacon or finishing a task always makes a large pulse, while ordinary walking makes small ones, never less than 1 second apart. If you have asked for reduced motion, the ring becomes a gentle change in brightness over the same area.
@@ -203,6 +225,8 @@ Colour is also what the creatures carry. The next chapter is about them.
 
 # Creatures of the Hue Wheel {#sec:creatures}
 
+![Something low and gray in the sedge. Notice that it has an outline and a pair of eyes but no colour yet, while the creature at the traveller's heel is bright.](../figures/fig_hb_vignette_sedge.png){#fig:hb_vignette_sedge width=100%}
+
 *Past the last fence post the sedge comes up to your knees, and something in it moves against the wind. You stop, and the small creature that came with you goes still at your heel. A shape lifts its head above the reeds: a low, round, gray thing the colour of wet slate, with no face you can read. It does not look at you. It does not look like anything you have a name for. Teasel, behind you, speaks quietly. "Do not guess. Look until it has an outline, and then you can ask what it is."*
 
 Creatures in a Frontier game carry a colour instead of an element. Which one has the advantage over which is decided by where their two colours sit on the wheel the world is painted with, so the chart you learn is the wheel you walk through. A plain gray creature has no colour at all and is even against everything. Most creatures look like that before you know them.
@@ -224,6 +248,10 @@ A creature is drawn as well as you know its kind, by the same rule as the ground
 
 These only rise. There is a second guard, too: a creature on the map is shown at the lower of what you know of its kind and what you know of the ground it stands on, so even a mastered creature in unseen ground is a gray shape.
 
+One creature, shown at each level in turn, makes the ramp plain in [@fig:hb_unknown_creature].
+
+![One creature at each level of knowing. Notice how the gray blocks sharpen and then take their colour, and how the ramp underneath marks the same five places on the way from nothing to everything.](../figures/fig_hb_unknown_creature.png){#fig:hb_unknown_creature width=100%}
+
 ## What a creature is
 
 Every creature has **4 stats**: vigor, force, guard and pace. Vigor is how much it can take, and a creature at no vigor has fainted. Force and pace give its blows their strength, guard turns them aside, and pace also decides who moves first. Each creature has a level, up to 50, and its stats grow with it. Two creatures of one kind are not quite alike: each has a small private bonus of up to 5 in each stat, fixed for life.
@@ -233,6 +261,10 @@ A creature knows up to 4 moves. Each move has a hue of its own, a power, an accu
 ## The hue chart
 
 When a move hits, its hue is set against the hue of the creature it strikes, and the blow is multiplied by a number between 0.5 and 1.5. The wheel does the work, with no list of types to memorise. A move is strongest against a creature whose hue lies a quarter of the wheel before its own, taking the degrees in the direction they count up on the wheel of [@fig:hues]. It is weakest against one a quarter of the wheel ahead. The same hue, and the opposite hue, sit between. If either the move or the creature has no hue, there is no advantage either way. Because the wheel is a circle, no hue beats everything. In a battle the game tells you: "A strong hit!" or "A weak hit."
+
+Drawn as a ring of friends, the chart looks like [@fig:hb_hue_wheel_friends]: each arrow points at the creature that the one it leaves hits hardest.
+
+![The wheel as a ring of creatures. Notice that each arrow points a quarter of the wheel back, that the arrows form two squares, and that the gray creature in the middle is on no side of anything.](../figures/fig_hb_hue_wheel_friends.png){#fig:hb_hue_wheel_friends width=100%}
 
 ## Your party and the store
 
@@ -261,6 +293,8 @@ The new form joins your index at once, as a kind you hold, and a creature alread
 
 # A Battle, Turn by Turn {#sec:battle}
 
+![The reeds part. Notice the companion stepping forward and the gray shape that has turned toward you.](../figures/fig_hb_vignette_meadow.png){#fig:hb_vignette_meadow width=100%}
+
 *The gray shape in the sedge turns toward you at last, and the whole meadow seems to hold still. You hear your own companion take one step forward. Teasel does not move to help. "You have a lens," she says. "A lens is for looking closely. But looking closely at a thing that is afraid of you takes some patience." The reeds part. Something unknown appears.*
 
 A battle is part of the game itself, and the same in all three views. While a battle is on, the world stands still around it. You cannot walk, no script advances, and no time passes outside it. You can still press V, or `1`, `2` or `3`, to change how you are looking at it: a flat screen from above, and staged in the world in front of you, seen from the chase camera or from your own eyes.
@@ -268,6 +302,10 @@ A battle is part of the game itself, and the same in all three views. While a ba
 ## What is on the screen
 
 Two **plates**, one for the foe at the upper left and one for your own creature on the right, each with a name, a level and a bar of vigor. Your own plate also shows the vigor as numbers. A foe you have never met shows question marks for its name and is drawn as a gray shape. Along the bottom, on the left, is the **message box**, where the game tells you what happens one line at a time, typed out as it goes. Press confirm to finish a line at once and again to move on, or just wait. While you are choosing, the box holds a line of help for whichever row the cursor is on. To the right of the box is the menu, which shows 4 rows at a time.
+
+Every part of the screen in [@fig:hb_battle_turn] is drawn by the game itself.
+
+![The real battle screen, numbered. Notice the two plates, the message box that helps with whichever row is under the cursor, and the menu that shows four rows at once.](../figures/fig_hb_battle_turn.png){#fig:hb_battle_turn width=100%}
 
 ## Your five choices
 
@@ -282,6 +320,10 @@ The menu holds **Fight**, **Switch**, **Run**, **Attune** and **Bag**. Because o
 **Attune** tries to bring the foe into your lens, in a wild battle only. It is the game's way of keeping a creature, and the next section is about it.
 
 **Bag** opens the items you can use now, each with a count at the right. An item costs the turn. The chapter on things you carry says what the items do.
+
+The five choices fit on one page of cards in [@fig:hb_five_choices].
+
+![The five things you can do in a battle. Notice which two belong to the wild only, and which two cost the turn.](../figures/fig_hb_five_choices.png){#fig:hb_five_choices width=100%}
 
 ## Attuning the lens
 
@@ -316,6 +358,8 @@ Not every battle is a meeting in the grass. Some are started by people who have 
 
 # People on the Road {#sec:people}
 
+![The crossing at dusk, and the hearth afterwards. Notice the crook planted like a flag, and the bowl of barley.](../figures/fig_hb_vignette_crossing.png){#fig:hb_vignette_crossing width=100%}
+
 *The drover stands very still at the crossing, facing down the lane, her crook planted like a flag. You are three steps along that lane when she says, without turning her head, "You will do." Her dog-shaped creature, ember-coloured, rises from the verge. You lose, and it is not close. The next thing you know there is a low fire, a smell of boiled barley, and Teasel's face over a bowl. "Hearth at Oldcairn," she says. "You are whole. So is everything you carry. The road will still be there."*
 
 The world is not empty. Signs say things, people talk, and some people will not let you pass without a contest. All of it works through one small action.
@@ -331,6 +375,10 @@ When someone speaks, a dialogue box appears over the picture and types its words
 ## Challengers
 
 A **challenger** is a person who battles on sight. A challenger notices you when you step onto a tile in a straight line along the way they are facing, near enough for them to see, with nothing solid between you. This is why the top-down view is such a good place to plan: it shows you the line. Once you are noticed, you stop where you are, the challenger speaks, and a battle begins with their whole party in the order they set.
+
+The gold tiles in [@fig:hb_sight_line] are the very ones the game would count.
+
+![The tiles a challenger notices, tinted gold, on a real map. Notice that they run straight along the way the challenger faces, and that one tile to the side you are not seen.](../figures/fig_hb_sight_line.png){#fig:hb_sight_line width=100%}
 
 Battles with challengers are the same as the battles in the grass, with three differences. You cannot run, and you cannot attune the lens, so those rows are greyed. The foe's creatures are replaced for them automatically as they fall, so you never have to wait for their choice. And you earn experience for every one of their creatures that you fell.
 
@@ -355,6 +403,8 @@ The road also leaves things lying about for you to pick up. The next chapter is 
 
 # Things You Carry and Tasks You Take Up {#sec:carry}
 
+![Two small gifts at the foot of the stair. Notice the flask of reed water and the sliver of lamp glass that glints.](../figures/fig_hb_vignette_gifts.png){#fig:hb_vignette_gifts width=100%}
+
 *At the foot of the Lantern Stair, Teasel presses two things into your hands. The first is a flask of reed water, cool through the wicker. The second is a sliver of lamp glass, thin as a leaf. "That one makes a frightened creature settle," she says, "if you hold it up first. And there is a thing the Stair wants, which is its light back. I will not tell you how. You will know it when you are standing in it."*
 
 You carry what you have been given or found. The bag holds it, and it does not hold much besides. There are 4 kinds of item, and what each one is for is fixed by its kind, however a game's maker names it.
@@ -365,6 +415,8 @@ You carry what you have been given or found. The bag holds it, and it does not h
 - **Whetstone.** Raises one stat of the creature in play by a few steps for the rest of the battle. It works only in battle, and the creature is unchanged afterwards, because the steps reset when a creature leaves the field.
 - **Lens filter.** Improves the odds of your next attempt to attune a creature. Several filters add up, to at most 50 points, and the next attempt spends the whole bonus whether it succeeds or not. A filter is for planning: spend a turn now to win the attempt later. It cannot be used against a person's creature.
 - **Key.** Has no use of its own. A key is a thing the story looks for, like a lamp that a keeper expects you to be carrying. The Bag shows it as something that cannot be used here, and a battle's bag leaves it out.
+
+![The four kinds of item. Notice that the key has no use of its own.](../figures/fig_hb_items.png){#fig:hb_items width=100%}
 
 ## Using what you carry
 
@@ -393,6 +445,8 @@ You now know what is in your hands. The next chapter is about what the game show
 
 # Reading the Screen {#sec:screen}
 
+![Looking through the lens. Notice the strip of letters along the top, the tiny square of country at the corner, and the name with its bar at the bottom.](../figures/fig_hb_vignette_lens.png){#fig:hb_vignette_lens width=100%}
+
 *Teasel takes the lens you have carried since the ferry and shows you how to hold it properly: brass ring, glass disc, a small warm core. "It is not a weapon," she says, "and you will not fire it. Look through it." You raise it, and the edges of the world fill in with a gray frame, with a strip of letters along the top and a tiny square of country at the corner, and a name at the bottom with a bar beside it that is mostly dark. "That is how much of this place is yours," she says. "Not much yet."*
 
 A Frontier game shows you very little on top of the world, and what it does show follows the same rule as everything else. The words and marks of the display are drawn through the reveal, so in ground you do not know they are sparse and gray, and in ground you know well they are full colour. This chapter describes the Playtest, which has the whole display; a game played from a link has none of it, and the table at the end says exactly what each place has.
@@ -413,6 +467,10 @@ The two views that stand on the ground in the Playtest, the chase view and first
 First person adds two more. **The lens** sits in the lower right: a brass ring around a glass disc, held in your hand. It is a tool for looking closer, for attuning creatures and for lighting beacons, and it is not a weapon. **The reticle** is a mark in the middle of the picture that shows what you are pointing at; when it rests on something you can act on, the prompt appears just under it.
 
 The chase view has neither. You are in the picture, so there is no hand to hold a lens, and instead of a reticle the thing you face is outlined where it stands. Its prompt sits at the bottom centre.
+
+Each part of the display in [@fig:hb_screen_tour] has a number you can match to the list above.
+
+![The first-person view with its heads-up display, numbered. Notice that the display is drawn through the reveal, so in ground you do not know it is sparse and gray.](../figures/fig_hb_screen_tour.png){#fig:hb_screen_tour width=100%}
 
 ## The window around the game
 
@@ -473,6 +531,8 @@ You can read the screen now. The next chapter lists every control in one place.
 
 # Controls {#sec:controls}
 
+![The card pinned inside the door. Notice the hand with its fingers marked for walking, and the touch buttons stacked up one edge with Switch view at the foot.](../figures/fig_hb_vignette_card.png){#fig:hb_vignette_card width=100%}
+
 *Teasel keeps a card pinned inside the door of the lamp-hut, and she unpins it for you. It is soft with handling. On one side, a hand with its fingers marked for walking; on the other, a hand with a thumb on a glass. "Every traveller learns it in an afternoon," she says. "It is not many things. It is the same few things in three languages: hand, hand and thumb."*
 
 There are three ways to play: a keyboard (with a mouse, if you like), a gamepad, and a touch screen. You can use them at the same time, and the game adds them together, so a hand on the keyboard and a thumb on the screen do not fight. The card in [@tbl:controls] is the whole list, one action to a row. Keep a finger on it the first time through.
@@ -507,6 +567,8 @@ There are three ways to play: a keyboard (with a mouse, if you like), a gamepad,
 
 **A gamepad.** Any standard gamepad your browser reports works with no setting. The page notices it when you press a button, so press one if the game does not seem to see it.
 
+![A keyboard, a pad and a phone. Notice the colours of the keys, the numbered buttons of the pad, and the touch buttons stacked up one edge of the phone with Switch view at the foot.](../figures/fig_hb_hands.png){#fig:hb_hands width=100%}
+
 **Rebinding.** In the studio's Playtest, the keyboard's movement and interact keys can be changed in the settings drawer, one list for walking from above and one for the chase view and first person together. V, `1`, `2`, `3` and Escape cannot be bound, the gamepad and touch controls cannot be changed, and the keys for menus and battles are fixed. A game played from a link has no key rebinding. The next chapter describes the drawer where the Playtest's keys are changed.
 
 The controls are the same for everyone, but how the game looks and moves does not have to be. The next chapter is about making it comfortable.
@@ -520,6 +582,8 @@ The controls are the same for everyone, but how the game looks and moves does no
 
 # Playing Comfortably {#sec:comfort}
 
+![The ferry deck. Notice the five posts on the far landing, each notched in its own pattern, and the horizon that stays perfectly still.](../figures/fig_hb_vignette_deck.png){#fig:hb_vignette_deck width=100%}
+
 *The ferryman, Ambrose, has crossed the sound so many times that he has stopped noticing the sway, but the new passengers have not. Teasel walks the deck with a paper bag of crystallised ginger. She presses a piece into the hand of the green-faced traveller by the rail. "Look at the horizon, not the water," she says, and to the quiet woman by the winch, who cannot tell the red buoys from the green: "Notch the posts. A pattern for every stage of the shore. You will not need the colour." Nobody is made to do without anything.*
 
 A game that is about looking should be easy to look at, and the settings that keep it comfortable belong to you, not to the game's maker. This chapter covers them. There are two homes for them.
@@ -529,6 +593,10 @@ In the studio window they live in a drawer that opens from the **Settings** butt
 In a game played from a link there is no drawer. Tab or P, a pad's Start, or the touch **Menu** button opens the pause menu, and its **Settings** entry holds these rows, in this order: the view at start, field of view, turn speed, head bob, fixed horizon, reduced motion, stage marks, the language (when the game has more than one), volume and mute. A row changes with left and right, or with confirm, and shows at once. What the link's Settings leaves out is the key list and high contrast, which follows your system.
 
 Nothing in this chapter changes the game itself. A comfort choice changes what is drawn or shown and never the state of the game, a save, or a replay. The single exception is turn speed, which scales how fast you turn before the game moves you.
+
+The three screens of [@fig:hb_pause_settings] are the real ones.
+
+![The pause menu of a game played from a link and its Settings screen. Notice how the list scrolls, and that every row shows its value.](../figures/fig_hb_pause_settings.png){#fig:hb_pause_settings width=100%}
 
 ## Keys
 
@@ -575,6 +643,8 @@ Your choices are kept, but your walk is another matter. The next chapter is abou
 
 # Saving and Coming Back {#sec:saving}
 
+![Dusk and morning in the lamp-hut. Notice that the lantern in the window has kept its colour overnight.](../figures/fig_hb_vignette_morning.png){#fig:hb_vignette_morning width=100%}
+
 *You do not remember deciding to stop. You only remember the lamp-hut at dusk, and Teasel setting the kettle down, and a long breath of woodsmoke. The next thing you know it is morning and the hut is the same, except that the lantern in the window is the colour it was when you left it. Your lens is in your hand. Teasel does not ask where you have been. "Back, then," she says, and holds the door.*
 
 A Frontier game has no save button that you have to remember to press. In the studio's Playtest window it saves itself, and picks up where you left off. A game played from a link works differently, and the next section is honest about how, because it is worth knowing before you settle in for a long walk.
@@ -594,6 +664,8 @@ Saves are kept in your browser's own storage, one set for each game, so they sur
 A game played from a link has no saved games in this version. It does not save as you go, it has no slot to load, and closing the page ends the walk; the next time you open the link, the game begins again from its first picture. Leaving the page for a while is different. Switch to another tab or lock your phone and the game only pauses, and when you come back its card asks you to "Tap or press any key to continue". The walk is where you left it.
 
 What the browser does remember is your **settings**, one set for each game: the view you like to start in, the comfort choices, stage marks, your language, the volume. They are kept when you close the page and come back, so you will not have to set them twice. They are choices about how to look, not about where you are.
+
+![What is kept. Notice that a game played from a link keeps only the jar of settings, and that the Playtest also keeps the place where you stand.](../figures/fig_hb_kept.png){#fig:hb_kept width=100%}
 
 So a game on a link is best played in a sitting you can finish, or as a way to taste a game before you open it in the studio. If you want a walk to survive a closed tab, play it in the studio's Playtest, where it saves itself. Each game's card on the site has an **Open in the studio** button that takes you there.
 
@@ -616,6 +688,8 @@ That is everything a player needs. If you would like to make a game of your own,
 
 # Making Your Own Frontier {#sec:makers}
 
+![The wall of pencilled maps. Notice the bare patch of plaster at the edge, and the charcoal waiting for you.](../figures/fig_hb_vignette_wall.png){#fig:hb_vignette_wall width=100%}
+
 *Teasel puts a stub of charcoal in your hand and turns you to face the wall of the lamp-hut. It is covered, floor to rafters, with the pencilled outlines of places: the Stair, the sound, the sedge, the crossing where the drover waits. Some are fine and some are crooked. At the edge, one patch of plaster is still bare. "Everyone who has walked far enough ends up here," she says. "The map has your handwriting in it by now. Draw the next piece."*
 
 If you have played this far, you already know most of what a maker needs to know, because a Frontier game is the same four ideas every time, in different clothes: one world seen three ways, a rule for how a place looks as it becomes known, creatures whose colours are their rules, and a story made of simple conditions and deeds. This chapter is the studio in two pages. The full book for makers is the creator's handbook in the repository's `docs/handbook/` folder, with 13 pages, and this chapter points you to it. If you have not yet played, begin at the games' own address, <https://docxology.github.io/Frontier_Studio/>, and come back.
@@ -623,6 +697,8 @@ If you have played this far, you already know most of what a maker needs to know
 ## Page one: what a game is made of
 
 A game is plain data, and a game is a folder. Each game that comes with the studio lives in a folder of its own under `games/`, and a folder there holds a project file and the files it names: the maps, the string tables for each language, and the art. There is no code to write. The maps say where the tiles, walls, regions, wild places and people are; the project file says which creatures, moves and items exist, what the wild places hold, what the story's tasks and events are, and which creature you start with. Because it is data, a game can be changed in a text editor, in the studio or from the command line, and all three change the same files. The studio checks a project and lists every problem it finds, rather than starting a half-broken game.
+
+![A game as a picnic basket: maps, creatures, words and pictures all in one folder, and a fork beside it. Notice that nothing in it is code.](../figures/fig_hb_basket.png){#fig:hb_basket width=100%}
 
 Everything in a game has to be the maker's own. The repository's checks fail for any art that has no record of where it came from, and it keeps no names, characters, pictures, music or text from anyone else's game.
 
@@ -685,6 +761,8 @@ The glossary that follows gathers the book's terms in one place.
 
 # Glossary {#sec:glossary .unnumbered}
 
+![A shelf of curios, each with its label. Notice the creature on the lower shelf, shown four ways: unmet, seen, captured and mastered.](../figures/fig_hb_vignette_shelf.png){#fig:hb_vignette_shelf width=100%}
+
 **Achromatic.** Having no hue. A creature or move with no colour gains and loses nothing by the hue chart.
 
 **Attune.** To bring a wild creature into your lens in a battle, so that it comes with you.
@@ -692,6 +770,8 @@ The glossary that follows gathers the book's terms in one place.
 **Attunement.** How much of a region you know: the share of its tiles at Mono or later, shown as the percentage beside its name, with a bar of the stages.
 
 **Bag.** What you carry, with a count for each kind of item. In the Playtest it is a screen of the pause menu, and in a battle it is a row of the battle menu.
+
+![A lantern in the dark, and the moths that find it.](../figures/fig_hb_spot_lantern_moth.png){#fig:hb_spot_lantern_moth width=60%}
 
 **Beacon.** A special tile that lights the first time you stand on it and raises the ground around it for as long as you stay.
 

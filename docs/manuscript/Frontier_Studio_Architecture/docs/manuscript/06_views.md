@@ -5,9 +5,9 @@ renderers and the camera of the chase view, and the parity property that says th
 does and does not show.
 
 \begin{definition}[View]\label{def:view}
-A \emph{frame} $F$ is a width, a height and red, green, blue and alpha bytes in a buffer shaped like the browser's image data. A
-\emph{view} is a function $V$ that, given a game state $G$, a frame and optional presentation options, writes pixels into the frame:
-$F' = V(G, F, \mathit{opts})$. The options are presentation only: a field of view, a horizon, a mist, the stage marks. The three views
+A \emph{frame} \(F\) is a width, a height and red, green, blue and alpha bytes in a buffer shaped like the browser's image data. A
+\emph{view} is a function \(V\) that, given a game state \(G\), a frame and optional presentation options, writes pixels into the frame:
+\(F' = V(G, F, \mathit{opts})\). The options are presentation only: a field of view, a horizon, a mist, the stage marks. The three views
 are \texttt{drawTopDown}, \texttt{drawChase} and \texttt{drawFirstPerson}, and they are plain CPU code, the reference that any faster
 renderer must match.
 \end{definition}
@@ -102,11 +102,11 @@ it is a fact about where the player stands, is the sky and everything about expl
 inside the player's sight set, out to {{CHASE_SIGHT_DEPTH}} tiles. A shipped frame is the size of a first-person frame.
 
 \begin{definition}[Chase camera]\label{def:chase}
-Let $(x, y, \varphi)$ be the player's position and facing. The \emph{chase camera} is the function \texttt{chaseCamera} of the player's pose,
+Let \((x, y, \varphi)\) be the player's position and facing. The \emph{chase camera} is the function \texttt{chaseCamera} of the player's pose,
 the map, the blocking things in the player's sight set, two presentation preferences (reduced motion and a fixed horizon) and the frame
-height. It returns an eye at $(x, y) - \beta\,(\cos\varphi, \sin\varphi)$ looking along $\varphi$, at a height that runs from the player's own eye height at
-$\beta = 0$ to the camera height at full boom; a tilt that runs from none to the chase pitch over the same range, unless a preference holds
-both fixed; and a share of the player's figure to draw, zero at the hide distance and one from the show distance out. The boom $\beta$ is
+height. It returns an eye at \((x, y) - \beta\,(\cos\varphi, \sin\varphi)\) looking along \(\varphi\), at a height that runs from the player's own eye height at
+\(\beta = 0\) to the camera height at full boom; a tilt that runs from none to the chase pitch over the same range, unless a preference holds
+both fixed; and a share of the player's figure to draw, zero at the hide distance and one from the show distance out. The boom \(\beta\) is
 the least of the full boom and the \emph{eased clearance} of the line behind the player, less a margin and not below zero, where the eased
 clearance is the least, over a fan of lines either side of the straight one, of the clearance of that line plus an allowance for each radian
 it lies from the straight line.
@@ -114,7 +114,7 @@ it lies from the straight line.
 
 \begin{proposition}[The camera is a function and stays out of walls]\label{prop:chase}
 The camera depends on nothing but the arguments of \defref{def:chase}: the same pose in the same map gives the same camera whatever came
-before. The boom satisfies $0 \le \beta \le B$ with $B$ the full boom, and $\beta$ never exceeds the larger of zero and the clearance of the straight line behind the
+before. The boom satisfies \(0 \le \beta \le B\) with \(B\) the full boom, and \(\beta\) never exceeds the larger of zero and the clearance of the straight line behind the
 player less the margin, so the eye lies before the first tile on that line that stops it, or at the player when the clearance is smaller than the margin: a wall of any height, a solid tile, ground at another
 level, the edge of the map, or a blocking thing in the sight set. With the boom shortened to nothing the eye is the player's own and the
 frame is first person's.
@@ -122,7 +122,7 @@ frame is first person's.
 
 \begin{proof}[Proof sketch]
 The fan contains the straight line with no allowance, so the eased clearance is at most the clearance of the straight line, and the
-boom is that less the margin, clipped at zero and at $B$. The eye height, tilt and figure share are functions of $\beta$ and the two
+boom is that less the margin, clipped at zero and at \(B\). The eye height, tilt and figure share are functions of \(\beta\) and the two
 preferences. Nothing is stored between calls.
 \end{proof}
 
@@ -150,8 +150,8 @@ module does not read which view is active and shares no drawing code with the vi
 constants it mirrors equal to the views' own.
 
 \begin{property}[The views show one world]\label{ppt:parity}
-Let $S_{v}(G)$ be the description of what view $v$ should show for state $G$, computed by the module \texttt{src/render/visible.ts}, and let
-$\Gamma$ be the states of the parity test. For every $G \in \Gamma$: (i) what first person shows lies in the sight set of the player's tile; (ii)
+Let \(S_{v}(G)\) be the description of what view \(v\) should show for state \(G\), computed by the module \texttt{src/render/visible.ts}, and let
+\(\Gamma\) be the states of the parity test. For every \(G \in \Gamma\): (i) what first person shows lies in the sight set of the player's tile; (ii)
 every entity the chase view shows, from the eye of \defref{def:chase}, lies in that set, while the walls and floors it shows may lie outside it; (iii) whatever the views list has
 one reveal stage, which the real pixels of every frame agree with; (iv) first person and the chase view show nothing that a large enough
 top-down frame leaves out; and (v) collision, targeting and the digest do not depend on the view: a neighbouring tile can be walked onto

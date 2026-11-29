@@ -45,24 +45,204 @@
     "label": "fig:hb_cover",
     "filename": "fig_hb_cover.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The handbook cover: a full page."
+    "alt_text": "The handbook cover: a lamp-lit clearing of full colour in a gray, misted, blocky country, with Teasel the lamp-keeper in the foreground and her lamp-hut at the crossroads, drawn from the real top-down renderer laid out as receding ground, under a title cartouche."
   },
   {
     "label": "fig:hb_plate1",
     "filename": "fig_hb_plate1.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The handbook, second page: a full-page plate."
+    "alt_text": "The handbook, second page: a map of the Lowlight, the real maps of three games laid out as lands in a sea of mist, with the traveller's trail in colour, place names, a compass and a legend of the five stages."
   },
   {
     "label": "fig:hb_plate2",
     "filename": "fig_hb_plate2.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The handbook, third page: a full-page plate."
+    "alt_text": "The handbook, third page: one place seen three ways, from above, from behind and through the traveller's own eyes, drawn by the three real views from the same game state with the same signpost marked in each."
   },
   {
     "label": "fig:hb_plate3",
     "filename": "fig_hb_plate3.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The handbook, fourth page: a full-page plate."
+    "alt_text": "The handbook, fourth page: a place waking, the same road drawn five times by the real chase view from Unseen to Metallic on a staircase of cards, with all five stages at once in rings seen from above and a bestiary margin of creatures going from gray shapes to colour."
+  },
+  {
+    "label": "fig:hb_vignette_edge",
+    "filename": "fig_hb_vignette_edge.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The preface vignette: a traveller and a small creature on a knoll at the edge of a gray country, with a band of spectrum waiting low on the far horizon."
+  },
+  {
+    "label": "fig:hb_vignette_ferry",
+    "filename": "fig_hb_vignette_ferry.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The first chapter vignette: the ferry at the landing, gray crates for trees on the far shore, and the lamp-keeper holding up a lantern whose small light turns the planks to colour."
+  },
+  {
+    "label": "fig:hb_vignette_threeways",
+    "filename": "fig_hb_vignette_threeways.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The second chapter vignette: one place drawn by the real game from above, from behind and from the player's own eyes, in three frames."
+  },
+  {
+    "label": "fig:hb_vignette_stair",
+    "filename": "fig_hb_vignette_stair.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The third chapter vignette: a lantern on a flat stone at the top of a stair, and colour spreading from it ring by ring across the field, drawn through the game's own reveal."
+  },
+  {
+    "label": "fig:hb_vignette_sedge",
+    "filename": "fig_hb_vignette_sedge.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The fourth chapter vignette: a round gray creature lifting its head above the sedge, with a traveller, a small companion and the lamp-keeper waiting in colour."
+  },
+  {
+    "label": "fig:hb_vignette_meadow",
+    "filename": "fig_hb_vignette_meadow.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The fifth chapter vignette: the reeds part around an unknown gray shape while a companion steps forward and the lamp-keeper holds up a lens."
+  },
+  {
+    "label": "fig:hb_vignette_crossing",
+    "filename": "fig_hb_vignette_crossing.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The sixth chapter vignette: the drover and her ember-coloured creature at the crossing, beside the hearth where the traveller wakes."
+  },
+  {
+    "label": "fig:hb_vignette_gifts",
+    "filename": "fig_hb_vignette_gifts.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The seventh chapter vignette: at the foot of the stair the lamp-keeper holds out a flask and a sliver of lamp glass."
+  },
+  {
+    "label": "fig:hb_vignette_lens",
+    "filename": "fig_hb_vignette_lens.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The eighth chapter vignette: a brass lens held up, with the real first-person view and its display seen through the glass."
+  },
+  {
+    "label": "fig:hb_vignette_card",
+    "filename": "fig_hb_vignette_card.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The ninth chapter vignette: the worn card pinned inside the lamp-hut door, with a hand marked for walking on one side and a thumb on the touch buttons on the other."
+  },
+  {
+    "label": "fig:hb_vignette_deck",
+    "filename": "fig_hb_vignette_deck.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The tenth chapter vignette: the ferry deck, with ginger for the unsteady, a still horizon, and posts notched in a different pattern for every stage of the shore."
+  },
+  {
+    "label": "fig:hb_vignette_morning",
+    "filename": "fig_hb_vignette_morning.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The eleventh chapter vignette: the lamp-hut at dusk with the kettle set down, and the same hut in the morning with the lantern still in its window."
+  },
+  {
+    "label": "fig:hb_vignette_wall",
+    "filename": "fig_hb_vignette_wall.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The twelfth chapter vignette: the lamp-hut wall of pencilled maps with one bare patch left for the next piece."
+  },
+  {
+    "label": "fig:hb_vignette_shelf",
+    "filename": "fig_hb_vignette_shelf.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The glossary vignette: a shelf of curios, each with a paper label, from a beacon and a key to a creature unmet, seen, captured and mastered."
+  },
+  {
+    "label": "fig:hb_three_games",
+    "filename": "fig_hb_three_games.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "Three postcards, one from each game that comes with the studio, each a real frame drawn by the game in a different view."
+  },
+  {
+    "label": "fig:hb_crate_tree",
+    "filename": "fig_hb_crate_tree.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "One tile with a tree on it, drawn through the reveal at four levels of knowing, from a few gray blocks to full colour."
+  },
+  {
+    "label": "fig:hb_chase_wall",
+    "filename": "fig_hb_chase_wall.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "Three real chase-view frames as a wall comes up behind the player: the camera draws in, and the figure thins out, until the chase view is first person."
+  },
+  {
+    "label": "fig:hb_lantern_reach",
+    "filename": "fig_hb_lantern_reach.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "A real map with the sight circle and the wider beacon circle drawn over the exploration they leave, ground outside both still gray."
+  },
+  {
+    "label": "fig:hb_unknown_creature",
+    "filename": "fig_hb_unknown_creature.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "One creature drawn at each level of knowing, unmet, seen, seen often, captured and mastered, above the reveal ramp with each level marked."
+  },
+  {
+    "label": "fig:hb_hue_wheel_friends",
+    "filename": "fig_hb_hue_wheel_friends.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The hue wheel as a ring of eight little creatures, with an arrow from each to the creature it hits hardest, a quarter of the wheel before its own colour."
+  },
+  {
+    "label": "fig:hb_battle_turn",
+    "filename": "fig_hb_battle_turn.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The real battle screen with its foe plate, its own plate, message box and menu numbered, and the order of a turn along the foot."
+  },
+  {
+    "label": "fig:hb_five_choices",
+    "filename": "fig_hb_five_choices.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "Five cards for the five things you can do in a battle: Fight, Switch, Run, Attune and Bag."
+  },
+  {
+    "label": "fig:hb_sight_line",
+    "filename": "fig_hb_sight_line.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "A real top-down map with the tiles a challenger notices tinted gold, as the game itself computes them, and a tile to the side where the player is not seen."
+  },
+  {
+    "label": "fig:hb_items",
+    "filename": "fig_hb_items.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The four kinds of item, a tonic, a whetstone, a lens filter and a key, each with what it does."
+  },
+  {
+    "label": "fig:hb_screen_tour",
+    "filename": "fig_hb_screen_tour.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The real first-person view with its heads-up display numbered: compass, corner map, region and bar, lens, reticle and prompt."
+  },
+  {
+    "label": "fig:hb_hands",
+    "filename": "fig_hb_hands.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "A keyboard, a gamepad and a phone drawn as friendly objects, with the keys and buttons the game reads, matching src/input."
+  },
+  {
+    "label": "fig:hb_pause_settings",
+    "filename": "fig_hb_pause_settings.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "The real pause menu of a game played from a link, and its Settings screen at the top of its list and scrolled to the foot."
+  },
+  {
+    "label": "fig:hb_kept",
+    "filename": "fig_hb_kept.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "What a game played from a link keeps, only the settings, beside what the studio's Playtest keeps, the place you stand."
+  },
+  {
+    "label": "fig:hb_basket",
+    "filename": "fig_hb_basket.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "A game as a picnic basket: maps, creatures, words and pictures, with a fork beside it for copying."
+  },
+  {
+    "label": "fig:hb_spot_lantern_moth",
+    "filename": "fig_hb_spot_lantern_moth.png",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "alt_text": "A lantern in the dark with moths round its glass, the glossary's beacon."
   }
 ]

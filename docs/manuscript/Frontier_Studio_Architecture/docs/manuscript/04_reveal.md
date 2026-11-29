@@ -9,23 +9,23 @@ defaults. Each statement says whether it is proved from the definitions, checked
 ## The exploration field {#sec:field}
 
 \begin{definition}[Exploration field]\label{def:field}
-Let $T$ be the tiles of the map being played, a grid of cells. The \emph{exploration field} is a function $E : T \to [0,1]$,
-stored as a flat array of single-precision floats owned by the game state. A value $e = E(t)$ is how well tile $t$ is known:
+Let \(T\) be the tiles of the map being played, a grid of cells. The \emph{exploration field} is a function \(E : T \to [0,1]\),
+stored as a flat array of single-precision floats owned by the game state. A value \(e = E(t)\) is how well tile \(t\) is known:
 zero is never seen, one is mastered. A position outside the map has no tile and reads as zero.
 \end{definition}
 
 Two things raise the field, sight and deeds, and between them they are the only writes the step makes to it.
 
 \begin{proposition}[The field rises along the step]\label{prop:field-rises}
-Let $G_{0}$ be a state just booted, restored or restarted, and let $G_{1}, G_{2}, \dots$ follow it by calls of $\operatorname{step}$ with
-$\Delta t \ge 0$ and with every deed amount and radius non-negative. Then for every tile $t$ the values $E_{n}(t)$ do not decrease
-with $n$, and none exceeds one.
+Let \(G_{0}\) be a state just booted, restored or restarted, and let \(G_{1}, G_{2}, \dots\) follow it by calls of \(\operatorname{step}\) with
+\(\Delta t \ge 0\) and with every deed amount and radius non-negative. Then for every tile \(t\) the values \(E_{n}(t)\) do not decrease
+with \(n\), and none exceeds one.
 \end{proposition}
 
 \begin{proof}[Proof sketch]
-The step writes the field in two ways. Sight (\defref{def:sight}) replaces a value $e$ by
-$\min(e_{\mathrm{cap}}, e + g)$ only where $e < e_{\mathrm{cap}}$, with a gain $g \ge 0$; since $e < e_{\mathrm{cap}}$ the result is at
-least $e$. A deed (\defref{def:deed}) either sets every tile of a region to one, which is at least any value, or raises a tile
+The step writes the field in two ways. Sight (\defref{def:sight}) replaces a value \(e\) by
+\(\min(e_{\mathrm{cap}}, e + g)\) only where \(e < e_{\mathrm{cap}}\), with a gain \(g \ge 0\); since \(e < e_{\mathrm{cap}}\) the result is at
+least \(e\). A deed (\defref{def:deed}) either sets every tile of a region to one, which is at least any value, or raises a tile
 by a non-negative gain with the same rule and the cap one. A value that already meets its cap is left alone. The field stores
 single-precision numbers, rounding is monotone, and a stored value is representable, so rounding the new value cannot take it
 below the old.
@@ -58,10 +58,10 @@ with $\varepsilon$ equal to one over {{SIGHT_CAP_OFFSET_DENOMINATOR}}, so $e_{\m
 the Mono stage: sharp, clear and one colour.
 
 \begin{definition}[Sight]\label{def:sight}
-Let $p$ be the player's position and $S(p) \subseteq T$ the \emph{eye-wide sight set} of the tile that holds $p$, out to
-$\lceil R \rceil + 1$ tiles. \emph{Sight} is the update (\ref{eq:sight}) applied at one step to every tile $t \in S(p)$ whose centre
-is nearer than $R$ to $p$ and whose value is below the cap (\ref{eq:cap}), with $d$ the distance from $p$ itself, not
-from its tile, to the centre of $t$. The set $S(p)$ is taken from the player's tile and never from a camera.
+Let \(p\) be the player's position and \(S(p) \subseteq T\) the \emph{eye-wide sight set} of the tile that holds \(p\), out to
+\(\lceil R \rceil + 1\) tiles. \emph{Sight} is the update (\ref{eq:sight}) applied at one step to every tile \(t \in S(p)\) whose centre
+is nearer than \(R\) to \(p\) and whose value is below the cap (\ref{eq:cap}), with \(d\) the distance from \(p\) itself, not
+from its tile, to the centre of \(t\). The set \(S(p)\) is taken from the player's tile and never from a camera.
 \end{definition}
 
 Sight is taken from the player's tile and never from a camera, so the chase view may look at ground the player has not
@@ -80,9 +80,9 @@ a few tiles wide at the edge of the range and no finer.
 
 \begin{definition}[Deed]\label{def:deed}
 A \emph{deed} is a record of plain data: a kind, a centre, a region, a radius, an amount, a flag that says whether the amount is
-a rate, a flag that says whether it fills a region, and optionally the map it opens. Applied for a step of $\Delta t$ seconds, a
-filling deed sets every tile of its region to one; any other deed adds $g(1 - d/r)$ to each tile within distance $d < r$ of its
-centre, up to one, with $g$ equal to the amount times $\Delta t$ when the amount is a rate and to the amount otherwise.
+a rate, a flag that says whether it fills a region, and optionally the map it opens. Applied for a step of \(\Delta t\) seconds, a
+filling deed sets every tile of its region to one; any other deed adds \(g(1 - d/r)\) to each tile within distance \(d < r\) of its
+centre, up to one, with \(g\) equal to the amount times \(\Delta t\) when the amount is a rate and to the amount otherwise.
 A deed is not occluded by walls and never lowers a tile. There are three kinds: a beacon, a first capture and a finished task.
 \end{definition}
 
@@ -107,10 +107,10 @@ and does not drive the picture; the five parameters below do ([@tbl:stages]; [@f
 `REVEAL_STAGES` in `src/reveal/reveal.ts`, written with a capital in prose.
 
 \begin{definition}[Stage partition]\label{def:stages}
-A tuning fixes four numbers $0 = \theta_{0} < \theta_{1} < \theta_{2} < \theta_{3} < \theta_{4} < 1$, the starts of Sketch, Mono,
-Spectrum and Metallic, with the start of Unseen at zero. The \emph{stage} of a value $e$ is the one with the largest start not
-above $e$: the intervals $[\theta_{k}, \theta_{k+1})$ for the first four stages and $[\theta_{4}, 1]$ for the last partition $[0,1]$,
-and a value outside it is first brought into it. A tile is Unseen, Sketch, Mono, Spectrum or Metallic by where $E(t)$ falls.
+A tuning fixes four numbers \(0 = \theta_{0} < \theta_{1} < \theta_{2} < \theta_{3} < \theta_{4} < 1\), the starts of Sketch, Mono,
+Spectrum and Metallic, with the start of Unseen at zero. The \emph{stage} of a value \(e\) is the one with the largest start not
+above \(e\): the intervals \([\theta_{k}, \theta_{k+1})\) for the first four stages and \([\theta_{4}, 1]\) for the last partition \([0,1]\),
+and a value outside it is first brought into it. A tile is Unseen, Sketch, Mono, Spectrum or Metallic by where \(E(t)\) falls.
 \end{definition}
 
 ![The stage partition of exploration, with where sight stops and the five ramps of the reveal map drawn from reveal() itself on the same axis. Note that the sight cap lies just short of the Spectrum start, that the detail ramp finishes before saturation starts, and that no hue opens before saturation is full.](../../output/figures/fig_ar_bands.png){#fig:ar_bands width=100%}
@@ -137,14 +137,14 @@ exploration values:
 $$ \psi(e; \underline{e}, \overline{e}) = t^{2}(3 - 2t), \qquad t = \operatorname{clamp}\!\Big(\frac{e - \underline{e}}{\overline{e} - \underline{e}},\, 0,\, 1\Big) $$ {#eq:ramp}
 
 \begin{lemma}[The ramp]\label{lem:ramp}
-For $\underline{e} < \overline{e}$ the function $\psi(\cdot\,; \underline{e}, \overline{e})$ is continuous and non-decreasing, equals zero for $e \le \underline{e}$ and one for $e \ge \overline{e}$, and
-joins both ends with zero slope: on $(\underline{e}, \overline{e})$ its derivative is $6t(1-t)/(\overline{e}-\underline{e})$, which is positive and vanishes at $t = 0$ and
-$t = 1$.
+For \(\underline{e} < \overline{e}\) the function \(\psi(\cdot\,; \underline{e}, \overline{e})\) is continuous and non-decreasing, equals zero for \(e \le \underline{e}\) and one for \(e \ge \overline{e}\), and
+joins both ends with zero slope: on \((\underline{e}, \overline{e})\) its derivative is \(6t(1-t)/(\overline{e}-\underline{e})\), which is positive and vanishes at \(t = 0\) and
+\(t = 1\).
 \end{lemma}
 
 \begin{proof}
-On $(\underline{e},\overline{e})$ write $\psi = 3t^{2} - 2t^{3}$ with $t = (e-\underline{e})/(\overline{e}-\underline{e})$, so $d\psi/de = 6t(1-t)/(\overline{e}-\underline{e})$, and $0 < t < 1$ makes it
-positive. The clamp makes the two outer pieces constant, and $\psi(0) = 0$, $\psi(1) = 1$ make the pieces meet.
+On \((\underline{e},\overline{e})\) write \(\psi = 3t^{2} - 2t^{3}\) with \(t = (e-\underline{e})/(\overline{e}-\underline{e})\), so \(d\psi/de = 6t(1-t)/(\overline{e}-\underline{e})\), and \(0 < t < 1\) makes it
+positive. The clamp makes the two outer pieces constant, and \(\psi(0) = 0\), \(\psi(1) = 1\) make the pieces meet.
 \end{proof}
 
 Writing $\psi_x$ for the ramp of parameter $x$ with its own ends, the parameters are
@@ -158,10 +158,10 @@ M(e) &= \psi_{M}(e) &&\text{metallic strength}
 \end{aligned} $$ {#eq:params}
 
 \begin{definition}[Reveal map]\label{def:reveal}
-Given a tuning, the \emph{reveal map} sends $e \in [0,1]$ (a value outside is first clamped into it) to the stage of
-\defref{def:stages} and the five parameters of (\ref{eq:params}): a texel count $\tau$, a mist $\mu$, a saturation $\sigma$, a hue
-span $\eta$ in degrees and a metallic strength $M$, each from its own ramp $\psi_{x}(\cdot\,; \underline{e}_{x}, \overline{e}_{x})$ with ends $\underline{e}_{x}
-< \overline{e}_{x}$ in $[0,1]$. It is the function \texttt{reveal} of \texttt{src/reveal/reveal.ts}, and it is pure.
+Given a tuning, the \emph{reveal map} sends \(e \in [0,1]\) (a value outside is first clamped into it) to the stage of
+\defref{def:stages} and the five parameters of (\ref{eq:params}): a texel count \(\tau\), a mist \(\mu\), a saturation \(\sigma\), a hue
+span \(\eta\) in degrees and a metallic strength \(M\), each from its own ramp \(\psi_{x}(\cdot\,; \underline{e}_{x}, \overline{e}_{x})\) with ends \(\underline{e}_{x}
+< \overline{e}_{x}\) in \([0,1]\). It is the function \texttt{reveal} of \texttt{src/reveal/reveal.ts}, and it is pure.
 \end{definition}
 
 The ends are in [@tbl:ramps]. The texel count takes the powers of two from {{TEXELS_MIN}} to {{TEXELS_MAX}},
@@ -180,15 +180,15 @@ stepping where $1 + 3 \psi_\tau$ crosses a half. The curves are drawn from `reve
 : The five ramps of the default tuning. A parameter is at its first value at and below the start and at its last value at and above the end. {#tbl:ramps}
 
 \begin{proposition}[The ends and the direction]\label{prop:reveal-monotone}
-Let every ramp of a tuning have ends $0 \le \underline{e}_{x} < \overline{e}_{x} \le 1$. Then $\tau$, $\sigma$, $\eta$ and $M$ do not decrease and $\mu$ does
-not increase as $e$ grows; the reveal map sends $0$ to the least texel count, full mist, gray, one hue and matte, and sends $1$ to
-the greatest texel count, no mist, full saturation, the whole wheel and full sheen; and $\tau$ takes only powers of two.
+Let every ramp of a tuning have ends \(0 \le \underline{e}_{x} < \overline{e}_{x} \le 1\). Then \(\tau\), \(\sigma\), \(\eta\) and \(M\) do not decrease and \(\mu\) does
+not increase as \(e\) grows; the reveal map sends \(0\) to the least texel count, full mist, gray, one hue and matte, and sends \(1\) to
+the greatest texel count, no mist, full saturation, the whole wheel and full sheen; and \(\tau\) takes only powers of two.
 \end{proposition}
 
 \begin{proof}
-By \lemref{lem:ramp} each $\psi_{x}$ is non-decreasing with $\psi_{x}(0) = 0$ and $\psi_{x}(1) = 1$, because $\underline{e}_{x} \ge 0$ and $\overline{e}_{x} \le 1$.
-Then $\sigma$, $\eta$ and $M$ are non-decreasing images of $\psi_{x}$, $\mu = 1 - \psi_{\mu}$ is non-increasing, and $\tau$
-is a non-decreasing function of $\psi_{\tau}$ because rounding and $x \mapsto 2^{x}$ are.
+By \lemref{lem:ramp} each \(\psi_{x}\) is non-decreasing with \(\psi_{x}(0) = 0\) and \(\psi_{x}(1) = 1\), because \(\underline{e}_{x} \ge 0\) and \(\overline{e}_{x} \le 1\).
+Then \(\sigma\), \(\eta\) and \(M\) are non-decreasing images of \(\psi_{x}\), \(\mu = 1 - \psi_{\mu}\) is non-increasing, and \(\tau\)
+is a non-decreasing function of \(\psi_{\tau}\) because rounding and \(x \mapsto 2^{x}\) are.
 \end{proof}
 
 The proposition is the reason the first two invariants of [@sec:invariants] are cheap to keep: they follow from the shape of
@@ -227,11 +227,11 @@ $\operatorname{quantize}(u, \tau) = (\lfloor u\tau \rfloor + \tfrac{1}{2})/\tau$
 ([@fig:ar_colour]).
 
 \begin{definition}[Colour function]\label{def:colour}
-The \emph{colour function} is $\operatorname{apply}(\mathbf{c}, p, h_{s}, q, x) \mapsto \mathbf{u}'$, with $\mathbf{c}$ a source colour
-in red, green and blue, $p$ the parameters of \defref{def:reveal} and $h_{s}$, $q$ and $x$ as above. It converts $\mathbf{c}$ to hue,
-saturation and lightness $(h, s, l)$, forms $\mathbf{u}$ from $h'$, $s'$ and $l'$ of (\ref{eq:colour}), and mixes $\mathbf{u}$ toward the
+The \emph{colour function} is \(\operatorname{apply}(\mathbf{c}, p, h_{s}, q, x) \mapsto \mathbf{u}'\), with \(\mathbf{c}\) a source colour
+in red, green and blue, \(p\) the parameters of \defref{def:reveal} and \(h_{s}\), \(q\) and \(x\) as above. It converts \(\mathbf{c}\) to hue,
+saturation and lightness \((h, s, l)\), forms \(\mathbf{u}\) from \(h'\), \(s'\) and \(l'\) of (\ref{eq:colour}), and mixes \(\mathbf{u}\) toward the
 mist colour by the weight in the last line. A region may carry a colour order and a mist tint; the order replaces the symmetric
-window of the first line, and the tint moves the mist colour toward a hue by an amount proportional to $\sigma$
+window of the first line, and the tint moves the mist colour toward a hue by an amount proportional to \(\sigma\)
 ([@sec:regions]). It is the function \texttt{applyReveal}, with its allocation-free form \texttt{applyRevealInto}, which is the one
 copy of the arithmetic.
 \end{definition}
@@ -239,13 +239,13 @@ copy of the arithmetic.
 ![What happens to one pixel between a texture sample and the frame, in the order the source applies it, with the parameter or view input that each step takes. Note that the five parameters of the reveal map are the only things that depend on how well the place is known, and that the mist step comes last.](../../output/figures/fig_ar_colour.png){#fig:ar_colour width=100%}
 
 \begin{proposition}[Zero saturation gives gray]\label{prop:gray}
-If $\sigma = 0$ then for every source colour, signature hue, highlight, veil and region palette the colour function returns a
+If \(\sigma = 0\) then for every source colour, signature hue, highlight, veil and region palette the colour function returns a
 colour whose red, green and blue are equal.
 \end{proposition}
 
 \begin{proof}
-With $\sigma = 0$ the saturation $s' = \max(s, f)\,\sigma$ is zero, so the chroma of the conversion to red, green and blue is
-zero and the three channels are all the lightness $l'$. The mist colour is a gray, and a region's tint is scaled by $\sigma$, so
+With \(\sigma = 0\) the saturation \(s' = \max(s, f)\,\sigma\) is zero, so the chroma of the conversion to red, green and blue is
+zero and the three channels are all the lightness \(l'\). The mist colour is a gray, and a region's tint is scaled by \(\sigma\), so
 it is zero as well; mixing a gray toward a gray leaves the three channels equal.
 \end{proof}
 
@@ -259,14 +259,14 @@ draw, but nothing prevents a new drawing path from bypassing it, and that, not t
 \begin{procedure}[Drawing one pixel through the reveal]\label{alg:pixel}
 For a ground or wall pixel of a view that reads the world through a tile:
 \begin{enumerate}
-\item Find the world point the pixel shows and the tile $t$ that holds it, by the view's own geometry.
-\item Read exploration: the stored value $E(t)$, or, when a neighbour differs, the value interpolated from the four nearest tile
-  centres and rounded to one part in {{SMOOTHING_LEVELS}}; take the parameters $p$ of the reveal map for that value, keeping the texel
-  count of tile $t$ so blocks stay on the grid.
-\item Apply the region of $t$: its colour order and mist tint join $p$.
-\item Snap the texture coordinates to $\tau$ and sample the tile's texture; while the detail level is not whole, sample the two
+\item Find the world point the pixel shows and the tile \(t\) that holds it, by the view's own geometry.
+\item Read exploration: the stored value \(E(t)\), or, when a neighbour differs, the value interpolated from the four nearest tile
+  centres and rounded to one part in {{SMOOTHING_LEVELS}}; take the parameters \(p\) of the reveal map for that value, keeping the texel
+  count of tile \(t\) so blocks stay on the grid.
+\item Apply the region of \(t\): its colour order and mist tint join \(p\).
+\item Snap the texture coordinates to \(\tau\) and sample the tile's texture; while the detail level is not whole, sample the two
   nearest levels and mix them by the fractional part (or dither between them).
-\item From the view's highlight band $\beta$ form $q$ by (\ref{eq:highlight}) when $M > 0$, and form the extra veil $x$ from
+\item From the view's highlight band \(\beta\) form \(q\) by (\ref{eq:highlight}) when \(M > 0\), and form the extra veil \(x\) from
   distance haze and, if drawn, the drifting mist.
 \item Evaluate the colour function and, if the stage marks are on, lay the mark of the stage over the result.
 \item Write the pixel.
@@ -367,31 +367,31 @@ interval that begins at a ramp end, so sampling just past each end finds any ove
 one. And the picture is held by tests on drawn frames. Each invariant below says which.
 
 \begin{invariant}[The ends are fixed]\label{inv:ends}
-At $e = 0$ the reveal map gives the least texel count, full mist, gray, one hue and matte; at $e = 1$ it gives the greatest texel
+At \(e = 0\) the reveal map gives the least texel count, full mist, gray, one hue and matte; at \(e = 1\) it gives the greatest texel
 count, no mist, full colour, the whole wheel and full sheen.
 \end{invariant}
 
 \begin{invariant}[The tuning is well formed]\label{inv:wellformed}
-Each ramp runs from a smaller number to a larger one inside $[0,1]$; the stage starts rise strictly inside $(0,1)$; and the sight cap
+Each ramp runs from a smaller number to a larger one inside \([0,1]\); the stage starts rise strictly inside \((0,1)\); and the sight cap
 offset is not negative.
 \end{invariant}
 
 \begin{invariant}[Every parameter moves one way]\label{inv:monotone}
-As $e$ grows $\tau$, $\sigma$, $\eta$ and $M$ do not fall and $\mu$ does not rise.
+As \(e\) grows \(\tau\), \(\sigma\), \(\eta\) and \(M\) do not fall and \(\mu\) does not rise.
 \end{invariant}
 
 \begin{invariant}[The ramps are ordered]\label{inv:ramp-order}
-At every $e$: if $\sigma > 0$ then $\tau \ge {{DETAIL_FIRST_TEXELS}}$ (detail comes before colour); if $\eta > 0$ then $\sigma = 1$ (no hue opens before saturation is
-full) and $\mu = 0$ (clear air comes before more hues); if $M > 0$ then $\eta$ is the whole wheel (no metal before every hue).
+At every \(e\): if \(\sigma > 0\) then \(\tau \ge {{DETAIL_FIRST_TEXELS}}\) (detail comes before colour); if \(\eta > 0\) then \(\sigma = 1\) (no hue opens before saturation is
+full) and \(\mu = 0\) (clear air comes before more hues); if \(M > 0\) then \(\eta\) is the whole wheel (no metal before every hue).
 \end{invariant}
 
 \begin{invariant}[Gray to the first stage, one hue to the third]\label{inv:gray}
-If $e \le \theta_{1}$ then $\sigma = 0$, so by \propref{prop:gray} the tile is exactly gray, whatever its source colour. If $e <
-\theta_{3}$ then $\eta = 0$: below the Spectrum start every coloured pixel carries the region's signature hue.
+If \(e \le \theta_{1}\) then \(\sigma = 0\), so by \propref{prop:gray} the tile is exactly gray, whatever its source colour. If \(e <
+\theta_{3}\) then \(\eta = 0\): below the Spectrum start every coloured pixel carries the region's signature hue.
 \end{invariant}
 
 \begin{invariant}[Sight alone ends at one full colour]\label{inv:sight-cap}
-The sight cap lies between zero and the Spectrum start, and at the cap $\sigma = 1$ and $\eta = 0$.
+The sight cap lies between zero and the Spectrum start, and at the cap \(\sigma = 1\) and \(\eta = 0\).
 \end{invariant}
 
 **Held in** `checkTuning` of `src/reveal/reveal.ts`, which returns one sentence naming each invariant it finds broken.

@@ -312,7 +312,8 @@ function numberProblems(path, text) {
   const out = [];
   let body = proseOf(text);
   const lineOf = index => body.slice(0, index).split('\n').length;
-  body = body.replace(/\$\$[\s\S]*?\$\$|\$(?:[^$\n]|\n(?![ \t]*\n))+?\$/g, (span, index) => {
+  // Math is `$...$`, `$$...$$`, and `\(...\)`: the last is what a statement written as raw LaTeX uses, because the template reads only that form as math there.
+  body = body.replace(/\$\$[\s\S]*?\$\$|\$(?:[^$\n]|\n(?![ \t]*\n))+?\$|\\\((?:[^\n]|\n(?![ \t]*\n))+?\\\)/g, (span, index) => {
     const inner = span.replace(/\\[a-zA-Z]+/g, m => ' '.repeat(m.length));
     for (const n of inner.matchAll(/\d*\.\d+|\d{2,}/g)) out.push(`${path}:${lineOf(index + n.index)}: ${n[0]} in math is a result; make it a token`);
     return blank(span);

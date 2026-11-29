@@ -1,16 +1,45 @@
 # The reveal contract {#sec:reveal}
 
-This section shows how the reveal turns how well a place is known into how it looks and sounds. Every formula is the
-arithmetic of the reveal layer and of the view-side sampling in `src/render/sample.ts`, in the order the code applies it,
-with the shipped defaults. It starts with the quantity everything depends on, exploration, and how play raises it; then it
-gives the function that maps exploration to appearance, the colour function that applies it, and what else reads the same
-value.
+This section establishes the reveal as three functions and the conditions they keep. The first is the exploration field, the one
+input, with the rules that raise it. The second is the reveal map, which turns one exploration value into five appearance
+parameters. The third is the colour function, which applies the parameters to a source colour. Every formula is the arithmetic
+of the reveal layer and of the view-side sampling in `src/render/sample.ts`, in the order the code applies it, with the shipped
+defaults. Each statement says whether it is proved from the definitions, checked by sampling in the code, or only tested.
 
 ## The exploration field {#sec:field}
 
-Each tile carries one number, its exploration $e$, from zero (never seen) to one (mastered), in a flat array of
-single-precision floats owned by the game state. A value only rises, and only the simulation writes it ([@sec:views]).
-Sight raises a value up to a cap, and deeds past it.
+\begin{definition}[Exploration field]\label{def:field}
+Let \(T\) be the tiles of the map being played, a grid of cells. The \emph{exploration field} is a function \(E : T \to [0,1]\),
+stored as a flat array of single-precision floats owned by the game state. A value \(e = E(t)\) is how well tile \(t\) is known:
+zero is never seen, one is mastered. A position outside the map has no tile and reads as zero.
+\end{definition}
+
+Two things raise the field, sight and deeds, and between them they are the only writes the step makes to it.
+
+\begin{proposition}[The field rises along the step]\label{prop:field-rises}
+Let \(G_{0}\) be a state just booted, restored or restarted, and let \(G_{1}, G_{2}, \dots\) follow it by calls of \(\operatorname{step}\) with
+\(\Delta t \ge 0\) and with every deed amount and radius non-negative. Then for every tile \(t\) the values \(E_{n}(t)\) do not decrease
+with \(n\), and none exceeds one.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+The step writes the field in two ways. Sight (\defref{def:sight}) replaces a value \(e\) by
+\(\min(e_{\mathrm{cap}}, e + g)\) only where \(e < e_{\mathrm{cap}}\), with a gain \(g \ge 0\); since \(e < e_{\mathrm{cap}}\) the result is at
+least \(e\). A deed (\defref{def:deed}) either sets every tile of a region to one, which is at least any value, or raises a tile
+by a non-negative gain with the same rule and the cap one. A value that already meets its cap is left alone. The field stores
+single-precision numbers, rounding is monotone, and a stored value is representable, so rounding the new value cannot take it
+below the old.
+\end{proof}
+
+The proposition is scoped, and the scope matters. **Held in** `src/world/exploration.ts` and `src/world/deeds.ts`;
+**checked by** the test that exploration never decreases (`tests/world.test.ts`), by the sight and deed tests
+(`tests/sight.test.ts`, `tests/deeds.test.ts`) and by every recording replay. **Not shown:** the field is replaced
+wholesale at four places that are not the step. A boot starts it at zero. A restart sets it from a fresh game. A saved game
+keeps one byte for each tile, rounded down, so a loaded value can be up to one part in two hundred and fifty-five below the
+value saved. A switch of map re-points to the other map's field. Outside the step, the studio's playtest tools can set a tile
+or fill the field to a chosen value, which can lower it, and they are refused while a recording is being made. Tests and the
+figure code write the field directly to set a scene. The sentence that the simulation is the only writer is therefore exact
+for the play of a game between a boot or a load and the next restart or load.
 
 ## Sight {#sec:sight}
 
@@ -21,26 +50,45 @@ player to nothing at the radius, and is never raised above the sight cap $e_{\ma
 $$ e' = \min\!\Big(e_{\mathrm{cap}},\; e + \rho\,\Delta t\,\big(1 - \tfrac{d}{R}\big)\Big) \quad (d < R,\; e < e_{\mathrm{cap}}) $$ {#eq:sight}
 
 with $\rho$ equal to 0.55 per second, $R$ equal to 4.5 tiles and $\Delta t$ one step. The cap
-lies just short of the Spectrum start $e_S$ (0.6),
+lies just short of the Spectrum start $\theta_{3}$ (0.6),
 
-$$ e_{\mathrm{cap}} = e_{S} - \frac{1}{D} $$ {#eq:cap}
+$$ e_{\mathrm{cap}} = \theta_{3} - \varepsilon $$ {#eq:cap}
 
-with $D$ equal to 512, so $e_{\mathrm{cap}}$ is about 0.598. A tile lifted by sight alone is in
+with $\varepsilon$ equal to one over 512, so $e_{\mathrm{cap}}$ is about 0.598. A tile lifted by sight alone is in
 the Mono stage: sharp, clear and one colour.
+
+\begin{definition}[Sight]\label{def:sight}
+Let \(p\) be the player's position and \(S(p) \subseteq T\) the \emph{eye-wide sight set} of the tile that holds \(p\), out to
+\(\lceil R \rceil + 1\) tiles. \emph{Sight} is the update (\ref{eq:sight}) applied at one step to every tile \(t \in S(p)\) whose centre
+is nearer than \(R\) to \(p\) and whose value is below the cap (\ref{eq:cap}), with \(d\) the distance from \(p\) itself, not
+from its tile, to the centre of \(t\). The set \(S(p)\) is taken from the player's tile and never from a camera.
+\end{definition}
 
 Sight is taken from the player's tile and never from a camera, so the chase view may look at ground the player has not
 seen; such ground draws as its own exploration says.
 
-Which tiles are in sight is the **eye-wide sight set**: the tiles visible by symmetric shadow casting from the player's
-tile, widened by rays from 9 eye positions across it because the first-person eye can stand anywhere in
-the tile. Walls are in the set, because they are seen, but nothing behind them is. On a map with heights a tile stops
-sight when its top is above the eye, which stands 0.5 tiles above the ground the player stands on, so a low
-fence is seen over.
+The eye-wide set is a sampled bound and not an exact field of view. It starts from the tiles visible by symmetric shadow casting
+from the player's tile, with slopes as exact fractions, and widens them by rays from 9 eye positions across the
+tile, because the first-person eye can stand anywhere in it. Walls are in the set, because they are seen, but nothing behind them
+is. On a map with heights a tile stops sight when its top is above the eye, which stands 0.5 tiles above the ground the
+player stands on, so a low fence is seen over. **Held in** `src/world/sight.ts` and `src/world/exploration.ts`;
+**checked by** `tests/sight.test.ts`, which tests the falloff, the cap, the wall, the symmetry of visibility and the
+determinism of the set. **Not shown:** that the ray fan finds every tile an eye could see; the rays are fine enough for a tile
+a few tiles wide at the edge of the range and no finer.
 
 ## Deeds and beacons {#sec:deeds}
 
-A deed is plain data, and one function is the only code that writes the field for it. Deeds reach past the sight
-cap up to one, never lower a tile, and, unlike sight, are not occluded by walls. There are three.
+\begin{definition}[Deed]\label{def:deed}
+A \emph{deed} is a record of plain data: a kind, a centre, a region, a radius, an amount, a flag that says whether the amount is
+a rate, a flag that says whether it fills a region, and optionally the map it opens. Applied for a step of \(\Delta t\) seconds, a
+filling deed sets every tile of its region to one; any other deed adds \(g(1 - d/r)\) to each tile within distance \(d < r\) of its
+centre, up to one, with \(g\) equal to the amount times \(\Delta t\) when the amount is a rate and to the amount otherwise.
+A deed is not occluded by walls and never lowers a tile. There are three kinds: a beacon, a first capture and a finished task.
+\end{definition}
+
+One function, `applyDeed` in `src/world/deeds.ts`, is the only code that writes the field for a deed, and rules code never touches
+the field; it asks the deed system through `requestDeed` in `src/sim/deeds.ts`, which the step applies at one place. Deeds reach
+past the sight cap up to one.
 
 - **A beacon.** While the player stands on a beacon tile, a circle of radius 8 tiles gains
   exploration at 0.6 per second at its centre, falling in a straight line to nothing at the edge. The
@@ -55,8 +103,17 @@ A stage change is announced as an event for tiles within 9 tiles of the player.
 ## Stages and thresholds {#sec:stages}
 
 The stage is a name for where $e$ sits. It labels interfaces, picks the stage marks and the number of music voices,
-and does not drive the picture; the five parameters below do ([@tbl:stages]; [@fig:stages]). The names are those of
+and does not drive the picture; the five parameters below do ([@tbl:stages]; [@fig:ar_bands]; [@fig:stages]). The names are those of
 `REVEAL_STAGES` in `src/reveal/reveal.ts`, written with a capital in prose.
+
+\begin{definition}[Stage partition]\label{def:stages}
+A tuning fixes four numbers \(0 = \theta_{0} < \theta_{1} < \theta_{2} < \theta_{3} < \theta_{4} < 1\), the starts of Sketch, Mono,
+Spectrum and Metallic, with the start of Unseen at zero. The \emph{stage} of a value \(e\) is the one with the largest start not
+above \(e\): the intervals \([\theta_{k}, \theta_{k+1})\) for the first four stages and \([\theta_{4}, 1]\) for the last partition \([0,1]\),
+and a value outside it is first brought into it. A tile is Unseen, Sketch, Mono, Spectrum or Metallic by where \(E(t)\) falls.
+\end{definition}
+
+![The stage partition of exploration, with where sight stops and the five ramps of the reveal map drawn from reveal() itself on the same axis. Note that the sight cap lies just short of the Spectrum start, that the detail ramp finishes before saturation starts, and that no hue opens before saturation is full.](../../output/figures/fig_ar_bands.png){#fig:ar_bands width=100%}
 
 | Stage | Starts at | What is seen | How it is reached |
 |----------|----------|---------------------------------------------|-----------------------------------|
@@ -68,6 +125,8 @@ and does not drive the picture; the five parameters below do ([@tbl:stages]; [@f
 
 : The five stages, the exploration value at which each starts under the default tuning, and what the player sees. {#tbl:stages}
 
+The next figure draws the five stages in the real top-down and first-person views.
+
 ![The five stages, left to right, each drawn by the real top-down view (upper row) and the real first-person view (lower row) at the same place in the starter project. Each frame fills every tile with one exploration value: the middle of the stage, and for the last stage full exploration. Note that the second column is sharper but still gray, and that colour first appears in the third.](../../output/figures/fig_stages.png){#fig:stages width=100%}
 
 ## The reveal function and its curves {#sec:curves}
@@ -75,7 +134,18 @@ and does not drive the picture; the five parameters below do ([@tbl:stages]; [@f
 The function `reveal(e)` returns the stage and five parameters, each following a smoothstep ([@eq:ramp]) between two
 exploration values:
 
-$$ \psi(e; a, b) = t^{2}(3 - 2t), \qquad t = \operatorname{clamp}\!\Big(\frac{e - a}{b - a},\, 0,\, 1\Big) $$ {#eq:ramp}
+$$ \psi(e; \underline{e}, \overline{e}) = t^{2}(3 - 2t), \qquad t = \operatorname{clamp}\!\Big(\frac{e - \underline{e}}{\overline{e} - \underline{e}},\, 0,\, 1\Big) $$ {#eq:ramp}
+
+\begin{lemma}[The ramp]\label{lem:ramp}
+For \(\underline{e} < \overline{e}\) the function \(\psi(\cdot\,; \underline{e}, \overline{e})\) is continuous and non-decreasing, equals zero for \(e \le \underline{e}\) and one for \(e \ge \overline{e}\), and
+joins both ends with zero slope: on \((\underline{e}, \overline{e})\) its derivative is \(6t(1-t)/(\overline{e}-\underline{e})\), which is positive and vanishes at \(t = 0\) and
+\(t = 1\).
+\end{lemma}
+
+\begin{proof}
+On \((\underline{e},\overline{e})\) write \(\psi = 3t^{2} - 2t^{3}\) with \(t = (e-\underline{e})/(\overline{e}-\underline{e})\), so \(d\psi/de = 6t(1-t)/(\overline{e}-\underline{e})\), and \(0 < t < 1\) makes it
+positive. The clamp makes the two outer pieces constant, and \(\psi(0) = 0\), \(\psi(1) = 1\) make the pieces meet.
+\end{proof}
 
 Writing $\psi_x$ for the ramp of parameter $x$ with its own ends, the parameters are
 
@@ -87,7 +157,14 @@ $$ \begin{aligned}
 M(e) &= \psi_{M}(e) &&\text{metallic strength}
 \end{aligned} $$ {#eq:params}
 
-with the ends in [@tbl:ramps]. The texel count takes the powers of two from 2 to 16,
+\begin{definition}[Reveal map]\label{def:reveal}
+Given a tuning, the \emph{reveal map} sends \(e \in [0,1]\) (a value outside is first clamped into it) to the stage of
+\defref{def:stages} and the five parameters of (\ref{eq:params}): a texel count \(\tau\), a mist \(\mu\), a saturation \(\sigma\), a hue
+span \(\eta\) in degrees and a metallic strength \(M\), each from its own ramp \(\psi_{x}(\cdot\,; \underline{e}_{x}, \overline{e}_{x})\) with ends \(\underline{e}_{x}
+< \overline{e}_{x}\) in \([0,1]\). It is the function \texttt{reveal} of \texttt{src/reveal/reveal.ts}, and it is pure.
+\end{definition}
+
+The ends are in [@tbl:ramps]. The texel count takes the powers of two from 2 to 16,
 stepping where $1 + 3 \psi_\tau$ crosses a half. The curves are drawn from `reveal()` itself ([@fig:curves]).
 
 ![The reveal curves, drawn from `reveal()` itself. Each parameter is scaled to run from zero to one and the stage starts are marked. The texel count steps because it is a power of two. Note that the other curves are smooth, and that hue span and metallic strength start only after saturation has finished rising.](../../output/figures/fig_curves.png){#fig:curves width=85%}
@@ -102,14 +179,29 @@ stepping where $1 + 3 \psi_\tau$ crosses a half. The curves are drawn from `reve
 
 : The five ramps of the default tuning. A parameter is at its first value at and below the start and at its last value at and above the end. {#tbl:ramps}
 
-The ramps are ordered on purpose, and the order is checked ([@sec:invariants]).
+\begin{proposition}[The ends and the direction]\label{prop:reveal-monotone}
+Let every ramp of a tuning have ends \(0 \le \underline{e}_{x} < \overline{e}_{x} \le 1\). Then \(\tau\), \(\sigma\), \(\eta\) and \(M\) do not decrease and \(\mu\) does
+not increase as \(e\) grows; the reveal map sends \(0\) to the least texel count, full mist, gray, one hue and matte, and sends \(1\) to
+the greatest texel count, no mist, full saturation, the whole wheel and full sheen; and \(\tau\) takes only powers of two.
+\end{proposition}
+
+\begin{proof}
+By \lemref{lem:ramp} each \(\psi_{x}\) is non-decreasing with \(\psi_{x}(0) = 0\) and \(\psi_{x}(1) = 1\), because \(\underline{e}_{x} \ge 0\) and \(\overline{e}_{x} \le 1\).
+Then \(\sigma\), \(\eta\) and \(M\) are non-decreasing images of \(\psi_{x}\), \(\mu = 1 - \psi_{\mu}\) is non-increasing, and \(\tau\)
+is a non-decreasing function of \(\psi_{\tau}\) because rounding and \(x \mapsto 2^{x}\) are.
+\end{proof}
+
+The proposition is the reason the first two invariants of [@sec:invariants] are cheap to keep: they follow from the shape of
+the ramps, and `checkTuning` tests the shape first. The order of the ramps relative to one another is not a consequence of the
+definition and is the content of the remaining invariants. **Held in** `src/reveal/reveal.ts`; **checked by**
+`tests/reveal.test.ts` (the ramp moves one way, the ends are fixed) and by the golden table of `reveal()` at 101
+points. **Not shown:** that the stored table is the right look; it pins the look the paper describes and fails when it moves.
 
 ### Tuning {#sec:tuning}
 
 The numbers that shape the curves are one plain value, `RevealTuning`, which a project may replace; the views, the sight
-cap, the stage events and sound read it from the game state. `checkTuning` checks every invariant of [@sec:invariants] on
-a grid of 2001 points and around every ramp end and stage start, and booting refuses a project whose
-tuning breaks any.
+cap, the stage events and sound read it from the game state. A tuning is \emph{accepted} when `checkTuning` returns no sentence
+for it, and booting refuses a project whose tuning is not accepted ([@sec:project]).
 
 ## Drawing a colour {#sec:colour}
 
@@ -131,7 +223,60 @@ in each channel. The first line, for a region with the default order, pulls a
 source hue toward the signature until it is within half the span: at span zero every colour is the signature hue, at
 the maximum nothing moves. The floor $f$ tints grays with the signature hue while few hues are open, so the single colour
 reads on stone as well as grass. The third line only adds light. A view snaps texture coordinates to the texel count,
-$\operatorname{quantize}(u, \tau) = (\lfloor u\tau \rfloor + \tfrac{1}{2})/\tau$.
+$\operatorname{quantize}(u, \tau) = (\lfloor u\tau \rfloor + \tfrac{1}{2})/\tau$. The steps are drawn in order
+([@fig:ar_colour]).
+
+\begin{definition}[Colour function]\label{def:colour}
+The \emph{colour function} is \(\operatorname{apply}(\mathbf{c}, p, h_{s}, q, x) \mapsto \mathbf{u}'\), with \(\mathbf{c}\) a source colour
+in red, green and blue, \(p\) the parameters of \defref{def:reveal} and \(h_{s}\), \(q\) and \(x\) as above. It converts \(\mathbf{c}\) to hue,
+saturation and lightness \((h, s, l)\), forms \(\mathbf{u}\) from \(h'\), \(s'\) and \(l'\) of (\ref{eq:colour}), and mixes \(\mathbf{u}\) toward the
+mist colour by the weight in the last line. A region may carry a colour order and a mist tint; the order replaces the symmetric
+window of the first line, and the tint moves the mist colour toward a hue by an amount proportional to \(\sigma\)
+([@sec:regions]). It is the function \texttt{applyReveal}, with its allocation-free form \texttt{applyRevealInto}, which is the one
+copy of the arithmetic.
+\end{definition}
+
+![What happens to one pixel between a texture sample and the frame, in the order the source applies it, with the parameter or view input that each step takes. Note that the five parameters of the reveal map are the only things that depend on how well the place is known, and that the mist step comes last.](../../output/figures/fig_ar_colour.png){#fig:ar_colour width=100%}
+
+\begin{proposition}[Zero saturation gives gray]\label{prop:gray}
+If \(\sigma = 0\) then for every source colour, signature hue, highlight, veil and region palette the colour function returns a
+colour whose red, green and blue are equal.
+\end{proposition}
+
+\begin{proof}
+With \(\sigma = 0\) the saturation \(s' = \max(s, f)\,\sigma\) is zero, so the chroma of the conversion to red, green and blue is
+zero and the three channels are all the lightness \(l'\). The mist colour is a gray, and a region's tint is scaled by \(\sigma\), so
+it is zero as well; mixing a gray toward a gray leaves the three channels equal.
+\end{proof}
+
+The proposition is what makes the cheapest picture honest: ground at or below the saturation ramp's start is gray whatever
+was painted on it. **Held in** `src/reveal/reveal.ts` (`applyRevealInto`); **checked by** the test that unexplored ground
+is exactly gray whatever the source colour (`tests/reveal.test.ts`), and, on drawn frames, by the tests that a world with no
+exploration draws without a coloured pixel in each of the three views (`tests/views.test.ts`, `tests/chase.test.ts`).
+**Not shown:** that every pixel of a frame goes through the colour function. The frame tests show it for the worlds they
+draw, but nothing prevents a new drawing path from bypassing it, and that, not the arithmetic, is the part a review has to watch.
+
+\begin{procedure}[Drawing one pixel through the reveal]\label{alg:pixel}
+For a ground or wall pixel of a view that reads the world through a tile:
+\begin{enumerate}
+\item Find the world point the pixel shows and the tile \(t\) that holds it, by the view's own geometry.
+\item Read exploration: the stored value \(E(t)\), or, when a neighbour differs, the value interpolated from the four nearest tile
+  centres and rounded to one part in 1024; take the parameters \(p\) of the reveal map for that value, keeping the texel
+  count of tile \(t\) so blocks stay on the grid.
+\item Apply the region of \(t\): its colour order and mist tint join \(p\).
+\item Snap the texture coordinates to \(\tau\) and sample the tile's texture; while the detail level is not whole, sample the two
+  nearest levels and mix them by the fractional part (or dither between them).
+\item From the view's highlight band \(\beta\) form \(q\) by (\ref{eq:highlight}) when \(M > 0\), and form the extra veil \(x\) from
+  distance haze and, if drawn, the drifting mist.
+\item Evaluate the colour function and, if the stage marks are on, lay the mark of the stage over the result.
+\item Write the pixel.
+\end{enumerate}
+\end{procedure}
+
+The steps of \algref{alg:pixel} are the one loop body that `src/render/firstperson.ts` runs for each ground pixel, with the top-down and chase views
+using the same functions. **Checked by** `tests/field.test.ts` (smoothing is exact at a tile centre and continuous across
+an edge), `tests/detail.test.ts` and the golden frames. **Not shown:** the order of its steps is a description of the
+code and not a thing a type enforces.
 
 ### Detail without popping {#sec:detail}
 
@@ -206,19 +351,68 @@ colour-vision deficiency [@machado2009].
 
 **Sound.** Sound follows the same value under the same tuning. The cutoff of a low-pass filter on the music runs from
 600 hertz in unknown ground to 18000 hertz, geometrically in a smoothstep of exploration up to the
-Mono start $e_M$ ([@eq:cutoff]),
+Mono start $\theta_{2}$ ([@eq:cutoff]),
 
-$$ \nu(e) = \nu_{\text{fog}}\Big(\frac{\nu_{\text{open}}}{\nu_{\text{fog}}}\Big)^{\psi(e;\,0,\,e_{M})} $$ {#eq:cutoff}
+$$ \nu(e) = \nu_{\text{fog}}\Big(\frac{\nu_{\text{open}}}{\nu_{\text{fog}}}\Big)^{\psi(e;\,0,\,\theta_{2})} $$ {#eq:cutoff}
 
 so fog is muffled ($\nu_{\text{fog}}$ and $\nu_{\text{open}}$ are the two cutoffs). Music voices grow with the stage to 8 from Spectrum, and a shimmer joins at Metallic.
 
 ## Invariants {#sec:invariants}
 
-These hold for every view and every tuning that boot accepts, each checked in `checkTuning` or on drawn frames by a test.
+The invariants hold for every tuning that boot accepts and for every view. Three kinds of evidence back them. Those that follow
+from the shape of the ramps are proved (\propref{prop:reveal-monotone}). The order of the ramps is checked by `checkTuning`, which
+samples a grid of 2001 points together with a hair either side of every ramp end, stage start and the sight cap,
+within a tolerance of $10^{-9}$; because every parameter is monotone, a violation of an order condition is an
+interval that begins at a ramp end, so sampling just past each end finds any overlap wider than the hair and no narrower
+one. And the picture is held by tests on drawn frames. Each invariant below says which.
 
-- **The ends are fixed.** Unseen exploration draws the coarsest, gray, fully misted look; full exploration draws the finest.
-- **Stages come in order**, and **every parameter moves one way** as exploration grows.
-- **The order is fixed:** detail before colour, saturation full before any second hue, clear air before more hues, no metal
-  before the whole wheel.
-- **Sight alone ends at one full colour.**
-- **An unexplored world drawn in any view contains no coloured pixel.**
+\begin{invariant}[The ends are fixed]\label{inv:ends}
+At \(e = 0\) the reveal map gives the least texel count, full mist, gray, one hue and matte; at \(e = 1\) it gives the greatest texel
+count, no mist, full colour, the whole wheel and full sheen.
+\end{invariant}
+
+\begin{invariant}[The tuning is well formed]\label{inv:wellformed}
+Each ramp runs from a smaller number to a larger one inside \([0,1]\); the stage starts rise strictly inside \((0,1)\); and the sight cap
+offset is not negative.
+\end{invariant}
+
+\begin{invariant}[Every parameter moves one way]\label{inv:monotone}
+As \(e\) grows \(\tau\), \(\sigma\), \(\eta\) and \(M\) do not fall and \(\mu\) does not rise.
+\end{invariant}
+
+\begin{invariant}[The ramps are ordered]\label{inv:ramp-order}
+At every \(e\): if \(\sigma > 0\) then \(\tau \ge 8\) (detail comes before colour); if \(\eta > 0\) then \(\sigma = 1\) (no hue opens before saturation is
+full) and \(\mu = 0\) (clear air comes before more hues); if \(M > 0\) then \(\eta\) is the whole wheel (no metal before every hue).
+\end{invariant}
+
+\begin{invariant}[Gray to the first stage, one hue to the third]\label{inv:gray}
+If \(e \le \theta_{1}\) then \(\sigma = 0\), so by \propref{prop:gray} the tile is exactly gray, whatever its source colour. If \(e <
+\theta_{3}\) then \(\eta = 0\): below the Spectrum start every coloured pixel carries the region's signature hue.
+\end{invariant}
+
+\begin{invariant}[Sight alone ends at one full colour]\label{inv:sight-cap}
+The sight cap lies between zero and the Spectrum start, and at the cap \(\sigma = 1\) and \(\eta = 0\).
+\end{invariant}
+
+**Held in** `checkTuning` of `src/reveal/reveal.ts`, which returns one sentence naming each invariant it finds broken.
+**Checked by** `tests/reveal.test.ts`: the default tuning keeps every invariant, a tuning that breaks each one is rejected with its
+name, a thin overlap between saturation and hue is found by sampling, and a tuning that keeps them but changes the picture still
+passes. **Not shown:** \invref{inv:ends}, \invref{inv:wellformed} and \invref{inv:monotone} are proved for a well-formed tuning, and the
+rest are decided by sampling. The default tuning has $\theta_{3} - e_{\mathrm{cap}}$ positive, but a tuning with an offset of zero
+is accepted, and then the sight cap sits at the Spectrum start; \invref{inv:sight-cap} is the general form, and the sentence that sight alone
+stays in Mono holds for the default tuning and any whose offset is positive.
+
+The same conditions on drawn frames are two properties that tests check on the real views and that nothing proves.
+
+\begin{property}[An unexplored world has no coloured pixel]\label{ppt:no-colour}
+Drawn with every tile at zero, each of the three views produces a frame in which every pixel has equal red, green and blue.
+\end{property}
+
+\begin{property}[Sight alone shows one colour]\label{ppt:one-colour}
+Drawn with every tile at the sight cap, each of the three views produces a frame in which every coloured pixel carries the
+signature hue of its region, apart from the mist tint.
+\end{property}
+
+**Checked by** `tests/views.test.ts` and `tests/chase.test.ts`, on the starter project. **Not shown:** the tests draw one
+project and a few scenes; the invariants above, \invref{inv:gray} among them, are about the function, and these two properties are about every code path that
+draws, which only the golden frames and further scenes could widen.

@@ -1,5 +1,7 @@
 # Things You Carry and Tasks You Take Up {#sec:carry}
 
+![Two small gifts at the foot of the stair. Notice the flask of reed water and the sliver of lamp glass that glints.](../../output/figures/fig_hb_vignette_gifts.png){#fig:hb_vignette_gifts width=100%}
+
 *At the foot of the Lantern Stair, Teasel presses two things into your hands. The first is a flask of reed water, cool through the wicker. The second is a sliver of lamp glass, thin as a leaf. "That one makes a frightened creature settle," she says, "if you hold it up first. And there is a thing the Stair wants, which is its light back. I will not tell you how. You will know it when you are standing in it."*
 
 You carry what you have been given or found. The bag holds it, and it does not hold much besides. There are 4 kinds of item, and what each one is for is fixed by its kind, however a game's maker names it.
@@ -10,6 +12,8 @@ You carry what you have been given or found. The bag holds it, and it does not h
 - **Whetstone.** Raises one stat of the creature in play by a few steps for the rest of the battle. It works only in battle, and the creature is unchanged afterwards, because the steps reset when a creature leaves the field.
 - **Lens filter.** Improves the odds of your next attempt to attune a creature. Several filters add up, to at most 50 points, and the next attempt spends the whole bonus whether it succeeds or not. A filter is for planning: spend a turn now to win the attempt later. It cannot be used against a person's creature.
 - **Key.** Has no use of its own. A key is a thing the story looks for, like a lamp that a keeper expects you to be carrying. The Bag shows it as something that cannot be used here, and a battle's bag leaves it out.
+
+![The four kinds of item. Notice that the key has no use of its own.](../../output/figures/fig_hb_items.png){#fig:hb_items width=100%}
 
 ## Using what you carry
 

@@ -14,8 +14,8 @@ at its spawn point with every tile fully explored; each case draws {{PERF_WARMUP
 {{PERF_FRAMES}} and reports the median. The benchmark is not part of the gate, because timing depends on the machine.
 
 \begin{definition}[Budget and verdict]\label{def:budget}
-At a shipped frame size the \emph{budget} is $b = {{BENCH_BUDGET_MS}}$ milliseconds, and $4b$ at twice the width and height. A case \emph{meets} its budget when
-the median of its timed frames is at most the budget; the benchmark \emph{fails} a case when the median exceeds $\phi b$ with $\phi = {{BENCH_FAIL_FACTOR}}$.
+At a shipped frame size the \emph{budget} is \(b = {{BENCH_BUDGET_MS}}\) milliseconds, and \(4b\) at twice the width and height. A case \emph{meets} its budget when
+the median of its timed frames is at most the budget; the benchmark \emph{fails} a case when the median exceeds \(\phi b\) with \(\phi = {{BENCH_FAIL_FACTOR}}\).
 \end{definition}
 
 The definition separates two statements that are easy to run together: a case can miss its budget and still not fail the benchmark, and the verdict

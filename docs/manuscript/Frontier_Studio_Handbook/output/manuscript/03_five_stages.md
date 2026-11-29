@@ -1,5 +1,7 @@
 # How Places Wake {#sec:stages}
 
+![The lantern wakes and the colour spreads outward ring by ring. Notice how far it has travelled, and where the gray still holds out.](../../output/figures/fig_hb_vignette_stair.png){#fig:hb_vignette_stair width=100%}
+
 *A lantern stands on a flat stone at the top of the Lantern Stair, unlit, its brass gone dull. Teasel has told you only: "Stand on it." You do. For a few breaths nothing happens. Then the ground under your boots remembers it was green, and the memory spreads outward, ring after ring, across the field below. Trees sharpen. A road finds its colour. Far away, at the edge of what you can see, the gray holds out, and then it too begins to let go.*
 
 A place is known to a degree, and the degree has 5 named stages ([@tbl:stages]). Walking and looking will take a place a long way, but only as far as one colour. The later stages are earned by deeds.
@@ -33,6 +35,10 @@ A deed is something you did in a place that the game counts as knowing it. Three
 - **Finishing what a region asks.** A game can set a task for a region and make finishing it a deed, and then every tile of that region is made fully known in one stroke. A task can belong to one particular place, a map of its own, and then the colour goes to that place even if you happen to be standing somewhere else when the task completes.
 
 So in practice a region goes like this. You arrive, and sight brings it to one clear colour. You find its beacon, and the colours open around it. You finish what its people ask of you, and in a game that rewards the task this way the whole region settles into full colour with its sheen. Colour is what the game pays out, and you are paid in the places you worked.
+
+The two reaches are easier to see than to describe, and [@fig:hb_lantern_reach] draws both on a real map.
+
+![How far a lantern reaches, on a real map. Notice the small circle of sight, the wider circle of a beacon with its rainbow of stages, and the gray that still lies beyond both.](../../output/figures/fig_hb_lantern_reach.png){#fig:hb_lantern_reach width=100%}
 
 ## Watching a place change
 
