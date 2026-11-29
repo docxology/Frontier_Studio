@@ -21,7 +21,7 @@ In the order that most improves a game someone forks.
 13. **C-10** The battle menu and the staged first-person battle at the smallest frame.
 14. **F-10** Recordings that carry menu input.
 15. **Q-11** A written look at the player and the studio in real browsers.
-16. **F-08** and **F-09** Golden frames for what none shows yet and a benchmark scene with a ragged frontier.
+16. **F-08** Golden frames for what none shows yet.
 17. **R-08** A WebGL2 renderer that matches the reference. It needs a real browser to verify.
 
 A test that loads the starter and then swaps part of it (its world, its species) can break when the starter gains something that refers to the swapped part; `coreStarter()` and `generatedStarter()` in `tests/support/project.ts` are the usual fixes. Changes to the picture need the golden frames re-recorded on main (`node tools/golden.mjs --record`) and looked at.
@@ -38,7 +38,8 @@ A test that loads the starter and then swaps part of it (its world, its species)
 - Sprites and figures change detail in steps, and colour order and tinted mist apply to tiles only ([R-11](docs/BACKLOG.md), [R-12](docs/BACKLOG.md)).
 - The battle menu shows four rows, so Bag is reached by scrolling, and the staged first-person battle has not been looked at by eye ([C-10](docs/BACKLOG.md)).
 - Recordings carry movement, interaction, confirmation, view switches and battle choices, but not menu input or anything done with the playtest tools ([F-10](docs/BACKLOG.md)).
-- No golden frame shows a smoothed edge, a region with an `order` or `mist`, a map with heights, or the stage marks; the bench draws only a fully explored scene ([F-08](docs/BACKLOG.md), [F-09](docs/BACKLOG.md)).
+- No golden frame shows a smoothed edge, a region with an `order` or `mist`, a map with heights, or the stage marks ([F-08](docs/BACKLOG.md)).
+- The ragged benchmark can exceed its frame budget. Profile the exploration sampling and reveal work at the boundary ([F-12](docs/BACKLOG.md)).
 - The starter's recorded playthrough loses many battles ([Q-12](docs/BACKLOG.md)).
 - Sound has never been heard, and the gamepad, pointer lock, touch on a phone and the file pickers have not been tried in a real browser ([Q-11](docs/BACKLOG.md)).
 
