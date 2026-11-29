@@ -1,5 +1,7 @@
 # Creatures of the Hue Wheel {#sec:creatures}
 
+![Something low and gray in the sedge. Notice that it has an outline and a pair of eyes but no colour yet, while the creature at the traveller's heel is bright.](../../output/figures/fig_hb_vignette_sedge.png){#fig:hb_vignette_sedge width=100%}
+
 *Past the last fence post the sedge comes up to your knees, and something in it moves against the wind. You stop, and the small creature that came with you goes still at your heel. A shape lifts its head above the reeds: a low, round, gray thing the colour of wet slate, with no face you can read. It does not look at you. It does not look like anything you have a name for. Teasel, behind you, speaks quietly. "Do not guess. Look until it has an outline, and then you can ask what it is."*
 
 Creatures in a Frontier game carry a colour instead of an element. Which one has the advantage over which is decided by where their two colours sit on the wheel the world is painted with, so the chart you learn is the wheel you walk through. A plain gray creature has no colour at all and is even against everything. Most creatures look like that before you know them.
@@ -21,6 +23,10 @@ A creature is drawn as well as you know its kind, by the same rule as the ground
 
 These only rise. There is a second guard, too: a creature on the map is shown at the lower of what you know of its kind and what you know of the ground it stands on, so even a mastered creature in unseen ground is a gray shape.
 
+One creature, shown at each level in turn, makes the ramp plain in [@fig:hb_unknown_creature].
+
+![One creature at each level of knowing. Notice how the gray blocks sharpen and then take their colour, and how the ramp underneath marks the same five places on the way from nothing to everything.](../../output/figures/fig_hb_unknown_creature.png){#fig:hb_unknown_creature width=100%}
+
 ## What a creature is
 
 Every creature has **{{STAT_COUNT}} stats**: vigor, force, guard and pace. Vigor is how much it can take, and a creature at no vigor has fainted. Force and pace give its blows their strength, guard turns them aside, and pace also decides who moves first. Each creature has a level, up to {{MAX_LEVEL}}, and its stats grow with it. Two creatures of one kind are not quite alike: each has a small private bonus of up to {{MAX_QUIRK}} in each stat, fixed for life.
@@ -30,6 +36,10 @@ A creature knows up to {{MAX_KNOWN_MOVES}} moves. Each move has a hue of its own
 ## The hue chart
 
 When a move hits, its hue is set against the hue of the creature it strikes, and the blow is multiplied by a number between {{EFFECTIVENESS_MIN}} and {{EFFECTIVENESS_MAX}}. The wheel does the work, with no list of types to memorise. A move is strongest against a creature whose hue lies a quarter of the wheel before its own, taking the degrees in the direction they count up on the wheel of [@fig:hues]. It is weakest against one a quarter of the wheel ahead. The same hue, and the opposite hue, sit between. If either the move or the creature has no hue, there is no advantage either way. Because the wheel is a circle, no hue beats everything. In a battle the game tells you: "A strong hit!" or "A weak hit."
+
+Drawn as a ring of friends, the chart looks like [@fig:hb_hue_wheel_friends]: each arrow points at the creature that the one it leaves hits hardest.
+
+![The wheel as a ring of creatures. Notice that each arrow points a quarter of the wheel back, that the arrows form two squares, and that the gray creature in the middle is on no side of anything.](../../output/figures/fig_hb_hue_wheel_friends.png){#fig:hb_hue_wheel_friends width=100%}
 
 ## Your party and the store
 

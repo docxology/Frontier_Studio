@@ -1,9 +1,9 @@
 # Export, packaging and the public site {#sec:export}
 
-This section shows what leaves the studio and how each form is checked. A game made in the studio ships without the studio.
+This section establishes what leaves the studio, why none of the studio does, and how each form is checked. A game made in the studio ships without the studio.
 The decision log records a static web export first: a folder of plain files that any web server can host and that plays
 offline once loaded. No browser engine is bundled. Three things are built from the same export: the folder itself, a desktop
-folder that opens by double-click, and a public site that lists every game and plays each from a link.
+folder that opens by double-click, and a public site that lists every game and plays each from a link ([@fig:ar_export]).
 
 ## Export {#sec:exporting}
 
@@ -16,9 +16,35 @@ licence and notice of the repository travel with every export and are named in i
 walks are sorted, so two exports of the same project are byte for byte identical, which the gate checks for every game and
 every skeleton by exporting each twice.
 
+\begin{definition}[Export]\label{def:export}
+The \emph{export} of a project is a folder of plain files: the page the player runs, the modules of \texttt{src/} that are
+reachable from the player's entry point by following imports of the type-stripped code, the project file copied byte for byte, the folders the
+project names (maps, art, string tables), the licence and notice, and the credits written from the provenance records. Recordings and the game's own
+build folder stay behind. The files are written sorted and no time is recorded.
+\end{definition}
+
+\begin{proposition}[The studio is not in an export]\label{prop:export}
+The set of source files an export writes is the import closure of \texttt{src/player/main.ts}, and it holds no file of the layers \texttt{studio}
+and \texttt{app}, nor of \texttt{engine}. Two exports of the same project are byte for byte identical.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+By \defref{def:layers} the layer of the entry point, \texttt{player}, may not import \texttt{studio} or \texttt{app}. The layers it may import are those of
+its row of the table, and none of them may import \texttt{studio}, \texttt{app} or \texttt{engine}: the only layer that lists \texttt{studio} is \texttt{app},
+and no layer lists \texttt{app} or \texttt{engine} (\propref{prop:layer-order}). A chain of imports from the entry would have to pass through a layer that
+may import one of them, and there is none. Determinism of the output is the sorted walk and the absence of any time.
+\end{proof}
+
+The first half holds of the files the gate's pattern sees (\propref{prop:gate}); the exporter follows imports with a pattern of its own that reads the same single-line shape, and
+it stops with a sentence on any import it cannot resolve. **Held in** `tools/export.mjs`. **Checked by** the gate's export check, which exports every game and every skeleton
+twice and requires the two to be identical and to hold no studio code, and by `tests/export.test.ts`. **Not shown:** that an export plays in a real browser
+([@sec:evidence-gaps]).
+
+![What a game export, a desktop folder and the public site contain. Left, an export: the page, the modules of the layers the player reaches, the project and its folders, the licence and the credits, and no studio. Middle, a desktop folder made from an export: one page, the credits, three launchers and a small server. Right, the public site: a landing page, each game's export under its own path, the studio built statically with its own copy of the games, and the licence. Note that no export carries any of the studio, and that the site is the only one of the three that holds the studio, built as a separate page.](../../output/figures/fig_ar_export.png){#fig:ar_export width=100%}
+
 ## The exported player {#sec:player}
 
-The exported player runs the fixed-step loop with the same three views, battles, dialogue and stage pulses as the studio's
+The player of an export (\defref{def:export}) runs the fixed-step loop with the same three views, battles, dialogue and stage pulses as the studio's
 playtest, and starts in the view its address names or its own settings name. Keyboard, pointer look, gamepad and touch are
 merged into one intent, and the browser's reduced-motion preference is honoured. It is smaller than the playtest on purpose:
 it has no heads-up display, no party, bag or index screens and no saved games, because each of those would ship in every

@@ -45,13 +45,30 @@
   `MENU_ROWS`, `PAUSE_ENTRIES`, `STIR_SECONDS`, `WALK_PULSE_INTERVAL`, `TOUCH_BUTTONS` and
   `GAMES_PLAYED_THROUGH`, and uses the game counts, the licence name and `HUE_REACH` that the shared
   facts file computes. The address of the public site is an address, which the check does not count.
-- **Figures and tables:** four figures are placed: the three views (`fig_triple.png`), the stages, the
-  curves and the hue wheel; each caption says what to notice. Five tables are placed (the stages,
-  the pause menu, what the Playtest and a link each have, the controls, the workshops), with column
-  widths set by the dashes of their rule lines. `fig_views.png`, the two-view picture, is still drawn
-  for other uses but no chapter places it.
-- **Cross-references:** every figure and table is cited in its chapter as `[@fig:...]` or `[@tbl:...]`,
-  the bracketed form the check resolves and the template renders, never at the start of a sentence.
+- **Figures and tables:** thirty-four pictures are placed in the chapters, and all of them are drawn by code
+  from the games on disk (`tools/manuscripts/art-handbook-chapters*.mjs`; nothing is a hand-made image).
+  The cover and the three plates before the contents belong to the front matter. Inside the chapters:
+  - *A vignette under every chapter heading* (the preface, twelve chapters and the glossary; wide and
+    short, `fig_hb_vignette_*.png`), each the italic scene made visible: the edge of the Lowlight, the ferry,
+    three frames of one place, the lantern waking a field, the sedge, the parting reeds, the crossing and
+    hearth, the two gifts, the lens, the card on the door, the ferry deck, dusk and morning, the wall of
+    maps and a shelf of curios.
+  - *Plates that show the real game*, drawn by its own views and screens with hand-drawn callouts: how far a
+    lantern reaches, the chase camera and a wall, the battle screen, the tiles a challenger notices (computed with the game's own
+    `seesTile`), the heads-up display, the pause menu with its Settings, and three postcards.
+  - *Plates drawn by hand*: a creature at each level of knowing above the reveal ramp, the hue wheel as a ring of
+    little creatures, the five choices of a battle, a keyboard, a pad and a phone (matching `src/input`), what is
+    kept when you leave, a game as a picnic basket, the four kinds of item, a tile at four levels of detail,
+    and a lantern with its moths. Those are thirty pictures of the book's own; with the older four, thirty-four in all.
+  - *The older four*: the three views (`fig_triple.png`), the stages, the curves and the hue wheel.
+  The creatures and people in the pictures (Teasel, the traveller, the drover and a cast of nine little
+  invented creatures) are the book's own cast; they are not data of any game. Five tables are placed (the
+  stages, the pause menu, what the Playtest and a link each have, the controls, the workshops), with column
+  widths set by the dashes of their rule lines. `fig_views.png`, the two-view picture, is still drawn for other
+  uses but no chapter places it.
+- **Cross-references:** every table, and every plate that the prose mentions, is cited in its chapter as
+  `[@fig:...]` or `[@tbl:...]`, the bracketed form the check resolves and the template renders, never at
+  the start of a sentence. The vignettes are placed and not cited: each stands in for the scene under it.
 - **Look:** warm serif text and display faces, wide margins, loose leading, coloured headings, links
   and citations in one colour. A chapter starts on a new page (`section_breaks` in `config.yaml`), so
   that each begins as a chapter of a storybook does; a chapter that ends early leaves the rest of its
@@ -60,8 +77,8 @@
 - **Length:** about fifteen thousand words; the glossary and the tables are part of that.
 - **Title:** "The Frontier Handbook". The longer working title is a commercial book's name, so it is
   not used.
-- **Not done:** the PDF in `output/pdf/` was rendered before the latest revision of the chapters; the
-  render must run outside the sandbox. Run `python3 tools/manuscripts/build.py handbook`, then look
-  at every page for overfull lines, a table that splits across pages and a near-empty page. A plate of
-  the on-screen touch buttons would help the chapter on controls and is not drawn.
+- **Not done:** the PDF in `output/pdf/` was rendered before the latest revision of the chapters and before
+  the pictures were placed; the render must run outside the sandbox. Run
+  `python3 tools/manuscripts/build.py handbook`, then look at every page for overfull lines, a table that
+  splits across pages, a near-empty page and a figure that LaTeX has pushed far from its text.
 - **Release:** `release_status` is unreleased.

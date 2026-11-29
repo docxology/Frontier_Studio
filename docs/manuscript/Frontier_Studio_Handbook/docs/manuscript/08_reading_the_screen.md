@@ -1,5 +1,7 @@
 # Reading the Screen {#sec:screen}
 
+![Looking through the lens. Notice the strip of letters along the top, the tiny square of country at the corner, and the name with its bar at the bottom.](../../output/figures/fig_hb_vignette_lens.png){#fig:hb_vignette_lens width=100%}
+
 *Teasel takes the lens you have carried since the ferry and shows you how to hold it properly: brass ring, glass disc, a small warm core. "It is not a weapon," she says, "and you will not fire it. Look through it." You raise it, and the edges of the world fill in with a gray frame, with a strip of letters along the top and a tiny square of country at the corner, and a name at the bottom with a bar beside it that is mostly dark. "That is how much of this place is yours," she says. "Not much yet."*
 
 A Frontier game shows you very little on top of the world, and what it does show follows the same rule as everything else. The words and marks of the display are drawn through the reveal, so in ground you do not know they are sparse and gray, and in ground you know well they are full colour. This chapter describes the Playtest, which has the whole display; a game played from a link has none of it, and the table at the end says exactly what each place has.
@@ -20,6 +22,10 @@ The two views that stand on the ground in the Playtest, the chase view and first
 First person adds two more. **The lens** sits in the lower right: a brass ring around a glass disc, held in your hand. It is a tool for looking closer, for attuning creatures and for lighting beacons, and it is not a weapon. **The reticle** is a mark in the middle of the picture that shows what you are pointing at; when it rests on something you can act on, the prompt appears just under it.
 
 The chase view has neither. You are in the picture, so there is no hand to hold a lens, and instead of a reticle the thing you face is outlined where it stands. Its prompt sits at the bottom centre.
+
+Each part of the display in [@fig:hb_screen_tour] has a number you can match to the list above.
+
+![The first-person view with its heads-up display, numbered. Notice that the display is drawn through the reveal, so in ground you do not know it is sparse and gray.](../../output/figures/fig_hb_screen_tour.png){#fig:hb_screen_tour width=100%}
 
 ## The window around the game
 

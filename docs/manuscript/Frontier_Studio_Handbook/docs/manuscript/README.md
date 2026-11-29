@@ -19,6 +19,8 @@ paradigm and its games, written as a storybook and rendered to
 
 Each chapter opens with a scene in the Lowlight, an invented country, and ends by pointing to the next. Chapters begin on a new page.
 
+Each chapter, and the preface and glossary, also opens with a wide picture of its scene, and the chapters hold plates that show the real games or explain a system (a lantern's reach, a battle, the controls, what is kept). Every picture is drawn by code, from the games on disk and a small cast of original pixel art, in `tools/manuscripts/art-handbook-chapters*.mjs`; the rules for placing one are in `AGENTS.md`.
+
 The template does not render `README.md`, `AGENTS.md` or `MANUSCRIPT_STATUS.md`.
 
 Build and check with the commands in [`../../../README.md`](../../../README.md).

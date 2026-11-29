@@ -1,6 +1,6 @@
 # The studio {#sec:studio}
 
-This section shows how the studio edits a project without owning one. The studio is a shell around one open project. It
+This section establishes how the studio edits a project without owning one. The studio is a shell around one open project. It
 names no game: the page address picks a game among the folders under `games/`, a picker in the header lists them, and the
 default is the one setting at the repository root. A game is a project, and the studio is a set of workshops,
 {{WORKSHOPS_LIVE}} built and {{WORKSHOPS_PLANNED}} planned of {{WORKSHOP_COUNT}}, around a live playtest that updates as the
@@ -34,9 +34,22 @@ The store holds the open project value, its map files, art and validation proble
 takes the current value and returns the next, and revalidates. A project that fails validation still opens, its problems
 are listed in the header, and the playtest shows a message instead of a game.
 
-Every editor changes the project through a command: a label and a pair of pure functions, apply and revert, each taking
-the target value and returning the next. The target is the project, one map file, one art image or one provenance
-record. The stack groups commands into one undo step and keeps at most {{HISTORY_LIMIT}} steps.
+\begin{definition}[Command and stack]\label{def:command}
+A \emph{command} is a label and a pair of pure functions, $\mathit{apply}$ and $\mathit{revert}$, each taking the target value and returning the next; the
+target is the project, one map file, one art image or one provenance record. A \emph{stack} runs commands on the store, groups several into one undo step,
+keeps at most {{HISTORY_LIMIT}} steps, drops the oldest first, clears the redo history when a new command runs, and forgets everything when another project is
+opened.
+\end{definition}
+
+\begin{property}[Undo restores]\label{ppt:undo}
+For commands (\defref{def:command}) whose $\mathit{revert}$ inverts $\mathit{apply}$, running any sequence of commands, grouped or not, and then undoing every step
+restores the start value exactly, and redoing every step restores the end.
+\end{property}
+
+**Held in** `src/studio/commands.ts`. **Checked by** `tests/commands.test.ts`, which runs random commands and compares the start and end values, and which tests the
+builders (`set`, `insert`, `remove`) that make the commands the workshops use. **Not shown:** the stack does not check that a command's revert inverts its apply,
+so a hand-written command that does not would break \propertyref{ppt:undo} without failing anything in the stack itself; the property is for the builders and the tested
+commands.
 
 ## Validation and the playtest {#sec:validation}
 

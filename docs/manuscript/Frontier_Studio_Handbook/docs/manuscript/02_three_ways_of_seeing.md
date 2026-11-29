@@ -1,5 +1,7 @@
 # Your Three Ways of Seeing {#sec:views}
 
+![Three questions asked of one place, each answered by the game itself. Notice that the signpost stands in every frame.](../../output/figures/fig_hb_vignette_threeways.png){#fig:hb_vignette_threeways width=100%}
+
 *From the hill above the landing, Oldcairn is a pattern: a road laid across a field like a stitch, a scatter of dark tree-crowns, a blue strip of water at the edge. You trace the road with a finger in the air. Then you let your breath out, and the pattern lifts and tilts, and there you are on the lane in a small hooded cloak, seen from behind, with the road running ahead of you and the crowns standing up around you. Another breath, and the cloak is gone and the eyes are yours: the crowns are a wall of leaves taller than you are, and the road runs away toward a gray seam where the world has not been drawn. Teasel, from her stool: "Same place. Three questions."*
 
 The game can be seen three ways, and you may change between them whenever you like. **From above** looks straight down on a tile world. **The chase view** follows a little behind and above you, so that you are in the picture. **First person** puts the camera in your own eyes. It is one world. A tree to your north from above is the wall of leaves ahead of you on the ground, and nothing about the game changes when you switch. All three pictures are drawn from the same game state, so a creature or a signpost that is present in one is present in the others, as the three pictures in [@fig:triple] show.
@@ -31,6 +33,10 @@ You steer exactly as you do on the ground: forward and back, a sidestep to eithe
 The camera keeps its distance but never goes into a wall. Back up against a tree and it comes in, closer and closer, until it is at your shoulders; backed all the way against something, the chase view is first person. Walk away from the wall and the camera rises and tips again as it goes out. If a sign or a person stands behind you, the camera stops in front of them rather than flying through. Something that does not block you, such as an item lying on the road, the camera may pass, and it grows thin as the camera nears it, so that it never fills the picture.
 
 Use the chase view when you want to **travel**: you can see where you are going, and where you are in it, and a battle is staged from the same camera. In the Playtest it has its own small display of a compass, a corner map and the name of the region, described in the chapter on reading the screen, but no lens in the corner and no reticle; instead the thing you face is outlined in the picture. The camera may look at ground you have not seen, and then that ground is drawn as it is known, coarse, misted and gray. It never shows you a creature or a person that you could not have seen from where you stand.
+
+The camera's habit of drawing in is easier to watch than to describe, and [@fig:hb_chase_wall] shows it.
+
+![The chase camera as a wall comes up behind the player. Notice that the camera draws in, and that the figure thins out as the camera nears it, until the chase view is first person.](../../output/figures/fig_hb_chase_wall.png){#fig:hb_chase_wall width=100%}
 
 ## On the ground
 

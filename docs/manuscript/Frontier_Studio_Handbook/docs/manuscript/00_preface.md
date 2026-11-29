@@ -1,5 +1,7 @@
 # Before You Begin {#sec:preface .unnumbered}
 
+![The edge of the Lowlight. Notice that the ground under the traveller has its colour and the country ahead has none yet, and that a band of spectrum lies low on the far horizon, waiting.](../../output/figures/fig_hb_vignette_edge.png){#fig:hb_vignette_edge width=100%}
+
 *You are standing at the edge of the Lowlight, a country that has not finished being drawn. The ground ahead is a rough gray and the air is thick with something between mist and forgetting. Somewhere out in it, colour is waiting. This book is how you go and wake it.*
 
 This is a book for the person holding the controls. It tells you how to play a Frontier game and, more broadly, how to play the idea underneath one: a world that looks exactly as well as you know it. The ground you have never seen is coarse, misted and gray. Ground you have walked sharpens and takes on one colour. Ground you have earned opens into the whole wheel of colours, and the best of it gains a moving sheen. Everything you do in a Frontier game is, one way or another, a way of waking the world.
@@ -47,6 +49,8 @@ Three games come with the studio, and each plays from the link and opens in the 
 - **Starter Frontier** is the long one. You wake in a meadow with a lamp, and the whole of a small country lies ahead: {{GAME_STARTER_MAPS}} maps, {{GAME_STARTER_SPECIES}} kinds of creature, {{GAME_STARTER_TASKS}} tasks that each bring a region's colour back, and an ending, in English and Spanish.
 - **Saltwrack** is the short one, on a tidal coast: {{GAME_SALTWRACK_MAPS}} places, {{GAME_SALTWRACK_SPECIES}} kinds of creature, {{GAME_SALTWRACK_TASKS}} tasks and a bell that rings once colour has returned to every place. Each place has a small puzzle that reads best in a different view.
 - **Tickwood** is the showcase, in a forest that grew over a machine: {{GAME_TICKWOOD_MAPS}} maps, {{GAME_TICKWOOD_SPECIES}} kinds of creature, shrines that each keep their answer in one of the three views and hide it from the other two, and a great wheel in the east that has stopped. It can be played in English, Spanish or French.
+
+![A postcard from each of the three games, each drawn by the game itself in a different view. Notice that the long one is shown from behind, the short one through your own eyes and the showcase from above.](../../output/figures/fig_hb_three_games.png){#fig:hb_three_games width=100%}
 
 Start with whichever sounds like your afternoon. Everything in this book holds for all three, because a game made here shares the paradigm and differs in its map, creatures, people and words: one simulation drawn in three views, one rule for how a place looks, and a plain set of rules for creatures. When the book needs an example it says only "a game", because the games are data and they change.
 

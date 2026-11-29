@@ -18,7 +18,27 @@ architecture paper.
   `references.bib`, and each entry must be cited.
 - **Figures are drawn from the code** by `tools/manuscripts/figures.mjs`; place one with
   `../../output/figures/<name>.png` and a `{#fig:...}` label. The names are listed in
-  `tools/manuscripts/figure-files.mjs`.
+  `tools/manuscripts/figure-files.mjs`. The paper's own diagrams are `fig_ar_*.png`, drawn by the modules
+  `tools/manuscripts/art-architecture-diagrams-*.mjs` over a shared kit; a diagram reads its content from the source where it can and
+  stops, naming the file, when the code no longer says what it draws. Cite a figure in the text before it appears, and put a
+  sentence between a table and a figure. A figure is about fifteen hundred pixels wide and no taller than about six tenths of
+  its width, because the renderer shrinks a taller one; its text is at scale three or two of the engine's pixel font and uses
+  printable ASCII only.
+- **Formal statements are raw LaTeX environments** declared in `preamble.md`: `definition`, `invariant`, `proposition`, `lemma`,
+  `corollary`, `property` and `procedure` (an algorithm, printed "Algorithm"), with `theorem`, `remark` and `example`. They share one counter,
+  numbered within each section. Write `\begin{definition}[Name]\label{def:name} ... \end{definition}`; the label prefixes are `def:`,
+  `inv:`, `prop:`, `lem:`, `cor:`, `ppt:` and `alg:`. Refer to one with the macro of its kind, `\defref{...}`, `\invref{...}`,
+  `\propref{...}`, `\propertyref{...}`, `\lemref{...}`, `\corref{...}`, `\algref{...}`, and never with `[@def:...]`, which the
+  template's formalism filter would claim. Inside a statement, mathematics is `$...$` (use `$\displaystyle ...$` for a display
+  inside the environment, because a `$$` block needs an `{#eq:...}` label straight after it), code names are `\texttt{...}` with the
+  underscore escaped, and every number is a token. Digits outside mathematics, even in `\texttt{}`, are typed numbers unless the span is a file
+  path with a dot, so put a name that holds a digit in a Markdown paragraph after the statement, in backticks. After a statement,
+  one paragraph says what holds it, what checks it and what the check does not show, in the form **Held in**, **Checked by**,
+  **Not shown**. A statement that the code does not fully bear says exactly what holds. Every statement is referred to from the
+  text; `node tools/manuscripts/facts.mjs --check architecture` does not count them, so check with a scratch script that every
+  `\label` is unique and every reference resolves.
+- **Notation is one.** The symbols are in the notation table of the introduction; a new symbol goes there with the statement that
+  defines it, and no symbol means two things.
 - **Section files** are named `NN_name.md`: two digits, then a lower-case name; `99_references.md`
   is last. Each starts with a level-one heading carrying a `{#sec:...}` label.
 - **Every display equation is numbered**: follow each `$$ ... $$` with an `{#eq:name}` label.
