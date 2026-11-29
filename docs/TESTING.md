@@ -13,9 +13,19 @@ npm run typecheck                         types of src/ and tests/
 
 The tests use only `node:test` and `node:assert/strict`; there is no test framework and no browser. They are TypeScript that Node runs by stripping types, so the same rules as `src/` apply: erasable syntax only, and imports name their file with the `.ts` ending. `tsconfig.json` includes `tests/`, so the type check covers them. The gate runs the suite as its `tests` check and requires at least one passing test and no failure ([CLI.md](CLI.md), "The gate").
 
+The clean-export gate passes on Node `v24.0.0`, the version verified against
+[`.node-version`](../.node-version), with no failed or skipped checks.
+The CLI test recognises the floor runtime's type-stripping warning and
+checks the command's own diagnostics separately.
+See [Local CI](CLI.md#local-ci-and-the-pre-push-hook) for the command and receipt.
+
 ## How the files are organised
 
 A test file is named for the thing it tests, `tests/<area>.test.ts`, and holds every test of that area, headless: a test never opens a page. Code that needs a real browser is kept thin so the logic around it can be tested in Node: the page entry points (`src/app/main.ts`, `src/player/main.ts`), `src/web/atlasLoader.ts` and the folder pickers of `src/studio/folder.ts` have no test of their own. Anything that needs the outside is passed in, the way a save store takes a storage object, so a test hands it an in-memory one.
+
+Add or remove the matching row in the [test index](../tests/README.md) when
+adding or removing a top-level test file. The gate names missing and stale
+entries.
 
 | Area | Files |
 |------|-------|
