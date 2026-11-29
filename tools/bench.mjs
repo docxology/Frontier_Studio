@@ -1,5 +1,5 @@
-// Times the three views (top-down, first person, chase) over a fixed scene and prints milliseconds per frame.
-// Exits non-zero when a frame exceeds the budget by half. See docs/PERFORMANCE.md.
+// Times the three views across the full and ragged exploration scenes.
+// Exits non-zero when a median exceeds its budget by half. See docs/PERFORMANCE.md.
 //
 //   node tools/bench.mjs            (or: npm run bench)
 
@@ -34,6 +34,25 @@ function scene() {
   return state;
 }
 
+/** The same spawn, with half of each row explored and partial levels along its edges. */
+function raggedScene() {
+  const { state } = bootFromDisk(defaultGame());
+  const { width, height, values } = state.field;
+  const span = Math.floor(width / 2);
+  const origin = Math.floor(state.player.x);
+  const shifts = [0, 2, -1, 3, -2];
+  for (let y = 0; y < height; y++) {
+    const edge = origin + shifts[y % shifts.length];
+    for (let x = 0; x < width; x++) {
+      const offset = ((x - edge) % width + width) % width;
+      values[y * width + x] = offset < span
+        ? Math.min(1, Math.min(offset + 1, span - offset) / 3)
+        : 0;
+    }
+  }
+  return state;
+}
+
 /** Median and worst milliseconds over FRAMES draws after WARMUP draws. */
 function time(draw, state, frame) {
   for (let i = 0; i < WARMUP; i++) draw(state, frame);
@@ -47,24 +66,35 @@ function time(draw, state, frame) {
   return { median: ms[FRAMES >> 1], worst: ms[FRAMES - 1] };
 }
 
-/** Runs every case; returns the rows and whether all stayed within budget * FAIL_FACTOR. */
-export function bench() {
-  const state = scene();
+/** Measure the full scene by default. The CLI also includes the ragged frontier. */
+export function bench({ includeRagged = false, measure = time } = {}) {
+  const scenes = [['full', scene()]];
+  if (includeRagged) scenes.push(['ragged', raggedScene()]);
   const rows = [];
   for (const [name, draw, w, h] of SIZES) {
     for (const scale of [1, 2]) {
-      const { median, worst } = time(draw, state, createFrame(w * scale, h * scale));
-      rows.push({ view: name, size: `${w * scale}x${h * scale}`, median, worst, budget: BUDGET_MS * scale * scale, over: median > BUDGET_MS * scale * scale * FAIL_FACTOR });
+      const budget = BUDGET_MS * scale * scale;
+      for (const [label, state] of scenes) {
+        const { median, worst } = measure(draw, state, createFrame(w * scale, h * scale));
+        rows.push({
+          scene: label, view: name, size: `${w * scale}x${h * scale}`, median, worst, budget,
+          overBudget: median > budget,
+          over: median > budget * FAIL_FACTOR,
+        });
+      }
     }
   }
   return { rows, ok: rows.every(r => !r.over) };
 }
 
 if (isMain(import.meta.url)) {
-  const { rows, ok } = bench();
-  console.log(`node ${process.version}, ${FRAMES} frames after ${WARMUP} warm-up, budget ${BUDGET_MS} ms per shipped-size frame, 4x for double size; fails above 1.5x budget (median)`);
-  console.log('view          size      median ms  worst ms  budget ms');
-  for (const r of rows) console.log(`${r.view.padEnd(13)} ${r.size.padEnd(9)} ${r.median.toFixed(2).padStart(9)}  ${r.worst.toFixed(2).padStart(8)}  ${String(r.budget).padStart(9)}${r.over ? '  OVER BUDGET' : ''}`);
+  const { rows, ok } = bench({ includeRagged: true });
+  console.log(`node ${process.version}, ${FRAMES} frames after ${WARMUP} warm-up, budget ${BUDGET_MS} ms per shipped-size frame, 4x for double size; fails above ${FAIL_FACTOR}x budget (median)`);
+  console.log('view          size      scene     median ms  worst ms  budget ms');
+  for (const r of rows) {
+    const status = r.over ? '  OVER BUDGET (FAIL)' : r.overBudget ? '  OVER BUDGET' : '';
+    console.log(`${r.view.padEnd(13)} ${r.size.padEnd(9)} ${r.scene.padEnd(8)} ${r.median.toFixed(2).padStart(9)}  ${r.worst.toFixed(2).padStart(8)}  ${String(r.budget).padStart(9)}${status}`);
+  }
   if (!ok) {
     console.error('FAIL a frame exceeded the budget by half');
     process.exit(1);
