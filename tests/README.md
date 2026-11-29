@@ -16,6 +16,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `battle.test.ts` | The pure battle resolver: determinism, turn order, damage and hue advantage, stage changes, misses, uses running out, experience. |
 | `battle3d.test.ts` | A battle staged on the ground in first person: same events and digest, the staged frame. |
 | `battles.test.ts` | Battles inside the simulation: how one begins, the world standing still, each outcome, saves and recordings. |
+| `bench.test.ts` | Paired full and half-explored benchmark scenes, nominal frame budgets and failure thresholds using fixed timings. |
 | `billboard.test.ts` | First-person boards, ceilings over roofed tiles, a sky per region, on real frames. |
 | `camera.test.ts` | The top-down camera: clamped at map edges, centred on a small map, whole-number window scale. |
 | `capture.test.ts` | Attune odds and outcomes: monotone in weakness, hue accord and knowledge; seeded; refused in a challenger battle. |

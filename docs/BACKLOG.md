@@ -1684,6 +1684,25 @@ Entries are listed so that anything an entry is blocked by comes before it. Each
 - The gate fails if a test file has no row, and names the file.
 - The gate was run once on the floor version and the result is recorded in `docs/TESTING.md`.
 
+### F-12: Cut repeated reveal work at ragged exploration edges
+
+- milestone: M8
+- labels: type:infra, area:reveal, size:M, ready
+- blocked-by: none
+- parallel-safe: no
+- owns: `src/render/sample.ts`, `docs/PERFORMANCE.md`
+
+**Why.** The paired benchmark exposes a budget overrun near ragged exploration edges. On Linux with Node v24.0.0, the half-explored scene exceeds the nominal budget in all three views at shipped and double sizes. First person at its shipped size and chase at both sizes also exceed the failure threshold on that host.
+
+**Do.**
+- Profile both benchmark scenes in each view on the same machine. Measure the cost of `sampleField` and `smoothReveal` separately from mist, detail blending and drawing.
+- Cut repeated reveal-parameter construction and lookups for sampled pixels that share a quantized exploration level and tile texel count. Use the profile to choose where to reuse values within each frame, including the shared ground renderer used by chase.
+- Keep the existing interpolation, quantization, appearance options and texel selection. Record repeatable before and after timings in `docs/PERFORMANCE.md`.
+
+**Done when.**
+- On the documented reference machine, repeat the paired benchmark at both sizes and bring the ragged medians within the existing frame budgets while holding the full-scene baseline.
+- The golden, reveal sampling and render parity checks pass with their existing expectations.
+
 ### P-09: Hide boards behind a low fence
 
 - milestone: M4

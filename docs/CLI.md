@@ -265,7 +265,7 @@ Run the recording tools only after a change you meant to make to the picture, th
 
 ## bench
 
-`node tools/bench.mjs` draws a fixed scene (the default game of `studio.json` at its spawn point with every tile fully explored) in the three views (top-down, first person and chase) at the shipped frame sizes and at twice that in each direction, after a warm-up, and prints the median and worst milliseconds per frame against the budget. It exits 1, printing `FAIL a frame exceeded the budget by half` on stderr, when a median is above 1.5 times its budget. The budget, the method and the results are in [PERFORMANCE.md](PERFORMANCE.md). The gate does not run it, because timing depends on the machine.
+`node tools/bench.mjs` draws the default game of `studio.json` at its spawn point with two exploration fields, one fully explored and one half explored with an irregular boundary. It pairs the scenes for each of the three views (top-down, first person and chase) at the shipped frame sizes and twice that in each direction. After warming up it reports the median and worst milliseconds per frame, and marks medians above the budget. It exits 1, printing `FAIL a frame exceeded the budget by half` on stderr, when a median is above 1.5 times its budget. The budget and method are in [PERFORMANCE.md](PERFORMANCE.md). The gate does not run these timings because they depend on the machine.
 
 ## access-check
 

@@ -30,7 +30,7 @@ entries.
 | Area | Files |
 |------|-------|
 | The reveal | `reveal`, `reveal-order`, `reveal-project`, `knowledge`, `detail`, `mist`, `metal`, `moments`, `regions`, `access`, `field`, `sight`, `deeds`, `world` |
-| The views and what they draw | `views`, `parity`, `render-fast`, `golden`, `camera`, `chase`, `triple-view`, `transition`, `billboard`, `figures`, `atlas`, `heights`, `hud`, `worldmap`, `comfort`, `text`, `menu` |
+| The views and what they draw | `views`, `parity`, `render-fast`, `golden`, `bench`, `camera`, `chase`, `triple-view`, `transition`, `billboard`, `figures`, `atlas`, `heights`, `hud`, `worldmap`, `comfort`, `text`, `menu` |
 | The simulation | `walk`, `interact`, `entities`, `events`, `script`, `script-maps`, `rest`, `warps`, `map`, `map-model`, `generators`, `replay`, `save`, `storage` |
 | Creatures and battles | `creature`, `party`, `growth`, `growth-play`, `battle`, `battles`, `battle-items`, `battle-screen`, `battle3d`, `capture`, `opponent`, `challengers`, `encounters` |
 | Input | `input`, `interface-input`, `touch`, `settings`, `player-settings` |
