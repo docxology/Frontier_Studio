@@ -1,0 +1,181 @@
+{
+  "format": 1,
+  "name": "headland",
+  "width": 20,
+  "height": 16,
+  "tileset": "coast",
+  "regions": [
+    {
+      "name": "Heron's Reach",
+      "hue": 292,
+      "sky": {
+        "top": [
+          0.3,
+          0.28,
+          0.58
+        ],
+        "horizon": [
+          0.86,
+          0.72,
+          0.86
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "1x20",
+      "1x14 4x5 1",
+      "1x14 4x5 1",
+      "1 3x3 1x10 4x5 1",
+      "1 3x3 1x4 2x3 1x3 4x5 1",
+      "1 3x3 1x4 2 1x5 4x5 1",
+      "1x8 2 1x5 4x5 1",
+      "1x5 2x4 1x3 2 1x3 4x3 1",
+      "1x5 2 1x6 2 1x3 4x3 1",
+      "1x5 2 1x6 2 1x3 4x3 1",
+      "1x5 2 1x6 2 1x3 4x3 1",
+      "2x16 4x3 1",
+      "1x16 4x3 1",
+      "1x10 3x5 1 4x3 1",
+      "1x10 3x5 1 4x3 1",
+      "1x20"
+    ],
+    "objects": [
+      "5x20",
+      "5 255x18 5",
+      "5 255x18 5",
+      "5 255x18 5",
+      "5 255x18 5",
+      "5 255x18 5",
+      "5 255x11 5 255x6 5",
+      "5 255x18 5",
+      "5 255 5 255x16 5",
+      "5 255x8 5 255x9 5",
+      "5 255x18 5",
+      "255x15 7 255x3 5",
+      "5 255x18 5",
+      "5 255x5 5 255x12 5",
+      "5 255x18 5",
+      "5x20"
+    ],
+    "collision": [
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20"
+    ],
+    "regions": [
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20"
+    ],
+    "encounters": [
+      "0x20",
+      "0x20",
+      "0x20",
+      "0 3x3 0x16",
+      "0 3x3 0x16",
+      "0 3x3 0x16",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x10 3x5 0x5",
+      "0x10 3x5 0x5",
+      "0x20"
+    ]
+  },
+  "entities": [
+    {
+      "id": "head-sign",
+      "kind": "sign",
+      "x": 2,
+      "y": 10,
+      "facing": "south",
+      "interact": {
+        "text": "HERON'S REACH. The bell hangs up the switchbacks. The sea-mark stands at the end of the boards. A pier of planks runs north to the Heron Post."
+      }
+    },
+    {
+      "id": "line-sign",
+      "kind": "sign",
+      "x": 13,
+      "y": 9,
+      "facing": "west",
+      "interact": {
+        "text": "THE HERON POST. Walk the planks north and watch the post. When it stands on your head like a hat, you are on the Line. The planks end where the post begins."
+      }
+    },
+    {
+      "id": "heron-bell",
+      "kind": "bell",
+      "x": 10,
+      "y": 3,
+      "facing": "south",
+      "interact": {
+        "text": "The Heron Bell hangs mute and green with salt. It will ring for someone who has brought colour back to the strand, the pans and the reach."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 0,
+      "y": 11,
+      "to": {
+        "map": "saltpans",
+        "x": 18,
+        "y": 7,
+        "facing": "west"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x12 6 0x7",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20",
+      "0x20"
+    ]
+  }
+}

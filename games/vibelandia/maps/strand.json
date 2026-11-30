@@ -1,0 +1,507 @@
+{
+  "format": 1,
+  "name": "strand",
+  "width": 24,
+  "height": 18,
+  "tileset": "coast",
+  "regions": [
+    {
+      "name": "Wrackline",
+      "hue": 184,
+      "sky": {
+        "top": [
+          0.32,
+          0.55,
+          0.82
+        ],
+        "horizon": [
+          0.82,
+          0.92,
+          0.96
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "4x9 0 4x14",
+      "4x9 0 4x14",
+      "4x7 0x4 4x2 0 4x10",
+      "4x4 0x4 4x2 0 4x2 0 4x10",
+      "4x4 0 4x5 0x4 4x10",
+      "4x4 0 4x19",
+      "4 1x22 4",
+      "4 0x9 1x2 0x11 4",
+      "4 0x10 1 0x11 4",
+      "4 0x2 2x21",
+      "4 0x2 2 0x19 4",
+      "4 3x2 2 0x19 4",
+      "4 3x2 2 0x2 1 0 3x5 0x5 1x2 0x3 4",
+      "4 0x2 2 0x2 1 0 3x5 0x2 3x4 0 1 0x2 4",
+      "4 0x2 2 0x4 3x5 0x2 3x4 0x4 4",
+      "4 0x2 2 0x19 4",
+      "4 1x22 4",
+      "4x24"
+    ],
+    "objects": [
+      "255x24",
+      "255x24",
+      "255x24",
+      "255x24",
+      "255x24",
+      "255x24",
+      "5 255x22 5",
+      "5x2 255x7 5 255x4 5x4 255x5 5",
+      "5x2 255x8 5 255x9 5x4",
+      "5 255x23",
+      "5 255x19 5x4",
+      "5 255x22 5",
+      "5 255x20 5x3",
+      "5 255x21 5x2",
+      "5 255x19 5x2 255 5",
+      "5 255x22 5",
+      "5 255x6 5x2 255x6 5 255x7 5",
+      "5x24"
+    ],
+    "collision": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ],
+    "regions": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ],
+    "encounters": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0 1x2 0x21",
+      "0 1x2 0x5 1x5 0x11",
+      "0x8 1x5 0x2 1x4 0x5",
+      "0x8 1x5 0x2 1x4 0x5",
+      "0x24",
+      "0x24",
+      "0x24"
+    ]
+  },
+  "entities": [
+    {
+      "id": "strand-sign",
+      "kind": "sign",
+      "x": 4,
+      "y": 14,
+      "facing": "west",
+      "interact": {
+        "text": "SALTWRACK STRAND. The boardwalk runs east to the sluice. Mind the grass: things live in it."
+      }
+    },
+    {
+      "id": "spur-sign",
+      "kind": "sign",
+      "x": 5,
+      "y": 6,
+      "facing": "north",
+      "interact": {
+        "text": "The sandbar remembers the way and the tide only borrows it. Two roads go out. One of them leads nowhere."
+      }
+    },
+    {
+      "id": "marl",
+      "kind": "person",
+      "x": 4,
+      "y": 10,
+      "facing": "west",
+      "script": [
+        {
+          "when": {
+            "all": [
+              {
+                "flag": "key-given"
+              },
+              {
+                "flag": "ketta-beaten",
+                "value": false
+              }
+            ]
+          },
+          "steps": [
+            {
+              "do": "say",
+              "speaker": "Marl",
+              "pages": [
+                "The sluice is yours to open. But Ketta wants her bout before she calls the strand honest, so mind her nets."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "key-given"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "speaker": "Marl",
+              "pages": [
+                "The strand is honest and the sluice is yours. Go east, to the saltpans and the reach beyond them."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "tally",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "say",
+              "speaker": "Marl",
+              "pages": [
+                "Three marks on three stakes. The count is true.",
+                "Take the sluice key. East of it lie the saltpans, and beyond them the reach."
+              ]
+            },
+            {
+              "do": "give",
+              "item": "sluice-key"
+            },
+            {
+              "do": "set",
+              "flag": "key-given"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "speaker": "Marl",
+              "pages": [
+                "I keep the tide-clerk's book. The sea has gone dull, and the Heron Bell on the far headland has not rung since.",
+                "Three stakes stand along the boardwalk. Score a mark in each, then come back to me for the sluice key.",
+                "Ketta, who mends nets down the boardwalk, will want a bout before she calls the strand honest."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bench",
+      "kind": "bench",
+      "x": 4,
+      "y": 12,
+      "facing": "west",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "rest"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You sit on the salt bench until the tide-hum settles. Your party is rested, and this bench is where you will wake if a battle goes badly."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stake-a",
+      "kind": "stake",
+      "x": 6,
+      "y": 8,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "stake-a"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A mark is scored here already."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stake-a"
+            },
+            {
+              "do": "add",
+              "flag": "tally",
+              "amount": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You score a tally mark into the stake. The wood is cold and wet."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stake-b",
+      "kind": "stake",
+      "x": 12,
+      "y": 10,
+      "facing": "north",
+      "script": [
+        {
+          "when": {
+            "flag": "stake-b"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A mark is scored here already."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stake-b"
+            },
+            {
+              "do": "add",
+              "flag": "tally",
+              "amount": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You score a tally mark into the stake. The wood is cold and wet."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stake-c",
+      "kind": "stake",
+      "x": 19,
+      "y": 8,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "stake-c"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A mark is scored here already."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stake-c"
+            },
+            {
+              "do": "add",
+              "flag": "tally",
+              "amount": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You score a tally mark into the stake. The wood is cold and wet."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ketta",
+      "kind": "person",
+      "x": 16,
+      "y": 12,
+      "facing": "north",
+      "challenger": {
+        "sight": 4,
+        "skill": "novice",
+        "flag": "ketta-beaten",
+        "party": [
+          {
+            "species": "pebbit",
+            "level": 4
+          },
+          {
+            "species": "skerrel",
+            "level": 4
+          }
+        ],
+        "before": "Ketta looks up from her knots. \"Nobody walks my strand without a bout. Show me what you carry.\"",
+        "after": "\"Good knots,\" says Ketta. \"Tell Marl the strand is honest.\""
+      }
+    },
+    {
+      "id": "sluice",
+      "kind": "door",
+      "x": 21,
+      "y": 9,
+      "facing": "west",
+      "script": [
+        {
+          "when": {
+            "flag": "item:sluice-key",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The key turns, and the sluice groans aside."
+              ]
+            },
+            {
+              "do": "take",
+              "item": "sluice-key"
+            },
+            {
+              "do": "set",
+              "flag": "sluice-open"
+            },
+            {
+              "do": "hide",
+              "entity": "sluice"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A salt-crusted sluice gate, locked. Marl, the tide-clerk, keeps the key."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "washed-stone",
+      "kind": "item",
+      "x": 13,
+      "y": 2,
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "give",
+              "item": "barnacle-stone"
+            },
+            {
+              "do": "hide",
+              "entity": "washed-stone"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "At the sandbar's end the sea has left a barnacle stone. You pocket it."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warps": [
+    {
+      "x": 23,
+      "y": 9,
+      "to": {
+        "map": "saltpans",
+        "x": 1,
+        "y": 7,
+        "facing": "east"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x14 2x4 0x6",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ]
+  }
+}
