@@ -84,7 +84,7 @@ function migrate(value: unknown, steps?: readonly Step[]): unknown
 Problems with the string tables a caller supplies, each with a path such as `strings/es.json#species.x.name`: a listed language with no table, a table for a language the project does not list (or fo … (experimental)
 
 ```ts
-function checkStrings(project: Project, maps: Readonly<Record<string, unknown>>, tables: Readonly<Record<string, unknown>>): Problem[]
+function checkStrings(project: Project, maps: Readonly<Record<string, unknown>>, tables: Readonly<Record<string, unknown>>, interfaceKeys?: ReadonlySet<string>): Problem[]
 ```
 
 ## atlasNames
@@ -198,7 +198,7 @@ interface GameState { map, field, player, view, time, litBeacons, deeds, entitie
 What the player asks for this step, already translated from keys, pad or touch. (stable)
 
 ```ts
-interface Intent { axisX, axisY, turn, toggleView, setView, look, sprint, interact, confirm, battle }
+interface Intent { axisX, axisY, turn, toggleView, setView, look, sprint, interact, confirm, battle, menu }
 ```
 
 ## ViewMode
@@ -227,10 +227,10 @@ function checkRecording(value: unknown): string[]
 
 ## digest
 
-A digest of what play changes: player, view, clock, exploration field and lit beacons. (stable)
+A digest of what play changes: player, view, clock, exploration field and lit beacons, and then the parts that join only once they have moved off their start. (stable)
 
 ```ts
-function digest(state: GameState): string
+function digest(state: GameState, format?: number): string
 ```
 
 ## newGame
