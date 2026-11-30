@@ -31,24 +31,36 @@ The ragged scene exercises three paths that are idle when every tile is fully ex
 
 `node tools/manuscripts/measure.mjs` times a separate exploration gradient, `x / (width - 1)`, using the same method. It records the gradient and full-scene results in `tools/manuscripts/measurements.json` for the manuscripts. On the machine recorded in that file it gave shipped-size medians of about 9.4 ms for top-down, 10.1 to 10.2 ms for first person and 10.6 ms for chase. Those medians show why the output marks nominal budget overruns below the 12 ms failure threshold.
 
+### Cutting the work at a ragged edge
+
+A profile of the ragged scene (V8's CPU profiler over 600 frames, with inlining off so each function shows its own share; first person and top-down) put the cost where the three paths above say: at a partly known pixel the view samples the field, finds the reveal parameters for the sampled value, and, while there is mist, evaluates the drifting noise. Colour conversion (`hslToRgbInto`, `applyRevealInto`) is the same in both scenes and is where a full frame spends most of its time. Three pieces of repeated work were found and removed, none of which changes a byte of any frame:
+
+- **Parameters for a sampled value.** `smoothReveal` memoised the parameters of each (level, texel count) pair in a `Map` keyed by a number, a hash lookup per pixel, and a ragged edge asks for a new level at nearly every pixel. The parameters are now found by index into a table of 1025 levels by four texel counts (`src/render/sample.ts`); a texel count that is not a power of two falls back to the map. The one parameter object for a pair is still built once, so every pixel of the same quantized level and texel count shares it, and the first-person and chase renderers (which share `drawFromEye`) and top-down all get it through the one function.
+- **Corner values of the mist noise.** Each of the three noise layers hashed the four corners of its lattice cell for every pixel. The cells are 3, 1.1 and 0.43 tiles across, so neighbouring pixels almost always share one; each layer now keeps the corners of the cell it last read (`src/reveal/mist.ts`). The noise function and its output are the same; `tests/mist.test.ts` compares it with a reference that remembers nothing, over reads that stay in a cell and reads that jump.
+- **Nothing else was worth reusing.** Detail blending samples two levels only for a tile between levels, and `withPalette` returns its argument for a region without an order or a tint, so neither showed in the profile on the starter's start map.
+
+`tests/field.test.ts` holds `smoothReveal` to the lookup it wraps for every level and texel count. The golden frames, the reveal sampling tests and the render parity tests pass with the expectations they had.
+
 ### What it does not cover
 
 Both scenes time only `drawTopDown`, `drawFirstPerson` and `drawChase`. The simulation step, heads-up display, menus, battles, transition overlays, `putImageData`, accessibility options (stage marks and thinned mist) and stage-change pulses are outside these timings.
 
 ## Measured
 
-Apple M4 Pro, macOS 27.2.1, Node v26.13.1, other work running on the machine. Each row is the range of the full-scene medians from three consecutive runs of `node tools/bench.mjs`. Worst frames vary from run to run with garbage collection and scheduling.
+Apple M4 Pro, macOS 27.2.1, with other work running on the machine (other sessions were building and testing while these ran, so a run in which one case jumps far above its neighbours is contention, not the renderer: it is shown, not dropped). Each cell is the range of the medians of three consecutive runs of `node tools/bench.mjs`, in milliseconds, under Node v24.0.0 (the floor the gate also runs) and under Node v26.13.1. "Before" is the tree before the ragged-edge work below, "after" is this tree.
 
-| View | Frame | Median ms | Budget ms | Fails above ms |
-|---|---|---|---|---|
-| top-down | 240x160 | 3.4 to 3.5 | 8 | 12 |
-| top-down | 480x320 | 17.9 | 32 | 48 |
-| first person | 320x200 | 5.0 | 8 | 12 |
-| first person | 640x400 | 19.2 to 19.3 | 32 | 48 |
-| chase | 320x200 | 5.3 | 8 | 12 |
-| chase | 640x400 | 19.6 to 19.8 | 32 | 48 |
+| View | Frame | Budget ms | Fails above ms | Full, before | Full, after | Ragged, before | Ragged, after |
+|---|---|---|---|---|---|---|---|
+| top-down | 240x160 | 8 | 12 | 3.5 to 3.6 | 3.4 to 3.5 | 6.5 to 6.8 | 5.2 to 5.3 |
+| top-down | 480x320 | 32 | 48 | 18.6 to 19.3 | 18.6 to 18.8 | 24.8 to 25.8 | 21.7 to 21.9 |
+| first person | 320x200 | 8 | 12 | 4.9 to 5.2 | 4.9 to 5.0 | 7.1 to 7.5 | 6.2 |
+| first person | 640x400 | 32 | 48 | 19.4 to 20.1 | 18.7 to 18.8 | 27.5 to 30.4 | 23.3 to 23.4 |
+| chase | 320x200 | 8 | 12 | 5.4 to 5.7 | 5.2 to 5.3 | 8.0 to 8.4 | 6.6 to 6.95 |
+| chase | 640x400 | 32 | 48 | 20.2 to 24.6 | 19.7 to 20.3 | 29.3 to 39.6 | 24.9 (one run 57.8, contended) |
 
-Every case meets its budget on this scene, at the shipped sizes and at twice that. The chase view costs a fraction of a millisecond more than first person at the shipped size: the player's board, the measurement of the boom along the lines of its fan, and the entities cut to the sight set. See [Why the ragged edge costs more](#why-the-ragged-edge-costs-more) for the work engaged by partial exploration.
+(These rows are the Node v24.0.0 runs. Under Node v26.13.1 the same cases were: ragged before 6.2 to 6.3, 24.5 to 25.1, 7.2 to 7.4, 27.4 to 28.0, 7.8 to 7.9 and 28.9 to 29.8 ms; after, 4.9 to 5.3, 20.6 to 22.5, 6.1 to 7.2, 22.8 to 24.4 (one run 49.4, contended), 6.7 to 8.2 and 24.6 to 27.0 ms; full-scene medians held at 3.4 to 3.7, 17.4 to 19.2, 4.8 to 5.4, 18.3 to 20.5 (the contended run gave 27.6), 5.0 to 5.8 and 19.0 to 21.6 ms.)
+
+Every ragged and full median is inside its budget on this machine except the contended samples named above, at the shipped sizes and at twice that. Before the work the chase view's ragged medians at the shipped size were over the nominal budget under Node v24.0.0 (8.0 to 8.4 ms) and 7.8 ms under v26; they are now 6.6 to 6.95 ms. The chase view costs a fraction of a millisecond more than first person at the shipped size: the player's board, the measurement of the boom along the lines of its fan, and the entities cut to the sight set. See [Why the ragged edge costs more](#why-the-ragged-edge-costs-more) for the work engaged by partial exploration, and [Cutting the work at a ragged edge](#cutting-the-work-at-a-ragged-edge) for what was done about it.
 
 ### What the bench does not time in the chase view
 
@@ -60,7 +72,7 @@ The CPU views stay the reference renderer: every pixel is still `applyReveal(til
 
 - **No allocation per pixel.** `rgbToHslInto` and `hslToRgbInto` (`src/core/color.ts`), `applyRevealInto` (`src/reveal/reveal.ts`), `tileColorInto` (`src/render/textures.ts`) and `sampleArtInto` (`src/render/atlas.ts`) write into scratch arrays. The public `rgbToHsl`, `hslToRgb`, `applyReveal`, `tileColor` and `sampleArt` are thin wrappers around them, so there is one copy of each formula.
 - **Float remainders only where needed.** `x % 360` is slow; `wrap360` and the sextant selection in `hslToRgbInto` take an exact shortcut when the value is in range (the subtraction is exact) and fall back to the plain expression otherwise.
-- **Per-tile work once per tile.** `revealCache` memoises `reveal(e, tuning)`; the views keep the kind, reveal and region hue (`steadyHue`) of the tile they last visited, along a row (top-down) or down a column (first person). `smoothReveal` rounds a sampled exploration to 1/1024 so a frame reuses a few thousand parameter objects, and `flatAround` lets a tile whose neighbours match skip sampling.
+- **Per-tile work once per tile.** `revealCache` memoises `reveal(e, tuning)`; the views keep the kind, reveal and region hue (`steadyHue`) of the tile they last visited, along a row (top-down) or down a column (first person). `smoothReveal` rounds a sampled exploration to 1/1024 so a frame reuses a few thousand parameter objects, found by index, and `flatAround` lets a tile whose neighbours match skip sampling. The mist noise keeps the corners of the lattice cell it last read.
 - **Per-row work once per frame.** First person (and chase, which draws with the same raycaster) tables, for each screen row, the sky colour (the whole sky is one colour per row unless a roof hides it), the ground distance, the haze ramp (`hazeRampAt`) and the mist body (`mistBody`).
 - **`hueAt`** skips its edge handling for positions inside the map and reuses typed scratch instead of a `Map` near region borders.
 - **Cached sight.** The set of tiles in sight is cached while the player stays in one tile (`cachedVisible`), so the step does not recompute it every frame.

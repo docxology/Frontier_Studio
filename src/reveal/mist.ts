@@ -19,15 +19,34 @@ const LAYERS = [
   { scale: 2.3, vx: 0.3, vy: -0.16, weight: 0.15, seed: 47 },
 ] as const;
 
-function valueNoise(x: number, y: number, seed: number): number {
+/** The four corner values of the lattice cell a layer last read, so the many pixels of one cell hash its corners once. */
+interface Cell {
+  ix: number;
+  iy: number;
+  h00: number;
+  h10: number;
+  h01: number;
+  h11: number;
+}
+const CELLS: Cell[] = LAYERS.map(() => ({ ix: Number.NaN, iy: Number.NaN, h00: 0, h10: 0, h01: 0, h11: 0 }));
+
+function valueNoise(x: number, y: number, seed: number, cell: Cell): number {
   const ix = Math.floor(x);
   const iy = Math.floor(y);
   const fx = x - ix;
   const fy = y - iy;
   const sx = fx * fx * (3 - 2 * fx);
   const sy = fy * fy * (3 - 2 * fy);
-  const top = lerp(hash(ix, iy, seed), hash(ix + 1, iy, seed), sx);
-  const bottom = lerp(hash(ix, iy + 1, seed), hash(ix + 1, iy + 1, seed), sx);
+  if (cell.ix !== ix || cell.iy !== iy) {
+    cell.ix = ix;
+    cell.iy = iy;
+    cell.h00 = hash(ix, iy, seed);
+    cell.h10 = hash(ix + 1, iy, seed);
+    cell.h01 = hash(ix, iy + 1, seed);
+    cell.h11 = hash(ix + 1, iy + 1, seed);
+  }
+  const top = lerp(cell.h00, cell.h10, sx);
+  const bottom = lerp(cell.h01, cell.h11, sx);
   return lerp(top, bottom, sy);
 }
 
@@ -35,7 +54,10 @@ function valueNoise(x: number, y: number, seed: number): number {
 export function mistNoise(wx: number, wy: number, time: number, options: MistOptions = {}): number {
   const t = options.reducedMotion ? 0 : time;
   let n = 0;
-  for (const l of LAYERS) n += l.weight * valueNoise((wx + l.vx * t) * l.scale, (wy + l.vy * t) * l.scale, l.seed);
+  for (let i = 0; i < LAYERS.length; i++) {
+    const l = LAYERS[i]!;
+    n += l.weight * valueNoise((wx + l.vx * t) * l.scale, (wy + l.vy * t) * l.scale, l.seed, CELLS[i]!);
+  }
   return clamp(n, 0, 1);
 }
 

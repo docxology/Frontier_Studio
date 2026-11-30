@@ -13,7 +13,7 @@ import { bootProject } from '../src/runtime/boot.ts';
 import { artFilesToSave, canSave, changedArtFiles } from '../src/studio/art/files.ts';
 import {
   CELL, CLEAR, type Rgba, addCellCommand, assignCommand, blankImage, cellProblem, clearCell, clearCommand, copyCell, extractPalette, fillCell, fromHex,
-  importProblems, isGray, isOneHue, kindsUsing, mirrorCell, newAtlasCommands, paintPixels, parseFocus, pixelAt, previewFrames, provenanceFieldCommand, shiftCell,
+  importProblems, isGray, isOneHue, kindsUsing, mirrorCell, newAtlasCommands, paintPixels, parseFocus, pixelAt, previewFrames, regionPalette, provenanceFieldCommand, shiftCell,
   strokeCommand, strokePoints, toHex, type AtlasShape,
 } from '../src/studio/art/model.ts';
 import { commandsFor } from '../src/studio/commands.ts';
@@ -218,6 +218,23 @@ test('reveal preview: gray at 0, one hue at 0.5, and every frame is the cell til
   const f = frames[4]!;
   assert.deepEqual(f.data.slice(0, 16 * 4), f.data.slice(16 * 4, 32 * 4));
   assert.notDeepEqual(previewFrames(atlases[FILE]!, { col: 0, row: 4 }, 20)[2]!.data, frames[2]!.data, 'another signature hue gives another picture');
+});
+
+test('reveal preview with a region: its colour order and tinted mist are the ones the views use, and a region without either changes nothing', () => {
+  const { atlases, stored, maps } = readProject();
+  const cell = { col: 0, row: 4 };
+  const plain = previewFrames(atlases[FILE]!, cell, 200);
+  assert.deepEqual(previewFrames(atlases[FILE]!, cell, 200, undefined, undefined, undefined, undefined, {}).map(f => f.data), plain.map(f => f.data));
+  const region = { order: { mode: 'clockwise' as const }, mist: { hue: 30, strength: 0.3 } };
+  const marked = previewFrames(atlases[FILE]!, cell, 200, undefined, undefined, undefined, undefined, region);
+  assert.equal(isGray(marked[0]!), true, 'gray stays gray whatever the region says');
+  assert.notDeepEqual(marked[3]!.data, plain[3]!.data, 'where hues are opening the order changes the picture');
+  assert.equal(isOneHue(marked[2]!, 200), true, 'one hue at the Mono stage, order or not');
+  // The first region of the starter's maps that has an order or a mist is found by its signature hue.
+  const found = regionPalette(stored, maps, 300);
+  assert.deepEqual(found, { order: { mode: 'clockwise' } });
+  assert.deepEqual(regionPalette(stored, maps, 168), { mist: { hue: 168, strength: 0.18 } });
+  assert.equal(regionPalette(stored, maps, 1), undefined);
 });
 
 test('focus: a validation path selects its tileset and kind', () => {

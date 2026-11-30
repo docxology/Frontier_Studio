@@ -3,6 +3,7 @@
 // prompt, the reticle and the interact key can never disagree. It follows the reveal like the
 // rest of the display: in unknown ground it is exactly gray. It reads the state and never changes it.
 
+import { withPalette } from '../reveal/order.ts';
 import { applyReveal, reveal } from '../reveal/reveal.ts';
 import { target, type Target } from '../sim/interact.ts';
 import type { GameState } from '../sim/state.ts';
@@ -46,8 +47,9 @@ export function drawPrompt(frame: Frame, state: GameState, options: PromptOption
   const u = options.unit ?? (frame.width >= 280 ? 2 : 1);
   const x0 = Math.floor(state.player.x);
   const y0 = Math.floor(state.player.y);
-  const p = reveal(valueAt(state.field, x0, y0), state.tuning);
-  const hue = regionAt(state.map, x0, y0).hue;
+  const region = regionAt(state.map, x0, y0);
+  const p = withPalette(reveal(valueAt(state.field, x0, y0), state.tuning), region);
+  const hue = region.hue;
   const ink = applyReveal([0.97, 0.95, 0.88], p, hue);
   const back = applyReveal([0.07, 0.07, 0.09], p, hue);
   const w = lineWidth(text, u);

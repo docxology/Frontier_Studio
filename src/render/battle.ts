@@ -38,19 +38,23 @@ export interface BattleLayout {
 const MARGIN = 4;
 const PADDING = 4;
 const PLATE_H = 3 * LINE_HEIGHT + 2;
-/** Rows of the action list; three lines of message and four of list share one height. */
-export const MENU_ROWS = 4;
+/** Rows of the action list. The battle's own menu (Fight, Switch, Run, Attune, Bag) is five long, so all of it shows at once; a longer list (a party, a bag) scrolls. The message box is as tall. */
+export const MENU_ROWS = 5;
 /** Lines of text the message box holds. */
 export const MESSAGE_LINES = 3;
 
-/** The layout for a frame `width` by `height` pixels; every view's frame is large enough (at least 160 by 120). */
+/** The smallest frame the layout holds: every part inside it and none over another. The views draw 240 by 160 (top-down) and 320 by 200. */
+export const MIN_FRAME = { width: 200, height: 140 } as const;
+
+/** The layout for a frame `width` by `height` pixels, at least `MIN_FRAME`. */
 export function battleLayout(width: number, height: number): BattleLayout {
   const band = MENU_ROWS * LINE_HEIGHT + 2 * PADDING;
   const bandY = height - MARGIN - band;
   const gap = MARGIN;
   const inner = width - 2 * MARGIN - gap;
   const messageW = Math.floor(inner * 0.52);
-  const spriteSize = Math.max(24, Math.min(48, Math.floor(height * 0.28)));
+  // A creature's picture is at most 28 percent of the frame's height, and small enough that the player's plate below the foe's picture clears it.
+  const spriteSize = Math.max(24, Math.min(48, Math.floor(height * 0.28), height - band - PLATE_H - 3 * MARGIN - PADDING));
   const plateW = Math.min(Math.floor(width * 0.46), 120);
   const foePlate = { x: MARGIN, y: MARGIN, width: plateW, height: PLATE_H };
   const foeSprite = { x: width - MARGIN - 2 * PADDING - spriteSize, y: MARGIN + PADDING, width: spriteSize, height: spriteSize };

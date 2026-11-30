@@ -12,7 +12,7 @@ import type { Workshop, WorkshopContext } from '../workshop.ts';
 import { artFilesToSave, canSave } from './files.ts';
 import {
   CELL, type Cell, CLEAR, type Point, type Rgba, type AtlasShape, addCellCommand, assignCommand, atlasOf, blankImage, cellProblem, clearCommand, copyCellCommand,
-  extractPalette, fillCommand, fromHex, kindsUsing, mirrorCommand, newAtlasCommands, paintPixels, parseFocus, pixelAt, previewFrames, provenanceFieldCommand,
+  extractPalette, fillCommand, fromHex, kindsUsing, mirrorCommand, newAtlasCommands, paintPixels, parseFocus, pixelAt, previewFrames, provenanceFieldCommand, regionPalette,
   shiftCommand, strokeCommand, strokePoints, toHex,
 } from './model.ts';
 
@@ -299,7 +299,7 @@ export const art: Workshop = {
       side.append(field(`Signature hue ${Math.round(hue)}`, hueInput));
       const strip = el('div', { className: 'art-strip' });
       const kindColor = ts.kinds.find(k => k.key === atlas.kinds.find(e => e.cell === cellDef.name)?.key) as { color?: [number, number, number] } | undefined;
-      for (const f of previewFrames(image, cell, hue, kindColor?.color ?? [0.5, 0.5, 0.5], size)) {
+      for (const f of previewFrames(image, cell, hue, kindColor?.color ?? [0.5, 0.5, 0.5], size, undefined, undefined, regionPalette(store.value, store.maps, hue))) {
         const cv = el('canvas');
         cv.width = f.width;
         cv.height = f.height;

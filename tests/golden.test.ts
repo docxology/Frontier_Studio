@@ -8,7 +8,7 @@ import { CHASE, chaseCamera, drawChase } from '../src/render/chase.ts';
 import { createFrame } from '../src/render/frame.ts';
 import { visibleChase } from '../src/render/visible.ts';
 import { bootFromDisk } from './support/project.ts';
-import { EXTRA_CHASE, GOLDEN_DIR, LEVELS, PLACES, VIEWS, decodePng, digest, readDigests, sceneCount, scenes } from './golden/scenes.ts';
+import { EXTRA_CHASE, FIXTURE_SCENES, GOLDEN_DIR, LEVELS, PLACES, VIEWS, decodePng, digest, readDigests, sceneCount, scenes } from './golden/scenes.ts';
 
 const stored = readDigests();
 
@@ -26,8 +26,8 @@ for (const scene of scenes()) {
 test('golden frames: every stored digest belongs to a scene', () => {
   const names = new Set(scenes().map(s => s.name));
   assert.deepEqual(Object.keys(stored).filter(n => !names.has(n)), []);
-  // The count follows from what the scenes are made of, not from a number typed here: every view at every level from every place, and the chase view's extras.
-  assert.equal(names.size, VIEWS.length * LEVELS.length * PLACES.length + EXTRA_CHASE.length);
+  // The count follows from what the scenes are made of, not from a number typed here: every view at every level from every place, the chase view's extras, and each fixed-world scene in every view.
+  assert.equal(names.size, VIEWS.length * LEVELS.length * PLACES.length + EXTRA_CHASE.length + FIXTURE_SCENES.length * VIEWS.length);
   assert.equal(names.size, sceneCount());
   assert.equal(names.size, scenes().length, 'no two scenes share a name');
   assert.equal(Object.keys(stored).length, names.size, 'every scene has a stored digest');

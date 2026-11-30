@@ -7,13 +7,16 @@
 // the facing it shows the camera, when the map's art has one; otherwise a flat marker.
 
 import type { Rgb } from '../core/color.ts';
+import { blendCoverage, detailAt } from '../reveal/detail.ts';
 import { mistExtra, type MistOptions } from '../reveal/mist.ts';
+import { withPalette } from '../reveal/order.ts';
 import { applyReveal, quantize, reveal } from '../reveal/reveal.ts';
 import { facedEntity } from '../sim/interact.ts';
 import type { GameState } from '../sim/state.ts';
 import type { Entity, Facing } from '../world/entities.ts';
 import { valueAt } from '../world/exploration.ts';
 import { spritesFor } from '../world/art.ts';
+import { regionAt } from '../world/map.ts';
 import { hueAt } from '../world/regions.ts';
 import { haze } from './atmosphere.ts';
 import { figureSprite } from './figures.ts';
@@ -118,12 +121,23 @@ export interface BoardOptions extends MistOptions {
   readonly fadeNear?: number;
   /** Extra boards drawn with the entities. */
   readonly figures?: readonly BoardFigure[];
+  /**
+   * The depth of the nearest low obstacle (a fence the eye sees over) drawn at each pixel, `frame.width` by `frame.height`
+   * and Infinity where none is: a board farther than it is hidden at that pixel, so a fence covers the foot of a board
+   * behind it and not the part that rises above. `drawFromEye` fills it on maps with heights; absent means no fences.
+   */
+  readonly lowDepth?: Float32Array;
 }
 
 /**
  * Draws every entity in front of the camera. `wallDepth` holds the perpendicular distance to the
  * wall in each screen column; a board column farther than the wall is hidden, so a board half
- * behind a wall stops exactly where the wall's column begins.
+ * behind a wall stops exactly where the wall's column begins. `options.lowDepth` does the same for the low strips
+ * of a heights map, pixel by pixel, since a fence hides a board only up to the fence's own top.
+ *
+ * A board is revealed as the ground it stands on is: the exploration, colour order and tinted mist of its tile, and, between two
+ * levels of detail, the picture of both levels mixed by the weight the ground uses (`blendCoverage`), so a person does not
+ * pop while the ground under them does not.
  */
 export function drawBoards(state: GameState, frame: Frame, wallDepth: Float32Array, options: BoardOptions = {}): void {
   const figures = options.figures ?? [];
@@ -142,6 +156,7 @@ export function drawBoards(state: GameState, frame: Frame, wallDepth: Float32Arr
   const horizon = h / 2 + (options.horizonShift ?? 0);
   const seen: { e: Entity; side: number; depth: number; texel: BoardTexel; sharp: boolean; share: number }[] = [];
   const fadeNear = options.fadeNear;
+  const lowDepth = options.lowDepth;
   for (const e of state.entities) {
     const rx = e.x - player.x;
     const ry = e.y - player.y;
@@ -170,22 +185,50 @@ export function drawBoards(state: GameState, frame: Frame, wallDepth: Float32Arr
     const tx = Math.floor(e.x);
     const ty = Math.floor(e.y);
     const exploration = valueAt(field, tx, ty);
-    const seenP = reveal(exploration, tuning);
+    const seenP = withPalette(reveal(exploration, tuning), regionAt(map, tx, ty));
     // A sharp board (the player) keeps full detail and no mist; its colour is still the reveal's.
     const p = sharp ? { ...seenP, texels: Math.max(seenP.texels, SHARP_TEXELS), mist: 0 } : seenP;
+    const between = sharp ? null : detailAt(exploration, tuning);
+    const blend = between !== null && between.w > 0 ? between : null;
     const hue = hueAt(map, e.x, e.y);
     const veil = sharp ? 0 : haze(depth, exploration) + mistExtra(p, e.x, e.y, time, options, depth, 1);
     const across = 2 * halfWide;
     const tall = bottom - top;
+    // The picture at a quantized (u, v) as coverage and colour, for the two levels of a board between levels of detail.
+    const cover = (out: Float64Array, u: number, v: number): number => {
+      const c = texel(state, e, u, v, at);
+      if (c === null) return 0;
+      out[0] = c[0];
+      out[1] = c[1];
+      out[2] = c[2];
+      return 1;
+    };
     for (let x = x0; x <= x1; x++) {
       if (depth >= wallDepth[x]!) continue;
-      const u = quantize(Math.min(0.999999, Math.max(0, (x + 0.5 - (centre - halfWide)) / across)), p.texels);
+      const ur = Math.min(0.999999, Math.max(0, (x + 0.5 - (centre - halfWide)) / across));
+      const u = quantize(ur, p.texels);
       for (let y = y0; y <= y1; y++) {
-        const v = quantize(Math.min(0.999999, Math.max(0, (y + 0.5 - top) / tall)), p.texels);
+        if (lowDepth !== undefined && depth >= lowDepth[y * w + x]!) continue;
+        const vr = Math.min(0.999999, Math.max(0, (y + 0.5 - top) / tall));
         if (share < 1 && !thinned(share, x, y)) continue;
-        const c = texel(state, e, u, v, at);
-        if (c !== null) put(frame, x, y, applyReveal(c, p, hue, 0, veil));
+        if (blend === null) {
+          const c = texel(state, e, u, quantize(vr, p.texels), at);
+          if (c !== null) put(frame, x, y, applyReveal(c, p, hue, 0, veil));
+          continue;
+        }
+        const alpha = blendCoverage(MIXED, blend, ur, vr, cover);
+        if (alpha <= 0) continue;
+        const c = applyReveal([MIXED[0]!, MIXED[1]!, MIXED[2]!], p, hue, 0, veil);
+        if (alpha >= 1) put(frame, x, y, c);
+        else {
+          const o = (y * w + x) * 4;
+          for (let k = 0; k < 3; k++) frame.data[o + k] = c[k]! * 255 * alpha + frame.data[o + k]! * (1 - alpha);
+          frame.data[o + 3] = 255;
+        }
       }
     }
   }
 }
+
+/** Scratch for the blended colour of one board pixel. */
+const MIXED = new Float64Array(3);

@@ -130,7 +130,8 @@ test('the menu: Fight lists the moves with their uses, Switch the party, Run onl
   const screen = openBattleScreen(state);
   while (screen.menu === null) frame(screen, state);
   const rows = () => battleScene(screen, state, 240, 160).menu!;
-  assert.deepEqual(rows().rows.map(r => [r.label, r.enabled]), [['Fight', true], ['Switch', true], ['Run', true], ['Attune', true]]);
+  assert.deepEqual(rows().rows.map(r => [r.label, r.enabled]), [['Fight', true], ['Switch', true], ['Run', true], ['Attune', true], ['Bag', false]]);
+  assert.equal(rows().moreBelow || rows().moreAbove, false, 'the whole menu shows at once, nothing to scroll to');
   assert.match(text(screen, state), /Use one of its moves/);
   // Fight.
   frame(screen, state, press('confirm'));
@@ -164,7 +165,7 @@ test('the menu: Fight lists the moves with their uses, Switch the party, Run onl
   const trainer = startWith([['mistling', 5]], ['brookit', 6], 'trainer');
   const t = openBattleScreen(trainer);
   while (t.menu === null) frame(t, trainer);
-  assert.deepEqual(battleScene(t, trainer, 240, 160).menu!.rows.map(r => r.enabled), [true, false, false, false]);
+  assert.deepEqual(battleScene(t, trainer, 240, 160).menu!.rows.map(r => r.enabled), [true, false, false, false, false]);
 });
 
 test('Run, then the foe: a chosen action comes out once and the screen waits for the turn it caused', () => {
@@ -370,4 +371,29 @@ test('the screen imports the rules and the simulation, never the other way', () 
     assert.ok(!/from\s*'[^']*\/(ui|render)\/[^']*'/.test(code), `${file} does not import the screen`);
   }
   assert.ok(files('ui').includes('src/ui/battle.ts') && files('render').includes('src/render/battle.ts'));
+});
+
+test('at the frame the flat screen is drawn in no box covers a creature, and the whole battle menu shows without scrolling', () => {
+  for (const [w, h] of [[240, 160], [200, 140]] as const) {
+    const l = battleLayout(w, h);
+    for (const [name, c] of [['foe', l.foe.sprite], ['own', l.own.sprite]] as const) {
+      for (const [boxName, box] of [['foe plate', l.foe.plate], ['own plate', l.own.plate], ['message box', l.message], ['menu', l.menu]] as const) {
+        assert.ok(!overlap(c, box), `the ${name} creature clears the ${boxName} at ${w}x${h}`);
+      }
+    }
+    assert.ok(l.menu.height >= 5 * 10 + 2 * 4, 'the menu holds five rows of text');
+  }
+  const state = startWith([['mistling', 5]], ['brookit', 4]);
+  const screen = openBattleScreen(state);
+  while (screen.menu === null) frame(screen, state);
+  const menu = battleScene(screen, state, 240, 160).menu!;
+  assert.deepEqual(menu.rows.map(r => r.label), ['Fight', 'Switch', 'Run', 'Attune', 'Bag']);
+  assert.equal(menu.moreAbove || menu.moreBelow, false);
+  // And it is drawn: the last row's text is inside the menu box, above its lower edge.
+  const f = draw(state, screen, 240, 160);
+  const l = battleLayout(240, 160);
+  const lastRow = l.menu.y + 4 + 4 * 10;
+  let ink = 0;
+  for (let y = lastRow; y < lastRow + 8; y++) for (let x = l.menu.x + 12; x < l.menu.x + l.menu.width - 6; x++) if (f.data[(y * 240 + x) * 4]! > 90) ink++;
+  assert.ok(ink > 10 && lastRow + 8 < l.menu.y + l.menu.height - 1, 'the Bag row is on the menu panel');
 });

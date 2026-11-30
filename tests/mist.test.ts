@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createRng, hash } from '../src/core/rng.ts';
 import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { type Frame, type View, createFrame } from '../src/render/frame.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
@@ -90,3 +91,33 @@ for (const [name, draw, w, h] of VIEWS) {
     assert.deepEqual(b.data, d.data);
   });
 }
+
+test('the noise is the plain layered value noise, whatever was read just before (the lattice cell is remembered)', () => {
+  // A reference with no memory: every corner hashed afresh.
+  const layers = [[0.35, 0.18, 0.07, 0.55, 11], [0.9, -0.12, 0.2, 0.3, 29], [2.3, 0.3, -0.16, 0.15, 47]] as const;
+  const plain = (wx: number, wy: number, t: number): number => {
+    let n = 0;
+    for (const [scale, vx, vy, weight, seed] of layers) {
+      const x = (wx + vx * t) * scale;
+      const y = (wy + vy * t) * scale;
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const sx = fx * fx * (3 - 2 * fx);
+      const sy = fy * fy * (3 - 2 * fy);
+      const top = hash(ix, iy, seed) + (hash(ix + 1, iy, seed) - hash(ix, iy, seed)) * sx;
+      const bottom = hash(ix, iy + 1, seed) + (hash(ix + 1, iy + 1, seed) - hash(ix, iy + 1, seed)) * sx;
+      n += weight * (top + (bottom - top) * sy);
+    }
+    return Math.min(1, Math.max(0, n));
+  };
+  const rng = createRng(5);
+  for (let i = 0; i < 3000; i++) {
+    // Neighbouring reads (the same cell) mixed with far jumps (another cell).
+    const wx = i % 3 === 0 ? rng() * 60 : 12.3 + (i % 7) * 0.01;
+    const wy = i % 5 === 0 ? rng() * 40 : 7.7 + (i % 11) * 0.01;
+    const t = i % 13 === 0 ? rng() * 50 : 3;
+    assert.ok(Math.abs(mistNoise(wx, wy, t) - plain(wx, wy, t)) < 1e-12, `read ${i}`);
+  }
+});

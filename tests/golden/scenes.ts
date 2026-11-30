@@ -2,7 +2,8 @@
 // Every scene is fully set by explicit inputs: the exploration field, the clock, the
 // player and the view. Nothing here depends on how sight or the simulation behaves.
 // The three views (top-down, first person, chase) each draw the same exploration levels from the same
-// three places; the chase view has a few more scenes of its own (EXTRA_CHASE), each with its own inputs.
+// three places; the chase view has a few more scenes of its own (EXTRA_CHASE), each with its own inputs; and FIXTURE_SCENES
+// draw small fixed worlds (tests/support/project.ts) in all three views for what a uniform field on the starter never shows.
 // The order of VIEWS puts the chase view last, so the frames recorded before it was added keep their names.
 
 import { createHash } from 'node:crypto';
@@ -13,7 +14,7 @@ import { type Frame, type View, type ViewOptions, createFrame } from '../../src/
 import { drawTopDown } from '../../src/render/topdown.ts';
 import type { GameState, ViewMode } from '../../src/sim/state.ts';
 import { decodePng, encodePng } from '../../tools/png.mjs';
-import { bootFromDisk } from '../support/project.ts';
+import { type FixtureName, bootFromDisk, fixtureState } from '../support/project.ts';
 
 export const GOLDEN_DIR = new URL('./', import.meta.url);
 
@@ -64,8 +65,52 @@ export const EXTRA_CHASE: readonly ExtraScene[] = [
   { name: 'chase-fixed-e100', level: 1, x: 2, y: 18.5, angle: 0, options: { fixedHorizon: true }, why: 'with the boom in to 0.7 tile the fixed horizon still holds the full height and tilt, which the plain view would have faded to first person\'s' },
 ];
 
-/** How many scenes there are: the grid of views, levels and places, and the chase extras. */
-export const sceneCount = (): number => VIEWS.length * LEVELS.length * PLACES.length + EXTRA_CHASE.length;
+/** A scene of one of the fixed worlds of `tests/support/project.ts`, in every view: its own field, place and options. */
+export interface FixtureScene {
+  readonly name: string;
+  readonly fixture: FixtureName;
+  /** Why this scene is here: what it would catch. */
+  readonly why: string;
+  readonly options?: ViewOptions;
+  /** Where the player stands (the fixture's start by default) and the field: a function of the cell. */
+  readonly player?: { readonly x: number; readonly y: number; readonly angle: number };
+  readonly field: (x: number, y: number) => number;
+}
+
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+/** Exploration rising along the map from 0 at the west edge to nearly 1 at the east, so every stage is on screen somewhere. */
+const GRADIENT = (x: number): number => (x + 0.5) / 24;
+const RAGGED = [0, 2, -1, 3, -2];
+
+/**
+ * Scenes of the small fixed worlds, each drawn in all three views, for what the starter's uniform fields never show: the smoothed edge between
+ * known and unknown ground, a region's colour order and tinted mist, heights, and the stage marks.
+ */
+export const FIXTURE_SCENES: readonly FixtureScene[] = [
+  {
+    name: 'edge', fixture: 'plain', player: { x: 10.5, y: 8.5, angle: 0 },
+    why: 'a ragged edge between known and unknown ground, with two partly known tiles on each side of it: the mist, saturation and hue must fade across the tile edge (sampleField), not step',
+    field: (x, y) => clamp01((12 + RAGGED[y % RAGGED.length]! - x + 1) / 3),
+  },
+  {
+    name: 'order', fixture: 'regions', player: { x: 15.5, y: 8.5, angle: Math.PI },
+    why: 'two regions side by side on one rising field, the lower with a colour order (blues and violets first) and a tinted mist, with a person in each: the ground, the figures and the boards must open the same hues in the same order, and the tint must show on the veil',
+    field: x => GRADIENT(x),
+  },
+  {
+    name: 'relief', fixture: 'relief', player: { x: 16, y: 8.5, angle: Math.PI },
+    why: 'wall heights and ground levels: a half-tile fence with a person behind it (the fence covers their feet and not their head), a two-tile wall behind the person, and ground a step and two steps higher',
+    field: () => 1,
+  },
+  {
+    name: 'marks', fixture: 'plain', player: { x: 16.5, y: 8.5, angle: Math.PI }, options: { access: { cues: true, thinMist: false } },
+    why: 'the stage marks switched on over a field that rises across every stage: dots, bars, diagonals and crosshatch must each sit on their own stage, on tiles, walls and ground',
+    field: x => GRADIENT(x),
+  },
+];
+
+/** How many scenes there are: the grid of views, levels and places, the chase extras, and each fixed-world scene in every view. */
+export const sceneCount = (): number => VIEWS.length * LEVELS.length * PLACES.length + EXTRA_CHASE.length + FIXTURE_SCENES.length * VIEWS.length;
 
 export interface Scene {
   readonly name: string;
@@ -122,6 +167,26 @@ export function scenes(): Scene[] {
         return frame;
       },
     });
+  }
+  for (const f of FIXTURE_SCENES) {
+    for (const v of VIEWS) {
+      out.push({
+        name: `fixture-${f.name}-${v.key}`,
+        width: v.width,
+        height: v.height,
+        render() {
+          const state = fixtureState(f.fixture);
+          const { width } = state.field;
+          for (let i = 0; i < state.field.values.length; i++) state.field.values[i] = f.field(i % width, Math.floor(i / width));
+          state.time = CLOCK;
+          if (f.player) Object.assign(state.player, f.player);
+          state.view = v.key;
+          const frame = createFrame(v.width, v.height);
+          v.draw(state, frame, f.options);
+          return frame;
+        },
+      });
+    }
   }
   return out;
 }

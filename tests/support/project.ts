@@ -9,6 +9,10 @@ import { GAMES, TEMPLATES, gameDir } from '../../tools/games.mjs';
 import { readProjectDir } from '../../tools/project.mjs';
 import { bootProject } from '../../src/runtime/boot.ts';
 import type { AtlasImage } from '../../src/world/art.ts';
+import type { GameState } from '../../src/sim/state.ts';
+import { createGame } from '../../src/sim/step.ts';
+import { worldFromMap, type MapSource } from '../../src/world/authored.ts';
+import { TILE, TILES } from '../../src/world/tiles.ts';
 
 /** The game the studio's own tests use as their fixture: the complete starter game, whatever studio.json names as the default. */
 export const FIXTURE_GAME = 'starter';
@@ -119,4 +123,68 @@ export function coreStarter(): DiskProject {
     tables[language] = Object.fromEntries(Object.entries(table).filter(([k]) => !/^maps\.(reedway|lanternford|cinderstair|glasswell)\./.test(k)));
   }
   return { stored, maps, atlases: whole.atlases, stringTables: tables };
+}
+
+// ---- Fixed worlds for the golden frames ----
+
+/** The small fixed worlds the golden frames draw besides the starter (`tests/golden/scenes.ts`): none belongs to a game, so a game can change without touching them. */
+export type FixtureName = 'plain' | 'regions' | 'relief';
+
+const FIXTURE_W = 24;
+const FIXTURE_H = 16;
+
+/**
+ * A 24 by 16 world, ringed by trees, whose ground runs in stripes three tiles wide (grass, path, tall grass, sand, water, beacon) so every
+ * hue has something to colour. `plain` has one region. `regions` has two, by rows: the upper one plain, the lower one with a colour order
+ * (the blues and violets first) and a tinted mist, and a person standing in each. `relief` has one region and the layers of heights: a
+ * half-tile rock fence across x = 14, a two-tile tree wall at x = 9, ground a step higher from x = 19 and two steps from x = 21 on the lower rows,
+ * with a person behind the fence (to its west) and one in front of it. The player starts at (6.5, 8.5), looking east; a scene may place them elsewhere.
+ */
+export function fixtureState(name: FixtureName): GameState {
+  const n = FIXTURE_W * FIXTURE_H;
+  const stripes = [TILE.grass!, TILE.path!, TILE.tallgrass!, TILE.sand!, TILE.water!, TILE.beacon!];
+  const ground = new Uint8Array(n);
+  const objects = new Uint8Array(n).fill(255);
+  const collision = new Uint8Array(n);
+  const regionIds = new Uint8Array(n);
+  const walls = new Uint8Array(n);
+  const levels = new Uint8Array(n);
+  for (let y = 0; y < FIXTURE_H; y++) {
+    for (let x = 0; x < FIXTURE_W; x++) {
+      const i = y * FIXTURE_W + x;
+      ground[i] = stripes[Math.floor(x / 3) % stripes.length]!;
+      if (x === 0 || y === 0 || x === FIXTURE_W - 1 || y === FIXTURE_H - 1) objects[i] = TILE.tree!;
+      if (name === 'regions' && y >= 8) regionIds[i] = 1;
+      if (name === 'relief') {
+        if (x === 14 && y >= 5 && y <= 11) {
+          objects[i] = TILE.rock!;
+          collision[i] = 1;
+          walls[i] = 2;
+        }
+        if (x === 9 && y >= 7 && y <= 9) {
+          objects[i] = TILE.tree!;
+          collision[i] = 1;
+          walls[i] = 8;
+        }
+        if (x >= 19) levels[i] = 1;
+        if (x >= 21 && y >= 10) levels[i] = 2;
+      }
+    }
+  }
+  const person = (id: string, x: number, y: number) => ({ id, kind: 'person', x, y });
+  const source: MapSource = {
+    width: FIXTURE_W,
+    height: FIXTURE_H,
+    ground,
+    objects,
+    collision,
+    regionIds,
+    encounters: new Uint8Array(n),
+    regions: name === 'regions'
+      ? [{ name: 'Open', hue: 130 }, { name: 'Ordered', hue: 30, order: { mode: 'bands', bands: [{ from: 200, to: 290 }] }, mist: { hue: 215, strength: 0.3 } }]
+      : [{ name: 'Open', hue: 130 }],
+    ...(name === 'regions' ? { entities: [person('upper', 11.5, 6.5), person('lower', 11.5, 10.5)] } : {}),
+    ...(name === 'relief' ? { entities: [person('behind', 11.5, 8.5), person('before', 15.5, 9.5)], wallHeights: walls, groundLevels: levels } : {}),
+  };
+  return createGame(worldFromMap(source, TILES, { x: 6, y: 8 }));
 }
