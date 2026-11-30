@@ -88,7 +88,8 @@ package is needed. Margins are narrow and the leading is loose.
       {\sffamily\fontsize{14}{19}\selectfont\color{coversub} A Storybook for Playing the Reveal\par}}}}}%
     \AtPageLowerLeft{\raisebox{0.030\paperheight}{\makebox[\paperwidth][c]{\parbox{0.86\paperwidth}{\centering\color{white}
       {\normalsize\bfseries Daniel Ari Friedman\textsuperscript{1,2}\quad\textperiodcentered\quad Pru Mendez\textsuperscript{1}\par}\vspace{0.25em}
-      {\footnotesize \textsuperscript{1}FractiAI\quad \textsuperscript{2}Active Inference Institute\quad\textperiodcentered\quad \@date\par}}}}}}%
+      {\footnotesize \textsuperscript{1}FractiAI\quad \textsuperscript{2}Active Inference Institute\quad\textperiodcentered\quad \@date\par}\vspace{0.2em}
+      {\footnotesize\ttfamily doi:10.5281/zenodo.24690127\par}}}}}}%
   \null\clearpage
   \frontierplate{fig_hb_plate1.png}\frontierplate{fig_hb_plate2.png}\frontierplate{fig_hb_plate3.png}}
 \makeatother
