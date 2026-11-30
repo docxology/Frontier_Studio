@@ -110,6 +110,25 @@ describe('with the picture hidden, the live region alone is enough', () => {
     });
   });
 
+  it('a press shorter than a frame still turns the page of a box', async () => {
+    const storage = new Map<string, string>();
+    seedSave(storage, s => { s.player.x = 11.5; s.player.y = 18.5; s.player.angle = -Math.PI / 2; });
+    player.settings(storage, SEEN);
+    await player.boot({ storage }, page => {
+      page.start.dispatch('click', {});
+      page.run(10);
+      tapKey(page, 'KeyF', 30);
+      page.run(40); // the first page has finished writing itself
+      const before = page.liveLines().length;
+      for (let press = 0; press < 2; press++) { // the first finishes writing the page, the second turns it
+        page.key('keydown', 'Enter'); // down and up again before any frame runs
+        page.key('keyup', 'Enter');
+        page.run(40);
+      }
+      assert.ok(page.liveLines().length > before, `the next page is said: ${JSON.stringify(page.liveLines())}`);
+    });
+  });
+
   it('a battle: its lines are said, and so is the menu it waits on, so an action can be chosen by ear', async () => {
     const storage = new Map<string, string>();
     seedSave(storage, s => { if (!beginBattle(s, { species: 'fernwick', level: 6 })) throw new Error('the fixture could not begin a battle'); });
