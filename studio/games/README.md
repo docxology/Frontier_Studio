@@ -4,7 +4,7 @@ Every game made with Frontier Studio is a folder here: `games/<id>/`. A game fol
 
 ## The games
 
-Four games ship with the repository. `node tools/frontier.mjs list` prints every folder under `games/`, including one you have made locally, and `node tools/frontier.mjs coverage` tabulates which features of the project format each game uses.
+Four games ship with the repository. `node tools/frontier.mjs list` prints every game folder under `games/`, including one you have made locally or one kept in a repository of its own, and `node tools/frontier.mjs coverage` tabulates which features of the project format each game uses.
 
 | Id | What it is |
 |---|---|
@@ -70,3 +70,7 @@ Start from a skeleton or a fork, then edit the files in the studio (`node tools/
 ## Licence
 
 Everything here is under the Apache License 2.0, the repository's own ([LICENSE](../LICENSE), [NOTICE](../NOTICE)): the data, the text, the maps and the art of every game. A fork starts under it too; an export and a desktop folder carry the licence and the notice with the credits written from the art's provenance records ([docs/EXPORT.md](../docs/EXPORT.md), [docs/ORIGINALITY.md](../docs/ORIGINALITY.md)).
+
+## A game in its own repository
+
+A game may live in a repository of its own and be mounted here as a git submodule, `games/<id>/` (the first is `goldilocks`, a game with no battles told after a Frontier Soft Story). The folder is complete in the same way (its own README, project, art records and recordings), `frontier list` marks it, and every command and the studio's game picker work on it when its files are present. The studio's gate, manuscripts, golden frames and public site count only the games in the table above, so they give the same result whether the submodule is fetched or the folder is empty; a game kept in its own repository is tested with `frontier test <id>`, and played without the studio from what `frontier press <id> <outDir>` writes ([docs/EXPORT.md](../docs/EXPORT.md), "A game in its own repository").

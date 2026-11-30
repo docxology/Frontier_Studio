@@ -208,8 +208,9 @@ async function main()                {
   // A script that says something opens a box; closing it puts `confirm` on the next step's intent.
   const speaker = createSpeaker();
   let advanceHeld = false;
+  let advanceTapped = false; // a press shorter than a frame is still a press: it is kept until one step has seen it
   const advanceKey = (code        ) => code === 'Enter' || code === 'Space' || code === 'KeyE';
-  window.addEventListener('keydown', e => { if (gate.running && e !== began && advanceKey(e.code)) advanceHeld = true; });
+  window.addEventListener('keydown', e => { if (gate.running && e !== began && advanceKey(e.code)) { advanceHeld = true; advanceTapped = true; } });
   window.addEventListener('keyup', e => { if (advanceKey(e.code)) advanceHeld = false; });
   bus.on('dialogue-requested', e => {
     const said = localizeSpeech(e);
@@ -359,7 +360,8 @@ async function main()                {
         if (!walksOnGround(view)) pointer.release();
         const faced = target(state) !== null;
         step(state, battle.shape(speaker.takeConfirm() ? { ...intent, confirm: true } : intent, STEP), STEP);
-        speaker.step(advanceHeld || ui.advance, STEP);
+        speaker.step(advanceHeld || advanceTapped || ui.advance, STEP);
+        advanceTapped = false;
         notices.release(!speaker.open && !pause.open && !isBusy(state) && state.battle === null, lines => speaker.say(lines, views.slot(state.view).frame.width, null));
         saves.tick(STEP);
         // What the hints watch: time played, tiles walked, view changes, things used and the pause menu.
