@@ -139,3 +139,31 @@ A change to how the simulation behaves, made on purpose, makes the committed rec
 - the same holds for collision, targeting (the same thing is pointed at in every view) and the digest, so switching through the views and back round to the first changes nothing but the view-changed events.
 
 `tests/render-fast.test.ts` keeps the renderers honest while they are optimised. It holds copies of the slow, obvious code the fast paths replaced (the colour conversions, `applyReveal`, the procedural textures, `hueAt` and `steadyHue`, and a per-pixel loop for each view) and requires the real code to give exactly the same results on random inputs and the same bytes for whole frames at several sizes, angles and explorations. A deliberate change to what is drawn makes these tests fail until the reference changes with it, and then the golden frames and, if the simulation moved, the recordings need re-recording as above. [PERFORMANCE.md](PERFORMANCE.md) says why the fast paths exist.
+
+## In a real browser
+
+Every test above runs in Node. This checklist is what a person (or an agent driving a browser) works through in a real one; each line says whether it has been seen, where, and how. A defect found here becomes an entry in [BACKLOG.md](BACKLOG.md).
+
+Seen in Chrome 156 on macOS (desktop, a mouse and keyboard; the studio from `node tools/frontier.mjs studio starter`, the site from `node tools/frontier.mjs site` served on `127.0.0.1`), for commit `8d7392e`:
+
+| What | Seen | How |
+|---|---|---|
+| The studio opens on a game, the Playtest draws and walks, V switches to the chase view | yes | by eye |
+| Every workshop and every step of the guide opens with no page error | yes | each opened in turn; no error or failure banner |
+| The Rules and Look, Sound, Export and Story graph pages lay out and read | yes | by eye |
+| The Export workshop reads the saved game through the local server | yes | "Ready" with the file table and credits |
+| The site's game page registers its worker and caches exactly the game's files | yes | worker active, one cache named for the game and its digest |
+| The game opens and starts with the server stopped | yes | start card, first hint, walking |
+| A changed build replaces the old one: after a page load the new worker is active and the old cache is gone, in both directions | yes | two builds with different digests swapped at one address |
+| The start card, the first minute's hint and the pause menu's eight entries | yes | read through the live text region |
+| Save now writes the game under the player's own key; a reload offers Continue and New game | yes | storage keys and the start card |
+| The Settings screen's rows | yes | the live text region read every row |
+| A game with no species shows "(no species)" in its Index | yes | the live text region |
+| Sound, region music and the cross-fade | no | needs speakers and a listener |
+| A gamepad (stepping and choosing views, looking up and down) | no | needs a pad |
+| A phone: touch controls, holding Switch view, looking up and down by dragging, scaling, installing to the home screen | no | needs a phone |
+| VoiceOver, NVDA or TalkBack on the live text region | no | the region's text was read; a screen reader has not spoken it |
+| The WebGL2 ground on a GPU (`tools/gl-compare.html`, [GL.md](GL.md)) | no | the browser used could not be driven for it in this pass |
+| The built-in browser of the Claude desktop app does not register service workers | noted | an embedded-browser limit, not a defect of the site |
+
+Defects found and fixed in this pass: the landing page called every game a creature-collecting adventure, and it and the about page used British spelling.
