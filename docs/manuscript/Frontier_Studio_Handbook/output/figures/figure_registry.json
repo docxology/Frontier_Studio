@@ -39,61 +39,61 @@
     "label": "fig:hues",
     "filename": "fig_hues.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The hue wheel with the starter project's species and region signature hues placed on it; achromatic species sit in the centre."
+    "alt_text": "The hue wheel with the starter project's species and region signature hues placed on it; achromatic species sit in the center."
   },
   {
     "label": "fig:hb_cover",
     "filename": "fig_hb_cover.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The handbook cover: a lamp-lit clearing of full colour in a gray, misted, blocky country, with Teasel the lamp-keeper in the foreground and her lamp-hut at the crossroads, drawn from the real top-down renderer laid out as receding ground, under a title cartouche."
+    "alt_text": "The handbook cover: a lamp-lit clearing of full color in a gray, misted, blocky country, with Teasel the lamp-keeper in the foreground and her lamp-hut at the crossroads, drawn from the real top-down renderer laid out as receding ground, under a title cartouche."
   },
   {
     "label": "fig:hb_plate1",
     "filename": "fig_hb_plate1.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The handbook, second page: a map of the Lowlight, the real maps of three games laid out as lands in a sea of mist, with the traveller's trail in colour, place names, a compass and a legend of the five stages."
+    "alt_text": "The handbook, second page: a map of the Lowlight, the real maps of the Saltwrack coast, the meadow country and Tickwood laid out as lands in a sea of mist, with the traveler's trail in color, place names, a compass and a legend of the five stages."
   },
   {
     "label": "fig:hb_plate2",
     "filename": "fig_hb_plate2.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The handbook, third page: one place seen three ways, from above, from behind and through the traveller's own eyes, drawn by the three real views from the same game state with the same signpost marked in each."
+    "alt_text": "The handbook, third page: one place seen three ways, from above, from behind and through the traveler's own eyes, drawn by the three real views from the same game state with the same signpost marked in each, a one-tile scale bar on the plan, and a plaque under each camera medallion."
   },
   {
     "label": "fig:hb_plate3",
     "filename": "fig_hb_plate3.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The handbook, fourth page: a place waking, the same road drawn five times by the real chase view from Unseen to Metallic on a staircase of cards, with all five stages at once in rings seen from above and a bestiary margin of creatures going from gray shapes to colour."
+    "alt_text": "The handbook, fourth page: a place waking, the same road drawn five times by the real chase view from Unseen to Metallic on a staircase of cards, with all five stages at once in rings seen from above and a bestiary margin of creatures going from gray shapes to color."
   },
   {
     "label": "fig:hb_vignette_edge",
     "filename": "fig_hb_vignette_edge.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The preface vignette: a traveller and a small creature on a knoll at the edge of a gray country, with a band of spectrum waiting low on the far horizon."
+    "alt_text": "The preface vignette: a traveler and a small creature on a knoll at the edge of a gray country, with a band of spectrum waiting low on the far horizon."
   },
   {
     "label": "fig:hb_vignette_ferry",
     "filename": "fig_hb_vignette_ferry.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The first chapter vignette: the ferry at the landing, gray crates for trees on the far shore, and the lamp-keeper holding up a lantern whose small light turns the planks to colour."
+    "alt_text": "The first chapter vignette: the ferry at the landing, gray crates for trees on the far shore, and the lamp-keeper holding up a lantern whose small light turns the planks to color, with bollards, a mooring rope, barrels and gulls round the landing."
   },
   {
     "label": "fig:hb_vignette_threeways",
     "filename": "fig_hb_vignette_threeways.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The second chapter vignette: one place drawn by the real game from above, from behind and from the player's own eyes, in three frames."
+    "alt_text": "The second chapter vignette: one place drawn by the real game from above, from behind and from the player's own eyes, in three numbered frames with the signpost bracketed in each, a small window beside each showing where its camera stands, and the key that steps from one view to the next."
   },
   {
     "label": "fig:hb_vignette_stair",
     "filename": "fig_hb_vignette_stair.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The third chapter vignette: a lantern on a flat stone at the top of a stair, and colour spreading from it ring by ring across the field, drawn through the game's own reveal."
+    "alt_text": "The third chapter vignette: a lantern on a flat stone at the top of a stair, and color spreading from it ring by ring across the field, drawn through the game's own reveal, with three dotted contour rings on the ground named Metallic, Spectrum and Mono where the lamp's field falls below each stage start, moss on the stair and birds in the sky."
   },
   {
     "label": "fig:hb_vignette_sedge",
     "filename": "fig_hb_vignette_sedge.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The fourth chapter vignette: a round gray creature lifting its head above the sedge, with a traveller, a small companion and the lamp-keeper waiting in colour."
+    "alt_text": "The fourth chapter vignette: a round gray creature lifting its head above the sedge, with a traveler, a small companion and the lamp-keeper waiting in color."
   },
   {
     "label": "fig:hb_vignette_meadow",
@@ -105,7 +105,7 @@
     "label": "fig:hb_vignette_crossing",
     "filename": "fig_hb_vignette_crossing.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The sixth chapter vignette: the drover and her ember-coloured creature at the crossing, beside the hearth where the traveller wakes."
+    "alt_text": "The sixth chapter vignette: the drover and her ember-colored creature at the crossing, beside the hearth where the traveler wakes."
   },
   {
     "label": "fig:hb_vignette_gifts",
@@ -123,13 +123,13 @@
     "label": "fig:hb_vignette_card",
     "filename": "fig_hb_vignette_card.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The ninth chapter vignette: the worn card pinned inside the lamp-hut door, with a hand marked for walking on one side and a thumb on the touch buttons on the other."
+    "alt_text": "The ninth chapter vignette: the worn card pinned inside the lamp-hut door, with a hand marked for walking on one side and a thumb on the touch buttons on the other, a lit lantern and a bell hanging beside them."
   },
   {
     "label": "fig:hb_vignette_deck",
     "filename": "fig_hb_vignette_deck.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The tenth chapter vignette: the ferry deck, with ginger for the unsteady, a still horizon, and posts notched in a different pattern for every stage of the shore."
+    "alt_text": "The tenth chapter vignette: the ferry deck, with ginger for the unsteady, a still horizon, and posts notched in a different pattern for every stage of the shore, with a cup of ginger tea, a lifebelt, two lamps, a far sail and gulls."
   },
   {
     "label": "fig:hb_vignette_morning",
@@ -141,7 +141,7 @@
     "label": "fig:hb_vignette_wall",
     "filename": "fig_hb_vignette_wall.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The twelfth chapter vignette: the lamp-hut wall of pencilled maps with one bare patch left for the next piece."
+    "alt_text": "The twelfth chapter vignette: the lamp-hut wall of pencilled maps with one bare patch left for the next piece, pins and tape on the sheets, a pencilled compass rose and a jar of pencils on the rail."
   },
   {
     "label": "fig:hb_vignette_shelf",
@@ -153,13 +153,13 @@
     "label": "fig:hb_three_games",
     "filename": "fig_hb_three_games.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "Three postcards, one from each game that comes with the studio, each a real frame drawn by the game in a different view."
+    "alt_text": "Four postcards, one from each game that comes with the studio, each a real frame drawn by the game in one of the three views."
   },
   {
     "label": "fig:hb_crate_tree",
     "filename": "fig_hb_crate_tree.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "One tile with a tree on it, drawn through the reveal at four levels of knowing, from a few gray blocks to full colour."
+    "alt_text": "One tile with a tree on it, drawn through the reveal at four levels of knowing, from a few gray blocks to full color."
   },
   {
     "label": "fig:hb_chase_wall",
@@ -183,7 +183,7 @@
     "label": "fig:hb_hue_wheel_friends",
     "filename": "fig_hb_hue_wheel_friends.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The hue wheel as a ring of eight little creatures, with an arrow from each to the creature it hits hardest, a quarter of the wheel before its own colour."
+    "alt_text": "The hue wheel as a ring of eight little creatures, with an arrow from each to the creature it hits hardest, a quarter of the wheel before its own color, each creature shown twice, calm and glad."
   },
   {
     "label": "fig:hb_battle_turn",
@@ -231,7 +231,7 @@
     "label": "fig:hb_kept",
     "filename": "fig_hb_kept.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "What a game played from a link keeps, only the settings, beside what the studio's Playtest keeps, the place you stand."
+    "alt_text": "What a game played from a link keeps, its settings and the place you stand, beside what the studio's Playtest keeps."
   },
   {
     "label": "fig:hb_basket",

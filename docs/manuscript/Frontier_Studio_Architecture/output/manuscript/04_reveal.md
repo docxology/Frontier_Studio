@@ -2,7 +2,7 @@
 
 This section establishes the reveal as three functions and the conditions they keep. The first is the exploration field, the one
 input, with the rules that raise it. The second is the reveal map, which turns one exploration value into five appearance
-parameters. The third is the colour function, which applies the parameters to a source colour. Every formula is the arithmetic
+parameters. The third is the color function, which applies the parameters to a source color. Every formula is the arithmetic
 of the reveal layer and of the view-side sampling in `src/render/sample.ts`, in the order the code applies it, with the shipped
 defaults. Each statement says whether it is proved from the definitions, checked by sampling in the code, or only tested.
 
@@ -44,7 +44,7 @@ for the play of a game between a boot or a load and the next restart or load.
 ## Sight {#sec:sight}
 
 On every step the simulation raises the tiles around the player. A tile at distance $d$ from the player, measured
-to its centre and inside the radius $R$, gains exploration at a rate that falls in a straight line from $\rho$ at the
+to its center and inside the radius $R$, gains exploration at a rate that falls in a straight line from $\rho$ at the
 player to nothing at the radius, and is never raised above the sight cap $e_{\mathrm{cap}}$ ([@eq:sight]):
 
 $$ e' = \min\!\Big(e_{\mathrm{cap}},\; e + \rho\,\Delta t\,\big(1 - \tfrac{d}{R}\big)\Big) \quad (d < R,\; e < e_{\mathrm{cap}}) $$ {#eq:sight}
@@ -55,13 +55,13 @@ lies just short of the Spectrum start $\theta_{3}$ (0.6),
 $$ e_{\mathrm{cap}} = \theta_{3} - \varepsilon $$ {#eq:cap}
 
 with $\varepsilon$ equal to one over 512, so $e_{\mathrm{cap}}$ is about 0.598. A tile lifted by sight alone is in
-the Mono stage: sharp, clear and one colour.
+the Mono stage: sharp, clear and one color.
 
 \begin{definition}[Sight]\label{def:sight}
 Let \(p\) be the player's position and \(S(p) \subseteq T\) the \emph{eye-wide sight set} of the tile that holds \(p\), out to
-\(\lceil R \rceil + 1\) tiles. \emph{Sight} is the update (\ref{eq:sight}) applied at one step to every tile \(t \in S(p)\) whose centre
+\(\lceil R \rceil + 1\) tiles. \emph{Sight} is the update (\ref{eq:sight}) applied at one step to every tile \(t \in S(p)\) whose center
 is nearer than \(R\) to \(p\) and whose value is below the cap (\ref{eq:cap}), with \(d\) the distance from \(p\) itself, not
-from its tile, to the centre of \(t\). The set \(S(p)\) is taken from the player's tile and never from a camera.
+from its tile, to the center of \(t\). The set \(S(p)\) is taken from the player's tile and never from a camera.
 \end{definition}
 
 Sight is taken from the player's tile and never from a camera, so the chase view may look at ground the player has not
@@ -79,10 +79,10 @@ a few tiles wide at the edge of the range and no finer.
 ## Deeds and beacons {#sec:deeds}
 
 \begin{definition}[Deed]\label{def:deed}
-A \emph{deed} is a record of plain data: a kind, a centre, a region, a radius, an amount, a flag that says whether the amount is
+A \emph{deed} is a record of plain data: a kind, a center, a region, a radius, an amount, a flag that says whether the amount is
 a rate, a flag that says whether it fills a region, and optionally the map it opens. Applied for a step of \(\Delta t\) seconds, a
 filling deed sets every tile of its region to one; any other deed adds \(g(1 - d/r)\) to each tile within distance \(d < r\) of its
-centre, up to one, with \(g\) equal to the amount times \(\Delta t\) when the amount is a rate and to the amount otherwise.
+center, up to one, with \(g\) equal to the amount times \(\Delta t\) when the amount is a rate and to the amount otherwise.
 A deed is not occluded by walls and never lowers a tile. There are three kinds: a beacon, a first capture and a finished task.
 \end{definition}
 
@@ -91,10 +91,10 @@ the field; it asks the deed system through `requestDeed` in `src/sim/deeds.ts`, 
 past the sight cap up to one.
 
 - **A beacon.** While the player stands on a beacon tile, a circle of radius 8 tiles gains
-  exploration at 0.6 per second at its centre, falling in a straight line to nothing at the edge. The
+  exploration at 0.6 per second at its center, falling in a straight line to nothing at the edge. The
   first time also lights the beacon and sets a flag that scripts can test.
 - **A first capture.** The first capture of a species opens a circle of radius 3 tiles around
-  the player by 0.25 at the centre, once.
+  the player by 0.25 at the center, once.
 - **A finished task.** A deed step in the task's script sets every tile of the region to one; completing a task
   fills nothing by itself.
 
@@ -119,15 +119,15 @@ and a value outside it is first brought into it. A tile is Unseen, Sketch, Mono,
 |----------|----------|---------------------------------------------|-----------------------------------|
 | Unseen | 0 | coarse blocks, heavy mist, gray | the starting condition |
 | Sketch | 0.15 | sharper and clearing, still gray until late | sight |
-| Mono | 0.4 | full detail, nearly clear air, the region's one colour | sight, up to the cap |
+| Mono | 0.4 | full detail, nearly clear air, the region's one color | sight, up to the cap |
 | Spectrum | 0.6 | hues open outward from the signature | a deed |
-| Metallic | 0.85 | full colour with a moving sheen | a deed, such as a finished task |
+| Metallic | 0.85 | full color with a moving sheen | a deed, such as a finished task |
 
 : The five stages, the exploration value at which each starts under the default tuning, and what the player sees. {#tbl:stages}
 
 The next figure draws the five stages in the real top-down and first-person views.
 
-![The five stages, left to right, each drawn by the real top-down view (upper row) and the real first-person view (lower row) at the same place in the starter project. Each frame fills every tile with one exploration value: the middle of the stage, and for the last stage full exploration. Note that the second column is sharper but still gray, and that colour first appears in the third.](../../output/figures/fig_stages.png){#fig:stages width=100%}
+![The five stages, left to right, each drawn by the real top-down view (upper row) and the real first-person view (lower row) at the same place in the starter project. Each frame fills every tile with one exploration value: the middle of the stage, and for the last stage full exploration. Note that the second column is sharper but still gray, and that color first appears in the third.](../../output/figures/fig_stages.png){#fig:stages width=100%}
 
 ## The reveal function and its curves {#sec:curves}
 
@@ -203,13 +203,13 @@ The numbers that shape the curves are one plain value, `RevealTuning`, which a p
 cap, the stage events and sound read it from the game state. A tuning is \emph{accepted} when `checkTuning` returns no sentence
 for it, and booting refuses a project whose tuning is not accepted ([@sec:project]).
 
-## Drawing a colour {#sec:colour}
+## Drawing a color {#sec:colour}
 
-The function `applyReveal` takes the colour a thing would have when mastered, in hue $h$, saturation $s$ and
-lightness $l$ [@smith1978hsl], and returns the colour to draw. Its inputs are the region's signature hue $h_s$, the open
+The function `applyReveal` takes the color a thing would have when mastered, in hue $h$, saturation $s$ and
+lightness $l$ [@smith1978hsl], and returns the color to draw. Its inputs are the region's signature hue $h_s$, the open
 span $\eta$, saturation $\sigma$, metallic strength $M$ and mist $\mu$ from [@eq:params], a highlight term $q$ between
-zero and one, and the view's own extra veil $x$. The result is an RGB colour $\mathbf{u}'$ ([@eq:colour]), where
-$\mathbf{u}$ is the colour that the first three lines give in hue, saturation and lightness:
+zero and one, and the view's own extra veil $x$. The result is an RGB color $\mathbf{u}'$ ([@eq:colour]), where
+$\mathbf{u}$ is the color that the first three lines give in hue, saturation and lightness:
 
 $$ \begin{aligned}
 h' &= h_s + \operatorname{clamp}\!\big(\Delta(h, h_s),\, -\tfrac{\eta}{2},\, \tfrac{\eta}{2}\big)\\
@@ -218,20 +218,20 @@ l' &= \operatorname{clamp}\!\Big(\tfrac{1}{2} + \big(l - \tfrac{1}{2}\big)\big(1
 \mathbf{u}' &= \mathbf{u} + (\mathbf{g} - \mathbf{u})\,\operatorname{clamp}\!\big(0.82\,\mu + x,\, 0,\, 1\big)
 \end{aligned} $$ {#eq:colour}
 
-where $\Delta$ is the signed short-way difference of two hues and $\mathbf{g}$ is the mist colour, a gray of 0.79
+where $\Delta$ is the signed short-way difference of two hues and $\mathbf{g}$ is the mist color, a gray of 0.79
 in each channel. The first line, for a region with the default order, pulls a
-source hue toward the signature until it is within half the span: at span zero every colour is the signature hue, at
-the maximum nothing moves. The floor $f$ tints grays with the signature hue while few hues are open, so the single colour
+source hue toward the signature until it is within half the span: at span zero every color is the signature hue, at
+the maximum nothing moves. The floor $f$ tints grays with the signature hue while few hues are open, so the single color
 reads on stone as well as grass. The third line only adds light. A view snaps texture coordinates to the texel count,
 $\operatorname{quantize}(u, \tau) = (\lfloor u\tau \rfloor + \tfrac{1}{2})/\tau$. The steps are drawn in order
 ([@fig:ar_colour]).
 
-\begin{definition}[Colour function]\label{def:colour}
-The \emph{colour function} is \(\operatorname{apply}(\mathbf{c}, p, h_{s}, q, x) \mapsto \mathbf{u}'\), with \(\mathbf{c}\) a source colour
+\begin{definition}[Color function]\label{def:colour}
+The \emph{color function} is \(\operatorname{apply}(\mathbf{c}, p, h_{s}, q, x) \mapsto \mathbf{u}'\), with \(\mathbf{c}\) a source color
 in red, green and blue, \(p\) the parameters of \defref{def:reveal} and \(h_{s}\), \(q\) and \(x\) as above. It converts \(\mathbf{c}\) to hue,
 saturation and lightness \((h, s, l)\), forms \(\mathbf{u}\) from \(h'\), \(s'\) and \(l'\) of (\ref{eq:colour}), and mixes \(\mathbf{u}\) toward the
-mist colour by the weight in the last line. A region may carry a colour order and a mist tint; the order replaces the symmetric
-window of the first line, and the tint moves the mist colour toward a hue by an amount proportional to \(\sigma\)
+mist color by the weight in the last line. A region may carry a color order and a mist tint; the order replaces the symmetric
+window of the first line, and the tint moves the mist color toward a hue by an amount proportional to \(\sigma\)
 ([@sec:regions]). It is the function \texttt{applyReveal}, with its allocation-free form \texttt{applyRevealInto}, which is the one
 copy of the arithmetic.
 \end{definition}
@@ -239,42 +239,42 @@ copy of the arithmetic.
 ![What happens to one pixel between a texture sample and the frame, in the order the source applies it, with the parameter or view input that each step takes. Note that the five parameters of the reveal map are the only things that depend on how well the place is known, and that the mist step comes last.](../../output/figures/fig_ar_colour.png){#fig:ar_colour width=100%}
 
 \begin{proposition}[Zero saturation gives gray]\label{prop:gray}
-If \(\sigma = 0\) then for every source colour, signature hue, highlight, veil and region palette the colour function returns a
-colour whose red, green and blue are equal.
+If \(\sigma = 0\) then for every source color, signature hue, highlight, veil and region palette the color function returns a
+color whose red, green and blue are equal.
 \end{proposition}
 
 \begin{proof}
 With \(\sigma = 0\) the saturation \(s' = \max(s, f)\,\sigma\) is zero, so the chroma of the conversion to red, green and blue is
-zero and the three channels are all the lightness \(l'\). The mist colour is a gray, and a region's tint is scaled by \(\sigma\), so
+zero and the three channels are all the lightness \(l'\). The mist color is a gray, and a region's tint is scaled by \(\sigma\), so
 it is zero as well; mixing a gray toward a gray leaves the three channels equal.
 \end{proof}
 
 The proposition is what makes the cheapest picture honest: ground at or below the saturation ramp's start is gray whatever
 was painted on it. **Held in** `src/reveal/reveal.ts` (`applyRevealInto`); **checked by** the test that unexplored ground
-is exactly gray whatever the source colour (`tests/reveal.test.ts`), and, on drawn frames, by the tests that a world with no
-exploration draws without a coloured pixel in each of the three views (`tests/views.test.ts`, `tests/chase.test.ts`).
-**Not shown:** that every pixel of a frame goes through the colour function. The frame tests show it for the worlds they
+is exactly gray whatever the source color (`tests/reveal.test.ts`), and, on drawn frames, by the tests that a world with no
+exploration draws without a colored pixel in each of the three views (`tests/views.test.ts`, `tests/chase.test.ts`).
+**Not shown:** that every pixel of a frame goes through the color function. The frame tests show it for the worlds they
 draw, but nothing prevents a new drawing path from bypassing it, and that, not the arithmetic, is the part a review has to watch.
 
 \begin{procedure}[Drawing one pixel through the reveal]\label{alg:pixel}
 For a ground or wall pixel of a view that reads the world through a tile:
 \begin{enumerate}
 \item Find the world point the pixel shows and the tile \(t\) that holds it, by the view's own geometry.
-\item Read exploration: the stored value \(E(t)\), or, when a neighbour differs, the value interpolated from the four nearest tile
-  centres and rounded to one part in 1024; take the parameters \(p\) of the reveal map for that value, keeping the texel
+\item Read exploration: the stored value \(E(t)\), or, when a neighbor differs, the value interpolated from the four nearest tile
+  centers and rounded to one part in 1024; take the parameters \(p\) of the reveal map for that value, keeping the texel
   count of tile \(t\) so blocks stay on the grid.
-\item Apply the region of \(t\): its colour order and mist tint join \(p\).
+\item Apply the region of \(t\): its color order and mist tint join \(p\).
 \item Snap the texture coordinates to \(\tau\) and sample the tile's texture; while the detail level is not whole, sample the two
   nearest levels and mix them by the fractional part (or dither between them).
 \item From the view's highlight band \(\beta\) form \(q\) by (\ref{eq:highlight}) when \(M > 0\), and form the extra veil \(x\) from
   distance haze and, if drawn, the drifting mist.
-\item Evaluate the colour function and, if the stage marks are on, lay the mark of the stage over the result.
+\item Evaluate the color function and, if the stage marks are on, lay the mark of the stage over the result.
 \item Write the pixel.
 \end{enumerate}
 \end{procedure}
 
 The steps of \algref{alg:pixel} are the one loop body that `src/render/firstperson.ts` runs for each ground pixel, with the top-down and chase views
-using the same functions. **Checked by** `tests/field.test.ts` (smoothing is exact at a tile centre and continuous across
+using the same functions. **Checked by** `tests/field.test.ts` (smoothing is exact at a tile center and continuous across
 an edge), `tests/detail.test.ts` and the golden frames. **Not shown:** the order of its steps is a description of the
 code and not a thing a type enforces.
 
@@ -282,7 +282,7 @@ code and not a thing a type enforces.
 
 Left alone, the texel count changes picture in a single frame. A module of the reveal layer, `src/reveal/detail.ts`,
 keeps the level $L(e) = 1 + 3\, \psi_{\tau}(e)$ continuous across its 4 whole levels and draws a tile
-from the two neighbouring powers of two, weighted by the fractional part $w$ of $L$. By default the colours $\mathbf{u}_a$ and $\mathbf{u}_b$ of
+from the two neighboring powers of two, weighted by the fractional part $w$ of $L$. By default the colors $\mathbf{u}_a$ and $\mathbf{u}_b$ of
 the two quantized samples are mixed, $(1 - w)\,\mathbf{u}_a + w\,\mathbf{u}_b$; in the alternative mode an ordered dither [@bayer1973] takes the finer sample where
 $w$ exceeds the threshold at that pixel.
 
@@ -302,7 +302,7 @@ heavier on unknown ground.
 Each view supplies a band $\beta$ for the highlight, which only adds light, and only from the Metallic stage. From above,
 a glint sweeps diagonally across the ground, one sweep taking 8 seconds; on the ground, from the
 first-person or chase eye, the band is a Blinn-style term [@blinn1977] that depends on the viewing direction. The
-highlight $q$ that the colour function takes scales the band by what the ground takes ([@eq:highlight]),
+highlight $q$ that the color function takes scales the band by what the ground takes ([@eq:highlight]),
 
 $$ q = \gamma_k\,\big(B + (1 - B)\,\beta\big) $$ {#eq:highlight}
 
@@ -312,22 +312,22 @@ rock take the most, the grasses the least, and a kind the table does not know ta
 ### Smoothing between tiles {#sec:smoothing}
 
 The simulation stores one value per tile. The views read it smoothly: the value at a point is the bilinear
-interpolation of the four nearest tile centres, so mist, saturation and hue fade across a tile edge instead of
-stepping, and at a tile centre it equals the stored value exactly. The texel count is not smoothed, so blocks stay aligned
+interpolation of the four nearest tile centers, so mist, saturation and hue fade across a tile edge instead of
+stepping, and at a tile center it equals the stored value exactly. The texel count is not smoothed, so blocks stay aligned
 to the grid, and the sampled value is rounded to one over 1024.
 
 ## Region palettes and soft borders {#sec:regions}
 
 A region is a name and a signature hue with two optional fields. Its **order** says in what sequence the other hues
-open once the signature shows: evenly both ways, one way round the wheel, or by named arcs. Its **mist tint** moves the mist colour from gray toward a chosen hue by at most 0.3 of
+open once the signature shows: evenly both ways, one way round the wheel, or by named arcs. Its **mist tint** moves the mist color from gray toward a chosen hue by at most 0.3 of
 the way and in proportion to saturation, so a gray tile stays gray. A region's own hue shows exactly from 2
-tiles away from any other region, and closer in it moves toward each neighbour's hue by a smoothstep of the distance,
+tiles away from any other region, and closer in it moves toward each neighbor's hue by a smoothstep of the distance,
 halfway on the border.
 
 ## Things, moments, access and sound {#sec:things}
 
 Four more consumers read the same exploration value and the same tuning: creatures and other things on the map, the pulse
-that marks a stage change, a gray-only channel for players who cannot rely on colour, and the music.
+that marks a stage change, a gray-only channel for players who cannot rely on color, and the music.
 
 **Things.** A creature has knowledge $k$ between zero and one, kept for each species, and goes through the same two
 functions as a tile; there is no second ramp. A thing on the map is drawn with the lower of what is known of it and
@@ -335,19 +335,20 @@ how explored its tile is ([@eq:knowledge]),
 
 $$ e^{*} = \min(k,\, e) $$ {#eq:knowledge}
 
-so a mastered creature in unseen ground is still a gray shape, and an unmet one stays gray on mastered ground.
+so a mastered creature in unseen ground is still a gray shape, and an unmet one stays gray on mastered ground. A sprite and a figure are drawn through the
+same blend between two levels of detail and in the color order and tinted mist of the region they stand in, so a thing opens as the ground does and not in steps. A species may carry its own sprite, a front and a back; one that has none is drawn as a shape grown from its identifier.
 
 **Moments.** When a place changes stage, a short pulse spreads from it. It is a glow of white, so gray ground stays
 gray, and it takes the region's hue only over tiles that are themselves in the Mono stage or later. A pulse lasts
 1.2 seconds and reaches 3.5 tiles, or 9 for a beacon or task.
 
-**Reveal without colour vision.** A second channel works in gray and is off by default. **Stage marks** lay a pattern
+**Reveal without color vision.** A second channel works in gray and is off by default. **Stage marks** lay a pattern
 over each tile on a grid of 8 by 8 cells, a different one for each stage: Sketch marks
 8 of 64 cells as dots, Mono 16 as bars, Spectrum 21 as
 diagonals and Metallic 24 as a crosshatch, moving a pixel 0.92 of the way to ink or paper, so
 they are carried by luminance and not hue. A **thinner mist** multiplies the veil by 0.45. The
-studio warns when touching regions have hues closer than 25 in `CIE76` colour difference under simulated
-colour-vision deficiency [@machado2009].
+studio warns when touching regions have hues closer than 25 in `CIE76` color difference under simulated
+color-vision deficiency [@machado2009].
 
 **Sound.** Sound follows the same value under the same tuning. The cutoff of a low-pass filter on the music runs from
 600 hertz in unknown ground to 18000 hertz, geometrically in a smoothstep of exploration up to the
@@ -355,7 +356,7 @@ Mono start $\theta_{2}$ ([@eq:cutoff]),
 
 $$ \nu(e) = \nu_{\text{fog}}\Big(\frac{\nu_{\text{open}}}{\nu_{\text{fog}}}\Big)^{\psi(e;\,0,\,\theta_{2})} $$ {#eq:cutoff}
 
-so fog is muffled ($\nu_{\text{fog}}$ and $\nu_{\text{open}}$ are the two cutoffs). Music voices grow with the stage to 8 from Spectrum, and a shimmer joins at Metallic.
+so fog is muffled ($\nu_{\text{fog}}$ and $\nu_{\text{open}}$ are the two cutoffs). Music voices grow with the stage to 8 from Spectrum, and a shimmer joins at Metallic. A region may carry a tune of its own as data, voices of notes in beats with a tempo and a scale, which a validator checks; a region without one plays the built-in tune, and both pass through the same cutoff and the same voices.
 
 ## Invariants {#sec:invariants}
 
@@ -368,7 +369,7 @@ one. And the picture is held by tests on drawn frames. Each invariant below says
 
 \begin{invariant}[The ends are fixed]\label{inv:ends}
 At \(e = 0\) the reveal map gives the least texel count, full mist, gray, one hue and matte; at \(e = 1\) it gives the greatest texel
-count, no mist, full colour, the whole wheel and full sheen.
+count, no mist, full color, the whole wheel and full sheen.
 \end{invariant}
 
 \begin{invariant}[The tuning is well formed]\label{inv:wellformed}
@@ -381,16 +382,16 @@ As \(e\) grows \(\tau\), \(\sigma\), \(\eta\) and \(M\) do not fall and \(\mu\) 
 \end{invariant}
 
 \begin{invariant}[The ramps are ordered]\label{inv:ramp-order}
-At every \(e\): if \(\sigma > 0\) then \(\tau \ge 8\) (detail comes before colour); if \(\eta > 0\) then \(\sigma = 1\) (no hue opens before saturation is
+At every \(e\): if \(\sigma > 0\) then \(\tau \ge 8\) (detail comes before color); if \(\eta > 0\) then \(\sigma = 1\) (no hue opens before saturation is
 full) and \(\mu = 0\) (clear air comes before more hues); if \(M > 0\) then \(\eta\) is the whole wheel (no metal before every hue).
 \end{invariant}
 
 \begin{invariant}[Gray to the first stage, one hue to the third]\label{inv:gray}
-If \(e \le \theta_{1}\) then \(\sigma = 0\), so by \propref{prop:gray} the tile is exactly gray, whatever its source colour. If \(e <
-\theta_{3}\) then \(\eta = 0\): below the Spectrum start every coloured pixel carries the region's signature hue.
+If \(e \le \theta_{1}\) then \(\sigma = 0\), so by \propref{prop:gray} the tile is exactly gray, whatever its source color. If \(e <
+\theta_{3}\) then \(\eta = 0\): below the Spectrum start every colored pixel carries the region's signature hue.
 \end{invariant}
 
-\begin{invariant}[Sight alone ends at one full colour]\label{inv:sight-cap}
+\begin{invariant}[Sight alone ends at one full color]\label{inv:sight-cap}
 The sight cap lies between zero and the Spectrum start, and at the cap \(\sigma = 1\) and \(\eta = 0\).
 \end{invariant}
 
@@ -404,12 +405,12 @@ stays in Mono holds for the default tuning and any whose offset is positive.
 
 The same conditions on drawn frames are two properties that tests check on the real views and that nothing proves.
 
-\begin{property}[An unexplored world has no coloured pixel]\label{ppt:no-colour}
+\begin{property}[An unexplored world has no colored pixel]\label{ppt:no-colour}
 Drawn with every tile at zero, each of the three views produces a frame in which every pixel has equal red, green and blue.
 \end{property}
 
-\begin{property}[Sight alone shows one colour]\label{ppt:one-colour}
-Drawn with every tile at the sight cap, each of the three views produces a frame in which every coloured pixel carries the
+\begin{property}[Sight alone shows one color]\label{ppt:one-colour}
+Drawn with every tile at the sight cap, each of the three views produces a frame in which every colored pixel carries the
 signature hue of its region, apart from the mist tint.
 \end{property}
 

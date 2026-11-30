@@ -1,8 +1,8 @@
 {
   "name": "handbook",
   "version": "0.1.0",
-  "pdf": "654e7ac2e65b69c240f5d9de5dd9969d0492f4d853fead82f5ed373023614440",
-  "sources": "49794a17bdc3db476d28982c3562056f966df50580b56750c59d3c6cd64f4765",
-  "template_commit": "87704feae0a4490ef7dad9c931d268e8c30273c2",
-  "pages": 52
+  "pdf": "f1dfa6f0fa7ff37d8f3bac5da39b8f5125b833c9b50cdc37390365a2fc0c4b13",
+  "sources": "d136e0a05bd66b075e4d916cc43c6f57ae82cef534157263520c2e75b3e80168",
+  "template_commit": "24f4cd128388346ee02282f6cb76be91f68f190f",
+  "pages": 53
 }
