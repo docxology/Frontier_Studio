@@ -9,6 +9,7 @@ import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { createFrame } from '../src/render/frame.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
 import { promptText } from '../src/render/prompt.ts';
+import { OLDEST_FORMAT, RECORDING_FORMAT, digest } from '../src/sim/replay.ts';
 import { loadGame, saveGame } from '../src/sim/save.ts';
 import { target, toggleDoor } from '../src/sim/interact.ts';
 import { IDLE, type GameState } from '../src/sim/state.ts';
@@ -151,4 +152,20 @@ test('a map file may say a door opens, and nothing else about it is guessed', ()
   const file = { format: 1, name: 'm', width: 4, height: 4, tileset: 't', layers: { ground: ['4x0', '4x0', '4x0', '4x0'] }, entities: [{ id: 'gate', kind: 'door', x: 1, y: 1, opens: 'yes' }] };
   assert.ok(validateMap(file, { kinds: 4 }).some(p => p.path === 'entities[0].opens' && /true or false/.test(p.message)));
   assert.ok(!validateMap({ ...file, entities: [{ ...file.entities[0]!, opens: true }] }, { kinds: 4 }).some(p => p.path.startsWith('entities')));
+});
+
+test('F-20: a door standing open moves the digest from format 4 on, and no older format sees it', () => {
+  assert.equal(RECORDING_FORMAT, 4);
+  const shut = withDoor();
+  const open = withDoor();
+  hold(open, { interact: true }, 1);
+  Object.assign(open, { time: shut.time });
+  Object.assign(open.player, shut.player);
+  open.field.values.set(shut.field.values);
+  open.events.length = 0;
+  shut.events.length = 0;
+  assert.equal(gate(open).open, true);
+  assert.notEqual(digest(open, 4), digest(shut, 4), 'format 4 tells the open door from the shut one');
+  for (let format = OLDEST_FORMAT; format < 4; format++) assert.equal(digest(open, format), digest(shut, format), `format ${format} leaves the door out`);
+  assert.equal(digest(shut, 4), digest(shut, 3), 'a map with every door shut digests in format 4 as it does in format 3');
 });

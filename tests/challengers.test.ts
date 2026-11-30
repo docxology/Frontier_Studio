@@ -126,6 +126,38 @@ test('walls and blocking entities stop the line; a person who faces another way 
   assert.equal(seesTile(short.state, short.state.entities.find(e => e.id === 'tarn-angler')!, 2, ANGLER.x, 8), true);
 });
 
+test('W-12: a wall two tiles tall between them hides the player from a challenger, a fence it sees over does not, and a clear line sees', () => {
+  const at = (state: GameState, x: number, y: number): number => y * state.map.width + x;
+  const withWall = (quarters: number) => {
+    const built = build();
+    const map = built.state.map as { heights?: Uint8Array };
+    map.heights = new Uint8Array(built.state.map.width * built.state.map.height);
+    map.heights[at(built.state, ANGLER.x, 8)] = quarters;
+    assert.equal(built.state.map.collision![at(built.state, ANGLER.x, 8)], 0, 'the wall is not solid: only its height can hide the player');
+    return built;
+  };
+  const tall = withWall(8);
+  assert.equal(dialogues(walkInto(tall.state, ANGLER.x, 10)).length, 0, 'behind a two-tile wall');
+  assert.equal(seesTile(tall.state, tall.state.entities.find(e => e.id === 'tarn-angler')!, 5, ANGLER.x, 10), false);
+  assert.equal(dialogues(walkInto(tall.state, ANGLER.x, 7)).length, 1, 'in front of it the line is clear');
+  const fence = withWall(2);
+  assert.equal(dialogues(walkInto(fence.state, ANGLER.x, 10)).length, 1, 'a half-tile fence is seen over, as the player sees over it');
+  const clear = build();
+  assert.equal(dialogues(walkInto(clear.state, ANGLER.x, 10)).length, 1, 'a clear line');
+});
+
+test('W-12: a rise of two ground levels in the line hides the player from a challenger, one level does not', () => {
+  const rise = (levels: number) => {
+    const built = build();
+    const map = built.state.map as { levels?: Uint8Array };
+    map.levels = new Uint8Array(built.state.map.width * built.state.map.height);
+    map.levels[8 * built.state.map.width + ANGLER.x] = levels;
+    return built;
+  };
+  assert.equal(dialogues(walkInto(rise(2).state, ANGLER.x, 10)).length, 0, 'a cliff stops the view');
+  assert.equal(dialogues(walkInto(rise(1).state, ANGLER.x, 10)).length, 1, 'a ledge does not');
+});
+
 test('after the defeat the challenger only talks, and does not notice again', () => {
   const { state } = build();
   walkInto(state, ANGLER.x, 9);

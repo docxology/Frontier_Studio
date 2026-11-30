@@ -106,7 +106,7 @@ An entity with a `challenger` block ([PROJECT_FORMAT.md](PROJECT_FORMAT.md#chall
 
 Because these two come first, one of them always holds, so the entity's own cases never run.
 
-**Noticing.** When the player enters a new tile, and no script is running or queued, the first undefeated challenger (in file order) whose line of sight covers the tile queues its challenge. It sees along its current facing, tile by tile, up to `sight` tiles, and a wall, a solid tile or a blocking entity stops the line. The player stops while the script runs, as for any script.
+**Noticing.** When the player enters a new tile, and no script is running or queued, the first undefeated challenger (in file order) whose line of sight covers the tile queues its challenge. It sees along its current facing, tile by tile, up to `sight` tiles, and a wall, a solid tile, a blocking entity or a height that would stop the player's own view from there (a wall taller than the eye, a cliff; [PROJECT_FORMAT.md](PROJECT_FORMAT.md#heights)) stops the line. The player stops while the script runs, as for any script.
 
 **The battle.** The `battle-requested` event the challenge raises carries the whole party, the skill and the entity's id, so the battle is a trainer battle with all the party's creatures, played at the challenger's skill ([RULES.md](RULES.md#opponents)). A trainer battle cannot be run from or captured in.
 

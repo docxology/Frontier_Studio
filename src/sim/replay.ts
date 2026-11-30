@@ -22,9 +22,10 @@ import { worldDigest } from './worldsave.ts';
 /**
  * The format a new recording gets. Format 3 adds the pause menu's changes to the party and the bag as a twelfth entry of a
  * run (`menu`), and a digest that covers the whole state (`digest`); the step it replays uses the maths of src/core/trig.ts,
- * which is the same on every JavaScript engine.
+ * which is the same on every JavaScript engine. Format 4 adds the open doors of the current map to the digest and changes
+ * nothing else.
  */
-export const RECORDING_FORMAT = 3;
+export const RECORDING_FORMAT = 4;
 
 /**
  * The oldest format that still replays. Format 1 was made when there were two views, and its `toggleView` flips between
@@ -145,8 +146,9 @@ const canonical = (value: unknown): string =>
 /**
  * A digest of what play changes: player, view, clock, exploration field and lit beacons, and then the parts that join
  * only once they have moved off their start. From format 3 on it also holds the party, the storage, what is known of
- * each species and the rest point, whatever they are; an older format digests without them, so a stored recording of
- * that format still reaches its digest. What it covers is listed in docs/TESTING.md.
+ * each species and the rest point, whatever they are, and from format 4 the doors of the current map that stand open (the
+ * other maps' open doors are in their own part, `worldDigest`, in every format); an older format digests without them, so a
+ * stored recording of that format still reaches its digest. What it covers is listed in docs/TESTING.md.
  */
 export function digest(state: GameState, format: number = RECORDING_FORMAT): string {
   const head = new Float64Array([state.player.x, state.player.y, state.player.angle, state.time, viewBit(state.view)]);
@@ -166,6 +168,11 @@ export function digest(state: GameState, format: number = RECORDING_FORMAT): str
   if (state.battle !== null) parts.push(new TextEncoder().encode(JSON.stringify(state.battle)));
   // The creatures carried and stored, what is known of each species and where the player last rested.
   if (format >= 3) parts.push(new TextEncoder().encode('roster:' + canonical({ party: state.party, storage: state.storage, knowledge: state.knowledge, rest: state.rest ?? null })));
+  // The doors of the current map that stand open, so a door left open or shut moves the digest; nothing is added while all are shut.
+  if (format >= 4) {
+    const open = state.entities.filter(e => e.open === true).map(e => `${e.id}@${e.x},${e.y}`);
+    if (open.length > 0) parts.push(new TextEncoder().encode('doors:' + open.join(';')));
+  }
   // What a script's fade and look-at left joins the digest only while something is staged.
   const staged = stagingDigest(state);
   if (staged !== '') parts.push(new TextEncoder().encode(staged));
@@ -270,7 +277,7 @@ export function checkRecording(value: unknown): string[] {
       else if (run.length >= 11 && run[10] !== 0 && viewOfCode(run[10]) === undefined) bad.push(`runs[${n}]: the view choice ${String(run[10])} must be 0 (none), 1 (top-down), 2 (chase) or 3 (first person)`);
       if (ok && run.length === 12) {
         if (!isMenuCode(run[11] as number)) bad.push(`runs[${n}]: the menu change ${String(run[11])} is not one of the codes src/sim/menu-actions.ts gives`);
-        else if (r.format !== RECORDING_FORMAT) bad.push(`runs[${n}]: a menu change needs format ${RECORDING_FORMAT}`);
+        else if ((r.format as number) < 3) bad.push(`runs[${n}]: a menu change needs format 3 or later`);
       }
     });
   }

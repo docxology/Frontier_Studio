@@ -67,7 +67,7 @@ There is no on-screen list of saves, and the pause menu's Save is a placeholder.
 
 The Tools panel is for testing, and what it does is not part of the game. Every tool but the overlays and the second view changes the game in a way a recording could not repeat, so while a recording is in progress those tools are switched off, with a sentence saying why.
 
-- **Overlays (top-down only).** Tick any of the names in `OVERLAY_NAMES` in `src/studio/playtest/overlays.ts`. Overlays are drawn after the view, are never part of a saved picture and draw nothing in the chase view or in first person. Tile numbers appear on tiles 16 pixels wide or more.
+- **Overlays (top-down only).** Tick any of the names in `OVERLAY_NAMES` in `src/studio/playtest/overlays.ts`. Overlays are drawn after the view, are never part of a saved picture and draw nothing in the chase view or in first person. Tile numbers appear on tiles 16 pixels wide or more. On a map with heights the Collision and Sight overlays also tint the ground levels and wall heights as the map workshop's height view does, and on large tiles write `L` and the level, `W` and the wall's height in quarter tiles.
   - *Collision* tints tiles the player cannot enter red, more strongly where the collision layer forces it, and green where the layer opens a tile whose kind would block.
   - *Regions* draws a border in the region's hue where one region meets another and writes each region's name.
   - *Exploration* writes each tile's exploration value as two digits, coloured from blue to red.

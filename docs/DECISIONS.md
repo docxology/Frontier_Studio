@@ -64,6 +64,10 @@ Positions stay continuous in the simulation. The top-down controller turns a key
 
 A walker can step up one ground level (half a tile) and down two; two or more up is a cliff (`canStepTo`, `HEIGHTS.maxRise` and `HEIGHTS.maxDrop` in `src/world/heights.ts`). Stairs and ledges of one level need no warp. The view does not follow the player up smoothly: the eye height comes from the tile the player stands on, so it moves half a tile when the centre crosses the tile edge. A glide would need the views to remember the previous height, which is state a view must not keep and would make the three views, the replay and the golden frames depend on how long the player took to climb. Reading the height from the tile keeps the eye a pure function of the state, as the chase camera is. The rule is in [PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Heights".
 
+### A challenger's eye is the player's eye (W-12)
+
+A challenger's line of sight stops at a solid tile or a blocking entity, as it did, and now also where `stopsSight` (`src/world/heights.ts`) says an eye on the challenger's own ground would be stopped, the rule the player's sight uses. The alternative, a separate rule for challengers, would let a creator build a wall that hides the player from their own view yet not from a person who battles on sight, so the two could not both be trusted on a map with heights. The eye is the challenger's, not the player's: a challenger on low ground cannot see a player past a ledge the player's view would clear, and the reverse for one standing high, which is what standing there means. A map with neither height layer is untouched, and so are the recordings: no shipped challenger stands behind a wall or a cliff.
+
 ### A battle is the same battle in every view (D-04)
 
 Battles are turn-based and resolved by one set of rules. From above they use a flat screen; on the ground they are staged where the encounter happened, with the camera framing both sides: the player's eyes in first person, the chase camera in chase. There is no separate real-time combat. Switching views during a battle changes only the staging; the battle state is untouched.

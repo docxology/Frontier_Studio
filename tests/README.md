@@ -58,7 +58,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `growth.test.ts` | Levelling across levels, change of form, items, the bag screen. |
 | `guide.test.ts` | Q-20: the guide that follows the first-route tutorial: the seven steps, the handbook page holding the same words, each step's check turning from missing to done as the tutorial is walked with the studio's own commands, the button that gives the player a first creature, and the page driven through the stand-in page. |
 | `handbook.test.ts` | The handbook against the code: the tutorial project, its steps, the pages it promises. |
-| `door.test.ts` | Doors that open: an entity with `opens` is opened and shut by the interact key, blocks only while shut, swings in the views, is saved open, and a door without `opens` is as it was. |
+| `door.test.ts` | Doors that open: an entity with `opens` is opened and shut by the interact key, blocks only while shut, swings in the views, is saved open, a door standing open moves the digest from recording format 4, and a door without `opens` is as it was. |
 | `heights.test.ts` | Wall heights and ground levels: sight over fences, ledges and cliffs, walking, relief from above. |
 | `hud.test.ts` | The first-person heads-up display: gray in unknown ground, read-only. |
 | `input.test.ts` | Dead zones, merging devices, mouse look, the gamepad, sprint. |

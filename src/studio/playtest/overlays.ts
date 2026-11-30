@@ -16,6 +16,7 @@ import { viewInfo } from '../../sim/view.ts';
 import { valueAt } from '../../world/exploration.ts';
 import { inBounds, kindAt, solidAt } from '../../world/map.ts';
 import { eyeVisibleTiles } from '../../world/sight.ts';
+import { levelTint, wallTint } from '../map/draw.ts';
 
 export const OVERLAY_NAMES = ['collision', 'regions', 'exploration', 'sight', 'entities', 'encounters'] as const;
 export type OverlayName = (typeof OVERLAY_NAMES)[number];
@@ -43,6 +44,8 @@ interface Geometry {
   readonly left: number;
   readonly top: number;
   readonly tilePx: number;
+  /** False when the collision overlay is drawn in the same pass and has already marked the heights. */
+  readonly marks?: boolean;
 }
 
 const geometry = (state: GameState, frame: Frame, tilePx: number): Geometry => ({
@@ -128,6 +131,35 @@ export const heatDigits = (v: number): string => String(Math.min(99, Math.floor(
 const RED: readonly [number, number, number] = [235, 40, 40];
 const GREEN: readonly [number, number, number] = [40, 200, 80];
 
+/**
+ * Ground levels and wall heights, as the map workshop's height view tints them (paler when low, deeper when high), and on
+ * tiles 16 pixels wide or more `L` and the level above, `W` and the wall's height in quarter tiles below. A map with
+ * neither layer draws nothing. Drawn by the collision and sight overlays, the two that heights change the meaning of.
+ */
+function heightMarks(frame: Frame, state: GameState, g: Geometry): void {
+  const { map } = state;
+  if (map.heights === undefined && map.levels === undefined) return;
+  const rgb = (c: Rgb): readonly [number, number, number] => [c[0] * 255, c[1] * 255, c[2] * 255];
+  eachPixel(frame, g, p => {
+    if (!inBounds(map, p.tx, p.ty)) return;
+    const i = p.ty * map.width + p.tx;
+    const level = map.levels?.[i] ?? 0;
+    const wall = map.heights?.[i] ?? 0;
+    if (level > 0) tint(frame, p.px, p.py, rgb(levelTint(level)), 0.3);
+    if (wall > 0) tint(frame, p.px, p.py, rgb(wallTint(wall)), 0.45);
+  });
+  if (g.tilePx < 16) return;
+  for (let ty = Math.max(0, Math.floor(g.top)); ty <= Math.min(map.height - 1, Math.ceil(g.top + frame.height / g.tilePx)); ty++) {
+    for (let tx = Math.max(0, Math.floor(g.left)); tx <= Math.min(map.width - 1, Math.ceil(g.left + frame.width / g.tilePx)); tx++) {
+      const level = map.levels?.[ty * map.width + tx] ?? 0;
+      const wall = map.heights?.[ty * map.width + tx] ?? 0;
+      const [x, y] = originOf(g, tx, ty);
+      if (level > 0) drawText(frame, `L${level}`, x + 2, y + 1, INK);
+      if (wall > 0) drawText(frame, `W${wall}`, x + 2, y + g.tilePx - 9, INK);
+    }
+  }
+}
+
 function collision(frame: Frame, state: GameState, g: Geometry): void {
   const { map } = state;
   eachPixel(frame, g, p => {
@@ -139,6 +171,7 @@ function collision(frame: Frame, state: GameState, g: Geometry): void {
     // The collision layer says walk here on a tile whose kind would block.
     else if (override === 2 && kindAt(map, p.tx, p.ty).solid) tint(frame, p.px, p.py, GREEN, rim ? 0.95 : 0.4);
   });
+  heightMarks(frame, state, g);
 }
 
 function regions(frame: Frame, state: GameState, g: Geometry): void {
@@ -226,6 +259,7 @@ function sight(frame: Frame, state: GameState, g: Geometry): void {
     if (!inBounds(map, p.tx, p.ty) || !seen.has(p.ty * map.width + p.tx)) return;
     tint(frame, p.px, p.py, [40, 200, 230], 0.35);
   });
+  if (g.marks !== false) heightMarks(frame, state, g);
 }
 
 const MARK: readonly [number, number, number] = [250, 40, 200];
@@ -284,5 +318,7 @@ export function drawOverlay(frame: Frame, state: GameState, which: OverlayName, 
 
 /** Draw every overlay in the set, in the fixed order of OVERLAY_NAMES (ground tints first, labels last). */
 export function drawOverlays(frame: Frame, state: GameState, which: ReadonlySet<OverlayName>, options: OverlayOptions = {}): void {
-  for (const name of OVERLAY_NAMES) if (which.has(name)) drawOverlay(frame, state, name, options);
+  if (viewInfo(options.view ?? state.view).family !== 'map') return;
+  const g = geometry(state, frame, options.tilePx ?? TILE_PX);
+  for (const name of OVERLAY_NAMES) if (which.has(name)) DRAWERS[name](frame, state, name === 'sight' && which.has('collision') ? { ...g, marks: false } : g);
 }
