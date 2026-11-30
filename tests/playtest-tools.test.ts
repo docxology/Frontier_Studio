@@ -101,6 +101,40 @@ test('the collision layer shows: a forced block and a forced walk-through are dr
   for (const p of diff) assert.deepEqual(tileOf(state, forced, p), { x: tx, y: ty });
 });
 
+test('W-12: the collision and sight overlays draw ground levels and wall heights, once when both are on, and nothing on a map without them', () => {
+  const { state, base } = scene();
+  const { map, player } = state;
+  const plain = copy(base);
+  drawOverlay(plain, state, 'collision');
+  const tx = Math.floor(player.x) + 1;
+  const ty = Math.floor(player.y);
+  const at = ty * map.width + tx;
+  const heights = new Uint8Array(map.width * map.height);
+  const levels = new Uint8Array(map.width * map.height);
+  heights[at] = 8;
+  levels[at - 1] = 2;
+  Object.assign(map, { heights, levels });
+  const marked = copy(base);
+  drawOverlay(marked, state, 'collision');
+  const diff = changed(plain, marked);
+  assert.ok(diff.length > 0, 'a wall height and a level are drawn');
+  const tiles = new Set(diff.map(p => { const t = tileOf(state, marked, p)!; return `${t.x},${t.y}`; }));
+  assert.deepEqual([...tiles].sort(), [`${tx},${ty}`, `${tx - 1},${ty}`].sort(), 'only the two tiles that have a height are touched');
+  const sight = copy(base);
+  drawOverlay(sight, state, 'sight');
+  const plainSight = copy(base);
+  Object.assign(map, { heights: undefined, levels: undefined });
+  drawOverlay(plainSight, state, 'sight');
+  assert.ok(changed(plainSight, sight).length > 0, 'the sight overlay shows them too');
+  Object.assign(map, { heights, levels });
+  const both = copy(base);
+  drawOverlays(both, state, new Set<OverlayName>(['collision', 'sight']));
+  const collisionThenSight = copy(base);
+  drawOverlay(collisionThenSight, state, 'collision');
+  drawOverlay(collisionThenSight, state, 'sight');
+  assert.notDeepEqual(both.data, collisionThenSight.data, 'the set draws the heights once, where the two in turn draw them twice');
+});
+
 test('the sight overlay tints exactly the tiles the step raises, and leaves the field alone', () => {
   const { state, base } = scene();
   const f = copy(base);

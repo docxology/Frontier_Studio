@@ -178,10 +178,10 @@ test('recordings made before the chase view still load, and a bad view choice is
   assert.ok(CHECKPOINT_EVERY > 0);
 });
 
-test('a format-1 recording keeps the old two-view flip, so its stored digest still holds; a new recording is format 3', () => {
+test('a format-1 recording keeps the old two-view flip, so its stored digest still holds; a new recording is format 4', () => {
   const p = project();
   assert.equal(OLDEST_FORMAT, 1);
-  assert.equal(RECORDING_FORMAT, 3);
+  assert.equal(RECORDING_FORMAT, 4);
   assert.equal(record(p, newGame()).stop().format, RECORDING_FORMAT);
   // One toggle went top-down to first person, a second came back; chase is never reached, and any step of a held toggle flips again.
   const flip = (runs: Run[]) => replay(recordingOf(runs, 1)).state.view;

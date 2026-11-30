@@ -133,7 +133,7 @@ for (const id of gameIds() as string[]) {
   const project = stored as Project;
   for (const name of recordingFiles(projectDir(id)) as string[]) {
     const recording: Recording = JSON.parse(readFileSync(gameFile(`recordings/${name}`, id), 'utf8'));
-    if (recording.format !== RECORDING_FORMAT) continue; // older formats were made with the engine's own maths and say so
+    if (recording.format < 3) continue; // older formats were made with the engine's own maths and say so
     test(`${id}/${name}: replays to its stored digest with the engine's own maths swapped for slightly wrong ones`, () => {
       const result = withPerturbedMath(() => replay(project, recording, maps));
       assert.equal(result.digest, recording.digest);
