@@ -47,6 +47,8 @@ export interface ProjectStore {
   readonly strings: Readonly<Record<string, unknown>>;
   /** Change the project: `fn` gets the current value and returns the next one (never edit in place). */
   update(fn: (current: unknown) => unknown): void;
+  /** Change the string tables (`strings/<code>.json`, by language code): `fn` gets the current record and returns the next one (never edit in place). Unsaved until Save writes them. */
+  updateStrings(fn: (current: Readonly<Record<string, unknown>>) => Readonly<Record<string, unknown>>): void;
   /** Change the map files: `fn` gets the current record and returns the next one (never edit in place). The project is revalidated against it. */
   updateMaps(fn: (current: Readonly<Record<string, unknown>>) => Readonly<Record<string, unknown>>): void;
   /** Decoded atlas images by file name (`art/<file>`), as edited. Replaced, never mutated. */
@@ -115,12 +117,14 @@ export function createProjectStore(initial: unknown, generators?: readonly strin
   // Map files count as part of what is saved, so painting a tile marks the project unsaved.
   const mapsText = () => serialiseProject(maps);
   let savedMaps = mapsText();
+  const stringsText = () => serialiseProject(strings);
+  let savedStrings = stringsText();
 
   return {
     get value() { return value; },
     get problems() { return problems; },
     get valid() { return problems.length === 0; },
-    get dirty() { return serialiseProject(value) !== saved || mapsText() !== savedMaps || changedArtFiles(art, provenance, artBaseline.art, artBaseline.provenance).length > 0; },
+    get dirty() { return serialiseProject(value) !== saved || mapsText() !== savedMaps || stringsText() !== savedStrings || changedArtFiles(art, provenance, artBaseline.art, artBaseline.provenance).length > 0; },
     get name() { return projectName(value); },
     project: () => (problems.length === 0 ? (value as Project) : null),
     get maps() { return maps; },
@@ -134,10 +138,15 @@ export function createProjectStore(initial: unknown, generators?: readonly strin
       open(next);
       saved = serialiseProject(value);
       savedMaps = mapsText();
+      savedStrings = stringsText();
       notify();
     },
     update(fn) {
       set(fn(value));
+      notify();
+    },
+    updateStrings(fn) {
+      strings = fn(strings);
       notify();
     },
     updateMaps(fn) {
@@ -168,6 +177,7 @@ export function createProjectStore(initial: unknown, generators?: readonly strin
       artBaseline = { art, provenance };
       saved = serialiseProject(value);
       savedMaps = mapsText();
+      savedStrings = stringsText();
       notify();
     },
     serialise: () => serialiseProject(value),

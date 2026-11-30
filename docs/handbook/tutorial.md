@@ -11,7 +11,7 @@ You need a checkout of this repository, Node 24 or newer, and `npm ci` run once.
 Each step gives two ways to do the same thing, because the studio's workshops and your editor change the same data.
 
 - **By hand or with an agent.** Edit the JSON files and run the command line tools. Every step of this track was run in order against a scratch copy, and the output shown is what the tools printed. The tools print absolute paths; they are shown here relative to the checkout. They also write `ExperimentalWarning` lines about type stripping to stderr; these are not problems and are left out. The number of files an export reports depends on the engine's size, so it is written as `N`.
-- **In the guide.** The studio follows part one (steps 1 to 7) itself: a card under the rail, **Guide**, shows the step you are on in the words of this page, opens the workshop to use, names the control, checks the open project and says what is still missing. Each check is a function of the project (`src/studio/guide/steps.ts`), so the guide moves on when the project is right, not when you press a button. Its text is the paragraph headed **In the guide** under each of the steps; the two are held equal by a test.
+- **In the guide.** The studio follows every step (1 to 15) itself: a card under the rail, **Guide**, shows the step you are on in the words of this page, opens the workshop to use, names the control, checks the open project and says what is still missing. Each check is a function of the project and of what the workshops have seen in the page (`src/studio/guide/`), so the guide moves on when the project is right, not when you press a button. Where no workshop can do a step yet (a warp, a sign, an item, a person, a trainer, the words of another language, the way detail is drawn), the guide has a button that does it as one step you can undo, and its text says so. Its text is the paragraph headed **In the guide** under each of the steps; the two are held equal by a test.
 - **In the studio.** Describes what the workshops do, taken from reading the code that builds them. This track has not been walked through in a browser. Where the studio cannot do a step, the step says so and the by-hand way is the only one.
 
 If you only do one track, do the by-hand one. The studio's Save writes the same files you edit.
@@ -400,6 +400,8 @@ Part two continues in the same folder, `games/first-route/`, after step 7. Each 
 
 ### Step 8: a second map, a warp and a rest point
 
+**In the guide.** Add a second map, join it to the first and make a place to rest. In Maps press New map and name a small map, then press the guide's button: no workshop places a warp or a sign, so the button writes a warp each way and a sign that rests the party, as one step you can undo. The guide goes on when the maps are joined and a sign rests the party.
+
 A project can list many maps. Each has its own tiles, exploration and lit beacons, and the player moves between them through **warps**: a tile that takes the player to a tile of another map when walked onto. You will add a hut, a small interior, reached from the field.
 
 **By hand or with an agent.** First, a tile kind for the hut's floor. Add this to the tileset's `kinds` in `project.json`; it becomes kind 8. `roofed` puts a roof over the kind: first person draws a ceiling above it instead of sky.
@@ -512,6 +514,8 @@ Walking from the start east along the path to column 9 and north onto the sand t
 
 ### Step 9: a person who talks, a flag and an item
 
+**In the guide.** Add a person who talks and gives an item. No workshop adds an item or places a person, so the guide's button adds a Dew Tonic, two flags and a caretaker beside the route who gives two tonics the first time you talk to them, as one step you can undo. The guide goes on when a person gives an item the project declares and the project declares a flag.
+
 A person is an entity with a `script`: a list of cases. When the player interacts, the first case whose `when` holds runs. A case is a list of steps ([SCRIPTS.md](../SCRIPTS.md)). A name a script changes must be declared: a **flag** is true or false, a **counter** is a whole number, and an **item** is declared with a kind that decides what it does ([RULES.md](../RULES.md), "Items").
 
 **By hand or with an agent.** In `project.json`, add a list of `items` with one tonic, which restores vigor in the bag or in battle, and a list of `flags`:
@@ -580,6 +584,8 @@ first-route is a valid project (first-route).
 
 ### Step 10: a task that fills the region with colour
 
+**In the guide.** Make a task that fills the region with colour. In Dialogue and events declare a flag, add a task whose condition is that the beacon is lit, give it the steps Set (your flag) and Deed (kind task), and add an event that starts when the flag is true. Then light the beacon in the Playtest. The guide goes on when the Playtest has done the task.
+
 A **task** is a goal tied to a region: when its `when` condition first holds, it is done, once, and its `done` steps run. A `deed` step of kind `task` opens the whole region its place lies in to full exploration. An **event** is a script the project runs when a trigger fires: here, when a flag becomes true.
 
 The condition is that the beacon at column 21, row 4 is lit. The read-only name `beacon:21,4` is true once it is ([SCRIPTS.md](../SCRIPTS.md), "Flags and counters").
@@ -625,6 +631,8 @@ Standing on the beacon raises `beacon-lit`, then `task-completed` and `deed-requ
 
 ### Step 11: a trainer
 
+**In the guide.** Add a trainer beside the route. No workshop edits a challenger, so the guide's button places a person who battles on sight with your first creature, and declares the flag that records the win, as one step you can undo. The guide goes on when a person has a challenger with a party and a declared flag.
+
 A **challenger** is a person who battles on sight. The `challenger` block on an entity gives how many tiles it sees along its facing, its party, its `skill` (`novice`, `steady` or `keen`: how well it plays), the words said before and after, and the flag that records its defeat. [PROJECT_FORMAT.md](../PROJECT_FORMAT.md) lists the fields and [SCRIPTS.md](../SCRIPTS.md) says what runs. When the player stands in its line of sight it says the first line, and the battle starts after the player closes the box; once beaten it only talks.
 
 **By hand or with an agent.** Add this second entity to the `entities` list of `maps/field.json`. It stands at column 17, row 5, below the path, facing north, so the tile at column 17, row 4 is in its sight and the player meets it on the way to the beacon without it blocking the route.
@@ -660,6 +668,8 @@ A battle offers Fight, Switch, Run and Attune; Run and Attune are legal only aga
 **In the studio.** Nothing edits a challenger: it is written in the map file. The Dialogue and events workshop reads its flag, so it appears in the table of where a name is set and read. The validation panel counts a challenger's party when it decides whether a species can be met. The Playtest's **Tools** panel has a **Battle** section that starts a wild battle with a species and level you pick, which is the quickest way to try Switch, Attune and the bag.
 
 ### Step 12: words in two languages
+
+**In the guide.** Add a second language. No workshop edits the words of another language, so the guide's button lists Spanish and writes strings/es.json with one line for you to finish, as one step you can undo; Save writes the file. The guide goes on when the project lists another language and holds a table of words for it.
 
 All text a player reads can be shown in another language. The project's own text is the default. Each other language has a string table, `strings/<code>.json`, mapping keys to text; a key a table lacks shows the default, so a partial table is fine. The keys say where the text lives ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md), "Text in more than one language").
 
@@ -699,6 +709,8 @@ Translation happens when text is about to be shown, never in the simulation, so 
 **In the studio.** Open folder reads each listed table and Save writes one back only when it changed; no workshop edits them. Once the project lists more than one language, the Settings drawer has a **Language** list for the game's text ([settings.md](settings.md)). The exported game picks its language from `?lang=es` in the address, then an earlier choice, then the browser's preferred languages, then the project's default ([EXPORT.md](../EXPORT.md)).
 
 ### Step 13: set the look
+
+**In the guide.** Set the look. In Regions and reveal give a region a sky, an order or a mist, and change a tuning number so the project has curves of its own. No workshop chooses how detail is drawn between levels, so the guide's button chooses the dither, as one step you can undo. The guide goes on when a region has a look, the curves are the project's own and the detail is chosen.
 
 Everything so far used the default look. A region carries more than a hue, and the whole project can tune the reveal curves ([REVEAL.md](../REVEAL.md), "Region palettes and soft borders", "Tuning"). The Regions and reveal workshop edits them ([regions.md](regions.md)); by hand:
 
@@ -755,6 +767,8 @@ What the tuning does not reach is also worth knowing: the Mono stage shows one h
 
 ### Step 14: record a walk and replay it
 
+**In the guide.** Record a walk. In the Playtest open Tools, press Record, walk, then press Stop. The studio replays the recording at once. The guide goes on when the replay ends in the digest the recording stores.
+
 A recording is the player's movement and interactions, step by step, with the digest of the game state it ended in. Replaying it runs the simulation again and compares digests, so a recording is a regression test for your story.
 
 **In the studio.** In the Playtest, open **Tools**, press **Record**, walk, press **Stop**, then **Download recording**; the file is named `<project id>-recording.json`. Put it at `games/first-route/recordings/walk.json`. Record restarts the game from its start. The pause menu's changes to the party and the bag are recorded; opening screens and anything done with the tools are not, which is why the tools are off while recording. **Load and replay**, in the same panel, runs a recording file in the open project and says whether it ended in its digest ([playtest.md](playtest.md)).
@@ -771,6 +785,8 @@ checkpoints: b78b13fe486604aa 9750c24a77f17594 219829ae0b403f00 3d1cd33d8f925763
 The digest and the step count are those of a recording of 360 steps east and 120 idle; yours differ. A recording that no longer ends in its digest, because you changed the map or the story it walked through, exits 1 with `replay DIFFERS`. Record again. Recordings stay out of the export, and `frontier new` does not copy them to a new game. The repository's own recordings are checked by its gate ([TESTING.md](../TESTING.md)).
 
 ### Step 15: package a desktop folder
+
+**In the guide.** Package a desktop folder. Save the project, open Export, press Check, then press Write the desktop folder. The guide goes on when a desktop folder has been written from the saved project.
 
 An export needs a web server. `package` turns it into a folder a player can double-click.
 

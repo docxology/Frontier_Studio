@@ -64,6 +64,7 @@
   "storage.notPossible": "Impossible",
   "storage.stays": "{name} reste où elle est : {reason}.",
   "index.title": "Index",
+  "index.none": "(aucune espèce)",
   "index.notMet": "Pas encore rencontrée.",
   "index.levelDetail": "{level}, {percent} % connue.",
   "index.known": "Connue : {percent} %",

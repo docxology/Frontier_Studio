@@ -187,9 +187,10 @@ describe('every game and skeleton, played from a link, opens the screens of its 
           for (const title of ['Party', 'Bag', 'Index', 'Save']) {
             goTo(page, hands, new RegExp(`^Paused\\. ${title}, `));
             hands.accept(page);
-            // A project with no species has nothing to list in the Index, which then announces only its title (the Party screen has a line for none).
+            // A project with no species has nothing to list in the Index, which then says so, as the Party screen does.
             const empty = title === 'Index' && species === 0;
-            assert.match(page.liveLines().at(-1)!, new RegExp(`^${title}\\.${empty ? '' : ' '}`), `${what}: ${title} opens`);
+            assert.match(page.liveLines().at(-1)!, new RegExp(`^${title}\\. `), `${what}: ${title} opens`);
+            if (empty) assert.match(page.liveLines().at(-1)!, /^Index\. \(no species\)/, `${what}: the Index says it has no species`);
             hands.back(page);
           }
           goTo(page, hands, /^Paused\. Settings, /);
