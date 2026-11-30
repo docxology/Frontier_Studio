@@ -9,6 +9,7 @@
 import { PAGE } from './figure-files.mjs';
 import { canvas, text } from './draw.mjs';
 import { lineWidth } from '../../src/render/text.ts';
+import { TILE_PX } from '../../src/render/topdown.ts';
 import { GOLD, GOLD_D, INKB, NAVY, border, inked, inkedCentered, plaque } from './art-handbook-ornament.mjs';
 import { diamond, fbm, glow, hash, hex, layer, mix, noise, paste, pdisc, pline, prect, ruledFrame, setPx, shoot, sprite, stage, stamp, vignette } from './art-handbook-kit.mjs';
 
@@ -236,10 +237,29 @@ export function drawPlate2() {
     plaque(f, px + 250, y - 22 - 23, titles[i][0], 3);
     text(f, titles[i][1], px + 6, y + ph + 22 + 12, INKB, 2);
   });
-  // Side-view medallions: where the camera is.
+  // Side-view medallions: where the camera is, each with a plaque that says so.
   ['above', 'behind', 'eyes'].forEach((mode, i) => medallion(f, 128, tops[i] + ph / 2, 62, mode));
+  // The scale of the plan: the width of one tile, in the top-down window's own pixels.
+  {
+    const bx = px + 18;
+    const by = tops[0] + ph - 52;
+    const bw = TILE_PX * K;
+    prect(f, bx - 8, by - 10, bw + 8 + lineWidth('one tile', 2) + 24, 40, INKB);
+    prect(f, bx - 5, by - 7, bw + 8 + lineWidth('one tile', 2) + 18, 34, hex('#f6efdc'));
+    prect(f, bx, by + 6, bw, 4, INKB);
+    prect(f, bx, by, 3, 16, INKB);
+    prect(f, bx + bw - 3, by, 3, 16, INKB);
+    text(f, 'one tile', bx + bw + 10, by + 3, INKB, 2);
+  }
   // The dotted line of the camera coming down to the eyes, behind the medallions.
   for (let y = tops[0] + ph / 2 + 80; y < tops[2] + ph / 2 - 80; y += 12) if (y < tops[1] + ph / 2 - 80 || y > tops[1] + ph / 2 + 80) prect(f, 127, y, 3, 6, GOLD_D);
+  [['from high', 'above her'], ['from behind', 'and above'], ['from inside', 'her eyes']].forEach(([a, b], i) => {
+    const cy = tops[i] + ph / 2 + 84;
+    prect(f, 128 - 76, cy - 6, 152, 52, INKB);
+    prect(f, 128 - 73, cy - 3, 146, 46, hex('#f6efdc'));
+    inkedCentered(f, a, 128, cy + 2, 2, INKB, hex('#f6efdc'));
+    inkedCentered(f, b, 128, cy + 22, 2, hex('#5a3d28'), hex('#f6efdc'));
+  });
   // Key caps between the windows: V steps through them.
   for (const i of [0, 1]) {
     const cy = Math.round(tops[i] + ph + 22 + 32);

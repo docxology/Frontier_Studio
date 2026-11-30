@@ -51,7 +51,7 @@
     maps and a shelf of curios.
   - *Plates that show the real game*, drawn by its own views and screens with hand-drawn callouts: how far a
     lantern reaches, the chase camera and a wall, the battle screen, the tiles a challenger notices (computed with the game's own
-    `seesTile`), the heads-up display, the pause menu with its Settings, and three postcards.
+    `seesTile`), the heads-up display, the pause menu with its Settings, and a postcard for each game.
   - *Plates drawn by hand*: a creature at each level of knowing above the reveal ramp, the hue wheel as a ring of
     little creatures, the five choices of a battle, a keyboard, a pad and a phone (matching `src/input`), what is
     kept when you leave, a game as a picnic basket, the four kinds of item, a tile at four levels of detail,

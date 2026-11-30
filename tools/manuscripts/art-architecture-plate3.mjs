@@ -1,4 +1,4 @@
-// Plate 3 of the architecture paper (fig_ar_plate3.png): one state, three views, three games. For each game shipped in games/,
+// Plate 3 of the architecture paper (fig_ar_plate3.png): one state, three views, every game. For each game shipped in games/,
 // one row: the real top-down, chase and first-person views drawn from the same state, the exploration field a radial fall-off
 // from the player so every stage shows in every view. Over each column a pair of insets, plan and elevation, put the camera
 // where it stands against the player (the numbers are the constants of src/render); under the grid, the parity guarantee
@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { canvas, line, disc } from './draw.mjs';
+import { countWord } from './figure-files.mjs';
 import { ROOT } from '../lib.mjs';
 import { REVEAL_STAGES, DEFAULT_TUNING, applyReveal, reveal } from '../../src/reveal/reveal.ts';
 import { CHASE } from '../../src/render/chase.ts';
@@ -30,7 +31,7 @@ const SPOTS = {
 const RADIAL = { top: 1.04, slope: 0.1 };
 const radial = (x, y, s) => RADIAL.top - RADIAL.slope * Math.hypot(x + 0.5 - s.player.x, y + 0.5 - s.player.y);
 
-const FRAME = [360, 225];
+const FRAME = [360, 164];
 const GAP = 22;
 const GRID_W = 3 * FRAME[0] + 2 * GAP;
 const GX = Math.round((PW - GRID_W) / 2);
@@ -194,7 +195,7 @@ export function drawPlate3() {
   const sizes = shippedSizes();
   must('src/render/chase.ts', /back: [\d.]+/);
   must('src/render/firstperson.ts', /eyeHeight \* h\) \/ wallDist/);
-  plateFrame(f, 3, 'ONE STATE, THREE VIEWS, EVERY GAME', `${games.length} games, one state each, drawn by the three real views`, 'frames drawn by drawTopDown, drawChase and drawFirstPerson; insets use CHASE, PLANE and HEIGHTS');
+  plateFrame(f, 3, `ONE STATE, THREE VIEWS, ${countWord(games.length).toUpperCase()} GAMES`, `${games.length} games, one state each, drawn by the three real views`, 'frames drawn by drawTopDown, drawChase and drawFirstPerson; insets use CHASE, PLANE and HEIGHTS');
 
   // ---- column headers with insets ----
   const colX = c => GX + c * (FRAME[0] + GAP);
@@ -207,9 +208,9 @@ export function drawPlate3() {
     insets(f, view, x, 252);
   });
 
-  // ---- the three rows ----
-  const rowTop = 252 + INSET[1] + 30 + 14;
-  const rowH = 28 + FRAME[1] + 14;
+  // ---- one row for each game ----
+  const rowTop = 252 + INSET[1] + 30 + 6;
+  const rowH = 28 + FRAME[1] + 10;
   games.forEach((g, r) => {
     const y = rowTop + r * rowH;
     const state = prepare(g.id, { player: SPOTS[g.id], e: radial });
@@ -231,6 +232,7 @@ export function drawPlate3() {
 
   // ---- below the grid ----
   const by = rowTop + games.length * rowH + 4;
+  if (by + 300 > PH - 52) throw new Error(`plate 3: ${games.length} games need ${by + 300 - (PH - 52)} more pixels than the page has above its footer`);
   const pn = parityNumbers();
   const lw = 690;
   heading(f, 'THE PARITY GUARANTEE', GX, by, lw);
@@ -248,16 +250,16 @@ export function drawPlate3() {
   const rx = GX + lw + 50;
   const rw = GX + GRID_W - rx;
   heading(f, 'FRAME SIZES, AS SHIPPED', rx, by, rw);
-  let ty = by + 34;
+  let ty = by + 30;
   VIEW_ORDER.forEach(v => {
     label(f, VIEW_NAMES[v], rx, ty, P.ink, 2);
     labelR(f, `${sizes[v][0]} x ${sizes[v][1]}`, rx + rw, ty, P.ink2, 2);
-    ty += 22;
+    ty += 20;
   });
-  ty += 10;
+  ty += 8;
   // The field: which stage lies how far from the player, from the tuning that is in force in the default tuning.
   heading(f, 'STAGE BY DISTANCE', rx, ty, rw);
-  ty += 32;
+  ty += 28;
   const starts = REVEAL_STAGES.map((s, i) => (i === 0 ? 0 : DEFAULT_TUNING.stages[s.name]));
   const dist = e => (RADIAL.top - e) / RADIAL.slope;
   REVEAL_STAGES.slice().reverse().forEach((s, i) => {
@@ -269,10 +271,11 @@ export function drawPlate3() {
     fill(f, rx, ty + 1, 14, 14, applyReveal([0.36, 0.66, 0.3], reveal(mid), 120, mid > starts[4] ? 0.6 : 0, 0));
     label(f, s.name, rx + 24, ty, P.ink, 2);
     labelR(f, range, rx + rw, ty, P.ink2, 2);
-    ty += 22;
+    ty += 20;
   });
   label(f, `d in tiles; e = ${RADIAL.top} - ${RADIAL.slope} d`, rx, ty + 4, P.gray, 2);
-  label(f, 'default tuning;', rx, ty + 24, P.gray, 2);
-  label(f, 'tickwood has its own', rx, ty + 44, P.gray, 2);
+  const own = games.filter(g => g.ownTuning).map(g => g.name.toLowerCase());
+  label(f, own.length ? 'default tuning;' : 'default tuning', rx, ty + 24, P.gray, 2);
+  if (own.length) label(f, `${own.join(' and ')} ${own.length > 1 ? 'have' : 'has'} ${own.length > 1 ? 'their' : 'its'} own`, rx, ty + 44, P.gray, 2);
   return f;
 }

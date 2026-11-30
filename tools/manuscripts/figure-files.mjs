@@ -1,6 +1,16 @@
 // The figures the manuscripts may place, and what each one shows. figures.mjs draws exactly these;
 // facts.mjs --check refuses a manuscript that places a figure not listed here.
 
+import { gameIds } from '../games.mjs';
+
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+/** A count in words (digits past ten), for the titles and captions that count games. */
+export const countWord = n => NUMBER_WORDS[n] ?? String(n);
+
+/** The number of games on disk, in words. */
+export const GAMES = countWord(gameIds().length);
+
 /** File name under docs/manuscript/<name>/output/figures/, with the sentence that says what the figure shows. */
 export const FIGURES = {
   'fig_stages.png': 'The five reveal stages, left to right, each drawn by the real top-down view (upper row) and the real first-person view (lower row) at the same place in the starter project.',
@@ -12,30 +22,30 @@ export const FIGURES = {
   'fig_hues.png': 'The hue wheel with the starter project\'s species and region signature hues placed on it; achromatic species sit in the centre.',
   // ---- The handbook's own pictures (tools/manuscripts/art-handbook.mjs) ----
   'fig_hb_cover.png': 'The handbook cover: a lamp-lit clearing of full colour in a gray, misted, blocky country, with Teasel the lamp-keeper in the foreground and her lamp-hut at the crossroads, drawn from the real top-down renderer laid out as receding ground, under a title cartouche.',
-  'fig_hb_plate1.png': 'The handbook, second page: a map of the Lowlight, the real maps of three games laid out as lands in a sea of mist, with the traveller\'s trail in colour, place names, a compass and a legend of the five stages.',
-  'fig_hb_plate2.png': 'The handbook, third page: one place seen three ways, from above, from behind and through the traveller\'s own eyes, drawn by the three real views from the same game state with the same signpost marked in each.',
+  'fig_hb_plate1.png': 'The handbook, second page: a map of the Lowlight, the real maps of the Saltwrack coast, the meadow country and Tickwood laid out as lands in a sea of mist, with the traveller\'s trail in colour, place names, a compass and a legend of the five stages.',
+  'fig_hb_plate2.png': 'The handbook, third page: one place seen three ways, from above, from behind and through the traveller\'s own eyes, drawn by the three real views from the same game state with the same signpost marked in each, a one-tile scale bar on the plan, and a plaque under each camera medallion.',
   'fig_hb_plate3.png': 'The handbook, fourth page: a place waking, the same road drawn five times by the real chase view from Unseen to Metallic on a staircase of cards, with all five stages at once in rings seen from above and a bestiary margin of creatures going from gray shapes to colour.',
   // ---- The handbook's chapter pictures (tools/manuscripts/art-handbook-chapters.mjs): fig_hb_*.png ----
   'fig_hb_vignette_edge.png': 'The preface vignette: a traveller and a small creature on a knoll at the edge of a gray country, with a band of spectrum waiting low on the far horizon.',
-  'fig_hb_vignette_ferry.png': 'The first chapter vignette: the ferry at the landing, gray crates for trees on the far shore, and the lamp-keeper holding up a lantern whose small light turns the planks to colour.',
-  'fig_hb_vignette_threeways.png': 'The second chapter vignette: one place drawn by the real game from above, from behind and from the player\'s own eyes, in three frames.',
-  'fig_hb_vignette_stair.png': 'The third chapter vignette: a lantern on a flat stone at the top of a stair, and colour spreading from it ring by ring across the field, drawn through the game\'s own reveal.',
+  'fig_hb_vignette_ferry.png': 'The first chapter vignette: the ferry at the landing, gray crates for trees on the far shore, and the lamp-keeper holding up a lantern whose small light turns the planks to colour, with bollards, a mooring rope, barrels and gulls round the landing.',
+  'fig_hb_vignette_threeways.png': 'The second chapter vignette: one place drawn by the real game from above, from behind and from the player\'s own eyes, in three numbered frames with the signpost bracketed in each, a small window beside each showing where its camera stands, and the key that steps from one view to the next.',
+  'fig_hb_vignette_stair.png': 'The third chapter vignette: a lantern on a flat stone at the top of a stair, and colour spreading from it ring by ring across the field, drawn through the game\'s own reveal, with three dotted contour rings on the ground named Metallic, Spectrum and Mono where the lamp\'s field falls below each stage start, moss on the stair and birds in the sky.',
   'fig_hb_vignette_sedge.png': 'The fourth chapter vignette: a round gray creature lifting its head above the sedge, with a traveller, a small companion and the lamp-keeper waiting in colour.',
   'fig_hb_vignette_meadow.png': 'The fifth chapter vignette: the reeds part around an unknown gray shape while a companion steps forward and the lamp-keeper holds up a lens.',
   'fig_hb_vignette_crossing.png': 'The sixth chapter vignette: the drover and her ember-coloured creature at the crossing, beside the hearth where the traveller wakes.',
   'fig_hb_vignette_gifts.png': 'The seventh chapter vignette: at the foot of the stair the lamp-keeper holds out a flask and a sliver of lamp glass.',
   'fig_hb_vignette_lens.png': 'The eighth chapter vignette: a brass lens held up, with the real first-person view and its display seen through the glass.',
-  'fig_hb_vignette_card.png': 'The ninth chapter vignette: the worn card pinned inside the lamp-hut door, with a hand marked for walking on one side and a thumb on the touch buttons on the other.',
-  'fig_hb_vignette_deck.png': 'The tenth chapter vignette: the ferry deck, with ginger for the unsteady, a still horizon, and posts notched in a different pattern for every stage of the shore.',
+  'fig_hb_vignette_card.png': 'The ninth chapter vignette: the worn card pinned inside the lamp-hut door, with a hand marked for walking on one side and a thumb on the touch buttons on the other, a lit lantern and a bell hanging beside them.',
+  'fig_hb_vignette_deck.png': 'The tenth chapter vignette: the ferry deck, with ginger for the unsteady, a still horizon, and posts notched in a different pattern for every stage of the shore, with a cup of ginger tea, a lifebelt, two lamps, a far sail and gulls.',
   'fig_hb_vignette_morning.png': 'The eleventh chapter vignette: the lamp-hut at dusk with the kettle set down, and the same hut in the morning with the lantern still in its window.',
-  'fig_hb_vignette_wall.png': 'The twelfth chapter vignette: the lamp-hut wall of pencilled maps with one bare patch left for the next piece.',
+  'fig_hb_vignette_wall.png': 'The twelfth chapter vignette: the lamp-hut wall of pencilled maps with one bare patch left for the next piece, pins and tape on the sheets, a pencilled compass rose and a jar of pencils on the rail.',
   'fig_hb_vignette_shelf.png': 'The glossary vignette: a shelf of curios, each with a paper label, from a beacon and a key to a creature unmet, seen, captured and mastered.',
-  'fig_hb_three_games.png': 'Three postcards, one from each game that comes with the studio, each a real frame drawn by the game in a different view.',
+  'fig_hb_three_games.png': `${GAMES[0].toUpperCase()}${GAMES.slice(1)} postcards, one from each game that comes with the studio, each a real frame drawn by the game in one of the three views.`,
   'fig_hb_chase_wall.png': 'Three real chase-view frames as a wall comes up behind the player: the camera draws in, and the figure thins out, until the chase view is first person.',
   'fig_hb_crate_tree.png':'One tile with a tree on it, drawn through the reveal at four levels of knowing, from a few gray blocks to full colour.',
   'fig_hb_lantern_reach.png': 'A real map with the sight circle and the wider beacon circle drawn over the exploration they leave, ground outside both still gray.',
   'fig_hb_unknown_creature.png': 'One creature drawn at each level of knowing, unmet, seen, seen often, captured and mastered, above the reveal ramp with each level marked.',
-  'fig_hb_hue_wheel_friends.png': 'The hue wheel as a ring of eight little creatures, with an arrow from each to the creature it hits hardest, a quarter of the wheel before its own colour.',
+  'fig_hb_hue_wheel_friends.png': 'The hue wheel as a ring of eight little creatures, with an arrow from each to the creature it hits hardest, a quarter of the wheel before its own colour, each creature shown twice, calm and glad.',
   'fig_hb_battle_turn.png': 'The real battle screen with its foe plate, its own plate, message box and menu numbered, and the order of a turn along the foot.',
   'fig_hb_five_choices.png': 'Five cards for the five things you can do in a battle: Fight, Switch, Run, Attune and Bag.',
   'fig_hb_sight_line.png': 'A real top-down map with the tiles a challenger notices tinted gold, as the game itself computes them, and a tile to the side where the player is not seen.',
@@ -50,7 +60,7 @@ export const FIGURES = {
   'fig_ar_cover.png': 'The architecture paper cover: a panorama of one game swept from Unseen to Metallic, and below the title panel one game state drawn by the real top-down, chase and first-person views with the cameras\' fans and the five reveal curves on the same exploration axis.',
   'fig_ar_plate1.png': 'Plate 1, the system at a glance: the layers of src/ as read from tools/boundaries.mjs with their file and line counts, the three seams, the games that feed them, the path of a frame and a step, the gate, the tools and the evidence.',
   'fig_ar_plate2.png': 'Plate 2, the reveal contract on one page: the five ramps of reveal() on one exploration axis with the stage starts and the sight cap, real top-down tiles at twenty-one exploration values, the four lines of the colour function, and the invariants as checks run when the page is drawn.',
-  'fig_ar_plate3.png': 'Plate 3, one state, three views, every game: each shipped game drawn by the top-down, chase and first-person views from one state at a radial reveal, with plan and elevation insets of each camera, the parity guarantee and the frame sizes.',
+  'fig_ar_plate3.png': `Plate 3, one state, three views, ${GAMES} games: each shipped game drawn by the top-down, chase and first-person views from one state at a radial reveal, with plan and elevation insets of each camera, the parity guarantee and the frame sizes.`,
   // ---- The architecture paper's diagrams (tools/manuscripts/art-architecture-diagrams.mjs): fig_ar_*.png ----
   'fig_ar_bands.png': 'The stage partition of exploration: the five stages as bands, where sight stops and deeds take over, and the five ramps of reveal() drawn on the same axis.',
   'fig_ar_colour.png': 'What happens to one pixel between a texture sample and the frame: hue window, saturation, lightness and glint, mist, with the parameter or view input that each step takes.',

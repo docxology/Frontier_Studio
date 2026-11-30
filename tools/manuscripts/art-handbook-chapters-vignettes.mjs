@@ -1,11 +1,12 @@
 // The handbook's chapter-opening vignettes: one wide, short picture for each chapter, the italic scene made visible.
 // Each is drawn on a small layer of 375 by 105 cells and shown four times as large, so every pixel of art is a crisp square.
 
-import { C, callout, blend, canvas, centered, disc, ellipse, frameBox, glow, glowRings, hash, hex, line, mixc, paperCanvas, rect, ribbon, stamp, stars, tag, text, vgrad, silhouette } from './art-handbook-chapters-kit.mjs';
+import { C, badge, callout, blend, canvas, centered, disc, ellipse, frameBox, glow, glowRings, hash, hex, line, mixc, paperCanvas, pline, rect, ribbon, stamp, stars, tag, text, vgrad, silhouette } from './art-handbook-chapters-kit.mjs';
 import { BAG, BELL, CRATE, FLASK, GLASS, KEY, KETTLE, LANTERN, LANTERN_DULL, SIGNPOST, SPECIES, STONE, TONIC, TEASEL, TEASEL_BACK, TRAVELLER, TRAVELLER_BACK, creature } from './art-handbook-chapters-cast.mjs';
 import { crateTree, fence, ferry, fogVeil, folk, grassTufts, hills, hut, landing, lampField, lampPost, leafyTree, moth, reedBed, reeds, revealLayer, slab, speckle, steps, water } from './art-handbook-chapters-scenes.mjs';
 import { frameRect, ring } from './draw.mjs';
 import { frameBlit, setUp, shoot } from './art-handbook-chapters-real.mjs';
+import { DEFAULT_TUNING, REVEAL_STAGES } from '../../src/reveal/reveal.ts';
 
 export const VW = 375;
 export const VH = 105;
@@ -104,19 +105,75 @@ function ferryLanding() {
     stamp(L, TRAVELLER_BACK, 94, 42, 1);
     shadow(L, 100, 64, 6);
     stamp(L, creature('puddlekin'), 137, 40, 1);
+    // The landing's gear: bollards and a mooring rope to the ferry, two barrels, ripples at the piles, the lantern's gold on the water, gulls.
+    for (const bx of [79, 152]) { rect(L, bx, 58, 4, 5, C.woodDark); rect(L, bx - 1, 57, 6, 2, C.wood); }
+    line(L, 80, 59, 60, 64, hex('#d8c090'), 1);
+    for (const bx of [86]) { rect(L, bx, 55, 7, 8, C.woodDark); rect(L, bx + 1, 56, 5, 6, C.wood); rect(L, bx + 1, 58, 5, 1, C.woodDark); rect(L, bx + 1, 61, 5, 1, C.woodDark); }
+    for (let i = 4; i < 80; i += 14) { rect(L, 78 + i - 3, 96, 9, 1, hex('#e6f0f4')); rect(L, 78 + i - 1, 98, 5, 1, hex('#cfe2ea')); }
+    for (let k = 0; k < 7; k++) blend(L, 124 + (k % 2) * 2 - 1, 70 + k * 4, hex('#ffe9a0'), 0.85 - k * 0.1);
+    for (const [gx, gy] of [[60, 14], [74, 20], [96, 10]]) { pline(L, gx - 4, gy, gx - 2, gy - 2, C.white); pline(L, gx - 2, gy - 2, gx, gy, C.white); pline(L, gx, gy, gx + 2, gy - 2, C.white); pline(L, gx + 2, gy - 2, gx + 4, gy, C.white); }
+    for (let x = 6; x < 70; x += 9) rect(L, x, 78 + (x % 3), 4, 1, hex('#e6f0f4'));
   });
 }
 
 // ---- Chapter two: one place, three questions --------------------------------------------------------------------------------
+
+/** The box of the pixels that change when the entities are taken away: where the signpost is in a frame (null when it is out of view). */
+function entityBox(state, view, w, h) {
+  const withAll = shoot(state, view, w, h);
+  const saved = state.entities.slice();
+  state.entities.length = 0;
+  const without = shoot(state, view, w, h);
+  state.entities.push(...saved);
+  let box = null;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    if (Math.abs(withAll.data[i] - without.data[i]) + Math.abs(withAll.data[i + 1] - without.data[i + 1]) + Math.abs(withAll.data[i + 2] - without.data[i + 2]) <= 24) continue;
+    box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y];
+  }
+  return box;
+}
+
+/** A small round window showing where a camera sits against the traveller: high above, behind and above, or in her eyes. */
+function cameraMedallion(out, cx, cy, view) {
+  const k = 1.3;
+  const at = (dx, dy) => [cx + dx * k, cy + dy * k];
+  disc(out, cx, cy, 20 * k, C.cream);
+  ring(out, cx, cy, 20 * k, 4, C.ember);
+  rect(out, Math.round(cx - 15 * k), Math.round(cy + 10 * k), Math.round(30 * k), Math.round(5 * k), C.mossLight);
+  const [fx, fy] = at(-2, 3);
+  rect(out, Math.round(fx - 4), Math.round(fy + 3), 9, 11, hex('#3f62a0'));
+  disc(out, fx, fy, 5, hex('#f1cc9c'));
+  const [camx, camy] = view === 'topdown' ? at(-2, -13) : view === 'chase' ? at(-13, -7) : at(5, 2);
+  const gold = hex('#e0902a');
+  if (view === 'firstperson') line(out, camx + 4, camy, cx + 20 * k - 3, cy + 2, gold, 2);
+  else line(out, camx, camy + 3, fx, fy - 4, gold, 2, 4);
+  rect(out, Math.round(camx - 4), Math.round(camy - 3), 9, 6, C.ink);
+  disc(out, camx + 1, camy, 2, C.gold);
+}
+
+/** Four gold corner marks round a box, as the plates mark the signpost. */
+function brackets(out, x0, y0, x1, y1, c = hex('#ffc85a')) {
+  const m = 5;
+  const t = 5;
+  for (const [px, py, sx, sy] of [[x0 - m, y0 - m, 1, 1], [x1 + m, y0 - m, -1, 1], [x0 - m, y1 + m, 1, -1], [x1 + m, y1 + m, -1, -1]]) {
+    line(out, px, py, px + sx * 2 * t, py, c, 3);
+    line(out, px, py, px, py + sy * 2 * t, c, 3);
+  }
+}
 
 function threeWays() {
   const frames = [['from above', 'topdown'], ['from behind', 'chase'], ['through your eyes', 'firstperson']];
   return vignette(L => {
     vgrad(L, 0, 0, VW, VH, hex('#e9e2f2'), hex('#fbe9d2'), 8);
     stars(L, 0, 0, VW, 60, 30, 11, hex('#ffffff'));
+    for (const [cx, cy, rx] of [[30, 6, 16], [190, 3, 20], [340, 8, 14]]) { ellipse(L, cx, cy, rx, 3, mixc(C.white, hex('#e9e2f2'), 0.15)); ellipse(L, cx + 5, cy - 2, rx * 0.55, 2.4, C.white); }
     hills(L, 84, 3, 0.03, 0.4, hex('#b8c9a0'));
     hills(L, 92, 2, 0.05, 1.7, hex('#9dbb86'));
-    speckle(L, 0, VW, 94, 104, [hex('#ffffff'), hex('#ffe066'), hex('#ffb3c1')], 40, 4);
+    for (let x = 22; x < VW; x += 31 + Math.floor(hash(x, 3, 3) * 14)) leafyTree(L, x, 93, 10 + Math.round(hash(x, 4, 3) * 4));
+    fence(L, 0, VW, 100, 9);
+    grassTufts(L, 0, VW, 95, 104, hex('#7fa35a'), 5, 0.08);
+    speckle(L, 0, VW, 94, 104, [hex('#ffffff'), hex('#ffe066'), hex('#ffb3c1')], 70, 4);
   }, out => {
     const state = setUp({ map: 'meadow', at: { x: 11, y: 19 }, angle: -Math.PI / 2, field: 0.72 });
     frames.forEach(([label, view], i) => {
@@ -124,11 +181,19 @@ function threeWays() {
       const y = 22;
       frameBox(out, x, y, 432, 270, { thick: 7 });
       frameBlit(out, shoot(state, view, 144, 90), x, y, 3);
+      const box = entityBox(state, view, 144, 90);
+      if (box) brackets(out, x + box[0] * 3, y + box[1] * 3, x + box[2] * 3 + 2, y + box[3] * 3 + 2);
+      badge(out, i + 1, x + 22, y + 22, 14);
+      cameraMedallion(out, x + 432 - 36, y + 38, view);
       tag(out, label, x + 216, y + 296, 3, { center: true });
     });
-    // The pattern lifts and tilts: an arrow of three dots from one frame to the next.
-    for (const ax of [510, 998]) {
-      for (let k = 0; k < 3; k++) disc(out, ax + k * 14 - 14, 158 - (k === 1 ? 6 : 0), 4, C.ember);
+    // The pattern lifts and tilts: the key that steps from one view to the next, and a dotted arc across.
+    for (const ax of [520, 1008]) {
+      rect(out, ax - 19, 141, 40, 44, mixc(C.ink, C.paper, 0.7));
+      rect(out, ax - 21, 137, 40, 44, C.ink);
+      rect(out, ax - 18, 140, 34, 36, C.cream);
+      centered(out, 'V', ax - 1, 148, C.ember, 3);
+      for (let k = 0; k < 3; k++) disc(out, ax + k * 14 - 14, 204 - (k === 1 ? 6 : 0), 4, C.ember);
     }
     stamp(out, TEASEL, 12, 322, 4);
     stamp(out, KETTLE, 1380, 368, 4);
@@ -154,15 +219,46 @@ function stairRings() {
     for (let x = 80; x < VW; x++) { const yy = Math.round(hy + 34 + Math.sin(x * 0.03) * 8 + (x - 80) * 0.05); rect(L, x, yy, 1, 6, hex('#c9a874')); }
     water(L, 86, 105, hex('#7ab4d0'), hex('#4f86a8'));
     steps(L, 4, 82, 5, 14, 4);
-    revealLayer(L, lampField(44, 60, 170, 1, 10, 0.27), 112, { tile: 16, skip: sky });
+    revealLayer(L, STAIR_LAMP, 112, { tile: 16, skip: sky });
     slab(L, 44, 56, 26);
     glow(L, 44, 50, 34, hex('#fff0b0'), 0.55, 2);
+    // Ring after ring: dotted contours round the stone, one for each stage the light reaches, drawn flat on the ground.
+    for (const { radius: rx } of stairRings_()) {
+      for (let a = 0; a < 360; a += 0.6) {
+        const px = Math.round(44 + Math.cos((a * Math.PI) / 180) * rx);
+        const py = Math.round(63 + Math.sin((a * Math.PI) / 180) * rx * 0.2);
+        if (px < 58 || px >= VW || py < 62) continue;
+        blend(L, px, py, C.ink, 0.5);
+      }
+    }
+    // Moss and cracks on the stair, flowers by the stone, footprints climbing, birds and clouds.
+    speckle(L, 4, 54, 62, 100, [hex('#6f8f4a'), hex('#8aa860'), C.stoneDark], 34, 6);
+    speckle(L, 26, 70, 56, 66, [hex('#ffffff'), hex('#ffe066'), hex('#ffb3c1')], 12, 7);
+    for (let i = 0; i < 5; i++) { rect(L, 12 + i * 10, 84 - i * 4 - 3, 2, 1, C.stoneDark); rect(L, 15 + i * 10, 84 - i * 4 - 5, 2, 1, C.stoneDark); }
+    for (const [bx, by] of [[200, 12], [212, 17], [226, 10], [120, 22]]) { pline(L, bx - 3, by - 1, bx, by, C.ink); pline(L, bx, by, bx + 3, by - 1, C.ink); }
+    for (const [cx, cy, rx] of [[110, 10, 14], [230, 22, 18], [350, 8, 12]]) { ellipse(L, cx, cy, rx, 2.6, hex('#ffffff')); ellipse(L, cx + 4, cy - 2, rx * 0.5, 2, hex('#ffffff')); }
     stamp(L, TRAVELLER_BACK, 33, 29, 1);
     stamp(L, LANTERN, 50, 46, 1);
     stamp(L, TEASEL, 74, 62, 1, { flip: true });
     shadow(L, 82, 87, 6);
     moth(L, 56, 44, hex('#fff6c8'));
+  }, out => {
+    // Each ring is named where the lamp's field falls below the start of a stage.
+    stairRings_().forEach(({ name, radius }, i) => tag(out, name, Math.round((44 + Math.cos(0.7) * radius) * VS) + (i === 0 ? 100 : 0), Math.round((63 + Math.sin(0.7) * radius * 0.2) * VS) + 18, 2, { center: true }));
   });
+}
+
+/** The lamp's field at the stone on the stair: full at the stone, falling to a floor at its radius, in ten steps. */
+const STAIR_LAMP = lampField(44, 60, 170, 1, 10, 0.27);
+
+/** The rings the lamp's field makes: for each stage start above the field's floor (Metallic, Spectrum, Mono), the distance from the stone, in cells, where the field first falls below it. */
+function stairRings_() {
+  return REVEAL_STAGES.filter(st => st.name !== 'unseen').reverse().map(st => {
+    const start = DEFAULT_TUNING.stages[st.name];
+    let radius = 0;
+    while (44 + radius < VW && STAIR_LAMP(44 + radius, 60) >= start) radius++;
+    return { name: st.name, radius };
+  }).filter(r => r.radius > 0 && 44 + r.radius < VW);
 }
 
 // ---- Chapter four: something in the sedge --------------------------------------------------------------------------------------
@@ -439,6 +535,23 @@ function card() {
     // The pin that holds them, and Teasel's hand.
     for (const px of [352, 748, 792, 1108]) { disc(out, px, 62, 11, C.ember); disc(out, px - 3, 59, 4, hex('#f4a070')); }
     ring(out, 1188, 330, 22, 4, mixc(C.woodDark, hex('#a07448'), 0.55));
+    // Tape at the corners, folded and worn at the edges.
+    for (const [tx, ty, w] of [[326, 36, 44], [650, 340, 44], [766, 340, 44], [1090, 36, 44]]) {
+      rect(out, tx, ty, w, 18, mixc(hex('#f4e8b0'), hex('#a07448'), 0.12));
+      rect(out, tx, ty, w, 2, hex('#fff6c8'));
+    }
+    // The way a hand walks: a dotted arrow from each marked finger toward the top of the picture.
+    for (const fx of [423, 469, 515, 561]) for (let k = 0; k < 3; k++) disc(out, fx, 196 - k * 14, 3, hex('#d9503c'));
+    // A hanging lantern, lit, on a hook beside the first card; a bell on a cord beside Teasel.
+    line(out, 168, 8, 168, 92, C.ink, 3);
+    glow(out, 168, 150, 110, hex('#ffd870'), 0.5, 2);
+    stamp(out, LANTERN, 168 - 28, 88, 8);
+    rect(out, 160, 4, 16, 10, C.ink);
+    line(out, 1236, 8, 1236, 100, C.ink, 3);
+    stamp(out, BELL, 1236 - 24, 98, 4);
+    rect(out, 1212, 150, 48, 4, C.brassDark);
+    // Boot scraper and the nails that hold the straps.
+    for (const [nx, ny] of [[30, 38], [70, 38], [30, 316], [70, 316], [1260, 38], [1260, 316]]) { disc(out, nx, ny, 5, C.ink); disc(out, nx - 1, ny - 1, 2, hex('#6a6a72')); }
   });
 }
 
@@ -480,6 +593,19 @@ function deck() {
     rect(L, 226, 74, 34, 8, C.woodLight);
     for (let x = 228; x < 258; x += 3) rect(L, x, 74, 1, 8, C.woodDark);
     line(L, 262, 78, 300, 92, hex('#d8c090'), 2);
+    // Wave crests on the sea, gulls overhead, a far sail, and a flag on the far landing.
+    for (let i = 0; i < 26; i++) {
+      const wx = Math.floor(hash(i, 1, 12) * (VW - 6));
+      const wy = hy + 4 + Math.floor(hash(i, 2, 12) * 26);
+      rect(L, wx, wy, 3, 1, hex('#f2fafc'));
+      rect(L, wx + 1, wy - 1, 1, 1, hex('#f2fafc'));
+    }
+    for (const [gx, gy] of [[34, 20], [48, 26], [238, 12], [330, 30]]) { pline(L, gx - 4, gy, gx - 2, gy - 2, C.white); pline(L, gx - 2, gy - 2, gx, gy, C.white); pline(L, gx, gy, gx + 2, gy - 2, C.white); pline(L, gx + 2, gy - 2, gx + 4, gy, C.white); }
+    rect(L, 203, hy + 10, 9, 2, C.woodDark);
+    for (let i = 0; i < 8; i++) rect(L, 205, hy + 2 + i, 1 + Math.min(i, 5), 1, hex('#f7f2e4'));
+    rect(L, 296, hy - 26, 1, 22, C.woodDark);
+    rect(L, 297, hy - 26, 9, 5, hex('#d94a3c'));
+    rect(L, 297, hy - 22, 6, 1, hex('#d94a3c'));
     // The folk.
     stamp(L, GREEN_TRAVELLER, 14, 56, 2);
     shadow(L, 26, 101, 11);
@@ -492,6 +618,19 @@ function deck() {
     stamp(L, AMBROSE, 318, 56, 2);
     shadow(L, 330, 101, 11);
     rect(L, 338, 82, 3, 14, C.woodDark);
+    // The ginger itself: knobbly roots on the crate, a steaming cup beside it, and a lifebelt and two lamps on the rail.
+    for (const [gx, gy, gw] of [[101, 77, 4], [105, 78, 5], [108, 76, 3]]) { ellipse(L, gx + gw / 2, gy + 1, gw / 2 + 0.5, 1.6, hex('#d9a860')); rect(L, gx + 1, gy + 1, 1, 1, hex('#a87a38')); }
+    rect(L, 114, 83, 6, 7, hex('#f4ede0'));
+    rect(L, 120, 85, 2, 3, hex('#f4ede0'));
+    rect(L, 115, 84, 4, 1, hex('#b8803c'));
+    for (const [sx, sy] of [[116, 80], [118, 78], [116, 76]]) rect(L, sx, sy, 1, 2, hex('#ffffff'));
+    ring(L, 188, 63, 6, 3, hex('#d94a3c'));
+    for (const [bx, by] of [[188, 57], [188, 69], [182, 63], [194, 63]]) rect(L, bx - 1, by - 1, 3, 3, C.white);
+    for (const lx of [150, 270]) {
+      rect(L, lx, 46, 3, 10, C.woodDark);
+      glow(L, lx + 1, 50, 14, hex('#ffd870'), 0.35, 2);
+      stamp(L, LANTERN, lx - 2, 38, 1);
+    }
   }, out => {
     // Ginger passes from hand to hand: a few small gold sparks.
     for (const [x, y] of [[420, 330], [438, 322], [454, 338]]) { disc(out, x, y, 4, hex('#e8b04a')); }
@@ -575,6 +714,21 @@ function wall() {
     shadow(L, 344, 92, 8);
     stamp(L, creature('pinfox'), 120, 68, 1);
     stamp(L, creature('slatewick'), 200, 74, 1, { level: 0.3, hue: null });
+    // Pins and tape on the sheets, a dotted pencil path from one place to the next, and a pencil's compass rose.
+    for (const x of [18, 88, 148, 208]) { disc(L, x + 14, 6, 1.6, hex('#d94a3c')); rect(L, x + 12, 5, 1, 1, hex('#f4a090')); }
+    for (const x of [8, 78, 138, 198]) rect(L, x, 3, 8, 3, mixc(hex('#e8d890'), C.white, 0.2));
+    for (const [x0, y0, x1] of [[62, 36, 80], [132, 36, 140], [192, 40, 200]]) for (let x = x0; x < x1; x += 3) rect(L, x, y0 + ((x - x0) % 2), 1, 1, pencil);
+    ring(L, 352, 24, 9, 1, pencil);
+    line(L, 352, 12, 352, 36, pencil, 1);
+    line(L, 340, 24, 364, 24, pencil, 1);
+    rect(L, 351, 10, 3, 2, pencil);
+    // The rail beneath: a lantern, a jar of pencils, a ball of string.
+    stamp(L, LANTERN, 226, 80, 1);
+    rect(L, 238, 80, 8, 10, hex('#cfe6f0'));
+    rect(L, 238, 80, 8, 1, C.stoneDark);
+    for (let i = 0; i < 4; i++) line(L, 240 + i * 2, 80, 239 + i * 2 + (i % 2), 76 - (i % 3) * 2, i % 2 ? hex('#d9503c') : hex('#e8b84a'), 1);
+    disc(L, 256, 86, 4, hex('#c8a878'));
+    for (let a = 0; a < 4; a++) ring(L, 256, 86, 1 + a, 1, mixc(hex('#c8a878'), C.woodDark, 0.25));
   }, out => {
     [['the Stair', 20, 14], ['the sound', 90, 20], ['the sedge', 150, 12], ['the crossing', 210, 22]].forEach(([t, x, y]) => text(out, t, (x - 6) * 4 + 8, (y + 40) * 4 + 12, C.inkSoft, 2));
     text(out, 'draw the next piece', 1060, 150, C.ember, 3);
