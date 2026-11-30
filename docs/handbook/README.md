@@ -18,7 +18,7 @@ Every game is a folder under `games/`, and the studio edits one at a time. It op
 
 ## Starting a game
 
-The studio opens games; it does not make them. A new game is a copy, made from the command line, of one of two things:
+A new game is a copy of one of two things, made either from the **Game** list or from the command line. In the studio, the last entry of the **Game** list, **New game…**, opens a small panel with four choices: a **name** (the folder name is made from it, or you type one), what to **start from** (a skeleton or a fork of any game there is), the **other languages** the game offers (codes such as `es, fr`; blank keeps the skeleton's or the game's own) and a **signature hue** (the hue of the first region of the start map, the colour the first place opens in; unticked keeps the source's). **Create and open** makes the folder under `games/`, validates it before writing anything, and reloads the studio on it. It needs the studio's local server (`node tools/frontier.mjs studio <game>` or `npm run dev`); a static copy of the studio says so and makes nothing. The same copy from the command line:
 
 - **A skeleton** under `templates/`: `blank` (a field with a path to a beacon, and one species) and `first-route` (the state of the tutorial's first part). `node tools/frontier.mjs new blank my-game --name "My Game"` makes `games/my-game/`.
 - **A game**, as a fork: `node tools/frontier.mjs new --from saltwrack my-game` copies its project, maps, art and strings with the new id and name, and a README for the new game. It does not copy the source's recordings, build, playthrough plan or checks, which belong to the source.
@@ -27,11 +27,11 @@ The copy is validated and written only when it is valid, and the tool refuses an
 
 ## Shipping a game
 
-Exporting, packaging and publishing are done from the command line, and [EXPORT.md](../EXPORT.md) owns all of it: `export` writes a standalone game any web server can host; `package` turns that into a folder that opens by double-click; `site` builds a public static site with every game playable from a link and the studio beside them. An export carries the Apache License 2.0 text and notice, and the credits written from the provenance records of the art ([ORIGINALITY.md](../ORIGINALITY.md)). The Export workshop in the studio is a placeholder.
+Exporting, packaging and publishing are done from the command line or, for one game, from the Export workshop, and [EXPORT.md](../EXPORT.md) owns all of it: `export` writes a standalone game any web server can host; `package` turns that into a folder that opens by double-click; `site` builds a public static site with every game playable from a link and the studio beside them. An export carries the Apache License 2.0 text and notice, and the credits written from the provenance records of the art ([ORIGINALITY.md](../ORIGINALITY.md)). The Export workshop in the studio ([export.md](export.md)) does the first two from the page, through the same tools: it shows what an export holds and the credits it will write, then writes the files into `out/`.
 
 ## The workshops
 
-The studio is a column of workshops down the left of the page, with the open project's header across the top. There are eight workshops and a ninth, Export, that is planned.
+The studio is a column of workshops down the left of the page, with the open project's header across the top. There are nine workshops.
 
 | Workshop | Page | What it is for |
 |---|---|---|
@@ -43,7 +43,7 @@ The studio is a column of workshops down the left of the page, with the open pro
 | Dialogue and events | [story.md](story.md) | Flags, tasks, events and the scripts of people and signs. |
 | Encounters | [encounters.md](encounters.md) | What lives in each zone: tables, odds and a walk. |
 | Art | [art.md](art.md) | Draw tile art, assign it to tile kinds, check it across the reveal and keep its provenance. |
-| Export (planned) | none | Shows what it will do and edits nothing. Export from the command line, and turn an export into a desktop folder that opens by double-click ([EXPORT.md](../EXPORT.md), [CLI.md](../CLI.md)). |
+| Export | [export.md](export.md) | Check the saved game, see what an export holds and the credits it writes, and write a standalone game, a desktop folder or a site. |
 
 Settings are not a workshop but a drawer opened from the header: [settings.md](settings.md) covers keys, the view a game starts in, comfort in the chase and first-person views, accessibility, the game's language and sound.
 

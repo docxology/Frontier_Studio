@@ -34,7 +34,8 @@ The inspector on the right holds, from the top:
 | Party | The creatures held, with level, vigor and stats; **Move up**, **Move down**, **To storage** and **Release** (which asks again). |
 | Bag | The items held with counts and descriptions; a usable one is used on a chosen party member. |
 | Index | Each species with how well it is known: unmet, seen, captured or mastered, and the percentage. |
-| World map, Save, Settings | Open a placeholder that names the work still to do. Settings are in the header ([settings.md](settings.md)); saves are below. The exported game's pause menu has a real Settings screen ([EXPORT.md](../EXPORT.md)). |
+| Settings | The same screen the exported game's pause menu opens ([EXPORT.md](../EXPORT.md)): view at start, field of view, turn speed, head bob, fixed horizon, reduced motion, stage marks, language, volume and mute. It reads and writes the studio's own settings, the ones the header's drawer shows ([settings.md](settings.md)), so a change made in either shows in the other. |
+| World map, Save | Open a placeholder that names the work still to do. Saves are below. |
 | Resume | Back to the game. |
 
 The pause menu's words, like the dialogue box's and the battle's, are in the game's language ([settings.md](settings.md)).

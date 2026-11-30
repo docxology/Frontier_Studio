@@ -342,7 +342,7 @@ Each entity in `entities` is an object:
 
 Only an entity with an `interact`, a `script` or a `challenger` can be interacted with. The player faces it, within 1.5 tiles and about half a tile off the facing line, with no wall or blocking entity between, and presses the interact key (F). An entity that does not block, such as an item on the path, can also be stood on: with nothing else faced, the press reaches the one on the player's own tile. That raises an `entity-interacted` event and queues what the entity says or does (a sign's text is a one-step `say`). Every view decides this the same way, in `src/sim/interact.ts`. What an interaction runs is in [SCRIPTS.md](SCRIPTS.md#where-a-script-lives).
 
-`tools/bake-map.mjs` carries over the `entities` of an existing map file, its encounter layer when the size is unchanged, its `warps`, and the objects an author placed by hand over a baked map. It does not carry `heights`.
+`tools/bake-map.mjs` carries over the `entities` of an existing map file, its encounter layer when the size is unchanged, its `warps`, and the objects an author placed by hand over a baked map, and its `heights` when the size is unchanged (a changed size drops them and says so).
 
 #### Challengers
 

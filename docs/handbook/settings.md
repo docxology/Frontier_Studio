@@ -84,7 +84,7 @@ The store never fails silently. When storage cannot be opened, saved settings ar
 ## What settings do not reach
 
 - **The exported game.** It keeps its own settings, one record for each game, apart from the studio's: the view at start, comfort, stage marks, high contrast, the prompt and the ground display, the hints, the keys, language and sound, changed in the Settings screen of its pause menu (Tab or P). It does not read the studio's key bindings, and it has no settings drawer; its saved game is its own, apart from the Playtest's (`src/player/main.ts`, [EXPORT.md](../EXPORT.md)).
-- **The studio's pause menu's Settings entry** (in the Playtest) opens a placeholder. The drawer in the header is the place to change the studio's settings; the exported game's screen is its own.
+- **The studio's pause menu's Settings entry** (in the Playtest) opens the same screen the exported game has, but over the studio's own settings: a change made there is the one the drawer shows, and the reverse ([playtest.md](playtest.md)). The exported game's screen changes the game's own record.
 - **Pictures other than the Playtest's main view.** The Playtest's second view (**Two views side by side**), the Maps workshop's preview, the Regions workshop's scrubber and the Art workshop's strip do not carry comfort or accessibility options, so they show the plain look.
 
 For how the settings are used while playing, see [playtest.md](playtest.md).

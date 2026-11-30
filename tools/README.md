@@ -14,7 +14,8 @@ The command-line tools: the gate, local CI, the build, export and packaging, the
 | `provenance.mjs` | The provenance record check, shared by the gate (`assets/`, `games/*/art/`), `frontier test` and the exporter. |
 | `schema.mjs` | Writes `docs/project.schema.json` from `src/content/schema.ts`; `--check` fails when the tracked file is stale. |
 | `build.mjs` | The static build (`npm run build`): strips types file by file into `dist/`, copies the games (without their `build/` folders) and writes `games/index.json`; nothing bundled. |
-| `serve.mjs` | The development server (`npm run dev`): serves the repository, strips types as it sends `.ts` files and answers `games/index.json` from the folders; the port is a default, `PORT` or an argument. Also exports `startStudioServer` and `startPlayerServer`, which `frontier studio` and `frontier serve` use. |
+| `studio-api.mjs` | The studio's local routes under `/_studio/` (the Export workshop's check and write, the new-game wizard's options and make), each a call to `export.mjs`, `package/`, `site.mjs` or `new-game.mjs`; loopback only, games named by id under `games/`. |
+| `serve.mjs` | The development server (`npm run dev`): serves the repository, strips types as it sends `.ts` files, answers `games/index.json` from the folders and hands `/_studio/` to `studio-api.mjs`; the port is a default, `PORT` or an argument. Also exports `startStudioServer` and `startPlayerServer`, which `frontier studio` and `frontier serve` use. |
 | `export.mjs` | Exports a game as a standalone game: only the modules reachable from `src/player/main.ts`, the project folders it names, credits, and the licence files (`LICENSE`, `NOTICE`); deterministic. See [docs/EXPORT.md](../docs/EXPORT.md). |
 | `site.mjs` | The public site (`frontier site`): each game exported under `games/<id>/` with a link back, the studio's static build under `studio/`, a landing page with a picture of every game drawn by the real top-down view, the licence and, when rendered, the manuscripts' PDFs; `--check` verifies it, `--branch-tree` prepares a `gh-pages` root and prints how to publish it, and `--repo` names the source link (an address, or `none`). It contacts nothing and publishes nothing. Everything is relative, so it serves from a sub-path. See [docs/EXPORT.md](../docs/EXPORT.md), "A public site". |
 | `package/package.mjs` | Packages an export as a desktop folder: one HTML file that opens from `file://`, launcher scripts and a Node-only server. |
@@ -30,7 +31,7 @@ The command-line tools: the gate, local CI, the build, export and packaging, the
 | `project.mjs`, `project.d.mts` | Reading a game folder from disk for the tools and tests, with its type declarations. |
 | `png.mjs`, `png.d.mts` | PNG reading and writing, re-exported from `tests/support/png.ts`, with declarations. |
 | `lib.mjs` | Shared by the tools: `ROOT`, `walk`, `isMain`, and the Node and toolchain pin checks. |
-| `bake-map.mjs` | Runs a world generator and writes the result as a map file of a game, keeping hand-authored entities, warps, zones and stamps from an existing file. |
+| `bake-map.mjs` | Runs a world generator and writes the result as a map file of a game, keeping hand-authored entities, warps, zones, stamps and heights from an existing file. |
 | `paint-encounters.mjs` | Paints encounter zones onto a map's encounter layer from the ground kind and region. |
 | `golden.mjs` | Golden frames: compares fresh renders of fixed scenes in the three views with `tests/golden/`; `--record` re-records on purpose. |
 | `reveal-golden.mjs` | Compares the reveal contract with `tests/reveal.golden.json`; `--record` rewrites it. |

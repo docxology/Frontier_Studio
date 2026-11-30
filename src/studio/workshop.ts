@@ -1,17 +1,11 @@
 // What a workshop is, and what the shell hands it. To add a workshop: write one file that
 // exports a Workshop, then add it to the list in workshops.ts.
 
-import type { Bindings } from '../input/bindings.ts';
-import type { Comfort } from '../render/comfort.ts';
-import type { ViewMode } from '../sim/state.ts';
+import type { SettingsStore } from '../settings/store.ts';
 import type { ProjectStore } from './store.ts';
 
-/** The part of the settings store the studio reads. The app passes in the real store. */
-export interface StudioSettings {
-  get(): { readonly bindings: Bindings; readonly reducedMotion: boolean; readonly highContrast?: boolean; readonly stageCues?: boolean; readonly defaultView?: ViewMode } & Partial<Comfort>;
-  notes(): readonly string[];
-  onChange(listener: () => void): void;
-}
+/** The part of the settings store the studio uses: it reads every setting, changes plain ones (the Playtest's pause menu does) and hears of changes. The app passes in the real store. */
+export type StudioSettings = Pick<SettingsStore, 'get' | 'update' | 'notes' | 'onChange'>;
 
 export interface WorkshopContext {
   readonly store: ProjectStore;

@@ -11,7 +11,7 @@ import {
   type CrossRef, type FieldSpec, type Loc, type Selection, type StepName, type StoryContext, type TriggerName,
   addCase, addCondition, addStep, baseOf, createEntityScript, createEvent, createFlag, createTask, crossReferences, deleteEntityScript, deleteEvent, deleteFlag, deleteTask,
   eventLoc, isLeaf, moveCase, moveStep, optionsFor, parseLoc, pathText, problemLines, readEntities, readEvents, readFlags, readTasks, removeCase, removeCondition,
-  removeStep, renameEvent, renameFlag, sameSelection, scriptLoc, selectionFor, setCondition, setEventMap, setFlagInitial, setFlagKind, setLeaf, setStepField,
+  removeStep, renameEvent, renameFlag, sameSelection, scriptLoc, selectionFor, setBeaconPart, beaconParts, beaconLeaf, setCondition, setEventMap, setFlagInitial, setFlagKind, setLeaf, setStepField,
   setStepKind, setTaskField, setTriggerField, setTriggerKind, startMapOf, storyContext, storyWarnings, taskLoc, unwrapCondition, wrapCondition,
 } from './model.ts';
 
@@ -152,7 +152,7 @@ function mountStory(host: HTMLElement, ctx: WorkshopContext): () => void {
       case 'choice': return selectOf(spec.choices ?? [], current, commit, path, spec.optional ? '(none)' : undefined);
       case 'entity':
       case 'species':
-      case 'map': return selectOf(optionsFor(spec.type, c), current, commit, path, '');
+      case 'map': return selectOf(optionsFor(spec.type, c), current, commit, path, spec.optional ? '(the map being played)' : '', current !== '' && !c.maps.includes(current) ? { [current]: `${current} (no such map)` } : {});
       case 'integer':
       case 'number': {
         const input = el('input');
@@ -189,7 +189,7 @@ function mountStory(host: HTMLElement, ctx: WorkshopContext): () => void {
       const none = el('div', 'story-cond');
       none.dataset.path = at;
       none.tabIndex = -1;
-      none.append(el('span', 'dim', required ? 'No condition: this is required.' : 'No condition: it always holds.'), button('Add a condition', () => attempt(at, () => addCondition(store, loc)), 'story-small'));
+      none.append(el('span', 'dim', required ? 'No condition: this is required.' : 'No condition: it always holds.'), button('Add a condition', () => attempt(at, () => addCondition(store, loc)), 'story-small'), button('Add a beacon condition', () => attempt(at, () => addCondition(store, loc, beaconLeaf())), 'story-small', 'A condition that holds once a beacon is lit, on a map you choose'));
       box.append(none);
       return box;
     }
@@ -209,6 +209,20 @@ function mountStory(host: HTMLElement, ctx: WorkshopContext): () => void {
         const value = textInput(c.value === undefined ? '' : String(c.value), (v) => attempt(`${where}.value`, () => setLeaf(store, nodeLoc, { value: v })), `${where}.value`, 'true');
         value.size = 6;
         row.append(flag, op, value);
+        const beacon = beaconParts(c.flag);
+        if (beacon) {
+          // A beacon of a tile, on a map: its column, row and map as fields (they rewrite the name above).
+          const known = context(nodeLoc).maps;
+          const num = (key: 'x' | 'y', label: string) => {
+            const input = textInput(String(beacon[key]), (v) => attempt(`${where}.${key}`, () => setBeaconPart(store, nodeLoc, { [key]: v })), `${where}.${key}`, label);
+            input.size = 3;
+            return input;
+          };
+          const mapSelect = selectOf(known, beacon.map ?? '', (v) => attempt(`${where}.map`, () => setBeaconPart(store, nodeLoc, { map: v === '' ? null : v })), `${where}.map`, '(the map being played)', beacon.map !== null && !known.includes(beacon.map) ? { [beacon.map]: `${beacon.map} (no such map)` } : {});
+          const beaconRow = el('div', 'story-cond-row story-beacon');
+          beaconRow.append(el('span', 'dim', 'Beacon at'), field('Column', num('x', 'column')), field('Row', num('y', 'row')), field('Map', mapSelect));
+          row.append(beaconRow);
+        }
         tools.append(...wrapTools(['all', 'any', 'not']));
         if (removable) tools.append(button('Remove', remove, 'story-small', 'Remove this condition'));
       } else if (typeof c === 'object' && c !== null && 'not' in c) {
@@ -229,7 +243,7 @@ function mountStory(host: HTMLElement, ctx: WorkshopContext): () => void {
         wrap.append(row);
         const kids = el('div', 'story-cond-kids');
         children.forEach((child, i) => kids.append(node({ ...nodeLoc, path: [...nodeLoc.path, key, i] }, child, false)));
-        kids.append(button('Add a condition', () => attempt(where, () => addCondition(store, nodeLoc)), 'story-small'));
+        kids.append(button('Add a condition', () => attempt(where, () => addCondition(store, nodeLoc)), 'story-small'), button('Add a beacon condition', () => attempt(where, () => addCondition(store, nodeLoc, beaconLeaf())), 'story-small', 'A condition that holds once a beacon is lit, on a map you choose'));
         wrap.append(kids);
         return wrap;
       }
@@ -380,6 +394,8 @@ function mountStory(host: HTMLElement, ctx: WorkshopContext): () => void {
     const region = el('span', 'story-inline');
     region.append(textInput(row.region ?? '', (v) => attempt(`${base}.region`, () => setTaskField(store, id, 'region', v)), `${base}.region`, '(none)', listId), dl);
     panel.append(field('Region', region));
+    const known = context(loc).maps;
+    panel.append(field('Map', selectOf(known, row.map ?? '', (v) => attempt(`${base}.map`, () => setTaskField(store, id, 'map', v === '' ? null : v)), `${base}.map`, '(the map being played)', row.map !== null && !known.includes(row.map) ? { [row.map]: `${row.map} (no such map)` } : {}), 'The map a beacon in the condition belongs to and the steps act on, whichever map the player is on when the task is done.'));
     panel.append(conditionEditor({ path: [...loc.path, 'when'] }, task.when, true, 'Done when'));
     panel.append(stepsEditor({ path: [...loc.path, 'done'] }, Array.isArray(task.done) ? task.done : [], 'When done, run', store.problems));
     const actions = el('div', 'story-actions');

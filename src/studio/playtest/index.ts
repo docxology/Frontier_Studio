@@ -43,7 +43,7 @@ import { localizeSpeech, onLanguage, reopenDialogue, setLanguage, t as words, tr
 import { drawMenu, MENU_BUTTONS, MENU_KEYS, MENU_OPEN_KEYS, menuOpen, type MenuButton, type MenuInput, type MenuStack, NO_MENU_INPUT, openMenu, pausesWorld, stepMenu, topScreen } from '../../ui/menu.ts';
 import { createPauseMenu } from '../../ui/screens/pause.ts';
 import { type MenuAction, type MenuPlan, planMenuAction } from '../../sim/menu-actions.ts';
-import { pauseEnv } from './pause-env.ts';
+import { pauseEnv, rebuildPauseMenu } from './pause-env.ts';
 import { coverage, valueAt } from '../../world/exploration.ts';
 import { regionAt } from '../../world/map.ts';
 import type { Project } from '../../content/project.ts';
@@ -241,13 +241,14 @@ function createSession(ctx: WorkshopContext): Session {
     else plan.commit();
     return plan;
   };
+  const buildPause = () => createPauseMenu(pauseEnv(need().project, () => need().state, menuChange, settings));
   const openPause = () => {
     if (battle.active) return;
-    menu = openMenu(createPauseMenu(pauseEnv(need().project, () => need().state, menuChange)));
+    menu = openMenu(buildPause());
     pointer.release();
   };
   // Q-04: a change of language rebuilds what was baked in the language it was made in: the open box and the pause menu.
-  onLanguage(() => { if (dialogue && remake) dialogue = reopenDialogue(dialogue, remake()); if (menu) openPause(); draw(); });
+  onLanguage(() => { if (dialogue && remake) dialogue = reopenDialogue(dialogue, remake()); if (menu) menu = rebuildPauseMenu(menu, buildPause); draw(); });
   window.addEventListener('keydown', e => {
     if (!attached || !game || e.repeat) return;
     if (menu) {

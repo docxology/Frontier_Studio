@@ -130,6 +130,34 @@
   #settings-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 10; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; }
   #settings-drawer[hidden] { display: none; }
   #settings-drawer .drawer-bar { display: flex; justify-content: flex-end; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  /* S-18: the new-game wizard (src/app/newGamePanel.ts) */
+  #new-game-panel { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: min(520px, 100vw); max-height: 100vh; overflow: auto; z-index: 11; background: var(--panel); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); padding: 0 16px 16px; }
+  #new-game-panel[hidden] { display: none; }
+  #new-game-panel .drawer-bar { display: flex; justify-content: flex-end; padding: 8px 0; }
+  #new-game-panel h2 { margin: 0 0 8px; font-size: 18px; }
+  .newgame-field { display: grid; gap: 4px; margin: 0 0 10px; }
+  .newgame-field input[type="text"], .newgame-field select { font: inherit; color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; max-width: 100%; }
+  .newgame-hue { display: flex; gap: 8px; align-items: center; }
+  .newgame-hue input[type="range"] { flex: 1 1 auto; }
+  .newgame-swatch { width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--line); flex: 0 0 auto; }
+  .newgame-failure, .newgame-problems { color: #f0b4a8; font-size: 13px; }
+  .newgame-problems { margin: 0 0 10px; padding-left: 18px; }
+  /* end S-18 */
+  /* S-17: the Export workshop (src/studio/export/index.ts) */
+  .export { padding: 18px 22px 28px; max-width: 880px; }
+  .export h2 { margin: 0 0 8px; font-size: 18px; }
+  .export h3 { font-size: 13px; margin: 16px 0 6px; }
+  .export-ok { color: #9ed39a; }
+  .export-bad, .export-failure, .export-problems { color: #f0b4a8; }
+  .export-problems { padding-left: 18px; font-size: 13px; }
+  .export-files { border-collapse: collapse; margin: 4px 0 8px; min-width: 20em; }
+  .export-files th, .export-files td { text-align: left; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .export-all ul { list-style: none; margin: 6px 0; padding: 0; max-height: 14em; overflow: auto; font-size: 12px; color: var(--dim); }
+  .export-credits { background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; max-height: 18em; overflow: auto; white-space: pre-wrap; font-size: 12px; }
+  .export-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 10px; margin: 6px 0 12px; }
+  .export-kind { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+  .export-kind p { margin: 4px 0 8px; font-size: 12px; }
+  /* end S-17 */
   #settings-panel { padding: 12px 16px; overflow: auto; flex: 1; }
   #settings-panel ul { list-style: none; margin: 0 0 8px; padding: 0; }
   #settings-panel li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
@@ -413,6 +441,7 @@
   <div class="drawer-bar"><button id="close-settings" type="button">Close</button></div>
   <section id="settings-panel" aria-label="Settings"></section>
 </div>
+<div id="new-game-panel" role="dialog" aria-label="New game" hidden></div>
 <script type="module" src="./src/app/main.ts"></script>
 </body>
 </html>

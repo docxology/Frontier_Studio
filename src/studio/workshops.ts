@@ -6,6 +6,7 @@ import { creatures } from './creatures/index.ts';
 import { encounters } from './encounters/index.ts';
 import { moves } from './moves/index.ts';
 import { mapWorkshop } from './map/index.ts';
+import { exportWorkshop } from './export/index.ts';
 import { planned } from './planned.ts';
 import { art } from './art/index.ts';
 import { revealWorkshop } from './reveal/index.ts';
@@ -24,5 +25,5 @@ export const WORKSHOPS: readonly Workshop[] = [
   story,
   encounters,
   art,
-  planned('export', 'Export', 'Build a standalone game.', 'X-02'),
+  exportWorkshop,
 ];

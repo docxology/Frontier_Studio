@@ -13,6 +13,7 @@ import { step } from '../src/sim/step.ts';
 import { IDLE } from '../src/sim/state.ts';
 import { createCommandStack } from '../src/studio/commands.ts';
 import {
+  HEIGHT_MAX, HEIGHT_MODES, isHeightMode, readHeights, readPaintLayer,
   authoredWorld, blockedAt, brushCells, cellValue, createMap, deleteMap, fillCells, paintCells, parseFocus, readLayer, rectCells, resizeCommand, resizeFile, resizeProblem, setStart,
   tilesetOf, valueProblem,
 } from '../src/studio/map/model.ts';
@@ -363,4 +364,100 @@ test('paint, save as texts, reopen, boot, draw both views and walk', () => {
   step(state, { ...IDLE, axisX: 1 }, 1 / 60);
   for (let i = 0; i < 60; i++) step(state, { ...IDLE, axisY: -1 }, 1 / 60);
   assert.ok(state.player.x !== x0 || state.player.y !== 10.5, 'the player walks on the new map');
+});
+
+// ---- Heights: wall height and ground level, painted like a layer -----------------------------
+
+test('wall height and ground level paint as one undo step, keep the file valid, and undo to no heights at all', () => {
+  const o = open();
+  const file = meadow(o);
+  assert.equal(file.heights, undefined, 'the starter\'s meadow has no heights');
+  assert.deepEqual(HEIGHT_MODES, ['walls', 'levels']);
+  assert.deepEqual([isHeightMode('walls'), isHeightMode('ground')], [true, false]);
+  assert.deepEqual(readHeights(file, 'walls'), new Uint8Array(file.width * file.height), 'no part reads as all 0');
+  const before = snapshot(o);
+  const cells = rectCells(file, { x: 4, y: 4 }, { x: 6, y: 5 });
+  const wall = paintCells(o.stack, file, 'walls', cells, 8);
+  assert.equal(wall.changed, 6);
+  assert.equal(o.stack.undoLabel, 'Paint 6 wall height cells');
+  const painted = meadow(o);
+  assert.equal(painted.heights!.walls!.length, painted.height, 'a whole part is made, one row for each row of the map');
+  assert.equal(painted.heights!.ground, undefined, 'the other part is not made');
+  for (const i of cells) assert.equal(readHeights(painted, 'walls')[i], 8);
+  assert.equal(readHeights(painted, 'walls').reduce((a, b) => a + b, 0), 6 * 8, 'and only those cells');
+  assert.ok(o.store.valid, JSON.stringify(o.store.problems));
+  paintCells(o.stack, meadow(o), 'levels', cells, 2, 'Rectangle of');
+  assert.equal(o.stack.undoLabel, 'Rectangle of 6 ground level cells');
+  assert.deepEqual(Object.keys(meadow(o).heights!).sort(), ['ground', 'walls']);
+  assert.ok(o.store.valid, JSON.stringify(o.store.problems));
+  o.stack.undo();
+  assert.equal(meadow(o).heights!.ground, undefined, 'undo takes the part away again');
+  o.stack.undo();
+  assert.equal(meadow(o).heights, undefined, 'and then the whole heights');
+  assert.equal(snapshot(o), before);
+  o.stack.redo();
+  o.stack.redo();
+  assert.equal(readPaintLayer(meadow(o), 'levels')[cells[0]!], 2);
+  // Painting what is there is no step.
+  assert.equal(paintCells(o.stack, meadow(o), 'walls', cells, 8).changed, 0);
+});
+
+test('height values are checked against their ranges, fill and picker read the heights, and resize keeps them', () => {
+  const o = open();
+  const file = meadow(o);
+  const limits = { kinds: 10, regions: 3 };
+  assert.equal(valueProblem('walls', HEIGHT_MAX.walls, limits), null);
+  assert.match(valueProblem('walls', HEIGHT_MAX.walls + 1, limits)!, /quarter tiles/);
+  assert.equal(valueProblem('levels', HEIGHT_MAX.levels, limits), null);
+  assert.match(valueProblem('levels', HEIGHT_MAX.levels + 1, limits)!, /ground level/);
+  assert.equal(HEIGHT_MAX.walls, 40);
+  assert.equal(HEIGHT_MAX.levels, 8);
+  // Fill: the joined cells of one value, on a height as on a layer.
+  paintCells(o.stack, file, 'walls', rectCells(file, { x: 10, y: 10 }, { x: 12, y: 12 }), 4);
+  const now = meadow(o);
+  assert.equal(fillCells(now, readPaintLayer(now, 'walls'), 11, 11).length, 9);
+  assert.equal(fillCells(now, readPaintLayer(now, 'walls'), 0, 0).length, now.width * now.height - 9, 'the 0 round it is one region');
+  // Resizing keeps what is there from the top left and stands new cells at 0.
+  const grown = resizeFile(now, now.width + 3, now.height + 2, SAND);
+  assert.equal(grown.heights!.walls!.length, grown.height);
+  assert.equal(readHeights(grown, 'walls')[11 * grown.width + 11], 4);
+  assert.equal(readHeights(grown, 'walls')[11 * grown.width + now.width + 1], 0);
+  assert.equal(grown.heights!.ground, undefined, 'a part that was absent stays absent');
+  const shrunk = resizeFile(now, 20, 20, SAND);
+  assert.equal(readHeights(shrunk, 'walls')[11 * 20 + 11], 4);
+  const noHeights = resizeFile(meadow(open()), 40, 30, SAND);
+  assert.equal(noHeights.heights, undefined);
+  o.stack.group('Resize', () => o.stack.run(resizeCommand('meadow', now.width + 3, now.height + 2, SAND)));
+  assert.ok(o.store.valid, JSON.stringify(o.store.problems));
+});
+
+test('a painted height is saved, reopened and drawn by the views: it is in the world, stops the view and shows in first person', () => {
+  const o = open();
+  const file = meadow(o);
+  // A row of tall wall in front of the start (10, 18), looking north, on open ground.
+  const cells = rectCells(file, { x: 9, y: 16 }, { x: 11, y: 16 });
+  paintCells(o.stack, file, 'walls', cells, 20);
+  paintCells(o.stack, meadow(o), 'levels', rectCells(file, { x: 9, y: 14 }, { x: 11, y: 14 }), 3);
+  assert.ok(o.store.valid, JSON.stringify(o.store.problems));
+  const plan = planSave(snapshotOf(coreStarter().stored, coreStarter().maps), o.store.value, o.store.maps);
+  assert.ok(plan.writes.some(f => f.path === 'maps/meadow.json'), 'the map file is written');
+  const text = plan.writes.find(f => f.path === 'maps/meadow.json')!.text;
+  assert.match(text, /"heights"/);
+  const maps = { ...coreStarter().maps, meadow: JSON.parse(text) };
+  const reopened = createProjectStore(structuredClone(coreStarter().stored), generatorNames(), maps);
+  assert.ok(reopened.valid, JSON.stringify(reopened.problems));
+  const { atlases } = readProject();
+  const { state } = bootProject(reopened.value, { maps: reopened.maps, atlases });
+  const at = (x: number, y: number) => y * state.map.width + x;
+  assert.equal(state.map.heights![at(10, 16)], 20, 'the wall height reaches the world the views draw');
+  assert.equal(state.map.levels![at(10, 14)], 3, 'and so does the ground level');
+  const baseline = bootProject(coreStarter().stored, { maps: coreStarter().maps, atlases }).state;
+  assert.equal(baseline.map.heights, undefined);
+  const withHeights = createFrame(160, 100);
+  const without = createFrame(160, 100);
+  state.player.angle = -Math.PI / 2;
+  baseline.player.angle = -Math.PI / 2;
+  drawFirstPerson(state, withHeights);
+  drawFirstPerson(baseline, without);
+  assert.notDeepEqual([...withHeights.data], [...without.data], 'first person draws the painted wall');
 });

@@ -3,7 +3,7 @@
 // preview runs them through `reveal` and `applyReveal` like every view does. Overlays are tints.
 
 import { type Rgb, hslToRgb, mix } from '../../core/color.ts';
-import { type DecodedMap, type LayerName, type MapFile, NO_OBJECT, decodeMap } from '../../content/map.ts';
+import { type DecodedMap, HEIGHT_LIMITS, type MapFile, NO_OBJECT, decodeMap } from '../../content/map.ts';
 import type { TilesetDef } from '../../content/project.ts';
 import { type Frame } from '../../render/frame.ts';
 import { tileColor } from '../../render/textures.ts';
@@ -11,6 +11,7 @@ import { DEFAULT_TUNING, type RevealTuning, applyReveal, quantize, reveal } from
 import { type AtlasImage, bindArt } from '../../world/art.ts';
 import { type MapSource, tileKinds, worldFromMap } from '../../world/authored.ts';
 import { type WorldMap, solidAt } from '../../world/map.ts';
+import type { PaintLayer } from './model.ts';
 import type { Viewport } from './view.ts';
 
 /** A map file decoded and turned into a world the renderer can sample, plus the arrays the editor patches. */
@@ -36,6 +37,10 @@ export function buildScene(file: MapFile, tileset: TilesetDef, image: AtlasImage
     regionIds: decoded.regionIds,
     encounters: decoded.encounters,
     regions: decoded.regions,
+    // The editor always holds both height arrays (all 0 when the file has none) so a stroke can write into them; the file
+    // keeps a part only once something is painted in it.
+    wallHeights: decoded.wallHeights ?? new Uint8Array(decoded.width * decoded.height),
+    groundLevels: decoded.groundLevels ?? new Uint8Array(decoded.width * decoded.height),
   };
   const world = worldFromMap(source, tileKinds(tileset.kinds), { x: 0, y: 0 });
   let artNote: string | null = null;
@@ -55,7 +60,7 @@ export function buildScene(file: MapFile, tileset: TilesetDef, image: AtlasImage
 }
 
 /** Write `value` into the cells of one layer of a scene, in the arrays the drawing reads. Used while a stroke is under way, before it becomes a command. */
-export function patchCells(scene: Scene, layer: LayerName, cells: readonly number[], value: number): void {
+export function patchCells(scene: Scene, layer: PaintLayer, cells: readonly number[], value: number): void {
   const { decoded, world } = scene;
   for (const i of cells) {
     switch (layer) {
@@ -79,6 +84,12 @@ export function patchCells(scene: Scene, layer: LayerName, cells: readonly numbe
         decoded.encounters[i] = value;
         world.encounters![i] = value;
         break;
+      case 'walls':
+        world.heights![i] = value;
+        break;
+      case 'levels':
+        world.levels![i] = value;
+        break;
     }
   }
 }
@@ -89,6 +100,8 @@ export interface Overlays {
   readonly encounters: boolean;
   readonly entities: boolean;
   readonly grid: boolean;
+  /** Tint each cell by its wall height or its ground level; `null` shows neither. */
+  readonly heights: 'walls' | 'levels' | null;
 }
 
 export interface DrawOptions {
@@ -106,11 +119,26 @@ const PAPER: Rgb = [0.97, 0.97, 0.94];
 
 /** The tint a region index wears in the region overlay. */
 export const regionTint = (hue: number): Rgb => hslToRgb([hue, 0.75, 0.5]);
+/** The tint a wall of `height` quarter tiles wears in the wall-height view: paler when low, deeper when tall. */
+export const wallTint = (height: number): Rgb => hslToRgb([28, 0.9, 0.8 - 0.55 * Math.min(1, height / HEIGHT_LIMITS.maxWall)]);
+/** The tint a ground of `level` wears in the ground-level view. */
+export const levelTint = (level: number): Rgb => hslToRgb([205, 0.8, 0.85 - 0.55 * Math.min(1, level / HEIGHT_LIMITS.maxLevel)]);
 /** The tint an encounter zone wears; zone 0 is none. Neighbouring numbers differ in hue. */
 export const zoneTint = (zone: number): Rgb => hslToRgb([(zone * 137.5) % 360, 0.8, 0.52]);
 
 /** The smallest zoom at which the grid and the entity marks are drawn; below it a tile is too small for either. */
 export const DETAIL_ZOOM = 6;
+
+/**
+ * What the reveal preview shows of heights: higher ground is paler, and a wall of some height darkens the foot of its tile,
+ * more the taller it stands, so a map with heights does not look flat in the preview. The views draw the real thing.
+ */
+export function shadeHeights(c: Rgb, u: number, v: number, wall: number, level: number): Rgb {
+  let out = c;
+  if (level > 0) out = mix(out, PAPER, Math.min(0.4, level * 0.05));
+  if (wall > 0 && v > 1 - Math.min(0.5, 0.1 + wall / HEIGHT_LIMITS.maxWall * 0.4)) out = mix(out, INK, 0.2 + 0.4 * Math.min(1, wall / HEIGHT_LIMITS.maxWall));
+  return out;
+}
 
 function setPixel(frame: Frame, x: number, y: number, c: Rgb): void {
   const i = (y * frame.width + x) * 4;
@@ -151,14 +179,22 @@ export function drawScene(frame: Frame, scene: Scene, view: Viewport, options: D
       else if (forced === 2) tints.push([OPEN, 0.5]);
       else if (solidAt(world, tx, ty)) tints.push([BLOCK, 0.22]);
     }
+    const wall = world.heights?.[i] ?? 0;
+    const level = world.levels?.[i] ?? 0;
+    if (o.heights === 'walls' && wall > 0) tints.push([wallTint(wall), 0.6]);
+    if (o.heights === 'levels' && level > 0) tints.push([levelTint(level), 0.6]);
     const marked = o.entities && zoom >= DETAIL_ZOOM && scene.entityCells.has(i);
     for (let py = ya; py < yb; py++) {
       const v = (py - y0 + 0.5) / zoom;
       for (let px = xa; px < xb; px++) {
         const u = (px - x0 + 0.5) / zoom;
         let c: Rgb;
-        if (params) c = applyReveal(tileColor(kind, quantize(u, params.texels), quantize(v, params.texels), tx, ty), params, hue);
-        else c = tileColor(kind, u, v, tx, ty);
+        // Heights are part of the picture, so the reveal sees them: shaded at the resolution the tile has, then through applyReveal.
+        if (params) {
+          const qu = quantize(u, params.texels);
+          const qv = quantize(v, params.texels);
+          c = applyReveal(shadeHeights(tileColor(kind, qu, qv, tx, ty), qu, qv, wall, level), params, hue);
+        } else c = tileColor(kind, u, v, tx, ty);
         for (const [tint, amount] of tints) c = mix(c, tint, amount);
         if (marked && Math.abs(u - 0.5) < 0.3 && Math.abs(v - 0.5) < 0.3) c = Math.abs(u - 0.5) > 0.2 || Math.abs(v - 0.5) > 0.2 ? INK : PAPER;
         if (o.grid && zoom >= DETAIL_ZOOM && (px === x0 || py === y0)) c = mix(c, INK, 0.3);
