@@ -35,7 +35,7 @@
 <body>
 <h1>GPU top-down renderer against the reference</h1>
 <p class="dim">The software view is drawn on the left and the WebGL2 view in the middle, from one state; on the right, where they differ, brighter the more (16 times the difference). The measure is D-02: at least 99.5% of pixels within 2 of 255 on every channel, none off by more than 16. How to read this page and what to look for: <code>docs/GL.md</code>, &ldquo;Checking it in a browser&rdquo;.</p>
-<p class="dim">Only the top-down view has a GPU drawing; chase and first person are software only, and nothing here shows them.</p>
+<p class="dim">Only the top-down ground has a GPU drawing; chase and first person are software only (<code>docs/GL.md</code>, &ldquo;Why first person and chase have none&rdquo;), so nothing here shows them. The run-time switch the player and the Playtest use (Settings, &ldquo;GPU ground&rdquo;) is checked with the last button and the second list in <code>docs/GL.md</code>.</p>
 <p id="failure" role="alert" hidden></p>
 <p id="gpu-info"></p>
 <div class="row">
@@ -45,6 +45,7 @@
   <button id="draw" type="button">Draw</button>
   <button id="all" type="button">Run every scene</button>
   <button id="time" type="button">Time 120 frames</button>
+  <button id="lose" type="button">Lose the context, then restore it</button>
   <label><input id="live" type="checkbox"> Live: walk with the arrow keys</label>
 </div>
 <p id="scene-text" class="dim"></p>

@@ -87,12 +87,12 @@ test('menus, growth and settings read in French in Tickwood', () => {
     assert.deepEqual(pause.items.map(i => i.label), ['Groupe', 'Sac', 'Index', 'Carnet', 'Réserve', 'Carte du monde', 'Sauvegarder', 'Réglages', 'Reprendre']);
     const growth = growthLines({ type: 'creature-changed', from: 'cogsprout', into: 'cogbloom', level: 14, where: 'party', index: 0, learned: ['cog-whirl'], pending: [] }, state);
     assert.deepEqual(growth, ['Ton Cogsprout s\'est accordé à sa terre. Voici Cogbloom !', 'Cogbloom connaît maintenant Tourbillon d\'engrenage.']);
-    let values = { defaultView: 'topdown', fov: 66.8, turnSpeed: 1, headBob: false, fixedHorizon: false, reducedMotion: false, stageCues: false, volume: 1, muted: false, highContrast: false, prompt: true, groundDisplay: true, hintsSeen: [] } as ReturnType<SettingsEnv['values']>;
+    let values = { defaultView: 'topdown', fov: 66.8, turnSpeed: 1, headBob: false, fixedHorizon: false, reducedMotion: false, stageCues: false, volume: 1, muted: false, highContrast: false, prompt: true, groundDisplay: true, gpuGround: false, hintsSeen: [] } as ReturnType<SettingsEnv['values']>;
     let language = 'fr';
     const env: SettingsEnv = { values: () => values, change: p => { values = { ...values, ...p }; }, languages: ['en', 'es', 'fr'], language: () => language, chooseLanguage: c => { language = c; } };
     const settings = createSettingsScreen(env);
     assert.equal(settings.title, 'Réglages');
-    assert.deepEqual(settings.items.map(i => i.label), ['Départ: Vue de dessus', 'Champ de vision: 67', 'Rotation: 1.00', 'Balancement: non', 'Horizon fixe: non', 'Mouvement réduit: non', 'Marques d\'étape: non', 'Contraste élevé: non', 'Invite d\'action: oui', 'Affichage au sol: oui', 'Conseils: 0 sur 4 montrés', 'Langue: Français', 'Volume: 100%', 'Muet: non', 'Retour']);
+    assert.deepEqual(settings.items.map(i => i.label), ['Départ: Vue de dessus', 'Champ de vision: 67', 'Rotation: 1.00', 'Balancement: non', 'Horizon fixe: non', 'Mouvement réduit: non', 'Marques d\'étape: non', 'Contraste élevé: non', 'Invite d\'action: oui', 'Affichage au sol: oui', 'Sol par le GPU: non', 'Conseils: 0 sur 4 montrés', 'Langue: Français', 'Volume: 100%', 'Muet: non', 'Retour']);
     assert.equal(settings.items[0]!.detail, 'Où commence la partie');
   });
   assert.equal(createPauseMenu().title, 'Paused');

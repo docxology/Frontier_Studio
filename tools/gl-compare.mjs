@@ -133,6 +133,29 @@ function runAll() {
   $('timing').textContent = `${gpuRows.length} of ${results.length} scenes drawn by the GPU; the largest channel difference over them is ${worst} of 255; ${gpuRows.filter(r => !r.meetsD02).length} fail D-02.`;
 }
 
+/**
+ * The context-loss path the player and the Playtest rely on (src/gl/webgl.ts): lose the context with WEBGL_lose_context, draw (the
+ * picture must be the reference's, with the reason 'context was lost'), restore it, draw again (the GPU's picture, drawn from a program
+ * and textures made again). The result is written under the table and into window.__glCompare.contextLoss.
+ */
+async function loseAndRestore() {
+  const gl = gpuCanvas.getContext('webgl2');
+  const ext = gl && gl.getExtension('WEBGL_lose_context');
+  const out = $('timing');
+  if (!ext) { out.textContent = 'This browser gives no WEBGL_lose_context, so the loss cannot be staged here.'; return; }
+  const scene = scenes.find(s => s.id === select.value);
+  const steps = [];
+  const note = (what, r) => steps.push({ step: what, renderer: r.report ? r.report.renderer : 'none', reasons: r.report ? r.report.reasons : [], meetsD02: r.meets });
+  note('before', runScene(scene, boot, gpu));
+  ext.loseContext();
+  note('lost', runScene(scene, boot, gpu));
+  ext.restoreContext();
+  for (let i = 0; i < 100 && gl.isContextLost(); i++) await new Promise(resolve => setTimeout(resolve, 20));
+  note(gl.isContextLost() ? 'restore requested; still lost after 2 s' : 'restored', runScene(scene, boot, gpu));
+  window.__glCompare.contextLoss = steps;
+  out.textContent = steps.map(s => `${s.step}: ${s.renderer}${s.reasons.length ? ` (${s.reasons.join(' ')})` : ''}${s.renderer === 'gpu' ? (s.meetsD02 ? ', meets D-02' : ', FAILS D-02') : ''}`).join(' | ');
+}
+
 function timeFrames() {
   const scene = scenes.find(s => s.id === select.value);
   const state = boot();
@@ -188,6 +211,7 @@ $('draw').addEventListener('click', () => { try { drawOne(); } catch (e) { fail(
 $('scene').addEventListener('change', () => { try { drawOne(); } catch (e) { fail(e); } });
 $('scale').addEventListener('change', () => { try { drawOne(); } catch (e) { fail(e); } });
 $('all').addEventListener('click', () => { try { runAll(); } catch (e) { fail(e); } });
+$('lose').addEventListener('click', () => loseAndRestore().catch(fail));
 $('time').addEventListener('click', () => { try { timeFrames(); } catch (e) { fail(e); } });
 $('game').addEventListener('change', () => { start().catch(fail); });
 $('live').addEventListener('change', () => {

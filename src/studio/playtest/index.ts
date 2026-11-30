@@ -18,7 +18,9 @@ import { anyUi, mergeUi, routeUi, type MenuLevels } from '../../input/interface.
 import { createFrame } from '../../render/frame.ts';
 import { createViewSet } from '../../render/views.ts';
 import { setLook } from '../../ui/look.ts';
-import { startView } from '../../sim/view.ts';
+import { TOPDOWN, startView } from '../../sim/view.ts';
+import { createGroundSwitch } from '../../gl/switch.ts';
+import { createGlTopDownFor } from '../../gl/webgl.ts';
 import { fitCanvas } from './fit.ts';
 import { createMomentsOverlay } from '../../render/moments.ts';
 import { setMissingGlyphHandler } from '../../render/text.ts';
@@ -137,7 +139,8 @@ function createSession(ctx: WorkshopContext): Session {
 
   // The game, booted from whatever valid project the store holds.
   let game: { project: Project; state: GameState } | null = null;
-  let views = createViewSet(); // the frame and drawing of each view, rebuilt for each game's own frame sizes (X-10)
+  const ground = createGroundSwitch(() => settings.get().gpuGround, () => createGlTopDownFor(document.createElement('canvas'))); // R-08: the top-down ground by WebGL2 when the Settings row is on
+  let views = createViewSet({}, { [TOPDOWN]: ground.view }); // the frame and drawing of each view, rebuilt for each game's own frame sizes (X-10)
   let booted: unknown = Symbol('nothing booted yet');
   let bootedMaps: unknown = null; // S-09: the map files the running game was booted from
   let held: { project: Project; state: GameState } | null = null; // S-09: the last game, kept through a stretch of invalid edits
@@ -247,7 +250,7 @@ function createSession(ctx: WorkshopContext): Session {
     else plan.commit();
     return plan;
   };
-  const buildPause = () => createPauseMenu(pauseEnv(need().project, () => need().state, menuChange, settings));
+  const buildPause = () => createPauseMenu(pauseEnv(need().project, () => need().state, menuChange, settings, ground.status));
   const openPause = () => {
     if (battle.active) return;
     menu = openMenu(buildPause());
@@ -348,7 +351,7 @@ function createSession(ctx: WorkshopContext): Session {
         game = bootCarrying(store, previous, g => autosave.resume(g));
         // A game that has not begun starts in the view the player chose in settings; a resumed or carried one keeps its own.
         // The game's own look and frame sizes (X-10); a game that sets none gets the engine's.
-        views = createViewSet(game.project.presentation?.frames);
+        views = createViewSet(game.project.presentation?.frames, { [TOPDOWN]: ground.view });
         setLook(game.project.presentation?.palette);
         if (game.state.time === 0) {
           const chosen = settings.get().defaultView;

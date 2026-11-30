@@ -31,6 +31,8 @@ export interface Settings {
   readonly prompt: boolean;
   /** The ground-view display the exported player draws: compass, corner map and the region's name (the held tool and reticle belong to the picture and are not switched off); on unless turned off. */
   readonly groundDisplay: boolean;
+  /** Draw the top-down ground with WebGL2 instead of the CPU view (src/gl/switch.ts). Off unless turned on; the CPU view stays the reference and the fallback. */
+  readonly gpuGround: boolean;
   /** The first-minute hints already shown (`HINTS` in src/ui/notices.ts), so each is shown once. Kept with the game's settings, so "show them again" is an empty list. */
   readonly hintsSeen: readonly string[];
   /** The difficulty a new game starts on: the id of one of the project's presets, or null for the project's own rules. An id the game does not have means the standard. A game in progress keeps its own choice. */
@@ -99,6 +101,7 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
     fixedHorizon: false,
     prompt: true,
     groundDisplay: true,
+    gpuGround: false,
     hintsSeen: [],
     difficulty: null,
   };
@@ -178,7 +181,7 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     return base;
   }
   const r = raw as Record<string, unknown>;
-  const flag = (name: 'reducedMotion' | 'highContrast' | 'stageCues' | 'muted' | 'headBob' | 'fixedHorizon' | 'prompt' | 'groundDisplay', fallback: boolean): boolean => {
+  const flag = (name: 'reducedMotion' | 'highContrast' | 'stageCues' | 'muted' | 'headBob' | 'fixedHorizon' | 'prompt' | 'groundDisplay' | 'gpuGround', fallback: boolean): boolean => {
     if (r[name] === undefined) return fallback;
     if (typeof r[name] === 'boolean') return r[name] as boolean;
     notes.push(`Saved '${name}' was not true or false; using the default.`);
@@ -234,6 +237,7 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     fixedHorizon: flag('fixedHorizon', base.fixedHorizon),
     prompt: flag('prompt', base.prompt),
     groundDisplay: flag('groundDisplay', base.groundDisplay),
+    gpuGround: flag('gpuGround', base.gpuGround),
     hintsSeen,
     difficulty,
   };

@@ -19,12 +19,12 @@ export { bagEntries };
  * The Settings screen of the pause menu, wired to the studio's settings store: the same store the header's drawer shows,
  * so a change made in either is the one the other shows. A choice of language is kept in the store and shown at once.
  */
-export function studioSettingsEnv(settings: StudioSettings, project: Pick<Project, 'languages' | 'difficulties'>, state?: () => GameState, act?: (action: MenuAction) => MenuPlan): SettingsEnv {
+export function studioSettingsEnv(settings: StudioSettings, project: Pick<Project, 'languages' | 'difficulties'>, state?: () => GameState, act?: (action: MenuAction) => MenuPlan, gpuStatus?: () => string | null): SettingsEnv {
   const values = (): SettingsValues => {
     const s = settings.get();
     return {
       defaultView: s.defaultView, reducedMotion: s.reducedMotion, stageCues: s.stageCues, volume: s.volume, muted: s.muted, fov: s.fov, turnSpeed: s.turnSpeed,
-      headBob: s.headBob, fixedHorizon: s.fixedHorizon, highContrast: s.highContrast, prompt: s.prompt, groundDisplay: s.groundDisplay, hintsSeen: s.hintsSeen,
+      headBob: s.headBob, fixedHorizon: s.fixedHorizon, highContrast: s.highContrast, prompt: s.prompt, groundDisplay: s.groundDisplay, gpuGround: s.gpuGround, hintsSeen: s.hintsSeen,
     };
   };
   return {
@@ -37,6 +37,7 @@ export function studioSettingsEnv(settings: StudioSettings, project: Pick<Projec
       setLanguage(resolveLanguage(code, project));
     },
     notes: () => settings.notes(),
+    ...(gpuStatus === undefined ? {} : { gpuStatus }),
     ...(state && act ? difficultyChoices(project, state, tr, () => t('settings.difficultyStandard'), act, id => settings.update({ difficulty: id })) ?? {} : {}),
   };
 }
@@ -46,8 +47,8 @@ export function studioSettingsEnv(settings: StudioSettings, project: Pick<Projec
  * loading a save replaces it. Every change the screens make is a `MenuAction` handed to `act` (by default done to the state);
  * the Playtest, while recording, hands in one that also records it.
  */
-export function pauseEnv(project: Project, state: () => GameState, act?: (action: MenuAction) => MenuPlan, settings?: StudioSettings): PauseEnv {
-  return { ...build(project, state, tr, act), ...(settings ? { settings: studioSettingsEnv(settings, project, state, act ?? (action => applyMenuAction(state(), action))) } : {}) };
+export function pauseEnv(project: Project, state: () => GameState, act?: (action: MenuAction) => MenuPlan, settings?: StudioSettings, gpuStatus?: () => string | null): PauseEnv {
+  return { ...build(project, state, tr, act), ...(settings ? { settings: studioSettingsEnv(settings, project, state, act ?? (action => applyMenuAction(state(), action)), gpuStatus) } : {}) };
 }
 
 /**

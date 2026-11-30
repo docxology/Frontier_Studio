@@ -37,7 +37,7 @@ entries.
 | The views and what they draw | `views`, `parity`, `render-fast`, `golden`, `bench`, `camera`, `chase`, `triple-view`, `view-registry`, `pitch`, `door`, `presentation`, `transition`, `billboard`, `figures`, `atlas`, `heights`, `hud`, `worldmap`, `comfort`, `text`, `menu`, `single-writer` |
 | The simulation | `walk`, `interact`, `entities`, `events`, `script`, `script-maps`, `staging`, `rest`, `warps`, `map`, `map-model`, `generators`, `replay`, `recording-state`, `determinism`, `save`, `storage` |
 | Creatures and battles | `creature`, `creature-art`, `creature-sprites`, `party`, `growth`, `growth-play`, `battle`, `battles`, `battle-items`, `battle-screen`, `battle3d`, `capture`, `rules`, `moves-and-storage`, `opponent`, `challengers`, `encounters` |
-| The GPU renderer | `gl`, `gl-compare`, `glsl` |
+| The GPU renderer | `gl`, `gl-compare`, `gl-switch`, `glsl` |
 | Input | `input`, `interface-input`, `touch`, `settings`, `player-settings` |
 | The exported player | `player-page`, `player-saves`, `player-screens`, `journal`, `player-hints`, `player-access` |
 | Sound | `audio`, `audio.reveal`, `audio-render`, `region-music`, `sound-workshop` |
