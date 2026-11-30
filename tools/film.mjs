@@ -20,7 +20,8 @@ import { drawTopDown } from '../src/render/topdown.ts';
 import { decodeBattleAction } from '../src/sim/battles.ts';
 import { mapsOf } from '../src/sim/maps.ts';
 import { decodeMenuAction } from '../src/sim/menu-actions.ts';
-import { REPLAY_DT, VIEW_CODE, checkRecording, digest, newGame, stepCount } from '../src/sim/replay.ts';
+import { REPLAY_DT, checkRecording, digest, newGame, stepCount } from '../src/sim/replay.ts';
+import { viewOfCode } from '../src/sim/view.ts';
 import { VIEW_ORDER } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
 import { bindArt } from '../src/world/art.ts';
@@ -47,7 +48,6 @@ const GAP_RGBA = [141, 143, 148, 255];
 
 /** Where a format-1 toggle goes from `view`: a recording made when there were two views flips between top-down and first person. */
 const legacyView = view => (view === 'topdown' ? 'firstperson' : 'topdown');
-const viewOfCode = code => VIEW_ORDER.find(v => VIEW_CODE[v] === code);
 
 /** Gives every map of the game the art of its tileset, as booting a project does, so the film shows the tiles the player sees. Drawing only: the step never reads it. */
 function bindWorldArt(state, game) {
