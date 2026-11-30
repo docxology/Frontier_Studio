@@ -4,6 +4,7 @@
 import { SIGHT_CAP } from '../reveal/reveal.ts';
 import type { WorldMap } from './map.ts';
 import { cachedVisible, type SightCache } from './sight.ts';
+import * as trig from '../core/trig.ts';
 
 export interface ExplorationField {
   readonly width: number;
@@ -22,7 +23,7 @@ export function valueAt(field: ExplorationField, x: number, y: number): number {
 }
 
 function raiseTile(field: ExplorationField, x: number, y: number, cx: number, cy: number, radius: number, amount: number, cap: number): void {
-  const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+  const d = trig.length(x + 0.5 - cx, y + 0.5 - cy);
   if (d >= radius) return;
   const i = y * field.width + x;
   const v = field.values[i]!;

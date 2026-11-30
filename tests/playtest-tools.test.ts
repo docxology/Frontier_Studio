@@ -359,7 +359,7 @@ test('a recording file is replayed and its digest compared', () => {
   assert.equal(good.ran, true);
   assert.equal(good.matched, true, good.message);
   assert.ok(good.state && good.steps > 0);
-  assert.equal(digest(good.state), good.actual);
+  assert.equal(digest(good.state, JSON.parse(text).format), good.actual);
   assert.match(good.message, /matched/);
   const bad = JSON.parse(text);
   bad.digest = '0000000000000000';

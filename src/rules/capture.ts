@@ -2,6 +2,8 @@
 // are a plain function of what is known, and the outcome is one draw from a generator the caller
 // owns. The formulas and the reasons for them are in docs/RULES.md.
 
+import * as trig from '../core/trig.ts';
+
 /** What the odds are made of. */
 export interface CaptureInput {
   /** The target's current vigor, and its maximum. */
@@ -41,7 +43,7 @@ const unit = (x: number): number => (Number.isFinite(x) ? Math.max(0, Math.min(1
 /** How near two hues are on the wheel: 1 when equal, 0 when opposite, 0.5 a quarter turn apart. */
 export function hueAccord(a: number | null, b: number | null): number {
   if (a === null || b === null) return NEUTRAL_ACCORD;
-  return (1 + Math.cos((a - b) * RAD)) / 2;
+  return (1 + trig.cos((a - b) * RAD)) / 2;
 }
 
 /** The share of vigor the target has lost: 0 at full, 1 at none. */

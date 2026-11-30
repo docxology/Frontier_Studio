@@ -323,7 +323,7 @@ test('the story joins the digest only once it has moved: a fresh game digests as
 test('recordings of five and seven entries still replay, and nine entries are checked', () => {
   const { project, maps, state } = build();
   void state;
-  const five: Recording = { format: 1, project: 'starter', seed: 0, map: 'meadow', runs: [[30, 1, 0, 0, 0]], digest: '' };
+  const five: Recording = { format: 3, project: 'starter', seed: 0, map: 'meadow', runs: [[30, 1, 0, 0, 0]], digest: '' };
   const live = bootProject(project, { maps }).state;
   run(live, 30, { ...IDLE, axisX: 1 });
   assert.equal(replay(project, { ...five, digest: digest(live) }, maps).digest, digest(live));

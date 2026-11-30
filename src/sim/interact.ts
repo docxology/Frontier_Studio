@@ -28,6 +28,7 @@ import { INTERACT_REACH, INTERACT_WIDTH, blockedByEntity, isInteractable, type E
 import { inBounds, kindAt, solidAt } from '../world/map.ts';
 import { interactWith } from './script.ts';
 import type { GameState } from './state.ts';
+import * as trig from '../core/trig.ts';
 
 /** How far ahead a target can be, in tiles from the player to the target's middle. */
 export const TARGET_REACH = INTERACT_REACH;
@@ -54,7 +55,7 @@ const STEP = 0.05;
 function clearTo(state: GameState, px: number, py: number, tx: number, ty: number): boolean {
   const mx = tx + 0.5;
   const my = ty + 0.5;
-  const length = Math.hypot(mx - px, my - py);
+  const length = trig.length(mx - px, my - py);
   const fromX = Math.floor(px);
   const fromY = Math.floor(py);
   for (let d = 0; d < length; d += STEP) {
@@ -69,15 +70,15 @@ function clearTo(state: GameState, px: number, py: number, tx: number, ty: numbe
 /** The thing the player is pointing at, or null. See the header for the rule. */
 export function target(state: GameState, reach = TARGET_REACH): Target | null {
   const { player, map, entities, litBeacons } = state;
-  const fx = Math.cos(player.angle);
-  const fy = Math.sin(player.angle);
+  const fx = trig.cos(player.angle);
+  const fy = trig.sin(player.angle);
   const found: Target[] = [];
   const consider = (mx: number, my: number): number | null => {
     const dx = mx - player.x;
     const dy = my - player.y;
     const ahead = dx * fx + dy * fy;
     const aside = Math.abs(dx * fy - dy * fx);
-    const distance = Math.hypot(dx, dy);
+    const distance = trig.length(dx, dy);
     return ahead > 0 && aside <= INTERACT_WIDTH && distance <= reach ? distance : null;
   };
   for (const e of entities) {
@@ -106,7 +107,7 @@ function underfoot(state: GameState): Target | null {
   let best: Target | null = null;
   for (const e of entities) {
     if (e.blocks || !isInteractable(e) || Math.floor(e.x) !== tx || Math.floor(e.y) !== ty) continue;
-    const distance = Math.hypot(e.x - player.x, e.y - player.y);
+    const distance = trig.length(e.x - player.x, e.y - player.y);
     if (best === null || distance < best.distance) best = { type: 'entity', x: tx, y: ty, distance, lit: false, entity: e, kind: e.kind };
   }
   return best;

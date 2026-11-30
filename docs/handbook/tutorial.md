@@ -742,7 +742,7 @@ What the tuning does not reach is also worth knowing: the Mono stage shows one h
 
 A recording is the player's movement and interactions, step by step, with the digest of the game state it ended in. Replaying it runs the simulation again and compares digests, so a recording is a regression test for your story.
 
-**In the studio.** In the Playtest, open **Tools**, press **Record**, walk, press **Stop**, then **Download recording**; the file is named `<project id>-recording.json`. Put it at `games/first-route/recordings/walk.json`. Record restarts the game from its start. Menu input and anything done with the tools are not recorded, which is why the tools are off and the pause menu is closed while recording. **Load and replay**, in the same panel, runs a recording file in the open project and says whether it ended in its digest ([playtest.md](playtest.md)).
+**In the studio.** In the Playtest, open **Tools**, press **Record**, walk, press **Stop**, then **Download recording**; the file is named `<project id>-recording.json`. Put it at `games/first-route/recordings/walk.json`. Record restarts the game from its start. The pause menu's changes to the party and the bag are recorded; opening screens and anything done with the tools are not, which is why the tools are off while recording. **Load and replay**, in the same panel, runs a recording file in the open project and says whether it ended in its digest ([playtest.md](playtest.md)).
 
 **By hand or with an agent.** A recording can also be made by driving `record` in `src/sim/replay.ts` from a script. Either way, replay it:
 

@@ -4,6 +4,7 @@
 // always the short way round the hue wheel.
 
 import type { WorldMap } from './map.ts';
+import * as trig from '../core/trig.ts';
 
 /** Tiles across which a neighbour's hue begins to show: the blend ends this far from the other region. */
 export const BLEND_TILES = 2;
@@ -112,7 +113,7 @@ export function hueAt(map: WorldMap, wx: number, wy: number): number {
       const r = map.regions[y * map.width + x]!;
       if (r === own) continue;
       const dx = wx < x ? x - wx : wx > x + 1 ? wx - (x + 1) : 0;
-      const d = Math.hypot(dx, dy);
+      const d = trig.length(dx, dy);
       const seen = CLOSEST[r]!;
       if (d < BLEND_TILES && (seen < 0 || d < seen)) {
         if (seen < 0) SEEN[seenCount++] = r;
