@@ -49,7 +49,7 @@ export const detailAt = (e: number, tuning: RevealTuning): Detail => detailInto(
 export type Sampler = (out: Float64Array, u: number, v: number) => void;
 
 /** 4 by 4 ordered-dither thresholds, (k + 0.5) / 16, so a weight of 0 never picks the finer level and a weight near 1 nearly always does. */
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((k) => (k + 0.5) / 16);
+export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((k) => (k + 0.5) / 16);
 
 const OTHER = new Float64Array(3);
 

@@ -15,6 +15,7 @@ Each folder is a layer, and each has its own guide with a table of its files. Th
 | [content](content/README.md) | The project and map formats, scripts as data, string tables, validation, migration. |
 | [sim](sim/README.md) | Game state, intents, the fixed step, events, scripts, battles, saves, recordings. |
 | [render](render/README.md) | The three views (top-down, chase, first person), the battle picture, text, the heads-up display, camera and overlays. |
+| [gl](gl/README.md) | An opt-in WebGL2 drawing of the top-down ground that falls back to the reference, and the measure it is held to. |
 | [ui](ui/README.md) | Dialogue, menus, the battle screen's presentation and the interface words. |
 | [input](input/README.md) | Keyboard, pointer, gamepad and touch reduced to an intent and interface actions. |
 | [settings](settings/README.md) | The settings store the studio page and the exported player both use. |
@@ -28,7 +29,7 @@ Each folder is a layer, and each has its own guide with a table of its files. Th
 
 ## Rules that hold in every layer
 
-- Layers import only what `tools/boundaries.mjs` lists for them. The layers marked headless there (`core`, `reveal`, `world`, `rules`, `content`, `sim`, `render`, `ui`, `settings`, `runtime`, `engine`) must not name a browser global, so the tests can drive them in Node. The other layers take the browser objects they need as parameters or are the browser-facing edge.
+- Layers import only what `tools/boundaries.mjs` lists for them. The layers marked headless there (`core`, `reveal`, `world`, `rules`, `content`, `sim`, `render`, `gl`, `ui`, `settings`, `runtime`, `engine`) must not name a browser global, so the tests can drive them in Node. The other layers take the browser objects they need as parameters or are the browser-facing edge.
 - No outside dependencies. Every import is relative and names its file with the `.ts` ending.
 - Only erasable TypeScript: no `enum`, no `namespace`, no constructor parameter properties. Node and `tools/build.mjs` strip types and nothing else.
 - Write each `import` and `export ... from` statement on one line. The layer gate (`tools/boundaries.mjs`) and the export walk (`tools/export.mjs`) read imports line by line, so a statement split across lines is invisible to both: the gate does not check it and the export may leave its target out. The desktop bundler (`tools/package/bundle.mjs`) wants each `import` to start its line. Modules the exported game reaches must follow this strictly.

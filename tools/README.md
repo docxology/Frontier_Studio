@@ -34,6 +34,7 @@ The command-line tools: the gate, local CI, the build, export and packaging, the
 | `lib.mjs` | Shared by the tools: `ROOT`, `walk`, `isMain`, and the Node and toolchain pin checks. |
 | `bake-map.mjs` | Runs a world generator and writes the result as a map file of a game, keeping hand-authored entities, warps, zones, stamps and heights from an existing file. |
 | `paint-encounters.mjs` | Paints encounter zones onto a map's encounter layer from the ground kind and region. |
+| `gl-compare.html`, `gl-compare.mjs` | The page that draws each scene of `src/gl/compare.ts` with the software view and with the WebGL2 view of a real browser, side by side with their difference and D-02's verdict (`/tools/gl-compare.html?game=<id>` on the studio server). See [docs/GL.md](../docs/GL.md). |
 | `golden.mjs` | Golden frames: compares fresh renders of fixed scenes in the three views with `tests/golden/`; `--record` re-records on purpose. |
 | `reveal-golden.mjs` | Compares the reveal contract with `tests/reveal.golden.json`; `--record` rewrites it. |
 | `rerecord.mjs` | Re-stamps the stored digest of every recording of every game after a deliberate change of behaviour. |

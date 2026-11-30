@@ -13,7 +13,7 @@ export interface MistOptions {
 }
 
 /** Noise layers: scale in tiles, drift velocity in tiles per second, weight. */
-const LAYERS = [
+export const MIST_LAYERS = [
   { scale: 0.35, vx: 0.18, vy: 0.07, weight: 0.55, seed: 11 },
   { scale: 0.9, vx: -0.12, vy: 0.2, weight: 0.3, seed: 29 },
   { scale: 2.3, vx: 0.3, vy: -0.16, weight: 0.15, seed: 47 },
@@ -28,7 +28,7 @@ interface Cell {
   h01: number;
   h11: number;
 }
-const CELLS: Cell[] = LAYERS.map(() => ({ ix: Number.NaN, iy: Number.NaN, h00: 0, h10: 0, h01: 0, h11: 0 }));
+const CELLS: Cell[] = MIST_LAYERS.map(() => ({ ix: Number.NaN, iy: Number.NaN, h00: 0, h10: 0, h01: 0, h11: 0 }));
 
 function valueNoise(x: number, y: number, seed: number, cell: Cell): number {
   const ix = Math.floor(x);
@@ -54,8 +54,8 @@ function valueNoise(x: number, y: number, seed: number, cell: Cell): number {
 export function mistNoise(wx: number, wy: number, time: number, options: MistOptions = {}): number {
   const t = options.reducedMotion ? 0 : time;
   let n = 0;
-  for (let i = 0; i < LAYERS.length; i++) {
-    const l = LAYERS[i]!;
+  for (let i = 0; i < MIST_LAYERS.length; i++) {
+    const l = MIST_LAYERS[i]!;
     n += l.weight * valueNoise((wx + l.vx * t) * l.scale, (wy + l.vy * t) * l.scale, l.seed, CELLS[i]!);
   }
   return clamp(n, 0, 1);

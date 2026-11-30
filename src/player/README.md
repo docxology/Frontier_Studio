@@ -2,7 +2,7 @@
 
 The page an exported game runs: it fetches `./project.json`, the map files, the string tables and the atlas images the project names, boots the project and runs the fixed-step loop. There is no studio and no inspector. It is playable from a phone by link alone: the page forbids zoom and scrolling, waits behind a start card for a first tap or key (and again after the page was hidden), draws touch controls on a touch screen, plays sound when the browser has Web Audio, and scales the canvas by whole device pixels. All three views are offered ([docs/TRIPLE_VIEW.md](../../docs/TRIPLE_VIEW.md)). What an export contains, and how it is packaged, is in [docs/EXPORT.md](../../docs/EXPORT.md). Layer map: [src/README.md](../README.md).
 
-**Imports:** `core`, `reveal`, `world`, `rules`, `content`, `sim`, `render`, `ui`, `input`, `settings`, `audio`, `runtime`, `web` (everything except `studio` and `app`). Not headless.
+**Imports:** `core`, `reveal`, `world`, `rules`, `content`, `sim`, `render`, `gl`, `ui`, `input`, `settings`, `audio`, `runtime`, `web` (everything except `studio` and `app`). Not headless.
 
 | File | What it holds |
 |------|---------------|

@@ -41,6 +41,7 @@ This page indexes every document under `docs/`, the handbook in `docs/handbook/`
 | [API.md](API.md) | Every export of the engine with its signature, its one-line comment and whether it is stable or experimental, written from `src/engine/index.ts` by `tools/api-docs.mjs`. |
 | [EXPORT.md](EXPORT.md) | What an export writes and what the exported player does, the provenance and credits it carries, the desktop folder made from it, and the public static site and how it is published. |
 | [PERFORMANCE.md](PERFORMANCE.md) | The frame budget, how it is measured, what was measured for the three views, and why the renderers are fast. |
+| [GL.md](GL.md) | The opt-in WebGL2 drawing of the top-down ground: what it draws and refuses, how it is generated from the reveal's numbers, what is held in Node and what only a browser can show, and how to compare it with the reference in Chrome. |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | The path from a clone to a first change: five commands to a green gate, how to pick an issue, the shape of a change, re-recording golden frames and recordings, rendering the manuscripts. The rules themselves are [../AGENTS.md](../AGENTS.md). |
 | [TESTING.md](TESTING.md) | How the tests are organised and run (every test file, by area), their shared support code, and the stored references: the golden frames, the reveal table, the recordings and the parity references. |
 
@@ -106,6 +107,7 @@ When a fact changes, change its owner and check the documents that link to it.
 | Why a choice was made | [DECISIONS.md](DECISIONS.md) |
 | Commands and options of the tools | [CLI.md](CLI.md), [EXPORT.md](EXPORT.md) |
 | Frame budgets | [PERFORMANCE.md](PERFORMANCE.md) |
+| The WebGL2 renderer: what it covers, its measure against the reference, the browser checklist | [GL.md](GL.md) |
 | The three views, the chase camera, how the player switches views | [TRIPLE_VIEW.md](TRIPLE_VIEW.md) |
 | Which language and view an exported game starts in | [PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Text in more than one language" |
 | The public site and how it is published | [EXPORT.md](EXPORT.md) |

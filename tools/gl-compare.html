@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU top-down renderer: comparison with the reference</title>
+<style>
+  :root { --ink: #17181c; --panel: #202228; --line: #34373f; --text: #e6e4de; --dim: #9a9aa2; --good: #7fd18b; --bad: #f0b4a8; --warn: #f3d58a; font: 14px/1.45 ui-sans-serif, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--ink); color: var(--text); }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  p, li { max-width: 80ch; }
+  .dim { color: var(--dim); }
+  code, pre { font: 12px ui-monospace, monospace; }
+  label, button, select, input { font: inherit; color: var(--text); }
+  button, select, input[type="text"] { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; }
+  button { cursor: pointer; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--warn); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 10px 0; }
+  .views { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0; }
+  figure { margin: 0; }
+  figcaption { color: var(--dim); margin-bottom: 4px; }
+  canvas { image-rendering: pixelated; background: #000; border: 1px solid var(--line); display: block; }
+  #verdict { font-weight: 600; }
+  #verdict.good { color: var(--good); }
+  #verdict.bad { color: var(--bad); }
+  #fallback { color: var(--warn); }
+  #failure { white-space: pre-wrap; color: var(--bad); }
+  table { border-collapse: collapse; margin: 8px 0; }
+  th, td { text-align: left; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--line); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  pre { background: var(--panel); padding: 8px; overflow: auto; max-height: 16em; }
+</style>
+</head>
+<body>
+<h1>GPU top-down renderer against the reference</h1>
+<p class="dim">The software view is drawn on the left and the WebGL2 view in the middle, from one state; on the right, where they differ, brighter the more (16 times the difference). The measure is D-02: at least 99.5% of pixels within 2 of 255 on every channel, none off by more than 16. How to read this page and what to look for: <code>docs/GL.md</code>, &ldquo;Checking it in a browser&rdquo;.</p>
+<p class="dim">Only the top-down view has a GPU drawing; chase and first person are software only, and nothing here shows them.</p>
+<p id="failure" role="alert" hidden></p>
+<p id="gpu-info"></p>
+<div class="row">
+  <label>Game <input id="game" type="text" size="14"></label>
+  <label>Scene <select id="scene"></select></label>
+  <label>Scale <select id="scale"><option>2</option><option selected>3</option><option>4</option></select></label>
+  <button id="draw" type="button">Draw</button>
+  <button id="all" type="button">Run every scene</button>
+  <button id="time" type="button">Time 120 frames</button>
+  <label><input id="live" type="checkbox"> Live: walk with the arrow keys</label>
+</div>
+<p id="scene-text" class="dim"></p>
+<p><span id="verdict"></span> <span id="stats"></span></p>
+<p id="fallback" role="status"></p>
+<div class="views">
+  <figure><figcaption>Software (the reference)</figcaption><canvas id="ref" width="240" height="160"></canvas></figure>
+  <figure><figcaption>WebGL2</figcaption><canvas id="gpu" width="240" height="160"></canvas></figure>
+  <figure><figcaption>Difference (&times;16)</figcaption><canvas id="diff" width="240" height="160"></canvas></figure>
+</div>
+<p id="timing"></p>
+<h2 style="font-size:14px">Every scene</h2>
+<table id="table"><thead><tr><th>Scene</th><th>Drawn by</th><th>Largest difference</th><th>Within 2</th><th>D-02</th></tr></thead><tbody></tbody></table>
+<p class="dim">The same table as JSON, to copy into a report (<code>window.__glCompare.results</code> holds it too):</p>
+<pre id="json"></pre>
+<script type="module" src="./gl-compare.mjs"></script>
+</body>
+</html>

@@ -54,7 +54,7 @@ Originality of assets is enforced by requiring a provenance record for every ass
 
 ### The screen may use WebGL2; the CPU views stay the reference (D-02)
 
-A WebGL2 renderer may draw the screen, with the reveal as a shader generated from the same tuning. There is no such renderer. The CPU views remain the tested reference and the fallback. On the bench scene they meet their frame budgets at the shipped sizes and at twice that, but that scene is the cheapest field the views meet, and partly explored ground can cost more than the budget at shipped sizes ([PERFORMANCE.md](PERFORMANCE.md)), which leaves little room for larger frames or heavier effects. A GPU frame matches the reference when, on every golden scene, at least 99.5% of pixels differ by no more than 2 in 255 on each channel and no pixel differs by more than 16.
+A WebGL2 renderer may draw the screen, with the reveal as a shader generated from the same tuning. One exists for the top-down ground, opt-in ([GL.md](GL.md)); chase and first person have none. The CPU views remain the tested reference and the fallback. On the bench scene they meet their frame budgets at the shipped sizes and at twice that, but that scene is the cheapest field the views meet, and partly explored ground can cost more than the budget at shipped sizes ([PERFORMANCE.md](PERFORMANCE.md)), which leaves little room for larger frames or heavier effects. A GPU frame matches the reference when, on every golden scene, at least 99.5% of pixels differ by no more than 2 in 255 on each channel and no pixel differs by more than 16.
 
 ### Tile steps from above, free movement on the ground (D-03)
 

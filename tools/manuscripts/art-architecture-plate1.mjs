@@ -39,11 +39,12 @@ function ranks() {
 }
 
 /** Order within a rank chosen so that games and the readers of the state sit where their arrows are short. */
-const ORDER = [['core'], ['reveal', 'rules'], ['content', 'world'], ['sim'], ['runtime', 'render', 'input', 'audio'], ['web', 'engine', 'ui', 'settings'], ['player', 'studio'], ['app']];
+const ORDER = [['core'], ['reveal', 'rules'], ['content', 'world'], ['sim'], ['runtime', 'render', 'input', 'audio'], ['web', 'engine', 'ui', 'settings', 'gl'], ['player', 'studio'], ['app']];
 
-const BOX_W = 152;
-const BOX_H = 92;
 const GAP_X = 10;
+/** The widest row of ORDER has five boxes; the stack keeps the width four boxes of 152 once had, so the boxes are narrower than they were. */
+const BOX_W = 119;
+const BOX_H = 92;
 const ROW_STEP = 115;
 const lines = (s, w, scale = 2) => wrapText(s, w, scale).length;
 
@@ -53,11 +54,14 @@ function layout(x0, w, yTop) {
   const pos = {};
   const listed = ORDER.flat();
   for (const l of Object.keys(LAYERS)) if (!listed.includes(l)) throw new Error(`plate 1: layer ${l} has no place in ORDER`);
+  // A row that an import skipping rows runs into sits flush right, where the route down the margin reaches it; the others are centred.
+  const flushRight = new Set(reduction().filter(([a, b]) => rank[a] - rank[b] > 1).map(([, b]) => rank[b]));
   ORDER.forEach((names, r) => {
     const rw = names.length * BOX_W + (names.length - 1) * GAP_X;
+    const left = flushRight.has(r) ? x0 + w - rw : x0 + (w - rw) / 2;
     names.forEach((n, i) => {
       if (rank[n] !== r) throw new Error(`plate 1: ${n} is rank ${rank[n]}, not ${r}`);
-      pos[n] = { x: Math.round(x0 + (w - rw) / 2 + i * (BOX_W + GAP_X)), y: yTop + (rows - 1 - r) * ROW_STEP, rank: r };
+      pos[n] = { x: Math.round(left + i * (BOX_W + GAP_X)), y: yTop + (rows - 1 - r) * ROW_STEP, rank: r };
     });
   });
   return pos;
@@ -214,7 +218,8 @@ export function drawPlate1() {
   plateFrame(f, 1, 'THE SYSTEM AT A GLANCE', `${stats.list.length} layers, ${stats.files} files, ${short(stats.lines)} lines under src/; ${stats.allowed} permitted imports, three seams, one writer`);
 
   const colL = [MARGIN, 190];
-  const colStack = [MARGIN + 190 + 26, 4 * BOX_W + 3 * GAP_X];
+  const widest = Math.max(...ORDER.map(r => r.length));
+  const colStack = [MARGIN + 190 + 26, widest * BOX_W + (widest - 1) * GAP_X];
   const colSeams = [colStack[0] + colStack[1] + 30, 0];
   colSeams[1] = PW - MARGIN - colSeams[0];
   const top = 224;
@@ -234,8 +239,9 @@ export function drawPlate1() {
     box(f, x, y, BOX_W, BOX_H, tint, edge, 2);
     const s = tw(l.name, 3) <= BOX_W - 16 ? 3 : 2;
     label(f, l.name, x + 9, y + 8, P.ink, s);
-    label(f, plural(l.files, 'file'), x + 9, y + 38, P.ink2, 2);
-    label(f, `${short(l.lines)} lines`, x + 9, y + 58, P.ink2, 2);
+    const small = t => (tw(t, 2) <= BOX_W - 14 ? 2 : 1); // a box narrower than the longest count drops to the small size
+    label(f, plural(l.files, 'file'), x + 9, y + 38, P.ink2, small(plural(l.files, 'file')));
+    label(f, `${short(l.lines)} lines`, x + 9, y + 58, P.ink2, small(`${short(l.lines)} lines`));
     fill(f, x + 9, y + 80, Math.max(3, Math.round(((BOX_W - 18) * l.lines) / maxLines)), 5, edge);
   }
   // The imports that skip a row leave the bottom of their layer, run along the gap above the row below, and down the right margin
