@@ -96,11 +96,13 @@ The Playtest installs `window.__frontier` so the game can be driven without a vi
 | `save`, `load`, `saves`, `deleteSave`, `exportSave`, `importSave` | The save slots (above). |
 | `overlay(name, on)`, `brush(x, y, radius, value)`, `timeScale(n)`, `singleStep()`, `sideBySide(on, view)`, `beacon(x, y, lit)`, `known(known)`, `flag(id, value)`, `startBattle(species, level)` | The tools, each refused while recording. |
 | `language(code)` | Show the game in another language for this session ([settings.md](settings.md)). |
-| `errors()`, `transition()`, `moments()`, `audioCheck(cue)`, `audioState()` | What went wrong; the view move or the stage pulses now alive; and the sound. |
+| `errors()`, `transition()`, `moments()`, `audioCheck(cue)`, `audioCheckRegion(region)`, `audioState()` | What went wrong; the view move or the stage pulses now alive; and the sound. |
 
 ## Sound
 
 Sound starts on the first key or pointer input and follows the exploration under the player through the same reveal tuning: muffled when little is known, open from the Mono stage, with a shimmer at the Metallic stage ([REVEAL.md](../REVEAL.md) has the table). Volume and mute are in [settings.md](settings.md).
+
+A region may carry music of its own ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md#music-for-a-region)); it plays on entering the region, cross-fading from the last, and follows the same reveal. In the browser, `await __frontier.audioCheckRegion(0)` renders the first pass of what region 0 of the open map plays, offline and silently, and returns its `peak` (above 1 would clip), `rms`, audible `seconds` and the `scored` length the music promises; a region with no music of its own reports the built-in tune it plays. `__frontier.audioCheck('beacon-lit')` does the same for a cue.
 
 ## Using it well
 

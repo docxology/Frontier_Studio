@@ -104,7 +104,7 @@ async function boot(dir) {
   const folder = readProjectFolder(dir);
   if (folder.stored === null) throw new CliError(await explained(folder.problems));
   try {
-    return { ...bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings }), maps: folder.maps, stored: folder.stored, readProblems: folder.problems };
+    return { ...bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings }), maps: folder.maps, strings: folder.strings, stored: folder.stored, readProblems: folder.problems };
   } catch (error) {
     if (error instanceof ProjectError) throw new CliError(await explained([...folder.problems, ...error.problems]));
     throw error;
@@ -279,9 +279,9 @@ async function info({ positional }) {
 
 async function warningsCommand({ positional }) {
   const { dir } = game(positional);
-  const { stored, maps } = await boot(dir);
+  const { stored, maps, strings } = await boot(dir);
   const { warnings } = await import('../src/studio/problems.ts');
-  const list = await explained(warnings(stored, maps).map(w => ({ path: w.path, message: w.message })));
+  const list = await explained(warnings(stored, maps, strings).map(w => ({ path: w.path, message: w.message })));
   return { ok: true, warnings: list, text: list.length === 0 ? 'no warnings' : list.map(problemText).join('\n') };
 }
 

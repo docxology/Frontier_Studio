@@ -7,6 +7,7 @@ import { createFolderSession } from './folder.ts';
 import { identityFor } from './identity.ts';
 import { openProjectFile, saveProjectFile, type FileHandleLike } from './files.ts';
 import { renderProblems as renderPanel, warnings } from './problems.ts';
+import type { StringTables } from '../content/strings.ts';
 import { parseProject, type ProjectStore } from './store.ts';
 import type { StudioSettings, Workshop, WorkshopContext } from './workshop.ts';
 
@@ -111,7 +112,7 @@ export function mountShell(options: ShellOptions): Shell {
   // Header: name, dirty marker, validation, colours from the project.
   const renderProblems = () => renderPanel(problemsEl, {
     problems: store.problems,
-    warnings: store.valid ? warnings(store.project()!, store.maps) : [],
+    warnings: store.valid ? warnings(store.project()!, store.maps, store.strings as StringTables) : [],
     titles: new Map(workshops.map(w => [w.id, w.title])),
     open: (id, to) => {
       select(id, to);

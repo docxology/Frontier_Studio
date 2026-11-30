@@ -14,6 +14,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node
 import { basename, join, resolve } from 'node:path';
 import { validateProject } from '../src/content/project.ts';
 import { checkStrings, languageNames } from '../src/content/strings.ts';
+import { checkInterfaceStrings, interfaceKeys } from '../src/ui/strings.ts';
 import { mapNames } from '../src/runtime/boot.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 import { GAMES, TEMPLATES, resolveGame, templateIds } from './games.mjs';
@@ -82,7 +83,7 @@ export function checkProject(stored, dir) {
     }
   }
   // Only a project that is otherwise valid can have its keys listed.
-  if (found.length === 0) for (const p of checkStrings(stored, maps, strings)) problems.push(`${p.path}: ${p.message}`);
+  if (found.length === 0) for (const p of [...checkStrings(stored, maps, strings, new Set(interfaceKeys())), ...checkInterfaceStrings(strings)]) problems.push(`${p.path}: ${p.message}`);
   return problems;
 }
 

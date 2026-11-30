@@ -32,7 +32,7 @@ Frames and everything drawn into them: the three views (top-down, chase and firs
 | `worldmap.ts` | The world map: every tile of the map in one picture, through the reveal. |
 | `sprite.ts` | `Sprite`, a small picture with transparency, and `drawSprite`, which applies the reveal at a given knowledge. |
 | `text.ts` | Text drawn with the bitmap font, with word wrapping; text is interface and does not pass through the reveal. |
-| `font.ts` | The bitmap font as data: printable ASCII and the accented Latin letters of Spanish, French, German and Portuguese. |
+| `font.ts` | The bitmap font as data: printable ASCII, the accented Latin letters of Spanish, French, German, Portuguese and Italian, the ligatures oe and ae in both cases and the ordinal indicators; the header of the module says what is still not covered. |
 
 ## Before you change it
 

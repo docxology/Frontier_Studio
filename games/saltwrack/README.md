@@ -58,6 +58,7 @@ Each row names the file and the key. Change it, run `node tools/frontier.mjs val
 | A rest step | `maps/strand.json`, entity `bench`, `script` | The step `rest` heals the party and makes that tile the place a lost battle wakes you. |
 | A sign | `maps/strand.json`, entity `strand-sign`, `interact.text` | The text. |
 | Tasks and a deed | `project.json`, `tasks` (three). The `done` lists of the first two each run a `deed` of kind `task`, which fills the task's region | Add a task: a `when` condition and a `done` list. |
+| Music of a region's own | `maps/strand.json`, `regions[0].music`; `maps/saltpans.json`, `regions[0].music` | A tempo, a scale (`E dorian`, `A minor-pentatonic`) and voices of notes in beats; the first voice always plays and later ones join as the place is explored. The headland has none and plays the engine's own tune ([PROJECT_FORMAT.md](../../docs/PROJECT_FORMAT.md#music-for-a-region)). |
 | A region with an order and a tinted mist | `maps/saltpans.json`, `regions[0].order` and `regions[0].mist` | `mode`, and the tint's `hue` and `strength`. Every region also has its own `sky`. |
 | A low wall seen over | `maps/strand.json`, `heights.walls`, row 7: four cells of height 2 (half a tile) | Heights are in quarter tiles. See the gauge below for 2 against 3. |
 | The ending | `project.json`, event `coast-end` (the bell, once all three `task:` conditions hold); the `deed` in it fills the headland | The closing text and what it sets. |

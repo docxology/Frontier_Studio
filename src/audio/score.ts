@@ -6,6 +6,8 @@
 // a tune's voices is the order they enter: the first is the foundation and later voices
 // can be switched on one by one (see `voices` in expandTunePass).
 
+import { DEFAULT_ENVELOPE, type RegionMusic, musicProblems } from '../core/music.ts';
+
 export type Wave = 'square' | 'triangle' | 'saw' | 'noise';
 export const WAVES: readonly Wave[] = ['square', 'triangle', 'saw', 'noise'];
 
@@ -391,3 +393,30 @@ export function tuneForRegion(region: number): Tune {
   if (!Number.isInteger(region) || region < 0) throw new Error(`A region is a whole number from 0, not ${region}.`);
   return TUNES[region % TUNES.length]!;
 }
+
+const authored = new WeakMap<RegionMusic, Tune>();
+
+/**
+ * The tune a region's own `music` describes (src/core/music.ts), in the notation of the built-in ones: its voices keep their order of
+ * entry, `sequence` voices are laid out with `seq`, and a voice with no envelope takes the default one. Throws every problem the music has,
+ * as one sentence per line. The same music object gives the same `Tune` object each time, so the engine can tell it is already playing.
+ */
+export function tuneFromMusic(music: RegionMusic, name = 'region'): Tune {
+  const known = authored.get(music);
+  if (known) return known;
+  const problems = musicProblems(music, 'music');
+  if (problems.length > 0) throw new Error(`The music of ${name} has ${problems.length} problem${problems.length === 1 ? '' : 's'}:\n${problems.map(p => `  ${p.path}: ${p.message}`).join('\n')}`);
+  const voices: Voice[] = music.voices.map(v => ({
+    name: v.name,
+    wave: v.wave,
+    volume: v.volume,
+    envelope: v.envelope ?? DEFAULT_ENVELOPE,
+    notes: v.sequence ? seq(v.start ?? 0, v.sequence as ReadonlyArray<readonly [Pitch | null, number]>) : (v.notes ?? []).map(n => ({ at: n.at, length: n.length, ...(n.pitch === undefined ? {} : { pitch: n.pitch }), ...(n.volume === undefined ? {} : { volume: n.volume }) })),
+  }));
+  const tune = checkTune({ name, tempo: music.tempo, beats: music.beats, loopStart: music.loopStart ?? 0, voices });
+  authored.set(music, tune);
+  return tune;
+}
+
+/** The tune a region plays: its own music when it has some, else the built-in one for its place in the list (`tuneForRegion`). */
+export const tuneForRegionMusic = (region: number, music: RegionMusic | undefined): Tune => (music === undefined ? tuneForRegion(region) : tuneFromMusic(music, `region ${region}`));

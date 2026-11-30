@@ -19,14 +19,17 @@ The world as data and pure queries: tiles, maps, regions, the exploration field,
 | `entities.ts` | Signs, people, items, creatures in the open and doors: `EntityDef` (stored), `Entity` (live), facings, challenger blocks, blocking and interaction reach. |
 | `encounters.ts` | Encounter tables and `rollEncounter`: a table and generator state in, an outcome and next state out; zone lookup and odds. |
 | `warps.ts` | `Warp` and `warpAt`: the tile that leads to a tile of another (or the same) map; `isWalkStep`. |
-| `generate.ts` | The seeded `sample` world: noise-built regions and beacons. |
-| `generators/index.ts` | The registry of generators by the name a project's `world.generator` uses (`sample`, `cave`); `generateWorld` refuses an unknown name and lists the valid ones. |
+| `generate.ts` | The seeded `sample` world: noise-built regions and beacons; `valueNoise`, which the other generators share. |
+| `generators/index.ts` | The registry of generators by the name a project's `world.generator` uses (`sample`, `cave`, `islands`, `town`); `generateWorld` refuses an unknown name and lists the valid ones. |
 | `generators/cave.ts` | The `cave` generator: cellular-automata rock, a beacon in each region, tunnels to the spawn. |
+| `generators/islands.ts` | The `islands` generator: one island for each region in open sea, a beacon at each heart, causeways of path where the shores do not meet. |
+| `generators/town.ts` | The `town` generator: a wall with a gate on each side, a high street, a cross street through each region, houses between, a beacon where each cross street meets the high street. |
+| `generators/shared.ts` | What the generators share: the region bands, reachability, `connect` (carves the cheapest route to any target the terrain left apart) and `checked`, the invariants every generator proves on its own map (open start, one beacon in each region, every beacon reachable). |
 | `generators/types.ts` | The `Generator` and `GeneratorOptions` types. |
 
 ## Before you change it
 
 - A map without `heights` or `levels` must behave exactly as before; each function in `heights.ts` answers the old way on its first line.
 - In a game, exploration rises past the sight cap only through `applyDeed`. The only other code that writes the field's values directly is loading a save (`sim/save.ts`, `sim/worldsave.ts`) and the studio playtest's paint-exploration tool (`studio/playtest/tools.ts`); do not add another.
-- Generators are deterministic: the same seed and options give the same map. To add one, write a `Generator` and list it in `generators/index.ts`.
+- Generators are deterministic: the same seed and options give the same map. To add one, write a `Generator` and list it in `generators/index.ts`. A generator that promises a connected world ends with `checked(...)`, and `tests/generators.test.ts` runs a thousand seeds of each.
 - This layer imports neither `rules` nor `content`, so anything those layers own (species, items) arrives as plain parameters or structures.

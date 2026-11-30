@@ -7,13 +7,13 @@ What a game made in the studio consists of, as plain data, and the checks that s
 | File | What it holds |
 |------|---------------|
 | `project.ts` | The `Project` type and `validateProject`, which reports every problem with a path; `PROJECT_FORMAT`, world, tileset, species, move, encounter and reveal definitions. |
-| `schema.ts` | The project format described once as data; `validateProject` and `docs/project.schema.json` both derive from it. |
-| `map.ts` | The map file: types, `validateMap`, run-length rows (`encodeRow`, `parseRow`), `decodeMap`, `encodeMap`, `formatMap`, `MAP_FORMAT`. |
+| `schema.ts` | The project format described once as data; `validateProject` and `docs/project.schema.json` both derive from it. A generated world's region carries the optional `music` (shape only; `src/core/music.ts` checks it). |
+| `map.ts` | The map file (its regions may carry `music`, checked by `regionMusicProblems`): types, `validateMap`, run-length rows (`encodeRow`, `parseRow`), `decodeMap`, `encodeMap`, `formatMap`, `MAP_FORMAT`. |
 | `script.ts` | Flags, tasks and events as data and the check of every script: shape (`checkEntityScript`) and references across the project (`checkStory`), plus the schema fields of project and entity. |
 | `challenger.ts` | The `challenger` block of a map entity: its shape (`checkChallenger`) and what it refers to (`checkChallengerRefs`); skills `novice`, `steady`, `keen`. |
 | `warps.ts` | The stored shape of a map's `warps` and its check (`checkWarpShapes`). |
 | `warp-targets.ts` | The references of warps that need the whole project (`checkWarpTargets`), and `reachableMaps`. |
-| `strings.ts` | Text in more than one language: every key a project holds (`stringKeys`), `translate`, `resolveLanguage`, and the checks for missing and stale keys in a table. |
+| `strings.ts` | Text in more than one language: every key a project holds (`stringKeys`), `translate`, `resolveLanguage`, and the checks for missing and stale keys in a table (a table may also hold the engine's interface words, which `checkStrings` lets through, exactly when given the interface key list). |
 | `remedies.ts` | What to do about a problem: `explain` gives every problem and warning a code (`<area>/<rule>`), one sentence on how to fix it and the document heading that describes the thing; `KINDS` enumerates every kind, and `problemCodesMarkdown` writes the tables of [PROJECT_FORMAT.md](../../docs/PROJECT_FORMAT.md), "Problem codes". |
 | `migrate.ts` | Opening an older project: a chain of `STEPS`, one per format version, never changing the original value. |
 

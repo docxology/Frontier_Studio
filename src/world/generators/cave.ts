@@ -4,13 +4,18 @@
 import { createRng } from '../../core/rng.ts';
 import type { Region, WorldMap } from '../map.ts';
 import { TILE } from '../tiles.ts';
+import { checked } from './shared.ts';
 import type { GeneratorOptions } from './types.ts';
+
+/** The narrowest region a tunnel and its beacon fit in, in tiles: a beacon is placed inside its own band, clear of the rock edge and of the next band. */
+const MIN_BAND = 4;
 
 export function generateCaveWorld(seed: number, opts: GeneratorOptions): WorldMap {
   const { width, height } = opts;
   const rng = createRng(seed);
   const regionTable: Region[] = opts.regions.map((r, id) => ({ id, ...r }));
   const band = width / regionTable.length;
+  if (band < MIN_BAND) throw new RangeError(`A cave of ${regionTable.length} regions needs a larger map than ${width} by ${height}: each region needs ${MIN_BAND} tiles of width.`);
   const midY = Math.floor(height / 2);
   const inside = (x: number, y: number) => x > 0 && y > 0 && x < width - 1 && y < height - 1;
 
@@ -40,7 +45,8 @@ export function generateCaveWorld(seed: number, opts: GeneratorOptions): WorldMa
     const x0 = Math.max(2, Math.floor(band * r) + 1);
     const x1 = Math.min(width - 3, Math.ceil(band * (r + 1)) - 2);
     const bx = Math.min(x1, Math.max(x0, Math.floor(band * (r + 0.5) + (rng() - 0.5) * band * 0.4)));
-    const by = 2 + Math.floor(rng() * (height - 4));
+    let by = 2 + Math.floor(rng() * (height - 4));
+    if (bx === sx && by === midY) by = midY + 1; // never on the spawn tile
     beacons.push({ x: bx, y: by });
     const stepX = bx >= sx ? 1 : -1;
     for (let x = sx; x !== bx; x += stepX) open(x, midY);
@@ -60,5 +66,5 @@ export function generateCaveWorld(seed: number, opts: GeneratorOptions): WorldMa
     }
   }
   for (const b of beacons) tiles[b.y * width + b.x] = TILE.beacon!;
-  return { width, height, tiles, regions, regionTable, spawn: { x: sx + 0.5, y: midY + 0.5 } };
+  return checked('cave', { width, height, tiles, regions, regionTable, spawn: { x: sx + 0.5, y: midY + 0.5 } });
 }

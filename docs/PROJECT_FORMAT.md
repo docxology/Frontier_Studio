@@ -76,21 +76,48 @@ A world with a `maps` field is authored; any other world is generated. A world t
 |---|---|
 | `world.maps` | Authored. One to 255 map names, each unique. The map named `foo` is the file `maps/foo.json` beside `project.json`. |
 | `world.start` | Authored. `map` (one of `world.maps`), and the tile `x` and `y` (each 0 to 254) the player begins on. The tile must lie inside that map and not be blocked. The game begins on that map. The other listed maps are reached through warps (a map file's `warps`) or a script's `warp` step. Each map keeps its own exploration, lit beacons and things. |
-| `world.generator` | Generated. A name from the registry in `src/world/generators/`: `sample` (meadows and roads) or `cave` (tunnels in rock). Any other name is rejected and the valid names are listed. |
+| `world.generator` | Generated. A name from the registry in `src/world/generators/`: `sample` (meadows and roads), `cave` (tunnels in rock), `islands` (one island for each region in open sea, joined by causeways) or `town` (a walled town with a high street, a cross street through each region and houses between). Any other name is rejected and the valid names are listed. The last three each make a connected world: the start is on open ground and each region holds exactly one beacon that can be walked to from it. A map too small for its regions (a region needs 4 tiles of width in a cave, 5 in a town, and a space 5 tiles wide and high in the islands) is refused with a sentence. |
 | `world.seed` | Generated. An integer. The same seed always gives the same world. |
 | `world.width`, `world.height` | Generated. Integers from 16 to 255. |
-| `world.regions` | Generated. One to 255 regions: `name`, `hue`, and the optional `order` and `mist` described under [Regions](#regions). |
+| `world.regions` | Generated. One to 255 regions: `name`, `hue`, and the optional `order`, `mist` and `music` described under [Regions](#regions). |
 
 A generated world is a complete world: `{ "generator": "sample", "seed": 20261124, "width": 60, "height": 36, "regions": [...] }` with `"tilesets": []`. The built-in tile kinds, exported by `src/world/tiles.ts`, are what the picture is made from, so nothing else is needed. A generated world has one map, no entities, no warps and no heights. `tools/bake-map.mjs` turns a generated world into a map file, so it can be edited by hand.
 
 #### Regions
 
-A region is a name and a signature hue, with two optional fields that shape how the reveal looks there. `src/core/palette.ts` validates them, and [REVEAL.md](REVEAL.md#region-palettes-and-soft-borders) says what they do. They are the same in a generated world's `world.regions` and in a map file's `regions`.
+A region is a name and a signature hue, with optional fields that shape how the reveal looks there and what plays there. `src/core/palette.ts` validates `order` and `mist` and `src/core/music.ts` validates `music`; [REVEAL.md](REVEAL.md#region-palettes-and-soft-borders) says what the first two do. They are the same in a generated world's `world.regions` and in a map file's `regions`.
 
 | Field | Rule |
 |---|---|
 | `order` | `mode` is `both` (the default behaviour), `clockwise`, `counter` or `bands`. With `bands`, `bands` is required: 1 to 12 arcs `{ "from", "to" }`, each a hue, with `from` different from `to`. With any other mode `bands` is refused. |
 | `mist` | `{ "hue", "strength" }`: a tint for the region's mist, `strength` from 0 to 0.3. |
+| `music` | Optional. The music the region plays; see [Music for a region](#music-for-a-region). Absent means the engine's own tune for the region's place in the list. |
+
+#### Music for a region
+
+A region's `music` is a loop of a few voices of notes, written in the notation the engine's own score uses (`src/audio/score.ts`). It is presentation: nothing in the simulation, a recording or a saved game reads it, and it does not change the format number.
+
+```json
+"music": {
+  "tempo": 84, "beats": 12, "scale": "F lydian",
+  "voices": [
+    { "name": "bass", "wave": "triangle", "volume": 0.45, "sequence": [["F2", 3], ["C3", 3], ["G2", 3], ["C3", 3]] },
+    { "name": "tick", "wave": "noise", "volume": 0.1, "notes": [{ "at": 1, "length": 0.1 }, { "at": 7, "length": 0.1 }] }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `tempo` | Beats per minute, 30 to 300. |
+| `beats` | The length of one pass, above 0 and at most 256. Every time in the music is in beats. |
+| `loopStart` | Optional, default 0. The beat the music returns to at the end; what comes before it is an intro, heard once. |
+| `scale` | Optional. A root (`A` to `G`, with `#` or `b`) and a scale name: `major`, `minor`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `harmonic-minor`, `pentatonic` or `minor-pentatonic`. When given, every pitched note must be one of its notes; a note outside it is a problem naming the note. The engine plays what is written and never reads the scale. |
+| `voices` | One to 8 voices. Their order is the order they join as the player explores: the first is the foundation and always plays, and the rest follow the reveal exactly as the built-in tunes do ([REVEAL.md](REVEAL.md#sound)). |
+
+A voice has a unique `name`, a `wave` (`square`, `triangle`, `saw` or `noise`), a `volume` from 0 to 1 and an optional `envelope` `{ "attack", "decay", "sustain", "release" }` (attack at least 0.002 s, release at least 0.005 s, sustain 0 to 1; left out, `DEFAULT_ENVELOPE` of `src/core/music.ts`). Its notes are given one of two ways, never both. `notes` is a list of `{ "at", "length", "pitch", "volume" }` in beats, with `volume` (0 to 1, a multiplier) optional and `pitch` a note name (`C4`, `F#3`, `Eb2`; A4 is 440 Hz) or a number of hertz, left out for a `noise` voice. `sequence` is a list of `[pitch, length]` pairs laid one after the other from `start` (default 0); a pitch of `null` is a rest. A noise voice takes `notes` only. No note may run past `beats` or cross `loopStart`, and a voice has at most 512 notes.
+
+Entering the region plays its music with the same cross-fade as the built-in tunes, and entering another region of the same map or another map fades to that region's music. A region with no `music` plays what it played before the field existed. `regionMusicProblems(region, path)` returns every problem with a path such as `maps/hollow.json#regions[0].music.voices[1].notes[2].pitch`; `bootProject` and `validateMap` report them, and `docs/project.schema.json` carries the shape for a generated world's regions.
 
 ### Tilesets
 
@@ -236,6 +263,7 @@ Every problem and every warning has a code, `<area>/<rule>`, and a one-sentence 
 | `id-format` | Write it in lowercase letters, digits and hyphens, starting with a letter (a language code is like en or pt-br). |
 | `grid` | Give the layer one row for each row of the map, each a string of runs such as "3x7 4"; saving the map from the Maps workshop writes it correctly. |
 | `shape` | Replace the value with one of the shape the message describes (text, a number, true or false, a list or an object, as the format reference gives for this field). |
+| `music` | Make the tune fit its own length: shorten the note or move it earlier, give each voice either notes or a sequence, and give an envelope its attack, decay, sustain and release. |
 | `other` | Read the message, then the part of the format reference this area links to, and correct the field it names. |
 
 | Warning | Area | How to fix it |
@@ -280,7 +308,7 @@ The example shows two rows of each layer; a real file has `height` rows in every
 | `width`, `height` | Integers from 16 to 255. |
 | `tileset` | The `id` of a tileset in the project. |
 | `generated` | Optional. The generator and seed the map was baked from, so it can be baked again. |
-| `regions` | One to 255 regions. Each has a name, a hue, the optional `order` and `mist` of [Regions](#regions), and an optional `sky`: `{ "top": colour, "horizon": colour }`, the sky the ground views show while the player stands in that region. Absent means the default blue gradient. The `regions` layer indexes this list. |
+| `regions` | One to 255 regions. Each has a name, a hue, the optional `order`, `mist` and `music` of [Regions](#regions), and an optional `sky`: `{ "top": colour, "horizon": colour }`, the sky the ground views show while the player stands in that region. Absent means the default blue gradient. The `regions` layer indexes this list. |
 | `layers` | All five layers, each with exactly `height` rows, and no other layer. |
 | `entities` | Optional. The things standing on the map. See [Entities](#entities). |
 | `warps` | Optional. The tiles that lead to other maps. See [Warps](#warps). |
@@ -364,7 +392,7 @@ Player-visible game text lives in the project: species, move, item and task name
 
 `default` is a language code (`en`, `es`, `pt-br`: two or three lowercase letters, optionally a region), and `others` lists up to 32 more, each unique and none equal to `default`. A project with no `languages` field has English only.
 
-Each other language has a string table, `games/<id>/strings/<code>.json`: an object of keys to text. A key says where the text lives, so authors invent no ids. A table overrides by key, and a key it lacks, or leaves empty, shows the default text.
+Each other language has a string table, `games/<id>/strings/<code>.json`: an object of keys to text. A key says where the text lives, so authors invent no ids. A table overrides by key, and a key it lacks, or leaves empty, shows the default text. A table may also hold the engine's own interface words (below), which override the built-in ones of that language.
 
 | Key | Text |
 |---|---|
@@ -376,12 +404,13 @@ Each other language has a string table, `games/<id>/strings/<code>.json`: an obj
 | `maps.<map>.entities.<id>.text` | An entity's `interact` text, said when no script case or event answers. |
 | `maps.<map>.entities.<id>.script[<c>].steps[<n>].pages[<m>]` and `.speaker` | A `say` step of case `c` of an entity's script. |
 | `maps.<map>.entities.<id>.challenger.before` and `.after` | A challenger's two lines. |
+| `pause.title`, `party.stays`, `settings.volume`, ... | The engine's own interface words: every key of the English table in `src/ui/strings.ts` (`interfaceKeys()`), in the namespaces of `INTERFACE_NAMESPACES` (`src/core/textkeys.ts`). |
 
 `stringKeys(project, maps)` in `src/content/strings.ts` lists every key with its default text.
 
-**What is checked.** A key in a table that matches no text is a problem (a stale translation). `bootProject(stored, { maps, strings })` refuses it with the path `strings/es.json#<key>`, as it does a listed language with no table, a table for a language the project does not list or for its default, and a value that is not text. The gate checks every project folder with a `strings/` folder. A key a table lacks is not a problem: the project stays valid and shows the default text. `missingStrings(project, maps, tables)` returns what each language lacks, for a tool to show as a warning. The caller supplies the tables, as with map files: `tools/project.mjs` reads `strings/` beside `project.json`, the studio's Open folder reads each listed `strings/<code>.json` into the store and Save writes a table back only when it differs from what was opened, and the exported player fetches `./strings/<code>.json`.
+**What is checked.** A key in a table that matches no text is a problem (a stale translation). `bootProject(stored, { maps, strings })` refuses it with the path `strings/es.json#<key>`, as it does a listed language with no table, a table for a language the project does not list or for its default, and a value that is not text. The gate checks every project folder with a `strings/` folder. A key a table lacks is not a problem: the project stays valid and shows the default text. `missingStrings(project, maps, tables)` returns what each language lacks, and `missingInterfaceStrings(languages, tables)` (`src/ui/strings.ts`) the interface keys each declared language has no words for, neither built in nor in its table; `frontier warnings` and the studio's problems list show both as warnings, one line for each language, naming every interface key that lacks words and the first few pieces of text. A key in an interface namespace is let through by `bootProject`; the gate and `frontier test` check it against the exact list of interface keys (`checkStrings` with the key set) and refuse a misspelt one, and `checkInterfaceStrings` refuses interface words that fill in different `{values}` from the English. The caller supplies the tables, as with map files: `tools/project.mjs` reads `strings/` beside `project.json`, the studio's Open folder reads each listed `strings/<code>.json` into the store and Save writes a table back only when it differs from what was opened, and the exported player fetches `./strings/<code>.json`.
 
-**Where translation happens.** When text is about to be shown, never in the simulation, so recordings and digests are the same in every language. A `dialogue-requested` event carries the default text and an optional `key` (the step's key, or the sign's text key) so the presentation can translate it. The engine's own words (pause menu, party and index screens, the prompt's verbs, the "Something stirs in the grass" line) are built-in tables in `src/ui/strings.ts`, English and Spanish; a language with no table shows English.
+**Where translation happens.** When text is about to be shown, never in the simulation, so recordings and digests are the same in every language. A `dialogue-requested` event carries the default text and an optional `key` (the step's key, or the sign's text key) so the presentation can translate it. The engine's own words (pause menu, party and index screens, growth, settings, the prompt's verbs, the "Something stirs in the grass" line) are built-in tables in `src/ui/strings.ts`, English and Spanish. A project supplies them for any language it declares, in that language's string table under the same keys (`pause.title`, `growth.changed`, ...), and a word there overrides the built-in word of that language; a key neither has shows English. The default language takes no table, so its interface words are the built-in ones and the project's warnings say when there are none. Tickwood's French words are written in `games/tickwood/build/interface.mjs` and built into `strings/fr.json`.
 
 **Choosing a language.** The player's choice is the `language` setting (null means the project's default), made in the settings panel's *Language* list, or for one session with `__frontier.language('es')`. The exported player picks its starting language in `chooseStart` in `src/player/language.ts`, the first of these that the project offers:
 
@@ -392,9 +421,9 @@ Each other language has a string table, `games/<id>/strings/<code>.json`: an obj
 5. The first of the browser's preferred languages the project has; `es-MX` matches `es`.
 6. The project's default.
 
-**Characters.** The font (`src/render/font.ts`, recorded in `assets/fonts/frontier-5x8.json`) covers printable ASCII and the accented Latin letters of Spanish, French, German and Portuguese: `á é í ó ú ñ ü à è ì ò ù â ê î ô û ä ö ë ï ç ã õ ß`, the same capitals, `¿ ¡ « » ’ “ ” — … °`. A lowercase accent sits in rows 0 and 1 above the letter. A capital has no room above its top row in the eight-row cell, so an accented capital is merged: the letter is squeezed into rows 1 to 5 (one of its middle rows is dropped) and the accent is one row of ink in row 0; a cedilla hangs in rows 6 and 7. Text is composed (NFC) before it is drawn, so a letter followed by a combining accent that makes a letter above is drawn as that letter.
+**Characters.** The font (`src/render/font.ts`, recorded in `assets/fonts/frontier-5x8.json`) covers printable ASCII and the accented Latin letters of Spanish, French, German, Portuguese and Italian: `á é í ó ú ñ ü à è ì ò ù â ê î ô û ä ö ë ï ç ã õ ß ÿ`, the same capitals (and `Ÿ`), the ligatures `œ æ Œ Æ`, the ordinal indicators `º ª`, `¿ ¡ « » ’ “ ” — … °`. A lowercase accent sits in rows 0 and 1 above the letter. A capital has no room above its top row in the eight-row cell, so an accented capital is merged: the letter is squeezed into rows 1 to 5 (one of its middle rows is dropped) and the accent is one row of ink in row 0; a cedilla hangs in rows 6 and 7. Text is composed (NFC) before it is drawn, so a letter followed by a combining accent that makes a letter above is drawn as that letter.
 
-**Not supported:** non-Latin scripts (Cyrillic, Greek, Arabic, Hebrew, CJK, Devanagari and the rest), right-to-left text, combining marks that make no letter the font has, ligatures such as `æ` and `œ`, and characters outside the Basic Multilingual Plane (emoji). A character the font lacks is drawn as a hollow box and reported once (`missingGlyphs()` in `src/render/text.ts`; the Playtest logs it to the console); tests ask for a thrown sentence with `strict: true`. The studio's own interface (its workshops, buttons and settings panel) stays in English, and the Playtest's region line in the inspector panel is not translated.
+**Not supported:** non-Latin scripts (Cyrillic, Greek, Arabic, Hebrew, CJK, Devanagari and the rest), right-to-left text, combining marks that make no letter the font has, the capital eszett, the letters of other Latin-script languages (Polish, Czech, Turkish, the Nordic ones), and characters outside the Basic Multilingual Plane (emoji). A character the font lacks is drawn as a hollow box and reported once (`missingGlyphs()` in `src/render/text.ts`; the Playtest logs it to the console); tests ask for a thrown sentence with `strict: true`. The studio's own interface (its workshops, buttons and settings panel) stays in English, and the Playtest's region line in the inspector panel is not translated.
 
 ## Skeletons and new games
 

@@ -9,6 +9,7 @@
 //    tile, so from above they are three identical stones with no shadow, while on the ground one can see
 //    which stands lowest.
 
+import { LANTERNFORD_MUSIC, REEDWAY_MUSIC } from './music.mjs';
 import { T } from './spanish.mjs';
 import { CINDERSTAIR, GLASSWELL, LANTERNFORD, MEADOW, REEDWAY, mazeTile } from './layout.mjs';
 import { Canvas, KIND, carveMaze, facingToward, hash, mazeNeighbours, mazeRoute } from './paint.mjs';
@@ -40,7 +41,7 @@ const near = (points, r) => (x, y) => points.some(([px, py]) => Math.abs(px - x)
 function reedway() {
   const R = REEDWAY;
   const c = new Canvas('reedway', R.width, R.height, [
-    { name: T('Reedway', 'Reedway'), hue: 168, mist: { hue: 168, strength: 0.18 } },
+    { name: T('Reedway', 'Reedway'), hue: 168, mist: { hue: 168, strength: 0.18 }, music: REEDWAY_MUSIC },
     { name: T('Hedgeknot', 'Hedgeknot'), hue: 300, order: { mode: 'clockwise' } },
   ]);
   c.fillGround(KIND.grass);
@@ -137,7 +138,7 @@ function reedway() {
 
 function lanternford() {
   const L = LANTERNFORD;
-  const c = new Canvas('lanternford', L.width, L.height, [{ name: T('Lanternford', 'Lanternford'), hue: 52, sky: { top: [0.5, 0.66, 0.92], horizon: [1, 0.88, 0.68] } }]);
+  const c = new Canvas('lanternford', L.width, L.height, [{ name: T('Lanternford', 'Lanternford'), hue: 52, sky: { top: [0.5, 0.66, 0.92], horizon: [1, 0.88, 0.68] }, music: LANTERNFORD_MUSIC }]);
   c.fillGround(KIND.grass);
   c.border();
   c.road([[1, L.roadY], [L.width - 2, L.roadY]]);

@@ -43,7 +43,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `figures.test.ts` | Figure sprites: facing, walk frame, the reveal, sorting by the feet, tall tiles. |
 | `games.test.ts` | Where games live and the default in `studio.json`, how a game is named, the index of games the studio lists and the static build writes, every game folder complete with a README, and that nothing under `src/` or in `tools/` names a game. |
 | `gate.test.ts` | The gate: its list of checks, per-check times and total against the budget in `docs/TESTING.md`, its fixed order of lines, the figures drawn once per process; and `docs/CONTRIBUTING.md`: five commands to a green gate, real commands and links. |
-| `generators.test.ts` | The generator registry and its validation. |
+| `generators.test.ts` | The generator registry and its validation; `islands`, `cave` and `town` over a thousand seeds each: the same map twice, an open start, a beacon in each region, every beacon reachable. |
 | `golden.test.ts` | Stored frames and digests in `tests/golden/` against fresh renders. |
 | `growth-play.test.ts` | Change of form in play: when it happens, that it is told, deterministic and saved. |
 | `growth.test.ts` | Levelling across levels, change of form, items, the bag screen. |
@@ -53,12 +53,13 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `input.test.ts` | Dead zones, merging devices, mouse look, the gamepad, sprint. |
 | `interact.test.ts` | One definition of the target: top-down and first person agree, reach, blockers, the reticle and prompt. |
 | `interface-input.test.ts` | Interface actions from keyboard, gamepad and touch, pulses, and `routeUi`. |
+| `interface-strings.test.ts` | A project's own interface words: they supply and override the built-in tables key by key, Tickwood's French translates every interface key and shows in its menus, growth and settings, and the validator and the studio name what a declared language lacks. |
 | `knowledge.test.ts` | A sprite from gray to one hue to full colour with knowledge. |
 | `layers.test.ts` | The one import reader shared by the layer gate and the export walk: imports and re-exports split over lines, words that only look like imports, agreement with the TypeScript compiler on every file, and a forbidden multi-line import that fails the gate. |
 | `manuscripts.test.ts` | The manuscripts' tools (`tools/manuscripts/`): every token holds what its source gives, the check passes on both manuscripts and fails on a fixture that breaks each rule, the figures come out the same bytes twice, hydration leaves no token behind. The render itself is not run here. |
 | `map-model.test.ts` | The map editor's model: every action is a command and undoes exactly. |
 | `map-view.test.ts` | Where the map sits on the canvas and what the editor draws. |
-| `map-workshop.test.ts` | The map workshop's page code driven through a stand-in page. |
+| `map-workshop.test.ts` | The map workshop's page code driven through a stand-in page, including Generate terrain with its seed and Redo. |
 | `map.test.ts` | The map file: run-length rows, decode and encode, validation. |
 | `meetable.test.ts` | The warning for species no one can meet. |
 | `menu.test.ts` | The menu stack, cursor, held keys and overlay on top-down and first person. |
@@ -81,6 +82,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `problems.test.ts` | The validation panel's routing, warnings and grouping, and the code, remedy and link of every kind of problem (`src/content/remedies.ts`): the list of kinds, the classification of real problems, the panel, and the command line's text. |
 | `project-folder.test.ts` | Opening a project folder: needed files, assembling, what Save writes. |
 | `project.test.ts` | Migration of older project formats. |
+| `region-music.test.ts` | A region's own music: the field and each way it can be wrong, the tune it becomes, the engine playing it with the cross-fade and the built-in tune as the fallback, following the reveal, and the music the shipped games carry. |
 | `regions.test.ts` | Soft region borders on the hue wheel. |
 | `render-fast.test.ts` | Fast render paths equal slow reference copies, byte for byte, on random input. |
 | `replay.test.ts` | Committed recordings replay to their stored digests. |
@@ -100,7 +102,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `story-workshop.test.ts` | The Dialogue and events workshop's model, cross-references and step forms. |
 | `strings.test.ts` | Languages: keys, tables, stale and missing keys, interface words, accented letters, a Spanish game. |
 | `studio.test.ts` | The project store, its file round trip and the workshop registry. |
-| `text.test.ts` | The font, word wrapping and the dialogue box without a browser. |
+| `text.test.ts` | The font (every letter of five languages, the oe and ae ligatures), word wrapping and the dialogue box without a browser. |
 | `toolchain.test.ts` | The Node version and toolchain pins, the clean-export runtime check, and the test index. |
 | `touch.test.ts` | Touch zones, floating pad, look drag. |
 | `transition.test.ts` | The switch between views: deterministic, presentation only, never invents a pixel. |

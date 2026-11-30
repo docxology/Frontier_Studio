@@ -1,6 +1,7 @@
 // The project format: everything a game made in the studio consists of.
 // A project is plain JSON; docs/PROJECT_FORMAT.md describes it in prose.
 
+import { type RegionMusic, regionMusicProblems } from '../core/music.ts';
 import { type RegionMist, type RegionOrder, regionPaletteProblems } from '../core/palette.ts';
 import { decodeMap, validateMap, NO_OBJECT } from './map.ts';
 import { type EventDef, type FlagDef, type TaskDef, checkStory } from './script.ts';
@@ -20,6 +21,8 @@ export interface RegionDef {
   readonly order?: RegionOrder;
   /** A tint for the region's mist; absent means none. */
   readonly mist?: RegionMist;
+  /** The music the region plays; absent means the built-in tune for its place in the list. */
+  readonly music?: RegionMusic;
 }
 
 /** A world made by a generator: the same seed always gives the same world. */
@@ -273,7 +276,7 @@ export function validateProject(value: unknown, generators: readonly string[] = 
     });
     checkEncounters(value.encounters, bad);
     if (isObject(value.world) && Array.isArray(value.world.regions)) {
-      value.world.regions.forEach((r, i) => { for (const p of regionPaletteProblems(r, `world.regions[${i}]`, false)) bad(p.path, p.message); });
+      value.world.regions.forEach((r, i) => { for (const p of [...regionPaletteProblems(r, `world.regions[${i}]`, false), ...regionMusicProblems(r, `world.regions[${i}]`)]) bad(p.path, p.message); });
     }
     if (maps !== undefined && isObject(value.world) && Array.isArray(value.world.maps)) checkMapFiles(value, maps, bad);
   }

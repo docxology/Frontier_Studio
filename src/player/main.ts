@@ -174,6 +174,7 @@ async function main(): Promise<void> {
   if (typeof AudioContext === 'undefined') console.warn('This browser has no Web Audio, so the game plays without sound.');
   else installAudio({
     bus, settings, region: () => state.watch.region,
+    regionMusic: region => state.map.regionTable[region]?.music,
     reveal: () => ({ exploration: valueAt(state.field, Math.floor(state.player.x), Math.floor(state.player.y)), tuning: state.tuning }),
     listen: (type, handler) => window.addEventListener(type, handler),
     createContext: () => new AudioContext(),

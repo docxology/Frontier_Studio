@@ -17,6 +17,7 @@ import { MigrationError, migrate } from '../src/content/migrate.ts';
 import { validateProject } from '../src/content/project.ts';
 import { explain } from '../src/content/remedies.ts';
 import { checkStrings } from '../src/content/strings.ts';
+import { checkInterfaceStrings, interfaceKeys } from '../src/ui/strings.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 import { recordingFiles } from './games.mjs';
 import { PLAN_FILE, playthrough } from './playthrough/index.mjs';
@@ -56,8 +57,8 @@ export function loadGame(dir) {
 
 /** The studio's warnings for a game, as { path, message }. Empty when the project does not load. */
 export function gameWarnings(dir) {
-  const { stored, maps, booted } = loadGame(dir);
-  return booted ? warnings(stored, maps).map(w => ({ path: w.path, message: w.message })) : [];
+  const { stored, maps, strings, booted } = loadGame(dir);
+  return booted ? warnings(stored, maps, strings).map(w => ({ path: w.path, message: w.message })) : [];
 }
 
 /** Replays one recording file of a game; returns a sentence per problem (none when it replays to its digest). */
@@ -92,8 +93,8 @@ export async function testGame(dir) {
   const add = (name, problems) => checks.push({ name, ok: problems.length === 0, problems });
   const game = loadGame(dir);
   add('project: project.json, its maps and its atlas images read and validate', game.problems);
-  const strings = game.problems.length === 0 && game.booted !== null ? checkStrings(game.booted.project, game.maps, game.strings).map(p => `${p.path}: ${p.message}`) : ['not checked: the project does not load'];
-  add('strings: every listed language has a table and no table holds a key that matches nothing', strings);
+  const strings = game.problems.length === 0 && game.booted !== null ? [...checkStrings(game.booted.project, game.maps, game.strings, new Set(interfaceKeys())), ...checkInterfaceStrings(game.strings)].map(p => `${p.path}: ${p.message}`) : ['not checked: the project does not load'];
+  add('strings: every listed language has a table and no table holds a key that matches nothing (project text or interface words)', strings);
   const art = join(dir, 'art');
   add('art: every file under art/ has a provenance record', existsSync(art) ? checkProvenance(art, { label: 'art' }) : []);
   const recordings = recordingFiles(dir);

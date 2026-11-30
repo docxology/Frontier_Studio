@@ -1,6 +1,8 @@
-// The Frontier bitmap font: printable ASCII and the accented Latin letters of Spanish,
-// French, German and Portuguese, drawn by hand as data for this repository. This module is the source of truth; assets/fonts/frontier-5x8.json
-// is its record (a test keeps the two identical).
+// The Frontier bitmap font: printable ASCII and the Latin letters of Spanish, French, German,
+// Portuguese and Italian (every accented vowel, the tilde, cedilla and diaeresis forms, the
+// ligatures oe and ae in both cases, y with diaeresis, eszett and the ordinal indicators), drawn
+// by hand as data for this repository. This module is the source of truth;
+// assets/fonts/frontier-5x8.json is its record (a test keeps the two identical).
 //
 // Each glyph is 5 columns by 8 rows. Capitals and digits use rows 0 to 5,
 // lowercase letters sit on row 5 (the baseline) and descend into rows 6 and 7.
@@ -9,10 +11,17 @@
 // Accented letters (Q-04): a lowercase accent sits in rows 0 and 1, above the four-row
 // x-height (rows 2 to 5). A capital has no room above row 0, so an accented capital is
 // merged: the letter is squeezed from six rows into rows 1 to 5 (one middle row dropped)
-// and the accent is one row of ink in row 0. A cedilla hangs in rows 6 and 7. Not covered:
-// non-Latin scripts, right-to-left text, combining marks (text is composed to NFC before it
-// is drawn, so a letter plus a combining accent that composes to a glyph here still works),
-// and letters such as the ligatures oe and ae.
+// and the accent is one row of ink in row 0. A cedilla hangs in rows 6 and 7.
+//
+// Ligatures (Q-09): the lowercase oe and ae fuse two letters into five columns, so the first
+// letter's right side and the second's left side are one shared stroke in column 2; the capitals
+// do the same over six rows. At this size they are dense but not confusable with each other or
+// with any other glyph (a test holds every glyph distinct).
+//
+// Not covered: non-Latin scripts, right-to-left text, the capital eszett, the Latin letters of
+// other languages (Polish, Czech, Turkish, Nordic and the like), and combining marks (text is composed to NFC before it is drawn, so a
+// letter plus a combining accent that composes to a glyph here still works). A character the
+// font lacks draws as a hollow box and is reported once (src/render/text.ts).
 
 export const GLYPH_W = 5;
 export const GLYPH_H = 8;
@@ -168,6 +177,13 @@ const SOURCE: Record<string, string> = {
   'Ü': '.#.#./#...#/#...#/#...#/#...#/.###.',
   'Ñ': '.##.#/#...#/##..#/#.#.#/#..##/#...#',
   'Ç': '.####/#..../#..../#..../#..../.####/..#../.##..',
+  // Ligatures and the letters French, Spanish, German, Portuguese and Italian still need (Q-09). The oe and ae ligatures fuse two letters into five columns: the first letter's right side and the second's left side are one shared stroke in column 2.
+  'œ': '...../...../.###./#.#.#/#.###/.###.',
+  'Œ': '.####/#.#../#.###/#.#../#.#../.####',
+  'æ': '...../...../.###./..#.#/#.###/.####',
+  'Æ': '..###/.#.../#.##./#####/#.#../#.###',
+  'ÿ': '.#.#./...../#...#/#...#/.####/....#/#...#/.###.',
+  'Ÿ': '.#.#./#...#/.#.#./..#../..#../..#..',
   // Punctuation of Spanish, French and Portuguese text.
   '¿': '..#../...../..#../.#.../#...#/.###.',
   '¡': '..#../...../..#../..#../..#../..#..',
@@ -179,6 +195,9 @@ const SOURCE: Record<string, string> = {
   '—': '...../...../...../#####',
   '…': '...../...../...../...../...../#.#.#',
   '°': '.##../#..#./.##..',
+  // The ordinal indicators of Spanish, Portuguese and Italian (1º, 2ª): a small raised letter over a line.
+  'º': '.##../#..#./#..#./.##../...../####.',
+  'ª': '.##../...#./.###./#..#./...../####.',
 };
 
 /** Rows of '#' and '.', exactly GLYPH_H of them, each exactly GLYPH_W wide. */
@@ -194,7 +213,7 @@ function expand(char: string, entry: string): readonly string[] {
 /** What is drawn for a character the font lacks: a hollow box, so the gap is visible and not silent. */
 export const MISSING_GLYPH: readonly string[] = Object.freeze(expand('?', '#####/#...#/#...#/#...#/#...#/#####'));
 
-/** Every character the font draws, with its rows: printable ASCII and the accented Latin letters. */
+/** Every character the font draws, with its rows: printable ASCII, the accented Latin letters and the oe and ae ligatures. */
 export const GLYPHS: Readonly<Record<string, readonly string[]>> = Object.freeze(
   Object.fromEntries(Object.entries(SOURCE).map(([char, entry]) => [char, expand(char, entry)])),
 );

@@ -19,7 +19,7 @@ Start it with `node tools/frontier.mjs serve starter` (the commands below say ho
 | `art/` | The tile atlas `frontier-tiles.png` and `PROVENANCE.json`, its record of origin, author and terms. |
 | `strings/es.json` | The Spanish string table. |
 | `recordings/` | `walk.json`, a short walk, and the three whole-game playthroughs, `playthrough.json` (from above), `playthrough-chase.json` (from behind) and `playthrough-firstperson.json` (first person). Each replays to its stored digest. |
-| `build/` | The game's own generator: the description of the new maps, creatures, tasks and Spanish, and the drawing of the tile atlas. `build/build.mjs` writes `project.json`, `strings/es.json` and the maps it owns; `build/draw-tiles.mjs` writes the atlas. |
+| `build/` | The game's own generator: the description of the new maps, creatures, tasks and Spanish, the music of two regions (`music.mjs`: the Reedway and Lanternford; the meadow and the Hedgeknot play the engine's own tunes), and the drawing of the tile atlas. `build/build.mjs` writes `project.json`, `strings/es.json` and the maps it owns; `build/draw-tiles.mjs` writes the atlas. |
 | `playthrough.mjs` | The game's plan for the scripted whole-game playthrough: the goals in order and where to rest. |
 | `checks.mjs` | The checks this game declares for `frontier test`: the files match a fresh build, and the atlas matches its drawing. |
 

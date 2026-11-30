@@ -392,6 +392,7 @@ function createSession(ctx: WorkshopContext): Session {
   // Sound: made on the first key or pointer input, then follows the bus and the settings (src/audio/hookup.ts).
   const sound = installAudio({
     bus, settings, region: () => game?.state.watch.region ?? null,
+    regionMusic: region => game?.state.map.regionTable[region]?.music,
     reveal: () => (game ? { exploration: valueAt(game.state.field, Math.floor(game.state.player.x), Math.floor(game.state.player.y)), tuning: game.state.tuning } : null),
     listen: (type, handler) => window.addEventListener(type, handler),
     createContext: () => new AudioContext(),
@@ -512,6 +513,8 @@ function createSession(ctx: WorkshopContext): Session {
     errors: () => (window as unknown as { __frontierErrors?: () => unknown[] }).__frontierErrors?.() ?? [],
     /** Render a sound cue offline and return its peak, RMS and length: `await __frontier.audioCheck('beacon-lit')`. */
     audioCheck: (cue: string) => sound.audioCheck(cue),
+    /** Render the music a region of the open map plays, offline, and return its peak, RMS and length: `await __frontier.audioCheckRegion(0)`. */
+    audioCheckRegion: (region: number) => sound.audioCheckRegion(region),
     /** The sound the reveal asks for now: `__frontier.audioState()` gives cutoff, voices and shimmer (null before the first key or click). */
     audioState: () => sound.state(),
     /** The stage-change pulses alive now (R-10): `__frontier.moments()`. */

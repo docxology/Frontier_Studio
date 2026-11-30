@@ -60,6 +60,8 @@ export interface EngineOptions {
   readonly lookahead?: number;
   /** Seconds the old region's music takes to fade out as the new one fades in. Default 1. */
   readonly fade?: number;
+  /** The tune of a region, asked each time the player enters one; the region's own music when it has some (`tuneForRegionMusic`). Default `tuneForRegion`: the built-in tune for its place in the list. */
+  readonly tuneFor?: (region: number) => Tune;
 }
 
 export interface AudioEngine {
@@ -111,6 +113,7 @@ export function createAudioEngine(ctx: AudioContextLike, options: EngineOptions 
   const leadIn = options.leadIn ?? 0.02;
   const lookahead = options.lookahead ?? 1.5;
   const fade = options.fade ?? 1;
+  const tuneFor = options.tuneFor ?? tuneForRegion;
   const limiter = createRateLimiter();
 
   const master = ctx.createGain();
@@ -271,7 +274,7 @@ export function createAudioEngine(ctx: AudioContextLike, options: EngineOptions 
       if (m) {
         if (music) fadeOut(music);
         music = null;
-      } else if (region !== null) startMusic(tuneForRegion(region));
+      } else if (region !== null) startMusic(tuneFor(region));
     },
     cue(name) {
       const cue = cueByName(name);
@@ -282,7 +285,7 @@ export function createAudioEngine(ctx: AudioContextLike, options: EngineOptions 
     enterRegion(next) {
       region = next;
       if (muted) return;
-      const tune = tuneForRegion(next);
+      const tune = tuneFor(next);
       if (music?.tune === tune) return;
       if (music) fadeOut(music);
       startMusic(tune);

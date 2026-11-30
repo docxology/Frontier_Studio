@@ -46,6 +46,34 @@ test('font: every printable ASCII character has a well-formed glyph, and the ass
   assert.equal(asset.lineHeight, LINE_HEIGHT);
 });
 
+test('font (Q-09): the oe and ae ligatures and every letter of French, Spanish, German, Portuguese and Italian draw without the missing-glyph mark', () => {
+  const sentences = [
+    'Mon cœur, ton œil et ma sœur: le bœuf, le nœud, l’œuvre, ŒIL, CŒUR, Œdipe, ÆON, Cæsar, æsthetic, ÿ, Ÿ.',
+    'Élève, où, déjà, forêt, naïve, Noël, garçon, François, À bientôt, Ça va, île, être, ÉCOLE, ÀÂÈÊËÎÏÔÙÛÜÇ.',
+    '¿Qué día? ¡Mañana, señor! Ñandú, pingüino, canción, ÁÉÍÓÚÜÑ.',
+    'Grüße, Übung, Äpfel, Öl, Straße, schön, Mädchen, ÄÖÜ.',
+    'Não, são, coração, ação, avô, Órfão, Ãõ, ÁÀÂÃÇÉÊÍÓÔÕÚ, 1º, 2ª, Nº 3.',
+    'Perché, città, più, così, è, caffè, lì, ciò, ÀÈÌÒÙ, È.',
+  ];
+  for (const text of sentences) {
+    const frame = createFrame(lineWidth(text) + 4, GLYPH_H + 2);
+    assert.doesNotThrow(() => drawText(frame, text, 2, 1, WHITE, { strict: true }), text);
+    for (const ch of text.normalize('NFC')) assert.ok(Object.hasOwn(GLYPHS, ch), `no glyph for ${ch} in ${text}`);
+  }
+  for (const ch of 'œŒæÆÿŸºª') {
+    assert.ok(GLYPHS[ch], `${ch} is in the font`);
+    assert.ok(GLYPHS[ch]!.some(r => r.includes('#')), `${ch} is not blank`);
+  }
+  // Placement: lowercase ligatures sit in the four-row x-height (rows 2 to 5), capitals fill rows 0 to 5, nothing hangs below.
+  for (const ch of 'œæ') assert.deepEqual([GLYPHS[ch]![0], GLYPHS[ch]![1], GLYPHS[ch]![6], GLYPHS[ch]![7]], ['.....', '.....', '.....', '.....'], ch);
+  for (const ch of 'ŒÆ') {
+    assert.ok(GLYPHS[ch]![0]!.includes('#') && GLYPHS[ch]![5]!.includes('#'), `${ch} spans rows 0 to 5`);
+    assert.ok(!GLYPHS[ch]![6]!.includes('#') && !GLYPHS[ch]![7]!.includes('#'), `${ch} does not hang`);
+  }
+  assert.ok(GLYPHS['ÿ']![6]!.includes('#'), 'ÿ descends like y');
+  for (const [ligature, plain] of [['œ', 'o'], ['œ', 'e'], ['æ', 'a'], ['æ', 'e'], ['œ', 'æ'], ['Œ', 'Æ'], ['º', '°'], ['º', 'o'], ['ª', 'a']] as const) assert.notDeepEqual(GLYPHS[ligature], GLYPHS[plain], `${ligature} differs from ${plain}`);
+});
+
 test('wrapText: breaks at spaces, splits long words, keeps newlines, and never exceeds the width', () => {
   const width = 100;
   const lines = wrapText('The quick brown fox jumps over the lazy dog and keeps going\nnext paragraph supercalifragilisticexpialidocious', width);

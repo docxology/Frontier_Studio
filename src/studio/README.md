@@ -11,7 +11,7 @@ The workshops that edit a project, and what they share: the store that holds the
 | `store.ts` | The open project: value, validation problems, dirty flag, map files, string tables, art and provenance, subscribers; `serialiseProject`, `parseProject`. |
 | `commands.ts` | Undo and redo: every edit is a command with pure `apply` and `revert`; the stack groups steps, bounds history and clears on opening another project. |
 | `shell.ts` | The header (project, dirty marker, validation, Open, Save, Settings), the rail of workshops and the host a workshop mounts into. |
-| `problems.ts` | The validation panel: `classify` sends a problem path to its workshop, `warnings` finds what is legal but doubtful (species no one can meet, touching regions whose hues clash), `renderProblems`, which shows under each row its code and how to fix it ([PROJECT_FORMAT.md](../../docs/PROJECT_FORMAT.md), "Problem codes") and makes the row a button that opens the workshop at the field the path names. |
+| `problems.ts` | The validation panel: `classify` sends a problem path to its workshop, `warnings` finds what is legal but doubtful (species no one can meet, touching regions whose hues clash, text and interface words a declared language lacks), `renderProblems`, which shows under each row its code and how to fix it ([PROJECT_FORMAT.md](../../docs/PROJECT_FORMAT.md), "Problem codes") and makes the row a button that opens the workshop at the field the path names. |
 | `identity.ts` | The studio's accent colours, taken from the open project's region hues; gray until it has some. |
 | `files.ts` | Opening and saving a single `project.json`, with the File System Access API where there is one and a file input and download elsewhere. |
 | `folder.ts` | Opening and saving a project as a folder (project, maps, art, string tables); reads and writes only. |
@@ -22,8 +22,8 @@ The workshops that edit a project, and what they share: the store that holds the
 | `creatures/index.ts` | The Creatures workshop page: species list, form, derived stats across levels, the hue wheel. |
 | `moves/model.ts`, `moves/index.ts` | Move edits as commands and the hue chart's arithmetic; the Moves workshop page. |
 | `encounters/model.ts`, `encounters/index.ts` | Table edits as commands, zone coverage, warnings and a seeded walk with the game's own roll; the Encounters workshop page. |
-| `map/model.ts`, `map/view.ts` | What each tool does to a map file as commands; zoom, pan and pointer-to-tile arithmetic. |
-| `map/draw.ts`, `map/index.ts` | Drawing a map for the editor through the reveal; the Maps workshop page (paint tiles, collision, regions and encounter zones; create, resize and delete maps; set the start; preview the reveal; playtest at a tile). |
+| `map/model.ts`, `map/view.ts` | What each tool does to a map file as commands (and `generateTerrain`, which replaces a map's terrain from a generator as one undo step); zoom, pan and pointer-to-tile arithmetic. |
+| `map/draw.ts`, `map/index.ts` | Drawing a map for the editor through the reveal; the Maps workshop page (paint tiles, collision, regions and encounter zones; create, resize and delete maps; fill a map from a seeded generator, with a seed field and a redo; set the start; preview the reveal; playtest at a tile). |
 | `reveal/model.ts`, `reveal/index.ts` | Region and tuning edits as commands, the plotted curves, neighbouring-hue warnings; the Regions and reveal workshop page with its scrubber. |
 | `story/model.ts`, `story/index.ts` | Flags, tasks, events and entity scripts as commands, the cross-reference index and warnings, the form of every step kind; the Dialogue and events workshop page. |
 | `playtest/index.ts` | The Playtest workshop: the canvas, the loop, input, saves and autosave, sound, the reveal inspector and the `window.__frontier` hooks; its session outlives switching workshops. |

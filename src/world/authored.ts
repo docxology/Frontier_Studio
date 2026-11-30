@@ -3,6 +3,7 @@
 // this layer knows nothing of files, so it takes and gives plain structures.
 
 import type { Rgb } from '../core/color.ts';
+import type { RegionMusic } from '../core/music.ts';
 import type { RegionMist, RegionOrder } from '../core/palette.ts';
 import type { EntityDef } from './entities.ts';
 import type { Region, WorldMap } from './map.ts';
@@ -33,7 +34,7 @@ export interface MapSource {
   readonly collision: Uint8Array;
   readonly regionIds: Uint8Array;
   readonly encounters: Uint8Array;
-  readonly regions: readonly { readonly name: string; readonly hue: number; readonly order?: RegionOrder; readonly mist?: RegionMist; readonly sky?: { readonly top: readonly number[]; readonly horizon: readonly number[] } }[];
+  readonly regions: readonly { readonly name: string; readonly hue: number; readonly order?: RegionOrder; readonly mist?: RegionMist; readonly music?: RegionMusic; readonly sky?: { readonly top: readonly number[]; readonly horizon: readonly number[] } }[];
   /** Absent means no entities. */
   readonly entities?: readonly EntityDef[];
   /** Absent means no warps. */
