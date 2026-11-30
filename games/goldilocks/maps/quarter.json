@@ -128,6 +128,116 @@
         "hue": 210,
         "strength": 0.12
       },
+      "music": {
+        "tempo": 76,
+        "beats": 16,
+        "scale": "D dorian",
+        "voices": [
+          {
+            "name": "table",
+            "wave": "triangle",
+            "volume": 0.38,
+            "envelope": {
+              "attack": 0.4,
+              "decay": 0.3,
+              "sustain": 0.85,
+              "release": 0.6
+            },
+            "sequence": [
+              [
+                "D2",
+                8
+              ],
+              [
+                "G2",
+                4
+              ],
+              [
+                "A2",
+                4
+              ]
+            ]
+          },
+          {
+            "name": "north-sheet",
+            "wave": "triangle",
+            "volume": 0.24,
+            "envelope": {
+              "attack": 0.03,
+              "decay": 0.15,
+              "sustain": 0.6,
+              "release": 0.3
+            },
+            "sequence": [
+              [
+                "A4",
+                2
+              ],
+              [
+                "G4",
+                2
+              ],
+              [
+                "F4",
+                2
+              ],
+              [
+                "E4",
+                2
+              ],
+              [
+                "F4",
+                2
+              ],
+              [
+                "E4",
+                2
+              ],
+              [
+                "D4",
+                4
+              ]
+            ]
+          },
+          {
+            "name": "south-sheet",
+            "wave": "square",
+            "volume": 0.1,
+            "envelope": {
+              "attack": 0.03,
+              "decay": 0.15,
+              "sustain": 0.6,
+              "release": 0.3
+            },
+            "sequence": [
+              [
+                null,
+                4
+              ],
+              [
+                "C5",
+                2
+              ],
+              [
+                "B4",
+                2
+              ],
+              [
+                "A4",
+                2
+              ],
+              [
+                "G4",
+                2
+              ],
+              [
+                "D5",
+                4
+              ]
+            ]
+          }
+        ]
+      },
       "sky": {
         "top": [
           0.08,

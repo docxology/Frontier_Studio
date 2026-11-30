@@ -15,6 +15,132 @@
         "hue": 285,
         "strength": 0.12
       },
+      "music": {
+        "tempo": 72,
+        "beats": 16,
+        "scale": "E minor",
+        "voices": [
+          {
+            "name": "floor",
+            "wave": "triangle",
+            "volume": 0.36,
+            "envelope": {
+              "attack": 0.4,
+              "decay": 0.3,
+              "sustain": 0.85,
+              "release": 0.6
+            },
+            "sequence": [
+              [
+                "E2",
+                8
+              ],
+              [
+                "C3",
+                4
+              ],
+              [
+                "B2",
+                4
+              ]
+            ]
+          },
+          {
+            "name": "said",
+            "wave": "triangle",
+            "volume": 0.26,
+            "envelope": {
+              "attack": 0.005,
+              "decay": 0.2,
+              "sustain": 0.25,
+              "release": 0.2
+            },
+            "sequence": [
+              [
+                "E4",
+                1
+              ],
+              [
+                "G4",
+                1
+              ],
+              [
+                "B4",
+                2
+              ],
+              [
+                null,
+                4
+              ],
+              [
+                "D5",
+                1
+              ],
+              [
+                "B4",
+                1
+              ],
+              [
+                "G4",
+                2
+              ],
+              [
+                null,
+                4
+              ]
+            ]
+          },
+          {
+            "name": "given-back",
+            "wave": "triangle",
+            "volume": 0.13,
+            "envelope": {
+              "attack": 0.005,
+              "decay": 0.2,
+              "sustain": 0.25,
+              "release": 0.2
+            },
+            "sequence": [
+              [
+                null,
+                2
+              ],
+              [
+                "E5",
+                1
+              ],
+              [
+                "G5",
+                1
+              ],
+              [
+                "B5",
+                2
+              ],
+              [
+                null,
+                4
+              ],
+              [
+                "D6",
+                1
+              ],
+              [
+                "B5",
+                1
+              ],
+              [
+                "G5",
+                2
+              ],
+              [
+                null,
+                2
+              ]
+            ]
+          }
+        ]
+      },
       "sky": {
         "top": [
           0.12,
@@ -37,6 +163,136 @@
       "mist": {
         "hue": 130,
         "strength": 0.08
+      },
+      "music": {
+        "tempo": 92,
+        "beats": 16,
+        "scale": "G major",
+        "voices": [
+          {
+            "name": "ground",
+            "wave": "triangle",
+            "volume": 0.36,
+            "envelope": {
+              "attack": 0.4,
+              "decay": 0.3,
+              "sustain": 0.85,
+              "release": 0.6
+            },
+            "sequence": [
+              [
+                "G2",
+                4
+              ],
+              [
+                "G2",
+                4
+              ],
+              [
+                "G2",
+                4
+              ],
+              [
+                "D2",
+                4
+              ]
+            ]
+          },
+          {
+            "name": "bay",
+            "wave": "triangle",
+            "volume": 0.26,
+            "envelope": {
+              "attack": 0.005,
+              "decay": 0.2,
+              "sustain": 0.25,
+              "release": 0.2
+            },
+            "sequence": [
+              [
+                "G4",
+                1
+              ],
+              [
+                "B4",
+                1
+              ],
+              [
+                "D5",
+                1
+              ],
+              [
+                "B4",
+                1
+              ],
+              [
+                "G4",
+                1
+              ],
+              [
+                "B4",
+                1
+              ],
+              [
+                "D5",
+                1
+              ],
+              [
+                "B4",
+                1
+              ],
+              [
+                "G4",
+                1
+              ],
+              [
+                "B4",
+                1
+              ],
+              [
+                "D5",
+                1
+              ],
+              [
+                "B4",
+                1
+              ],
+              [
+                null,
+                4
+              ]
+            ]
+          },
+          {
+            "name": "keystone",
+            "wave": "square",
+            "volume": 0.1,
+            "envelope": {
+              "attack": 0.03,
+              "decay": 0.15,
+              "sustain": 0.6,
+              "release": 0.3
+            },
+            "sequence": [
+              [
+                null,
+                12
+              ],
+              [
+                "G5",
+                1
+              ],
+              [
+                "B5",
+                1
+              ],
+              [
+                "D6",
+                2
+              ]
+            ]
+          }
+        ]
       },
       "sky": {
         "top": [

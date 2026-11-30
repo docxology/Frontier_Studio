@@ -15,6 +15,128 @@
         "hue": 195,
         "strength": 0.1
       },
+      "music": {
+        "tempo": 96,
+        "beats": 16,
+        "scale": "D mixolydian",
+        "voices": [
+          {
+            "name": "river",
+            "wave": "triangle",
+            "volume": 0.36,
+            "envelope": {
+              "attack": 0.4,
+              "decay": 0.3,
+              "sustain": 0.85,
+              "release": 0.6
+            },
+            "sequence": [
+              [
+                "D2",
+                8
+              ],
+              [
+                "C3",
+                4
+              ],
+              [
+                "G2",
+                4
+              ]
+            ]
+          },
+          {
+            "name": "planks",
+            "wave": "triangle",
+            "volume": 0.26,
+            "envelope": {
+              "attack": 0.005,
+              "decay": 0.2,
+              "sustain": 0.25,
+              "release": 0.2
+            },
+            "sequence": [
+              [
+                "D4",
+                1
+              ],
+              [
+                "E4",
+                1
+              ],
+              [
+                "F#4",
+                1
+              ],
+              [
+                null,
+                1
+              ],
+              [
+                "E4",
+                1
+              ],
+              [
+                "F#4",
+                1
+              ],
+              [
+                "A4",
+                1
+              ],
+              [
+                null,
+                1
+              ],
+              [
+                "F#4",
+                1
+              ],
+              [
+                "A4",
+                1
+              ],
+              [
+                "B4",
+                1
+              ],
+              [
+                null,
+                1
+              ],
+              [
+                "D5",
+                4
+              ]
+            ]
+          },
+          {
+            "name": "far-bank",
+            "wave": "square",
+            "volume": 0.09,
+            "envelope": {
+              "attack": 0.03,
+              "decay": 0.15,
+              "sustain": 0.6,
+              "release": 0.3
+            },
+            "sequence": [
+              [
+                null,
+                12
+              ],
+              [
+                "A5",
+                2
+              ],
+              [
+                "D6",
+                2
+              ]
+            ]
+          }
+        ]
+      },
       "sky": {
         "top": [
           0.12,
