@@ -67,7 +67,7 @@ export const FLAGS = [
 const task = (id, name, region, when, where, line) => ({ id, name, region, when, done: [deed(where), say([line])] });
 const flag = id => ({ flag: id });
 
-export const TASKS = [
+const RAW_TASKS = [
   task('tend-hearth', T('Tend the hearth', 'Atender el hogar'), 'Hearth', flag('hearth-tended'), [7, 7], T('The hut warms through, wall by wall, and the hearth glows.', 'La cabaña se calienta pared por pared, y el hogar brilla.')),
   task('still-the-tarn', T('Still the Tarnwater', 'Aquietar Tarnwater'), 'Tarnwater', { all: [flag('tarn-angler-beaten'), flag('tarn-lit')] }, MEADOW.tarnBeacon, T('Tarnwater settles. Its colours rise like a held breath let go.', 'Tarnwater se aquieta. Sus colores suben como un aliento contenido que se suelta.')),
   task('kindle-emberlow', T('Kindle the Emberlow lamp', 'Encender la lámpara de Emberlow'), 'Emberlow', flag('ember-lit'), MEADOW.emberBeacon, T('Emberlow glows from edge to edge, like a coal blown on.', 'Emberlow brilla de borde a borde, como una brasa avivada.')),
@@ -76,6 +76,19 @@ export const TASKS = [
   task('light-the-lanterns', T('Light the Lanternford lamps', 'Encender los faroles de Lanternford'), 'Lanternford', flag('lamps-lit'), LANTERNFORD.beacon, T('Lanternford shines from its street corners to its garden walls.', 'Lanternford brilla desde sus esquinas hasta los muros de sus huertos.')),
   task('climb-the-stair', T('Walk the Cinderstair', 'Recorrer la Cinderstair'), 'Cinderstair', { all: [flag('kiln-beaten'), flag('stair-lit')] }, CINDERSTAIR.beacon, T('The Cinderstair glows from its first step to its last.', 'La Cinderstair brilla desde su primer escalón hasta el último.')),
 ];
+
+/** What the journal says to do next for each task, in both languages. */
+const HINTS = {
+  'tend-hearth': T('Go into the hut and tend the hearth.', 'Entra en la cabaña y atiende el hogar.'),
+  'still-the-tarn': T('Beat the angler by the water, then light the Tarnwater lamp.', 'Vence al pescador junto al agua y enciende la lámpara de Tarnwater.'),
+  'kindle-emberlow': T('Light the lamp in Emberlow.', 'Enciende la lámpara de Emberlow.'),
+  'ford-reedway': T('Beat the heron-keeper, then light the reed lamp.', 'Vence al guardián de las garzas y enciende la lámpara de caña.'),
+  'heart-of-the-hedge': T('Find the lamp at the heart of the hedge maze.', 'Busca la lámpara en el corazón del laberinto de setos.'),
+  'light-the-lanterns': T('Light every lamp along the lamp row of Lanternford.', 'Enciende todas las lámparas de la hilera de Lanternford.'),
+  'climb-the-stair': T('Beat the kiln warden, then light the lamp at the top of the stair.', 'Vence al guardián del horno y enciende la lámpara de lo alto de la escalera.'),
+};
+
+export const TASKS = RAW_TASKS.map(t => ({ ...t, ...(HINTS[t.id] === undefined ? {} : { hint: HINTS[t.id] }) }));
 
 /** The tasks the ending asks for: the hand-made Fernreach task and every task above. */
 export const MAIN_TASKS = ['light-fernreach', ...TASKS.map(t => t.id)];

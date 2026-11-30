@@ -62,6 +62,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `interact.test.ts` | One definition of the target: top-down and first person agree, reach, blockers, the reticle and prompt. |
 | `interface-input.test.ts` | Interface actions from keyboard, gamepad and touch, pulses, and `routeUi`. |
 | `interface-strings.test.ts` | A project's own interface words: they supply and override the built-in tables key by key, Tickwood's French translates every interface key and shows in its menus, growth and settings, and the validator and the studio name what a declared language lacks. |
+| `journal.test.ts` | The pause menu's journal: every task of each shipped game in each of its languages, the hints, open before finished, and the hint field of the project. |
 | `knowledge.test.ts` | A sprite from gray to one hue to full colour with knowledge. |
 | `layers.test.ts` | The one import reader shared by the layer gate and the export walk: imports and re-exports split over lines, words that only look like imports, agreement with the TypeScript compiler on every file, and a forbidden multi-line import that fails the gate. |
 | `manuscripts.test.ts` | The manuscripts' tools (`tools/manuscripts/`): every token holds what its source gives, the check passes on both manuscripts and fails on a fixture that breaks each rule, the figures come out the same bytes twice, hydration leaves no token behind. The render itself is not run here. |
@@ -71,6 +72,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `map.test.ts` | The map file: run-length rows, decode and encode, validation; baking over a file keeps its heights. |
 | `export-workshop.test.ts` | The Export workshop: its model against the real routes, and its page on a stand-in page; what it shows, the validator's sentences, a write that is the command line's export. |
 | `meetable.test.ts` | The warning for species no one can meet. |
+| `moves-and-storage.test.ts` | Choosing a move to forget and fetching from storage: the offer kept on the creature, the learn and storage screens in the Playtest's menu and the exported player's, and a recording that fights, learns, deposits and withdraws replaying to its digest. |
 | `menu.test.ts` | The menu stack, cursor, held keys and overlay on top-down and first person. |
 | `metal.test.ts` | The metallic stage: sheen by kind, highlights only add light. |
 | `mist.test.ts` | Drifting mist: none where clear, deterministic, bounded. |
@@ -104,6 +106,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `presentation.test.ts` | A project's `presentation` (frame sizes, interface palette, starting view): validation with every problem, contrast warnings, the boot's check of the names, a game that sets nothing as it was, and the player showing a game's own frame and palette. |
 | `replay.test.ts` | Committed recordings replay to their stored digests. |
 | `rest.test.ts` | The rest point, the `rest` step, recovery after a lost battle, saves carrying it. |
+| `rules.test.ts` | The rules a game tunes without code (sight and beacon radius, capture odds, level cap, party size, experience curve, damage and experience percents): defaults, ranges, effect in play, replay and save; and the difficulty presets, as a menu action, in the save, the digest, a recording and the Settings row. |
 | `reveal-order.test.ts` | The order in which a region's hues open and the mist tint. |
 | `reveal-project.test.ts` | The optional `reveal` field of a project. |
 | `reveal-workshop.test.ts` | The Regions and reveal workshop: edits, refused tunings, curves, the scrubber's game. |
@@ -119,6 +122,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `starter.test.ts` | What the starter is made of: the files on disk are what `games/starter/build/build.mjs` writes, the hand-made core is kept, every place can be walked to. |
 | `storage.test.ts` | Saved games in storage: slots, autosave, export and import, migration, every failure. |
 | `sound-workshop.test.ts` | The Sound workshop's model and page: regions and their music in the project and in map files, every edit one undoable command the music validator has accepted, notes as text, what is heard at an exploration value, the cues, the check without speakers, and the page driven in a stand-in page. |
+| `staging.test.ts` | Staged moments in a script: the `walk-to`, `fade` and `look-at` steps checked, run, saved mid-way, replayed in the three views and honoured by them; a game that stages nothing is unchanged. |
 | `story-graph.test.ts` | S-21: the story as a graph: every flag, task and event of each shipped game once with an edge for each place it is set or read, what the doctor finds marked, and the drawing driven through the stand-in page (a box is a button, choosing it opens its editor). |
 | `story-workshop.test.ts` | The Dialogue and events workshop's model, cross-references and step forms, and the map of a task, a deed step and a beacon condition. |
 | `strings.test.ts` | Languages: keys, tables, stale and missing keys, interface words, accented letters, a Spanish game. |

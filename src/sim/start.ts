@@ -15,7 +15,7 @@ export const startSeed = (index: number): number => 0x5747 + index;
 /** Puts the project's `start.party` into the state, and marks those species captured. A project without one leaves the state as it is. */
 export function applyStart(state: GameState, project: Project): GameState {
   // What a battle needs comes from the project, whether or not it starts with creatures.
-  state.battleData = battleKitOf(project);
+  state.battleData = battleKitOf(project, state.rules);
   if (project.presentation?.startView !== undefined && viewNamed(project.presentation.startView) !== null) state.view = project.presentation.startView; // X-10; the boot refuses a name that is no view
   const wanted = project.start?.party ?? [];
   if (wanted.length === 0) return state;
@@ -24,7 +24,7 @@ export function applyStart(state: GameState, project: Project): GameState {
   wanted.forEach((entry, i) => {
     const species: SpeciesData | undefined = project.species.find(s => s.id === entry.species);
     if (!species) throw new Error(`start.party[${i}] names '${entry.species}', which the project does not have`);
-    const placed = addCreature(roster, createCreature(species, entry.level, startSeed(i), moves));
+    const placed = addCreature(roster, createCreature(species, entry.level, startSeed(i), moves, state.rules.experience), state.rules.partySize);
     if (!placed.ok) throw new Error(`start.party[${i}]: ${placed.reason}`);
     roster = placed.roster;
   });

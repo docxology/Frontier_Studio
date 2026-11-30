@@ -2,11 +2,15 @@
 // itself is src/ui/screens/settings.ts, which holds no storage; this is the one place the two meet, kept pure so a Node
 // test drives it (the page only builds the store and passes it in).
 
-import { allLanguages, resolveLanguage, type Languages } from '../content/strings.ts';
+import { allLanguages, resolveLanguage } from '../content/strings.ts';
 import type { Settings, SettingsStore } from '../settings/store.ts';
 import type { MenuScreen } from '../ui/menu.ts';
 import type { SettingsEnv, SettingsValues } from '../ui/screens/settings.ts';
-import { getLanguage, setLanguage } from '../ui/strings.ts';
+import { getLanguage, setLanguage, t, tr } from '../ui/strings.ts';
+import type { Project } from '../content/project.ts';
+import { difficultyChoices } from '../runtime/pause-env.ts';
+import type { MenuAction, MenuPlan } from '../sim/menu-actions.ts';
+import type { GameState } from '../sim/state.ts';
 
 /** The values the screen shows, taken from the store's settings. */
 export const settingsValues = (s: Settings): SettingsValues => ({
@@ -20,7 +24,7 @@ export const settingsValues = (s: Settings): SettingsValues => ({
  * language is kept in the store (so the next visit starts in it) and shown at once; the other rows go through
  * `store.update`, which clamps them and keeps them.
  */
-export function playerSettingsEnv(store: SettingsStore, project: { readonly languages?: Languages }, keys?: () => MenuScreen): SettingsEnv {
+export function playerSettingsEnv(store: SettingsStore, project: Pick<Project, 'languages' | 'difficulties'>, keys?: () => MenuScreen, game?: { readonly state: () => GameState; readonly act: (action: MenuAction) => MenuPlan }): SettingsEnv {
   return {
     values: () => settingsValues(store.get()),
     change: patch => store.update(patch),
@@ -32,5 +36,6 @@ export function playerSettingsEnv(store: SettingsStore, project: { readonly lang
     },
     notes: () => store.notes(),
     ...(keys === undefined ? {} : { keys }),
+    ...(game ? difficultyChoices(project, game.state, tr, () => t('settings.difficultyStandard'), game.act, id => store.update({ difficulty: id })) ?? {} : {}),
   };
 }

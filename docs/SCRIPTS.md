@@ -50,9 +50,18 @@ Every step is `{ "do": ..., ... }`. A script is a list of 1 to 64 steps. Any ste
 | `battle` | `opponent: { species, level }`, `wait?` | Raises `battle-requested`, which starts a wild battle against one creature. `level` is 1 to 100 in the check, but a battle begins only with a level from 1 to 50. With `wait` the script pauses until the battle ends. A battle that cannot begin (no species, nothing in the party able to fight) does not leave the script waiting. |
 | `deed` | `kind`, `place: { x, y }`, `radius`, `amount`, `map?` | Raises `deed-requested` and opens exploration, on the map the script acts on or on `map` when it names one, even when the player is elsewhere (the place is a tile of that map). `kind` is an id, `radius` is 0.5 to 64 tiles, `amount` is 0 to 1. With kind `task`, every tile of the region the place lies in is set to fully explored. With kind `capture`, the standard small circle opens at the place. Any other kind opens a circle of `radius` and `amount` once. See [REVEAL.md](REVEAL.md). |
 | `wait` | `seconds` | Pauses for 0 to 60 seconds of simulated time. |
+| `walk-to` | `entity`, `x`, `y`, `speed?` | Walks an entity of the script's map in a straight line to the middle of a tile at `speed` tiles a second (0.25 to 12, default 2.5), turning it toward the tile as it goes, and waits until it arrives. Nothing in the way stops it; keep the line clear. An entity already on the tile does not wait. See [Staging](#staging). |
+| `fade` | `to` (`black` or `clear`), `seconds` (0 to 20) | Darkens the picture to black or brings it back, linearly, and waits for it; 0 seconds is at once and waits for nothing. A black picture stays black until a script clears it. See [Staging](#staging). |
+| `look-at` | `entity?` or `x?`, `y?` | Points the views at the place an entity stands now, or at a tile; with neither, back at the player. A fixed point, not a follow, and it waits for nothing. See [Staging](#staging). |
 | `end` | | Stops the script. |
 
 A step with a field it does not take is refused. `give`, `take` and `item:<id>` must name a declared item when the project declares any. Tiles are 0 to 254 and must lie inside the map they refer to.
+
+### Staging
+
+`face` and `wait` turn a person and hold a beat; `walk-to`, `fade` and `look-at` complete the set for a staged moment. Their results are simulation state, because a script waits on them and a recording must replay them: an entity's place and facing are the entity's own, and what a fade and a look leave is `state.staging` (`src/sim/staging.ts`), `{ fade?, look? }`, which is absent until a script sets it and absent again once the picture is clear and the camera is back on the player. A game that stages nothing therefore saves, digests and draws exactly as it did.
+
+The views honour it without writing to it (`src/render/staging.ts`): the three views darken the finished picture by the fade (each colour channel is scaled by one minus the level, which is not a second reveal ramp but the absence of picture); the top-down camera centres on the look point instead of the player; first person and chase face it, taking their facing from the place's bearing from the player while the player's own heading, the compass and the figure stay as they are. A map change drops the look point. A fade that ends black is the author's to clear.
 
 ## Where a script lives
 
@@ -73,7 +82,7 @@ A step with a field it does not take is refused. `give`, `take` and `item:<id>` 
 
 ## Tasks
 
-`tasks`: `{ "id", "name", "region": "Fernreach" or null, "map?", "when": <condition>, "done?": [steps] }`. When `when` first holds, the task is done, `task-completed` is raised, and `done` runs. A `deed` step of kind `task` is how completing a task fills its region with colour. A task is done once. `region`, when it is not null, names a region of the world or of a map file. Its `name` has a string key ([PROJECT_FORMAT.md](PROJECT_FORMAT.md#text-in-more-than-one-language)). A task with no `map` has its `done` steps checked against the start map and run on whichever map is being played when it completes, so a step that names an entity fails with a sentence if that map has no such entity. A task with a `map` acts on that map instead: see below.
+`tasks`: `{ "id", "name", "hint?", "region": "Fernreach" or null, "map?", "when": <condition>, "done?": [steps] }`. When `when` first holds, the task is done, `task-completed` is raised, and `done` runs. A `deed` step of kind `task` is how completing a task fills its region with colour. A task is done once. `region`, when it is not null, names a region of the world or of a map file. Its `name` has a string key, and its optional `hint` (one line saying what to do next, shown by the pause menu's Journal while the task is open) has `tasks.<id>.hint` ([PROJECT_FORMAT.md](PROJECT_FORMAT.md#text-in-more-than-one-language)). A task with no `map` has its `done` steps checked against the start map and run on whichever map is being played when it completes, so a step that names an entity fails with a sentence if that map has no such entity. A task with a `map` acts on that map instead: see below.
 
 ## Which map a script speaks of
 
@@ -110,6 +119,7 @@ One script runs at a time; others a trigger starts meanwhile queue behind it. Wh
 - A `say` waits for the `confirm` intent, which the dialogue box sends when the player closes it.
 - A `battle` with `wait` waits until the battle ends. While a battle is on, the world stands still and no script advances.
 - A `wait` counts down simulated time.
+- A `walk-to` moves its entity each step until it is on its tile, and a `fade` closes the picture each step until it has reached its end; both are recorded because the entity's place and the fade level are state, and a save taken meanwhile resumes them (the saved runner says `walk` or `fade`, the step it is on and the time left).
 
 Because the progress of a script is simulation, and the box only raises `confirm`, a recording replays it. Tasks are checked after scripts run. A step that would start more than 64 scripts, or a task chain that runs more than 64 rounds, fails with a sentence naming the script, which is how two events that set each other off are caught.
 

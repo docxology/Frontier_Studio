@@ -5,10 +5,11 @@
 // `BagEntry`, `CreatureCard` in src/ui/screens/), checked where a page passes them on.
 
 import type { Project } from '../content/project.ts';
-import { itemDescriptionKey, itemNameKey, moveNameKey, speciesNameKey } from '../core/textkeys.ts';
+import { difficultyNameKey, taskHintKey, taskNameKey, itemDescriptionKey, itemNameKey, moveNameKey, speciesNameKey } from '../core/textkeys.ts';
 import { moveDetails, statsOf, type MoveData } from '../rules/creature.ts';
 import { usableInField, type ItemData } from '../rules/items.ts';
-import { applyMenuAction, type MenuAction, type MenuPlan } from '../sim/menu-actions.ts';
+import { applyMenuAction, difficultyPosition, type MenuAction, type MenuPlan } from '../sim/menu-actions.ts';
+import { STORAGE_SIZE } from '../rules/party.ts';
 import type { GameState } from '../sim/state.ts';
 
 /** The project's own text for a key in the language in use, else the fallback (`tr` of src/ui/strings.ts). */
@@ -41,6 +42,7 @@ export function pauseEnv(project: Project, state: () => GameState, tr: Translate
       maxVigor: stats.vigor,
       stats,
       moves: c.moves.map(m => ({ name: moveName(m.id), uses: m.uses, maxUses: moveDetails(moves[m.id] ?? { id: m.id, hue: null, power: 0 }).uses })),
+      ...(c.pending === undefined ? {} : { pending: c.pending.map(moveName) }),
     };
   };
   /** A change to the party: null when done, or the reason it was refused. */
@@ -57,6 +59,20 @@ export function pauseEnv(project: Project, state: () => GameState, tr: Translate
         moveDown: (at: number) => change({ kind: 'down', at }),
         toStorage: (at: number) => change({ kind: 'store', at }),
         release: (at: number) => change({ kind: 'release', at }),
+        learn: (at: number, replace: number | null) => change({ kind: 'learn', at, replace }),
+      },
+    },
+    journal: {
+      state,
+      entries: () => (project.tasks ?? []).map(t => ({ id: t.id, name: tr(taskNameKey(t.id), t.name), hint: t.hint === undefined ? null : tr(taskHintKey(t.id), t.hint), done: state().progress.done.includes(t.id) })),
+    },
+    storage: {
+      state,
+      card,
+      capacity: STORAGE_SIZE,
+      ops: {
+        withdraw: (at: number) => change({ kind: 'withdraw', at }),
+        deposit: (at: number) => change({ kind: 'store', at }),
       },
     },
     bag: {
@@ -89,4 +105,22 @@ export function bagEntries(declared: readonly ItemData[], inventory: Readonly<Re
   const known = declared.filter(i => held(i.id) > 0).map(i => ({ id: i.id, name: i.name, description: i.description ?? '', count: held(i.id), usable: usableInField(i) }));
   const rest = Object.keys(inventory).filter(id => held(id) > 0 && !declared.some(i => i.id === id)).sort().map(id => ({ id, name: id, description: '', count: held(id), usable: false }));
   return [...known, ...rest];
+}
+
+/**
+ * What the Settings screen's Difficulty row reads and does (src/ui/screens/settings.ts), or null when the project lists no presets.
+ * The labels are the standard's (`standard`, the interface's word) and then each preset's name in the language in use; the position
+ * in force is the state's own, so a loaded game shows the difficulty it was saved on. A choice is a `difficulty` menu action handed to
+ * `act` (a recording carries it) and, once made, handed to `remember` as the preset's id (or null for the standard) so the next new game starts on it.
+ */
+export function difficultyChoices(project: Pick<Project, 'difficulties'>, state: () => GameState, tr: Translate, standard: () => string, act: (action: MenuAction) => MenuPlan, remember: (id: string | null) => void) {
+  const presets = project.difficulties ?? [];
+  if (presets.length === 0) return null;
+  return {
+    difficulties: (): string[] => [standard(), ...presets.map(d => tr(difficultyNameKey(d.id), d.name))],
+    difficulty: (): number => difficultyPosition(state(), state().difficulty),
+    chooseDifficulty: (position: number): void => {
+      if (act({ kind: 'difficulty', at: position }).ok) remember(position === 0 ? null : presets[position - 1]!.id);
+    },
+  };
 }

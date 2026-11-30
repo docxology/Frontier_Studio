@@ -11,7 +11,6 @@ import type { Frame } from '../../render/frame.ts';
 import { TILE_PX } from '../../render/topdown.ts';
 import { drawText, fillRect, lineWidth } from '../../render/text.ts';
 import type { Rgb } from '../../core/color.ts';
-import { TUNING } from '../../sim/step.ts';
 import type { GameState, ViewMode } from '../../sim/state.ts';
 import { viewInfo } from '../../sim/view.ts';
 import { valueAt } from '../../world/exploration.ts';
@@ -216,8 +215,8 @@ function exploration(frame: Frame, state: GameState, g: Geometry): void {
 /** The cells the step's sight raises around the player: the visible set within the sight radius. Read-only; the field's own cache is left alone. */
 export function sightCells(state: GameState): number[] {
   const { map, player } = state;
-  const cells = eyeVisibleTiles(map, Math.floor(player.x), Math.floor(player.y), Math.ceil(TUNING.sightRadius) + 1);
-  return [...cells].filter(i => Math.hypot((i % map.width) + 0.5 - player.x, Math.floor(i / map.width) + 0.5 - player.y) < TUNING.sightRadius);
+  const cells = eyeVisibleTiles(map, Math.floor(player.x), Math.floor(player.y), Math.ceil(state.rules.sightRadius) + 1);
+  return [...cells].filter(i => Math.hypot((i % map.width) + 0.5 - player.x, Math.floor(i / map.width) + 0.5 - player.y) < state.rules.sightRadius);
 }
 
 function sight(frame: Frame, state: GameState, g: Geometry): void {

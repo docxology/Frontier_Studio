@@ -101,6 +101,9 @@ const WRITERS = {
   events: ['events', 'every phase appends; the presentation empties it each frame', 'src/sim/events.ts'],
   watch: ['sim', 'events.ts: the crossing bookkeeping', 'src/sim/events.ts'],
   tuning: ['fixed', 'the reveal tuning, set when the game is built', 'src/reveal/reveal.ts'],
+  rules: ['sim', 'menu-actions.ts: a difficulty choice swaps it', 'src/sim/menu-actions.ts'],
+  rulebook: ['fixed', 'the project\'s rules and difficulty presets', 'src/rules/ruleset.ts'],
+  difficulty: ['sim', 'menu-actions.ts: the preset chosen, if any', 'src/sim/menu-actions.ts'],
   encounters: ['sim', 'the generator: encounters.ts, battles.ts', 'src/sim/encounters.ts'],
   party: ['sim', 'battles.ts, capture.ts, growth.ts, rest.ts, start.ts', 'src/sim/capture.ts'],
   storage: ['sim', 'capture.ts, growth.ts, start.ts', 'src/sim/capture.ts'],
@@ -111,6 +114,7 @@ const WRITERS = {
   battle: ['sim', 'battles.ts: begins, plays and ends it', 'src/sim/battles.ts'],
   battleData: ['fixed', 'the species and moves a battle reads, set by start.ts', 'src/sim/start.ts'],
   rest: ['sim', 'rest.ts: the place the player last rested', 'src/sim/rest.ts'],
+  staging: ['sim', 'script.ts: a fade and a look-at, absent until staged', 'src/sim/staging.ts'],
 };
 
 function state() {
@@ -120,11 +124,11 @@ function state() {
   if (missing.length || extra.length) throw new Error(`src/sim/state.ts: GameState has ${missing.join(', ') || 'no new field'} that fig_ar_state.png does not place, and the figure places ${extra.join(', ') || 'no stale field'}`);
   for (const [name, [, , file]] of Object.entries(WRITERS)) if (!existsSync(join(ROOT, file))) throw new Error(`fig_ar_state.png: ${name} names ${file}, which does not exist`);
   const tone = { step: 'orange', sim: 'blue', fixed: 'gray', events: 'purple' };
+  const cols = 4;
   const W = 1500;
-  const H = 890;
+  const H = 134 + Math.ceil(names.length / cols) * 126;
   const out = sheet(W, H);
   caption(out, `GameState: its ${names.length} components, and what writes each`);
-  const cols = 4;
   const bw = 338;
   const bh = 114;
   const gx = 30;

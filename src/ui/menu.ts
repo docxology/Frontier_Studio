@@ -48,12 +48,15 @@ export const MENU_OPEN_KEYS: readonly string[] = ['Tab', 'KeyP'];
 /** What choosing an item does to the stack. */
 export type MenuAction =
   | { readonly kind: 'push'; readonly screen: MenuScreen }
-  | { readonly kind: 'pop' }
+  /** Leaves the top screen, or the top `count` screens (a page that was opened from a page that is now stale). */
+  | { readonly kind: 'pop'; readonly count?: number }
   | { readonly kind: 'close' }
   | { readonly kind: 'stay' };
 
 export const push = (screen: MenuScreen): MenuAction => ({ kind: 'push', screen });
 export const POP: MenuAction = { kind: 'pop' };
+/** Leaves the top `count` screens at once. */
+export const popMany = (count: number): MenuAction => ({ kind: 'pop', count });
 export const CLOSE: MenuAction = { kind: 'close' };
 export const STAY: MenuAction = { kind: 'stay' };
 
@@ -84,8 +87,8 @@ export type PanelDraw = (frame: Frame, panel: MenuPanel, screen: MenuScreen) => 
 export interface MenuScreen {
   readonly title: string;
   readonly items: readonly MenuItem[];
-  /** Plain text above the list, wrapped to the panel. */
-  readonly body?: string;
+  /** Plain text above the list, wrapped to the panel. A screen whose text follows the state (the storage summary) sets it again when it refreshes. */
+  body?: string;
   /** A blocking screen pauses the world while it is open. */
   readonly blocking: boolean;
   /** List rows shown at once; the list scrolls beyond that. */
@@ -192,7 +195,7 @@ export function moveCursor(screen: MenuScreen, direction: -1 | 1): void {
 
 function apply(stack: MenuStack, action: MenuAction): void {
   if (action.kind === 'push') stack.screens.push(action.screen);
-  else if (action.kind === 'pop') stack.screens.pop();
+  else if (action.kind === 'pop') for (let i = 0; i < (action.count ?? 1); i++) stack.screens.pop();
   else if (action.kind === 'close') stack.screens.length = 0;
 }
 

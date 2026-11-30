@@ -3,6 +3,7 @@
 // nothing about the world depends on the view.
 
 import { DEFAULT_TUNING, type RevealTuning, sightCap } from '../reveal/reveal.ts';
+import { DEFAULT_RULEBOOK, DEFAULT_RULES, type Rulebook } from '../rules/ruleset.ts';
 import { beaconDeed } from '../world/deeds.ts';
 import { entityBlocks, createEntities } from '../world/entities.ts';
 import { createField, observeSight } from '../world/exploration.ts';
@@ -30,10 +31,10 @@ export const TUNING = {
   sprintFactor: 1.6,
   turnSpeed: 2.6,
   bodyRadius: 0.3,
-  sightRadius: 4.5,
+  sightRadius: DEFAULT_RULES.sightRadius,
   /** Exploration gained per second at the observer's own tile. */
   sightRate: 0.55,
-  beaconRadius: 8,
+  beaconRadius: DEFAULT_RULES.beaconRadius,
   beaconRate: 0.6,
 } as const;
 
@@ -43,7 +44,7 @@ export const DOOR_SECONDS = 0.35;
 /** `swing` moved toward `goal` (0 or 1) by `dt` seconds of a swing that takes `DOOR_SECONDS`. */
 const swingToward = (swing: number, goal: number, dt: number): number => (goal > swing ? Math.min(goal, swing + dt / DOOR_SECONDS) : Math.max(goal, swing - dt / DOOR_SECONDS));
 
-export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING, encounters: EncounterSetup = { tables: [], seed: 0 }): GameState {
+export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING, encounters: EncounterSetup = { tables: [], seed: 0 }, rulebook: Rulebook = DEFAULT_RULEBOOK): GameState {
   const field = createField(map.width, map.height);
   const player = { x: map.spawn.x, y: map.spawn.y, angle: 0 };
   const story = storyOf(map);
@@ -62,6 +63,8 @@ export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING,
     events: [],
     watch,
     tuning,
+    rules: rulebook.base,
+    rulebook,
     encounters: { tables: encounters.tables, seed: encounters.seed, rng: encounters.seed },
     party: [],
     storage: [],
@@ -128,7 +131,7 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   const walked = trig.length(player.x - fromX, player.y - fromY);
   if (walked > 0) player.walk = (player.walk ?? 0) + walked;
 
-  observeSight(field, map, player.x, player.y, TUNING.sightRadius, TUNING.sightRate * dt, sightCap(state.tuning));
+  observeSight(field, map, player.x, player.y, state.rules.sightRadius, TUNING.sightRate * dt, sightCap(state.tuning));
 
   const cx = Math.floor(player.x);
   const cy = Math.floor(player.y);
@@ -140,12 +143,12 @@ export function step(state: GameState, intent: Intent, dt: number): void {
       noteFlag(state, `beacon:${cx},${cy}`);
       noteFlag(state, `beacon:${cx},${cy}@${state.world.current}`); // the name that says its map, for a trigger written that way
     }
-    requestDeed(state, beaconDeed(cx + 0.5, cy + 0.5, TUNING.beaconRadius, TUNING.beaconRate));
+    requestDeed(state, beaconDeed(cx + 0.5, cy + 0.5, state.rules.beaconRadius, TUNING.beaconRate));
   }
   applyDeeds(state, dt);
   const eventsBefore = state.events.length;
   const tileBefore = state.watch.tile;
-  trackCrossings(state, Math.ceil(Math.max(TUNING.sightRadius, TUNING.beaconRadius)) + 1);
+  trackCrossings(state, Math.ceil(Math.max(state.rules.sightRadius, state.rules.beaconRadius)) + 1);
   rollEncounters(state, eventsBefore);
   // A region's attunement can only have risen if a tile reached a new stage (src/sim/growth.ts).
   if (state.events.slice(eventsBefore).some(e => e.type === 'stage-reached')) applyGrowth(state);

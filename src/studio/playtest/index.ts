@@ -40,7 +40,7 @@ import { openSpeech } from '../../ui/speech.ts';
 import { localizeSpeech, onLanguage, reopenDialogue, setLanguage, t as words, tr } from '../../ui/strings.ts';
 import { drawMenu, MENU_BUTTONS, MENU_KEYS, MENU_OPEN_KEYS, menuOpen, type MenuButton, type MenuInput, type MenuStack, NO_MENU_INPUT, openMenu, pausesWorld, stepMenu, topScreen } from '../../ui/menu.ts';
 import { createPauseMenu } from '../../ui/screens/pause.ts';
-import { type MenuAction, type MenuPlan, planMenuAction } from '../../sim/menu-actions.ts';
+import { type MenuAction, type MenuPlan, applyMenuAction, difficultyPosition, planMenuAction } from '../../sim/menu-actions.ts';
 import { pauseEnv, rebuildPauseMenu } from './pause-env.ts';
 import { coverage, valueAt } from '../../world/exploration.ts';
 import { regionAt } from '../../world/map.ts';
@@ -340,6 +340,8 @@ function createSession(ctx: WorkshopContext): Session {
         if (game.state.time === 0) {
           const chosen = settings.get().defaultView;
           game.state.view = chosen !== startView() ? chosen : game.project.presentation?.startView ?? chosen; // a view the player picked wins over the game's starting view
+          const position = difficultyPosition(game.state, settings.get().difficulty);
+          if (position > 0) applyMenuAction(game.state, { kind: 'difficulty', at: position });
         }
         held = null;
         notice.textContent = '';

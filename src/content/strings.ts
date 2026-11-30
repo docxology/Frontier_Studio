@@ -10,7 +10,7 @@
 // invent no ids. Missing keys are information (`missingStrings`); keys that match nothing
 // are problems (`checkStrings`), because they are translations of text that is gone.
 
-import { challengerLineKey, entityTextKey, isInterfaceKey, itemDescriptionKey, itemNameKey, lookup, moveNameKey, regionKey, speciesNameKey, type StringTable, taskNameKey } from '../core/textkeys.ts';
+import { challengerLineKey, difficultyNameKey, entityTextKey, isInterfaceKey, itemDescriptionKey, itemNameKey, lookup, moveNameKey, regionKey, speciesNameKey, type StringTable, taskHintKey, taskNameKey } from '../core/textkeys.ts';
 import type { Problem, Project } from './project.ts';
 
 export type { StringTable } from '../core/textkeys.ts';
@@ -91,8 +91,10 @@ export function stringKeys(project: Project, maps: Readonly<Record<string, unkno
     out.push({ key: itemNameKey(i.id), text: i.name });
     if (typeof i.description === 'string' && i.description !== '') out.push({ key: itemDescriptionKey(i.id), text: i.description });
   }
+  for (const d of project.difficulties ?? []) out.push({ key: difficultyNameKey(d.id), text: d.name });
   for (const t of project.tasks ?? []) {
     out.push({ key: taskNameKey(t.id), text: t.name });
+    if (typeof t.hint === 'string' && t.hint !== '') out.push({ key: taskHintKey(t.id), text: t.hint });
     sayEntries(t.done, `tasks.${t.id}.done`, out);
   }
   for (const e of project.events ?? []) sayEntries(e.steps, `events.${e.id}.steps`, out);

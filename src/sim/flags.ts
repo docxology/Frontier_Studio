@@ -7,8 +7,8 @@ import { parseBeacon, type Compare, type Condition, type FlagKind } from '../con
 import type { Entity } from '../world/entities.ts';
 import type { GameState } from './state.ts';
 
-/** What a running script waits for: the player to close the box (`say`), a battle's end (`battle`, when asked to wait), or a time. */
-export type Waiting = 'say' | 'battle' | 'time';
+/** What a running script waits for: the player to close the box (`say`), a battle's end (`battle`, when asked to wait), a time, or a staged moment (an entity arriving at its tile, the picture finishing its fade). */
+export type Waiting = 'say' | 'battle' | 'time' | 'walk' | 'fade';
 
 /** Where the one running script is. Everything is a number, a string or a list of them. */
 export interface Runner {
@@ -17,7 +17,7 @@ export interface Runner {
   /** The index of the step being run (or waited on). */
   pc: number;
   waiting: Waiting | null;
-  /** Seconds left of a `wait`. */
+  /** Seconds left of a `wait` or a `fade`. */
   timer: number;
   /** Scripts started by triggers while another ran, in order. */
   queue: string[];

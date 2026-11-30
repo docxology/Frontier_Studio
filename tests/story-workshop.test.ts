@@ -246,7 +246,7 @@ test('create, edit and delete a task, each undoing exactly', () => {
     setTaskField(store, id, 'region', 'Tarnwater');
   }), 4);
   const id = createTask(store, 'Wake the reeds');
-  assert.deepEqual(readTasks(store.value).find(t => t.id === id), { id, name: 'Wake the reeds', region: null, map: null, index: 1, steps: 0 });
+  assert.deepEqual(readTasks(store.value).find(t => t.id === id), { id, name: 'Wake the reeds', region: null, map: null, hint: null, index: 1, steps: 0 });
   assert.deepEqual((store.value as { tasks: { when: unknown }[] }).tasks[1]!.when, { flag: 'met-keeper' }, 'starts on the first flag');
   assert.deepEqual(problemsOf(store), []);
   assert.equal(createTask(store, 'Wake the reeds'), 'wake-the-reeds-2');
@@ -557,6 +557,7 @@ test('the starter\'s scripted exchange can be rebuilt from nothing with model co
 
   createTask(store, 'Light the Fernreach basin', { id: 'light-fernreach', region: 'Fernreach' });
   const task = taskLoc(store, 'light-fernreach');
+  setTaskField(store, 'light-fernreach', 'hint', 'Follow the path north and step on the lamp.');
   setLeaf(store, { path: [...task.path, 'when'] }, { flag: 'beacon:10,3' });
   const done: Loc = { path: [...task.path, 'done'] };
   addStep(store, done, 'set');

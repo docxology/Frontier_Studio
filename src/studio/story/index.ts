@@ -156,7 +156,7 @@ function mountStory(host: HTMLElement, ctx: WorkshopContext): () => void {
       case 'choice': return selectOf(spec.choices ?? [], current, commit, path, spec.optional ? '(none)' : undefined);
       case 'entity':
       case 'species':
-      case 'map': return selectOf(optionsFor(spec.type, c), current, commit, path, spec.optional ? '(the map being played)' : '', current !== '' && !c.maps.includes(current) ? { [current]: `${current} (no such map)` } : {});
+      case 'map': return selectOf(optionsFor(spec.type, c), current, commit, path, spec.optional ? (spec.type === 'map' ? '(the map being played)' : '(none)') : '', current !== '' && !c.maps.includes(current) ? { [current]: `${current} (no such map)` } : {});
       case 'integer':
       case 'number': {
         const input = el('input');
@@ -391,6 +391,7 @@ function mountStory(host: HTMLElement, ctx: WorkshopContext): () => void {
     const panel = el('div', 'story-panel');
     panel.append(el('h2', '', `Task: ${row.name || id}`), el('p', 'dim', `id ${id}. Done once, the first time its condition holds; then its steps run.`));
     panel.append(field('Name', textInput(row.name, (v) => attempt(`${base}.name`, () => setTaskField(store, id, 'name', v)), `${base}.name`)));
+    panel.append(field('Hint', textInput(row.hint ?? '', (v) => attempt(`${base}.hint`, () => setTaskField(store, id, 'hint', v)), `${base}.hint`, '(none)'), 'One line the journal shows while the task is open, to say what to do next.'));
     const listId = `story-regions-${listCounter++}`;
     const dl = el('datalist');
     dl.id = listId;

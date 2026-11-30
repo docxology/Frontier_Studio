@@ -68,7 +68,7 @@ function validateProject(value: unknown, generators?: readonly string[], maps?: 
 No comment in the source. (stable)
 
 ```ts
-interface Project { format, id, name, world, reveal, presentation, tilesets, player, moves, species, items, encounters, start, flags, … (17 members) }
+interface Project { format, id, name, world, reveal, presentation, rules, difficulties, tilesets, player, moves, species, items, encounters, … (19 members) }
 ```
 
 ## migrate
@@ -190,7 +190,7 @@ const IDLE: Intent
 No comment in the source. (stable)
 
 ```ts
-interface GameState { map, field, player, view, time, litBeacons, deeds, entities, events, watch, tuning, encounters, party, storage, … (21 members) }
+interface GameState { map, field, player, view, time, litBeacons, deeds, entities, events, watch, tuning, rules, rulebook, difficulty, … (25 members) }
 ```
 
 ## Intent
@@ -365,7 +365,7 @@ const drawFirstPerson: View
 
 ## drawTopDown
 
-The reference renderer for the top-down view. (stable)
+The top-down view: the scene, then the fade a script may have set. (stable)
 
 ```ts
 const drawTopDown: View

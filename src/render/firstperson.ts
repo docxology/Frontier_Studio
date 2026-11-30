@@ -16,6 +16,7 @@ import { hueAt, steadyHue } from '../world/regions.ts';
 import { ceilingPixel, haze, hazeRampAt, hasRoofs, skyAt, skyColor } from './atmosphere.ts';
 import { type BoardFigure, drawBoards } from './billboard.ts';
 import { drawLowStrips } from './lowwall.ts';
+import { fadeFrame, lookedFrom } from './staging.ts';
 import { type Eye, eyeAt, isOwnHeight } from './eye.ts';
 import type { Frame, View, ViewOptions } from './frame.ts';
 import { tileColorInto } from './textures.ts';
@@ -37,7 +38,10 @@ const SRC = new Float64Array(3);
  * the whole sky row when no roofs hide it), the reveal of the tile a ray column last visited, and
  * every colour function writing into scratch instead of allocating. No arithmetic is reordered.
  */
-export const drawFirstPerson: View = (state, frame, options = {}) => drawFromEye(state, frame, options, eyeAt(state.player.x, state.player.y, state.player.angle));
+export const drawFirstPerson: View = (state, frame, options = {}) => {
+  const looked = lookedFrom(state); // a script may have turned the camera toward a place
+  drawFromEye(looked, frame, options, eyeAt(looked.player.x, looked.player.y, looked.player.angle));
+};
 
 /**
  * The column raycaster, drawn from any eye (`eye`): the player's own eyes for first person, a point behind and above
@@ -222,4 +226,5 @@ export function drawFromEye(state: GameState, frame: Frame, options: ViewOptions
     if (heights && heights.lowCount > 0) drawLowStrips(state, frame, x, rayX, rayY, heights, revealAt, options, eye, horizon, lowDepth); // the horizon is where bob, pitch or the chase tilt put it
   }
   drawBoards(state, frame, wallDepth, { ...options, eye, figures, lowDepth });
+  fadeFrame(frame, state); // a script's fade darkens the finished picture
 }

@@ -1116,6 +1116,190 @@
         }
       }
     },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "sightRadius": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "beaconRadius": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "capture": {
+          "type": "object",
+          "properties": {
+            "floor": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
+            },
+            "ceiling": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 1
+            },
+            "weights": {
+              "type": "object",
+              "properties": {
+                "weakness": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "accord": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "familiarity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "weakness",
+                "accord",
+                "familiarity"
+              ]
+            }
+          },
+          "required": []
+        },
+        "foeDamage": {
+          "type": "integer",
+          "minimum": 25,
+          "maximum": 300
+        },
+        "experienceGain": {
+          "type": "integer",
+          "minimum": 25,
+          "maximum": 400
+        },
+        "levelCap": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 50
+        },
+        "partySize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "experience": {
+          "type": "object",
+          "properties": {
+            "quadratic": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "linear": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            }
+          },
+          "required": []
+        }
+      },
+      "required": []
+    },
+    "difficulties": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "'id' is unique within the list",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rules": {
+            "type": "object",
+            "properties": {
+              "sightRadius": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "beaconRadius": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 16
+              },
+              "capture": {
+                "type": "object",
+                "properties": {
+                  "floor": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.5
+                  },
+                  "ceiling": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 1
+                  },
+                  "weights": {
+                    "type": "object",
+                    "properties": {
+                      "weakness": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "accord": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "familiarity": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "weakness",
+                      "accord",
+                      "familiarity"
+                    ]
+                  }
+                },
+                "required": []
+              },
+              "foeDamage": {
+                "type": "integer",
+                "minimum": 25,
+                "maximum": 300
+              },
+              "experienceGain": {
+                "type": "integer",
+                "minimum": 25,
+                "maximum": 400
+              }
+            },
+            "required": []
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "rules"
+        ]
+      }
+    },
     "start": {
       "type": "object",
       "properties": {
@@ -1209,6 +1393,10 @@
           "map": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "hint": {
+            "type": "string",
+            "minLength": 1
           },
           "when": {
             "$ref": "#/$defs/condition"
@@ -1777,6 +1965,100 @@
           "required": [
             "do",
             "seconds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "walk-to"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "entity": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 254
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 254
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 12
+            }
+          },
+          "required": [
+            "do",
+            "entity",
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "fade"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "to": {
+              "enum": [
+                "black",
+                "clear"
+              ]
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 20
+            }
+          },
+          "required": [
+            "do",
+            "to",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "look-at"
+            },
+            "when": {
+              "$ref": "#/$defs/condition"
+            },
+            "entity": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 254
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 254
+            }
+          },
+          "required": [
+            "do"
           ],
           "additionalProperties": false
         },

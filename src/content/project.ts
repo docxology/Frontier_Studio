@@ -11,6 +11,7 @@ import { type PresentationDef, presentationProblems } from './presentation.ts';
 import { checkMoves } from '../rules/battle.ts';
 import { checkForms, type Becomes } from '../rules/growth.ts';
 import { checkItems, type ItemData } from '../rules/items.ts';
+import { DEFAULT_RULES, type PresetRulesDef, type RulesDef, resolveRules, rulesProblems } from '../rules/ruleset.ts';
 
 export const PROJECT_FORMAT = 2;
 
@@ -146,6 +147,13 @@ export interface RevealDef {
   readonly detail?: 'blend' | 'dither';
 }
 
+/** A named set of rule changes a player may choose (Settings, Difficulty); only the rules that bear on play can change (src/rules/ruleset.ts). */
+export interface DifficultyDef {
+  readonly id: string;
+  readonly name: string;
+  readonly rules: PresetRulesDef;
+}
+
 export interface Project {
   readonly format: number;
   readonly id: string;
@@ -155,6 +163,10 @@ export interface Project {
   readonly reveal?: RevealDef;
   /** Optional frame sizes, interface palette and starting view (src/content/presentation.ts); absent means the engine's own. */
   readonly presentation?: PresentationDef;
+  /** Optional rules a game tunes without code (src/rules/ruleset.ts); absent means the engine's own values. */
+  readonly rules?: RulesDef;
+  /** Optional named difficulty presets over `rules`; a game that has any shows a Difficulty row in Settings. */
+  readonly difficulties?: readonly DifficultyDef[];
   readonly tilesets: readonly TilesetDef[];
   /** How the player is drawn. Optional; absent means the dot. */
   readonly player?: { readonly sprite: string };
@@ -280,6 +292,7 @@ export function validateProject(value: unknown, generators: readonly string[] = 
       }
     });
     checkEncounters(value.encounters, bad);
+    checkRules(value, bad);
     if (isObject(value.world) && Array.isArray(value.world.regions)) {
       value.world.regions.forEach((r, i) => { for (const p of [...regionPaletteProblems(r, `world.regions[${i}]`, false), ...regionMusicProblems(r, `world.regions[${i}]`)]) bad(p.path, p.message); });
     }
@@ -303,6 +316,34 @@ function checkSpeciesSprites(project: Record<string, unknown>): Problem[] {
     if (isObject(s) && typeof s.sprite === 'string' && /^[a-z][a-z0-9-]*$/.test(s.sprite) && !drawn.has(s.sprite)) out.push({ path: `species[${i}].sprite`, message: `no sprite has the id '${s.sprite}' in any tileset's atlas` });
   });
   return out;
+}
+
+/** What the schema cannot say about the rules: the sums and orders inside a block, and a game that begins or meets more than the rules allow. */
+function checkRules(project: Record<string, unknown>, bad: Bad): void {
+  for (const p of rulesProblems(project.rules, 'rules')) bad(p.path, p.message);
+  if (Array.isArray(project.difficulties)) {
+    project.difficulties.forEach((d, i) => {
+      if (!isObject(d)) return;
+      for (const p of rulesProblems(d.rules, `difficulties[${i}].rules`)) bad(p.path, p.message);
+      // What shapes a saved party cannot change in the middle of a game.
+      if (isObject(d.rules)) for (const key of ['levelCap', 'partySize', 'experience']) if (Object.hasOwn(d.rules, key)) bad(`difficulties[${i}].rules.${key}`, 'not a field of a difficulty preset: it would change a party that is already saved');
+    });
+  }
+  if (!isObject(project.rules)) return;
+  const rules = resolveRules(project.rules as RulesDef);
+  const start = isObject(project.start) && Array.isArray(project.start.party) ? project.start.party : [];
+  if (start.length > rules.partySize) bad('start.party', `${start.length} creatures start, but the party size is ${rules.partySize}`);
+  start.forEach((c, i) => {
+    if (isObject(c) && Number.isInteger(c.level) && (c.level as number) > rules.levelCap) bad(`start.party[${i}].level`, `level ${String(c.level)} is above the level cap, ${rules.levelCap}`);
+  });
+  if (rules.levelCap === DEFAULT_RULES.levelCap || !Array.isArray(project.encounters)) return;
+  project.encounters.forEach((table, i) => {
+    if (!isObject(table) || !Array.isArray(table.entries)) return;
+    table.entries.forEach((entry, j) => {
+      const level = isObject(entry) ? entry.level : undefined;
+      if (isObject(level) && Number.isInteger(level.max) && (level.max as number) > rules.levelCap) bad(`encounters[${i}].entries[${j}].level`, `the highest level ${String(level.max)} is above the level cap, ${rules.levelCap}`);
+    });
+  });
 }
 
 /** What the schema cannot say: a zone has one table, and a level range runs upward. */

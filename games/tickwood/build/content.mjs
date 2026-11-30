@@ -123,7 +123,7 @@ export function gongScript(shrine, code) {
 
 const task = (id, name, region, when, where, line, give) => ({ id, name, region, when, done: [fill(where), ...(give ? [{ do: 'give', item: give }] : []), say([line])] });
 
-export const TASKS = [
+const RAW_TASKS = [
   { id: 'first-words', name: T('Meet the elder', 'Conocer a la anciana', "Rencontrer l'ancienne"), region: null, when: flag('met-elder'), done: [say([T('The elder nods. You are a winder now, or near enough.', 'La anciana asiente. Ya casi eres de los nuestros.', "L'ancienne acquiesce. Tu es des nôtres, ou presque.")])] },
   task('wake-mossgear', T('Wake Mossgear', 'Despertar Mossgear', 'Réveiller Mossgear'), T('Mossgear', 'Mossgear', 'Mossgear'), { all: [flag('ferrier-beaten'), flag('mossgear-lit')] }, HOLLOW.mossBeacon,
     T('Mossgear stirs, cushion by cushion, and every tuft remembers its green.', 'Mossgear se agita, cojín a cojín, y cada mata recuerda su verde.', 'Mossgear s\'éveille, coussin après coussin, et chaque touffe se souvient de son vert.')),
@@ -138,6 +138,19 @@ export const TASKS = [
   task('seal-eye', T('Open the Eye Seal', 'Abrir el sello del Ojo', 'Ouvrir le sceau du Regard'), T('Eye Halls', 'Salas del Ojo', 'Salles du Regard'), flag('eye-solved'), [EYE.arrive[0], EYE.arrive[1]],
     T('Rose light floods the halls from their far ends, and a seal glows in your hand.', 'La luz rosa inunda las salas desde sus extremos, y un sello brilla en tu mano.', 'Une lumière rose inonde les salles depuis leurs bouts, et un sceau luit dans ta main.'), 'eye-seal'),
 ];
+
+/** What the journal says to do next for each task. */
+const HINTS = {
+  'first-words': T('Talk to the elder in the hollow.', 'Habla con la anciana del hueco.', "Parle à l'ancienne dans le creux."),
+  'wake-mossgear': T('Beat the ferrier, then light the Mossgear lamp.', 'Vence al herrador y enciende la lámpara de Mossgear.', 'Bats le maréchal, puis allume la lampe de Mossgear.'),
+  'wake-brassfall': T('Beat the tallyman, then light the gantry lamp.', 'Vence al contador y enciende la lámpara de la pasarela.', 'Bats le pointeur, puis allume la lampe du portique.'),
+  'wake-oilmere': T('Beat the drover, then light the mere lamp.', 'Vence al arriero y enciende la lámpara del lago.', 'Bats le meneur, puis allume la lampe de la mare.'),
+  'seal-plan': T('Solve the Plan Court from above and take its seal.', 'Resuelve el patio del Plano desde arriba y toma su sello.', 'Résous la cour du Plan vue de dessus et prends son sceau.'),
+  'seal-shoulder': T('Solve the Shoulder Garden from behind and take its seal.', 'Resuelve el jardín del Hombro desde atrás y toma su sello.', "Résous le jardin de l'Épaule vu de derrière et prends son sceau."),
+  'seal-eye': T('Solve the Eye Halls with your own eyes and take the seal.', 'Resuelve las salas del Ojo con tus propios ojos y toma el sello.', 'Résous les salles du Regard avec tes propres yeux et prends le sceau.'),
+};
+
+export const TASKS = RAW_TASKS.map(t => ({ ...t, hint: HINTS[t.id] }));
 
 /** The tasks the ending asks for. */
 export const MAIN_TASKS = TASKS.map(t => t.id);
@@ -212,13 +225,18 @@ export const EVENTS = [
         T('You lay both hands on the Escapement. It is cold as deep water, and then it is not.', 'Pones ambas manos sobre el Escapement. Está frío como agua profunda, y luego ya no.', 'Tu poses les deux mains sur l\'Escapement. Il est froid comme l\'eau profonde, puis il ne l\'est plus.'),
         T('One by one the places you woke answer it: the moss, the gold plates, the oil, and the three shrines that keep their counts from above, over a shoulder and with open eyes.', 'Uno a uno responden los lugares que despertaste: el musgo, las placas de oro, el aceite, y los tres santuarios que guardan sus cuentas desde arriba, por encima del hombro y con los ojos abiertos.', 'Un à un répondent les lieux que tu as réveillés : la mousse, les plaques d\'or, l\'huile, et les trois sanctuaires qui gardent leurs comptes d\'en haut, par-dessus l\'épaule et les yeux ouverts.'),
       ]),
+      // The ending is staged: the camera settles on the machine, the wood goes dark, the machine ticks behind the dark, and the light comes back.
+      { do: 'look-at', entity: 'escapement' },
+      { do: 'fade', to: 'black', seconds: 1 },
       { do: 'wait', seconds: 1 },
       { do: 'set', flag: 'journey-complete' },
       fill(ESCAPEMENT.machine),
+      { do: 'fade', to: 'clear', seconds: 1 },
       say([
         T('The Escapement ticks once, and the whole wood ticks with it. Every colour you carried comes back at once.', 'El Escapement hace tic una vez, y todo el bosque hace tic con él. Todos los colores que cargaste vuelven de golpe.', 'L\'Escapement fait tic une fois, et tout le bois fait tic avec lui. Toutes les couleurs que tu portais reviennent d\'un coup.'),
         T('The road home is yours. Walk it from above, from behind, or in your own two eyes. It is the same road.', 'El camino a casa es tuyo. Recórrelo desde arriba, desde atrás o con tus propios ojos. Es el mismo camino.', 'Le chemin du retour est à toi. Parcours-le d\'en haut, de derrière ou de tes propres yeux. C\'est le même chemin.'),
       ]),
+      { do: 'look-at' },
     ],
   },
 ];

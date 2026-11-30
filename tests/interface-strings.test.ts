@@ -84,7 +84,7 @@ test('menus, growth and settings read in French in Tickwood', () => {
   inLanguage('fr', tables(), () => {
     const pause = createPauseMenu();
     assert.equal(pause.title, 'Pause');
-    assert.deepEqual(pause.items.map(i => i.label), ['Groupe', 'Sac', 'Index', 'Carte du monde', 'Sauvegarder', 'Réglages', 'Reprendre']);
+    assert.deepEqual(pause.items.map(i => i.label), ['Groupe', 'Sac', 'Index', 'Carnet', 'Réserve', 'Carte du monde', 'Sauvegarder', 'Réglages', 'Reprendre']);
     const growth = growthLines({ type: 'creature-changed', from: 'cogsprout', into: 'cogbloom', level: 14, where: 'party', index: 0, learned: ['cog-whirl'], pending: [] }, state);
     assert.deepEqual(growth, ['Ton Cogsprout s\'est accordé à sa terre. Voici Cogbloom !', 'Cogbloom connaît maintenant Tourbillon d\'engrenage.']);
     let values = { defaultView: 'topdown', fov: 66.8, turnSpeed: 1, headBob: false, fixedHorizon: false, reducedMotion: false, stageCues: false, volume: 1, muted: false, highContrast: false, prompt: true, groundDisplay: true, hintsSeen: [] } as ReturnType<SettingsEnv['values']>;

@@ -179,7 +179,7 @@ function tell(screen: BattleScreen, state: GameState, event: Playable): string[]
       }
       const nameOf = (id: string): string => c.moves.find(m => m.id === id)?.name ?? state.battleData?.moveNames[id] ?? id;
       for (const id of event.learned) lines.push(`${c.name} learned ${nameOf(id)}.`);
-      for (const id of event.pending) lines.push(`${c.name} could learn ${nameOf(id)}, but knows four moves.`);
+      for (const id of event.pending) lines.push(`${c.name} could learn ${nameOf(id)}, but knows four moves. Choose in the Party page.`);
       return lines;
     }
     case 'item': {

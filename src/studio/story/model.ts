@@ -110,6 +110,8 @@ export interface TaskRow {
   readonly region: string | null;
   /** The map the task speaks of (`map` of the task); null when it acts on the map being played. */
   readonly map: string | null;
+  /** The journal's hint line for the task; null when it has none. */
+  readonly hint: string | null;
   readonly index: number;
   /** How many steps `done` has. */
   readonly steps: number;
@@ -140,7 +142,7 @@ export function readFlags(value: unknown): FlagRow[] {
 export function readTasks(value: unknown): TaskRow[] {
   if (!isRecord(value)) return [];
   return list(value.tasks).flatMap((t, index) => (isRecord(t)
-    ? [{ id: text(t.id), name: text(t.name), region: typeof t.region === 'string' ? t.region : null, map: typeof t.map === 'string' ? t.map : null, index, steps: list(t.done).length }]
+    ? [{ id: text(t.id), name: text(t.name), region: typeof t.region === 'string' ? t.region : null, map: typeof t.map === 'string' ? t.map : null, hint: typeof t.hint === 'string' ? t.hint : null, index, steps: list(t.done).length }]
     : []));
 }
 
@@ -322,11 +324,25 @@ export const STEP_KINDS: Readonly<Record<StepName, StepKindSpec>> = {
     { key: 'map', label: 'Map', type: 'map', optional: true, hint: 'the map the place is on and the deed opens, even when the player is elsewhere; absent means the map the script acts on' },
   ] },
   wait: { kind: 'wait', label: 'Wait', blurb: 'Pause the script for some seconds.', fields: [{ key: 'seconds', label: 'Seconds', type: 'number', hint: '0 to 60' }] },
+  'walk-to': { kind: 'walk-to', label: 'Walk an entity', blurb: 'Walk an entity in a straight line to a tile and wait until it arrives; nothing in the way stops it.', fields: [
+    { key: 'entity', label: 'Entity', type: 'entity' },
+    ...tile(''),
+    { key: 'speed', label: 'Speed', type: 'number', optional: true, hint: 'tiles a second, 0.25 to 12; 2.5 when blank' },
+  ] },
+  fade: { kind: 'fade', label: 'Fade the picture', blurb: 'Darken the picture to black, or bring it back, over some seconds, and wait for it.', fields: [
+    { key: 'to', label: 'To', type: 'choice', choices: ['black', 'clear'] },
+    { key: 'seconds', label: 'Seconds', type: 'number', hint: '0 to 20; 0 is at once' },
+  ] },
+  'look-at': { kind: 'look-at', label: 'Point the camera', blurb: 'Point the views at an entity or a tile; with neither, back at the player. A hint the views honour; nothing waits.', fields: [
+    { key: 'entity', label: 'Entity', type: 'entity', optional: true, hint: 'or give a tile below' },
+    { key: 'x', label: 'Column', type: 'integer', optional: true, hint: 'tile column, 0 to 254' },
+    { key: 'y', label: 'Row', type: 'integer', optional: true, hint: 'tile row, 0 to 254' },
+  ] },
   end: { kind: 'end', label: 'End', blurb: 'Stop the script here (with a condition, an early exit).', fields: [] },
 };
 
 /** The order kinds are offered in. */
-export const STEP_ORDER: readonly StepName[] = ['say', 'set', 'add', 'give', 'take', 'move', 'face', 'show', 'hide', 'warp', 'rest', 'battle', 'deed', 'wait', 'end'];
+export const STEP_ORDER: readonly StepName[] = ['say', 'set', 'add', 'give', 'take', 'move', 'face', 'show', 'hide', 'warp', 'rest', 'battle', 'deed', 'wait', 'walk-to', 'fade', 'look-at', 'end'];
 
 export type TriggerName = Trigger['kind'];
 export interface TriggerKindSpec {
@@ -379,6 +395,9 @@ export function defaultStep(kind: StepName, ctx: StoryContext): Step {
     case 'battle': return { do: 'battle', opponent: { species: ctx.species[0] ?? '', level: 5 } };
     case 'deed': return { do: 'deed', kind: 'task', place: { x: 0, y: 0 }, radius: 8, amount: 0.5 };
     case 'wait': return { do: 'wait', seconds: 1 };
+    case 'walk-to': return { do: 'walk-to', entity, x: 0, y: 0 };
+    case 'fade': return { do: 'fade', to: 'black', seconds: 1 };
+    case 'look-at': return { do: 'look-at', ...(entity === '' ? {} : { entity }) };
     case 'end': return { do: 'end' };
   }
 }
@@ -986,9 +1005,13 @@ export function createTask(store: ProjectStore, name: string, options: { id?: st
   return id;
 }
 
-export function setTaskField(store: ProjectStore, id: string, field: 'name' | 'region' | 'map', value: string | null): void {
+export function setTaskField(store: ProjectStore, id: string, field: 'name' | 'region' | 'map' | 'hint', value: string | null): void {
   const row = taskAt(store.value, id);
   const loc: Loc = { path: ['tasks', row.index, field] };
+  if (field === 'hint') {
+    const line = value === null ? '' : String(value).trim();
+    return line === '' ? (row.hint === null ? undefined : clearAt(store, `Take the hint off ${id}`, loc)) : setAt(store, `Set the hint of ${id}`, loc, line);
+  }
   if (field === 'map') {
     if (value === null || value.trim() === '') return row.map === null ? undefined : clearAt(store, `Let ${id} act on the map being played`, loc);
     return setAt(store, `Set the map of ${id}`, loc, value.trim());

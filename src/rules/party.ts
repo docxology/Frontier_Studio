@@ -35,11 +35,11 @@ const inRange = (list: readonly unknown[], at: number): boolean => Number.isInte
 
 export type Placement = { readonly ok: true; readonly roster: Roster; readonly placed: 'party' | 'storage' } | { readonly ok: false; readonly reason: string };
 
-/** Adds a creature to the party, or to storage when the party is full, and says which. Refuses when both are full. */
-export function addCreature(roster: Roster, creature: Creature): Placement {
-  if (roster.party.length < PARTY_SIZE) return { ok: true, roster: { party: [...roster.party, creature], storage: roster.storage }, placed: 'party' };
+/** Adds a creature to the party, or to storage when the party is full, and says which. Refuses when both are full. `size` is the party's room (PARTY_SIZE unless the game's rules lower it). */
+export function addCreature(roster: Roster, creature: Creature, size: number = PARTY_SIZE): Placement {
+  if (roster.party.length < size) return { ok: true, roster: { party: [...roster.party, creature], storage: roster.storage }, placed: 'party' };
   if (roster.storage.length < STORAGE_SIZE) return { ok: true, roster: { party: roster.party, storage: [...roster.storage, creature] }, placed: 'storage' };
-  return { ok: false, reason: `the party (${PARTY_SIZE}) and storage (${STORAGE_SIZE}) are both full` };
+  return { ok: false, reason: `the party (${size}) and storage (${STORAGE_SIZE}) are both full` };
 }
 
 /** Moves the party member at `from` to position `to`; the ones between shift by one. */
@@ -61,9 +61,9 @@ export function moveToStorage(roster: Roster, at: number): Change {
 }
 
 /** Brings a stored creature into the party. Refuses when the party is full. */
-export function moveToParty(roster: Roster, at: number): Change {
+export function moveToParty(roster: Roster, at: number, size: number = PARTY_SIZE): Change {
   if (!inRange(roster.storage, at)) return refuse(`there is no stored creature at position ${at}`);
-  if (roster.party.length >= PARTY_SIZE) return refuse(`the party is full (${PARTY_SIZE})`);
+  if (roster.party.length >= size) return refuse(`the party is full (${size})`);
   return accept([...roster.party, roster.storage[at]!], without(roster.storage, at));
 }
 
@@ -108,13 +108,13 @@ export interface RosterSummary {
 }
 
 /** One row per party member and the counts, for a screen to show. */
-export function summarize(roster: Roster, info: (creature: Creature) => CreatureInfo): RosterSummary {
+export function summarize(roster: Roster, info: (creature: Creature) => CreatureInfo, size: number = PARTY_SIZE): RosterSummary {
   return {
     party: roster.party.map((c, slot) => {
       const i = info(c);
       return { slot, species: c.species, name: i.name, level: c.level, vigor: c.vigor, maxVigor: i.maxVigor, fainted: !canAct(c) };
     }),
-    partyFree: PARTY_SIZE - roster.party.length,
+    partyFree: size - roster.party.length,
     stored: roster.storage.length,
     storageFree: STORAGE_SIZE - roster.storage.length,
     ableToAct: roster.party.filter(canAct).length,
@@ -196,13 +196,14 @@ export function creatureProblems(value: unknown, path: string): string[] {
   if (!isNum(value.vigor) || value.vigor < 0) why.push(`${path}.vigor must be zero or more`);
   const moves = value.moves;
   if (!Array.isArray(moves) || moves.some(m => !isObj(m) || typeof m.id !== 'string' || !isNum(m.uses) || m.uses < 0)) why.push(`${path}.moves must list moves with an id and uses left`);
+  if (value.pending !== undefined && (!Array.isArray(value.pending) || value.pending.length === 0 || value.pending.some(m => typeof m !== 'string' || m === ''))) why.push(`${path}.pending must list the ids of moves waiting to be learned`);
   const v = value.variation;
   if (!isObj(v) || (['vigor', 'force', 'guard', 'pace'] as const).some(k => !isNum(v[k]))) why.push(`${path}.variation must give vigor, force, guard and pace`);
   return why;
 }
 
 /** Every reason a saved roster and knowledge book do not hold together; empty when they do. */
-export function rosterProblems(data: { readonly party?: unknown; readonly storage?: unknown; readonly knowledge?: unknown }): string[] {
+export function rosterProblems(data: { readonly party?: unknown; readonly storage?: unknown; readonly knowledge?: unknown }, size: number = PARTY_SIZE): string[] {
   const why: string[] = [];
   const list = (name: 'party' | 'storage', max: number) => {
     const v = data[name];
@@ -211,7 +212,7 @@ export function rosterProblems(data: { readonly party?: unknown; readonly storag
     if (v.length > max) why.push(`${name} holds ${v.length} creatures, but at most ${max} fit`);
     v.forEach((c, i) => why.push(...creatureProblems(c, `${name}[${i}]`)));
   };
-  list('party', PARTY_SIZE);
+  list('party', size);
   list('storage', STORAGE_SIZE);
   const k = data.knowledge;
   if (k !== undefined) {

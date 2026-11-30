@@ -1,6 +1,7 @@
 import type { Action, Battle, BattleEvent, BattleKind, Outcome } from '../rules/battle.ts';
 import type { Creature } from '../rules/creature.ts';
 import type { KnowledgeBook } from '../rules/party.ts';
+import type { Rulebook, Rules } from '../rules/ruleset.ts';
 import type { RevealStage, RevealTuning } from '../reveal/reveal.ts';
 import type { Deed } from '../world/deeds.ts';
 import type { BattleKit } from './battles.ts';
@@ -8,6 +9,7 @@ import type { EncounterTable } from '../world/encounters.ts';
 import type { Progress } from './flags.ts';
 import type { MenuAction } from './menu-actions.ts';
 import type { RestPoint } from './rest.ts';
+import type { Staging } from './staging.ts';
 import type { World } from './maps.ts';
 import type { Story } from './script.ts';
 import type { Entity } from '../world/entities.ts';
@@ -163,6 +165,12 @@ export interface GameState {
   readonly watch: Watch;
   /** The reveal curves this game is drawn and tracked with; read by the views and the stage events. */
   readonly tuning: RevealTuning;
+  /** The rules in force: the project's `rules` over the defaults, then the chosen difficulty's changes (src/rules/ruleset.ts). Replaced when the difficulty changes; never edited in place. */
+  rules: Rules;
+  /** The rules and the difficulty presets the project declares, fixed when the game was made. */
+  readonly rulebook: Rulebook;
+  /** The difficulty chosen (a preset's id from the rulebook). Absent means the standard, the project's own rules; saved and digested only when set. */
+  difficulty?: string;
   readonly encounters: EncounterState;
   /** The creatures the player carries, in order (src/rules/party.ts). Replaced, never edited in place. Not part of the replay digest. */
   party: readonly Creature[];
@@ -182,4 +190,6 @@ export interface GameState {
   battleData: BattleKit | null;
   /** Where the player last rested (src/sim/rest.ts); absent means the start. Saved when set. */
   rest?: RestPoint;
+  /** What a script's `fade` and `look-at` steps leave for the views to honour (src/sim/staging.ts). Absent until a script stages something; saved and digested when present. */
+  staging?: Staging;
 }

@@ -32,8 +32,8 @@ This page indexes every document under `docs/`, the handbook in `docs/handbook/`
 | Document | Owns |
 |---|---|
 | [REVEAL.md](REVEAL.md) | The exploration-to-appearance contract: its input, the five parameters and five stages, how colours are applied, the invariants, tuning, knowledge for things, sound, region palettes, soft borders, and reveal without colour vision. |
-| [RULES.md](RULES.md) | The formulas for creatures, stats, experience, moves, the party, change of form, items, knowledge, battles, resting and capture. |
-| [SCRIPTS.md](SCRIPTS.md) | Flags, counters, conditions, script steps, tasks and events, and how scripts run and are validated. |
+| [RULES.md](RULES.md) | The formulas for creatures, stats, experience, moves, the party, change of form, items, knowledge, battles, resting and capture, and which of them a game may tune (the rules block and the difficulty presets). |
+| [SCRIPTS.md](SCRIPTS.md) | Flags, counters, conditions, script steps (including staged moments), tasks and events, and how scripts run and are validated. |
 | [PROJECT_FORMAT.md](PROJECT_FORMAT.md) | Every field of a project and of a map file, text in more than one language, skeletons and new games, and migrations. |
 | [project.schema.json](project.schema.json) | The project format as a JSON Schema, generated from `src/content/schema.ts` by `tools/schema.mjs`. |
 | [CLI.md](CLI.md) | Every program under `tools/` and every npm script: the `frontier` command line that operates any game folder (each command, its options and its exit status), the gate and each of its checks, local CI and the pre-push hook, the tools that re-record, the manuscript tools. |

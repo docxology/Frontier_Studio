@@ -55,6 +55,10 @@ export type Step =
   /** `map` is the map the place is on and the deed opens, even when the player is elsewhere. Absent means the map the script acts on. */
   | (StepBase & { readonly do: 'deed'; readonly kind: string; readonly place: { readonly x: number; readonly y: number }; readonly radius: number; readonly amount: number; readonly map?: string })
   | (StepBase & { readonly do: 'wait'; readonly seconds: number })
+  /** Staged moments (docs/SCRIPTS.md, "Staging"): walk an entity to a tile at `speed` tiles a second (default 2.5) and wait until it arrives; fade the picture to black or back to clear over `seconds`, waiting for it; point the camera at an entity's place or a tile, or with neither back at the player. */
+  | (StepBase & { readonly do: 'walk-to'; readonly entity: string; readonly x: number; readonly y: number; readonly speed?: number })
+  | (StepBase & { readonly do: 'fade'; readonly to: 'black' | 'clear'; readonly seconds: number })
+  | (StepBase & { readonly do: 'look-at'; readonly entity?: string; readonly x?: number; readonly y?: number })
   | (StepBase & { readonly do: 'end' });
 
 /** One branch of an entity's script: the first branch whose `when` holds runs when the player interacts. */
@@ -84,6 +88,8 @@ export interface TaskDef {
    * map (its entities, its exploration) whichever map the player is on when it completes. Absent means the task acts on the map being played.
    */
   readonly map?: string;
+  /** One line the journal shows with the task while it is open, to say what to do next. Translated like other text (`tasks.<id>.hint`). Absent means none. */
+  readonly hint?: string;
   readonly when: Condition;
   readonly done?: readonly Step[];
 }
@@ -146,8 +152,13 @@ const MAX_STEPS = 64;
 const STEP_FIELDS: Readonly<Record<string, readonly string[]>> = {
   say: ['pages', 'speaker'], set: ['flag', 'value'], add: ['flag', 'amount'], give: ['item', 'count'], take: ['item', 'count'],
   move: ['entity', 'x', 'y'], face: ['entity', 'facing'], show: ['entity'], hide: ['entity'], warp: ['x', 'y', 'map', 'facing'], rest: [],
-  battle: ['opponent', 'wait'], deed: ['kind', 'place', 'radius', 'amount', 'map'], wait: ['seconds'], end: [],
+  battle: ['opponent', 'wait'], deed: ['kind', 'place', 'radius', 'amount', 'map'], wait: ['seconds'], 'walk-to': ['entity', 'x', 'y', 'speed'], fade: ['to', 'seconds'], 'look-at': ['entity', 'x', 'y'], end: [],
 };
+
+/** How fast a `walk-to` step walks when it does not say, in tiles a second, and the range it may name. */
+export const WALK_SPEED = { default: 2.5, min: 0.25, max: 12 } as const;
+/** The longest a `fade` step may take, in seconds. */
+export const FADE_MAX_SECONDS = 20;
 
 export function createChecker(sink: Sink, refs?: ScriptRefs) {
   const { shape } = sink;
@@ -318,6 +329,20 @@ export function createChecker(sink: Sink, refs?: ScriptRefs) {
       case 'wait':
         if (!isNum(v.seconds, 0, 60)) shape(`${path}.seconds`, 'a number of seconds from 0 to 60 is required');
         return;
+      case 'walk-to':
+        entityRef(v.entity, `${path}.entity`);
+        if (v.speed !== undefined && !isNum(v.speed, WALK_SPEED.min, WALK_SPEED.max)) shape(`${path}.speed`, `a speed in tiles a second from ${WALK_SPEED.min} to ${WALK_SPEED.max} is required`);
+        return tile(v, path);
+      case 'fade':
+        if (v.to !== 'black' && v.to !== 'clear') shape(`${path}.to`, "'black' or 'clear' is required");
+        if (!isNum(v.seconds, 0, FADE_MAX_SECONDS)) shape(`${path}.seconds`, `a number of seconds from 0 to ${FADE_MAX_SECONDS} is required`);
+        return;
+      case 'look-at':
+        if (v.entity !== undefined) {
+          entityRef(v.entity, `${path}.entity`);
+          if (v.x !== undefined || v.y !== undefined) shape(`${path}.${v.x !== undefined ? 'x' : 'y'}`, 'a look-at step needs an entity or a tile, not both');
+        } else if (v.x !== undefined || v.y !== undefined) tile(v, path);
+        return;
       case 'end':
         return;
     }
@@ -377,10 +402,11 @@ export function createChecker(sink: Sink, refs?: ScriptRefs) {
     },
     task(v: unknown, path: string, regions: ReadonlySet<string> | null): void {
       if (!isObject(v)) return shape(path, 'a task is an object');
-      onlyFields(v, ['id', 'name', 'region', 'map', 'when', 'done'], path, 'a task');
+      onlyFields(v, ['id', 'name', 'region', 'map', 'hint', 'when', 'done'], path, 'a task');
       if (v.map !== undefined) mapRef(v.map, `${path}.map`, false);
       if (!isText(v.id) || !ID.test(v.id)) shape(`${path}.id`, 'a lowercase id is required');
       if (!isText(v.name)) shape(`${path}.name`, 'a non-empty name is required');
+      if (v.hint !== undefined && !isText(v.hint)) shape(`${path}.hint`, 'a non-empty hint is required');
       if (v.region !== null && !isText(v.region)) shape(`${path}.region`, 'the name of a region, or null');
       else if (typeof v.region === 'string' && regions && !regions.has(v.region)) ref(`${path}.region`, `no region is named '${v.region}'`);
       if (v.when === undefined) shape(`${path}.when`, 'a condition is required');
@@ -538,6 +564,9 @@ export const STORY_DEFS: Json = {
       stepOf('battle', { opponent: obj({ species: id, level: { type: 'integer', minimum: 1, maximum: 100 } }, ['species', 'level']), wait: { type: 'boolean' } }, ['opponent']),
       stepOf('deed', { kind: id, place: obj({ x: nat, y: nat }, ['x', 'y']), radius: { type: 'number', minimum: 0.5, maximum: 64 }, amount: { type: 'number', minimum: 0, maximum: 1 }, map: id }, ['kind', 'place', 'radius', 'amount']),
       stepOf('wait', { seconds: { type: 'number', minimum: 0, maximum: 60 } }, ['seconds']),
+      stepOf('walk-to', { entity: id, x: nat, y: nat, speed: { type: 'number', minimum: WALK_SPEED.min, maximum: WALK_SPEED.max } }, ['entity', 'x', 'y']),
+      stepOf('fade', { to: { enum: ['black', 'clear'] }, seconds: { type: 'number', minimum: 0, maximum: FADE_MAX_SECONDS } }, ['to', 'seconds']),
+      stepOf('look-at', { entity: id, x: nat, y: nat }, []),
       stepOf('end', {}, []),
     ],
   },
@@ -563,7 +592,7 @@ export const STORY_FIELDS: Readonly<Record<'flags' | 'tasks' | 'events', Json>> 
   tasks: {
     type: 'array',
     description: "named goals over flags; 'id' is unique; when its condition first holds the task is done and 'done' runs; 'map' is the map it acts on, wherever the player is when it completes (default: the map being played)",
-    items: obj({ id, name: { type: 'string', minLength: 1 }, region: { oneOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] }, map: id, when: ref('condition'), done: ref('steps') }, ['id', 'name', 'region', 'when']),
+    items: obj({ id, name: { type: 'string', minLength: 1 }, region: { oneOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] }, map: id, hint: { type: 'string', minLength: 1 }, when: ref('condition'), done: ref('steps') }, ['id', 'name', 'region', 'when']),
   },
   events: {
     type: 'array',

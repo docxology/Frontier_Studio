@@ -33,6 +33,8 @@ export interface Settings {
   readonly groundDisplay: boolean;
   /** The first-minute hints already shown (`HINTS` in src/ui/notices.ts), so each is shown once. Kept with the game's settings, so "show them again" is an empty list. */
   readonly hintsSeen: readonly string[];
+  /** The difficulty a new game starts on: the id of one of the project's presets, or null for the project's own rules. An id the game does not have means the standard. A game in progress keeps its own choice. */
+  readonly difficulty: string | null;
 }
 
 export interface KeyValueStorage {
@@ -98,6 +100,7 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
     prompt: true,
     groundDisplay: true,
     hintsSeen: [],
+    difficulty: null,
   };
   settings = { ...settings, fixedHorizon: settings.reducedMotion };
 
@@ -209,6 +212,11 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     if (Array.isArray(r.hintsSeen) && r.hintsSeen.every(h => typeof h === 'string')) hintsSeen = [...new Set(r.hintsSeen as string[])];
     else notes.push("Saved 'hintsSeen' was not a list of names; the hints will show again.");
   }
+  let difficulty = base.difficulty;
+  if (r.difficulty !== undefined) {
+    if (r.difficulty === null || (typeof r.difficulty === 'string' && /^[a-z][a-z0-9-]*$/.test(r.difficulty))) difficulty = r.difficulty;
+    else notes.push("Saved 'difficulty' was not a difficulty id; using the standard.");
+  }
   const parsed = parseBindings(r.bindings);
   notes.push(...parsed.notes);
   return {
@@ -227,5 +235,6 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     prompt: flag('prompt', base.prompt),
     groundDisplay: flag('groundDisplay', base.groundDisplay),
     hintsSeen,
+    difficulty,
   };
 }

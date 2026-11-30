@@ -366,7 +366,7 @@ describe('the exported player keeps and resumes a game', () => {
       page.run(30);
       page.key('keyup', 'KeyD');
       tapKey(page, 'KeyP');
-      for (let i = 0; i < 3; i++) tapKey(page, 'ArrowDown'); // Party, Bag, Index, then Save
+      for (let i = 0; i < 5; i++) tapKey(page, 'ArrowDown'); // Party, Bag, Index, Journal, Storage, then Save
       tapKey(page, 'Enter');
       assert.match(said(page), /Save\. Save now, 1 of 3\./);
       assert.equal(storage.has(SAVE_KEY), false, 'nothing is written before Save is pressed');

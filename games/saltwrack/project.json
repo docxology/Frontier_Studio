@@ -64,9 +64,9 @@
     { "id": "coast-awake", "kind": "flag" }
   ],
   "tasks": [
-    { "id": "tally-the-strand", "name": "Tally the strand", "region": "Wrackline", "when": { "all": [{ "flag": "tally", "op": ">=", "value": 3 }, { "flag": "ketta-beaten" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 10, "y": 10 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The strand brightens, shell by shell, from the tide-line to the rocks."] }] },
-    { "id": "rake-the-saltpans", "name": "Rake the saltpans", "region": "Saltpans", "when": { "all": [{ "flag": "orrin-beaten" }, { "flag": "pans-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 6, "y": 7 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The pans flush with colour, bund to bund."] }] },
-    { "id": "light-the-sea-mark", "name": "Light the sea-mark", "region": "Heron's Reach", "when": { "flag": "head-lit" }, "done": [{ "do": "say", "pages": ["The sea-mark burns steady. Up the switchbacks, the Heron Bell is waiting."] }] }
+    { "id": "tally-the-strand", "name": "Tally the strand", "hint": "Gather three finds along the strand, then beat Ketta.", "region": "Wrackline", "when": { "all": [{ "flag": "tally", "op": ">=", "value": 3 }, { "flag": "ketta-beaten" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 10, "y": 10 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The strand brightens, shell by shell, from the tide-line to the rocks."] }] },
+    { "id": "rake-the-saltpans", "name": "Rake the saltpans", "hint": "Beat Orrin, then light the marker in the north pan.", "region": "Saltpans", "when": { "all": [{ "flag": "orrin-beaten" }, { "flag": "pans-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 6, "y": 7 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The pans flush with colour, bund to bund."] }] },
+    { "id": "light-the-sea-mark", "name": "Light the sea-mark", "hint": "Climb to the headland and light the sea-mark.", "region": "Heron's Reach", "when": { "flag": "head-lit" }, "done": [{ "do": "say", "pages": ["The sea-mark burns steady. Up the switchbacks, the Heron Bell is waiting."] }] }
   ],
   "events": [
     { "id": "pans-marker", "map": "saltpans", "trigger": { "kind": "flag", "flag": "beacon:10,2" }, "steps": [{ "do": "set", "flag": "pans-lit" }, { "do": "say", "pages": ["The marker catches in the north pan, and the brine runs gold."] }] },

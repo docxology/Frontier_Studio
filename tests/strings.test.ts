@@ -231,7 +231,7 @@ test('the prompt\'s verbs, the pause menu, the party and the index follow the la
   inLanguage('es', () => {
     assert.equal(promptText(sign), 'F  Leer');
     assert.equal(promptText(custom), 'F  Usar');
-    assert.deepEqual(labels(), ['Grupo', 'Mochila', 'Índice', 'Mapa del mundo', 'Guardar', 'Ajustes', 'Seguir']);
+    assert.deepEqual(labels(), ['Grupo', 'Mochila', 'Índice', 'Diario', 'Almacén', 'Mapa del mundo', 'Guardar', 'Ajustes', 'Seguir']);
     assert.equal(createPauseMenu().title, 'Pausa');
     const { project: p, state } = bootFromDisk();
     const env = pauseEnv(p, () => state);

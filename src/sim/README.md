@@ -28,7 +28,8 @@ The one simulation. It holds the game state as plain data and advances it in fix
 | `start.ts` | The project's starting party and the knowledge holding it brings (`applyStart`). |
 | `save.ts` | `saveGame` and `loadGame`: a game as a versioned plain object and back. |
 | `worldsave.ts` | What a save and the digest keep of the other maps. |
-| `menu-actions.ts` | The pause menu's changes to the game as data (`MenuAction`: use an item on a party member, move up, move down, to storage, release): `planMenuAction`, `applyMenuAction` and the numbers a recording stores. The menu and the replay go through the same function. |
+| `staging.ts` | What a script's `fade` and `look-at` steps leave for the views: `state.staging`, absent until used (`setFade`, `setLook`, `loadStaging`, `stagingDigest`). |
+| `menu-actions.ts` | The pause menu's changes to the game as data (`MenuAction`: use an item on a party member, move up, move down, to storage, release, withdraw, learn a move or let it go, choose a difficulty): `planMenuAction`, `applyMenuAction` and the numbers a recording stores. The menu and the replay go through the same function. |
 | `replay.ts` | Recording intents, replaying them exactly, and the state `digest` (for a given format) with a checkpoint every 100 steps. |
 
 ## Before you change it

@@ -4,13 +4,13 @@
 
 import type { Project } from '../../content/project.ts';
 import { allLanguages, resolveLanguage } from '../../content/strings.ts';
-import { bagEntries, pauseEnv as build } from '../../runtime/pause-env.ts';
-import type { MenuAction, MenuPlan } from '../../sim/menu-actions.ts';
+import { bagEntries, difficultyChoices, pauseEnv as build } from '../../runtime/pause-env.ts';
+import { applyMenuAction, type MenuAction, type MenuPlan } from '../../sim/menu-actions.ts';
 import type { GameState } from '../../sim/state.ts';
 import { openMenu, type MenuScreen, type MenuStack } from '../../ui/menu.ts';
 import type { PauseEnv } from '../../ui/screens/pause.ts';
 import type { SettingsEnv, SettingsValues } from '../../ui/screens/settings.ts';
-import { getLanguage, setLanguage, tr } from '../../ui/strings.ts';
+import { getLanguage, setLanguage, t, tr } from '../../ui/strings.ts';
 import type { StudioSettings } from '../workshop.ts';
 
 export { bagEntries };
@@ -19,7 +19,7 @@ export { bagEntries };
  * The Settings screen of the pause menu, wired to the studio's settings store: the same store the header's drawer shows,
  * so a change made in either is the one the other shows. A choice of language is kept in the store and shown at once.
  */
-export function studioSettingsEnv(settings: StudioSettings, project: Pick<Project, 'languages'>): SettingsEnv {
+export function studioSettingsEnv(settings: StudioSettings, project: Pick<Project, 'languages' | 'difficulties'>, state?: () => GameState, act?: (action: MenuAction) => MenuPlan): SettingsEnv {
   const values = (): SettingsValues => {
     const s = settings.get();
     return {
@@ -37,6 +37,7 @@ export function studioSettingsEnv(settings: StudioSettings, project: Pick<Projec
       setLanguage(resolveLanguage(code, project));
     },
     notes: () => settings.notes(),
+    ...(state && act ? difficultyChoices(project, state, tr, () => t('settings.difficultyStandard'), act, id => settings.update({ difficulty: id })) ?? {} : {}),
   };
 }
 
@@ -46,7 +47,7 @@ export function studioSettingsEnv(settings: StudioSettings, project: Pick<Projec
  * the Playtest, while recording, hands in one that also records it.
  */
 export function pauseEnv(project: Project, state: () => GameState, act?: (action: MenuAction) => MenuPlan, settings?: StudioSettings): PauseEnv {
-  return { ...build(project, state, tr, act), ...(settings ? { settings: studioSettingsEnv(settings, project) } : {}) };
+  return { ...build(project, state, tr, act), ...(settings ? { settings: studioSettingsEnv(settings, project, state, act ?? (action => applyMenuAction(state(), action))) } : {}) };
 }
 
 /**
