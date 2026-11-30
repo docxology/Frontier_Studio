@@ -1,0 +1,550 @@
+{
+  "format": 1,
+  "name": "quarter",
+  "width": 24,
+  "height": 16,
+  "tileset": "goldilocks",
+  "regions": [
+    {
+      "name": "Bedside Lane",
+      "hue": 40,
+      "order": {
+        "mode": "both"
+      },
+      "mist": {
+        "hue": 40,
+        "strength": 0.1
+      },
+      "music": {
+        "tempo": 66,
+        "beats": 16,
+        "scale": "E minor-pentatonic",
+        "voices": [
+          {
+            "name": "breath",
+            "wave": "triangle",
+            "volume": 0.4,
+            "envelope": {
+              "attack": 0.5,
+              "decay": 0.3,
+              "sustain": 0.85,
+              "release": 0.7
+            },
+            "sequence": [
+              [
+                "E2",
+                8
+              ],
+              [
+                "A2",
+                8
+              ]
+            ]
+          },
+          {
+            "name": "far-bell",
+            "wave": "triangle",
+            "volume": 0.28,
+            "envelope": {
+              "attack": 0.004,
+              "decay": 0.7,
+              "sustain": 0.1,
+              "release": 0.6
+            },
+            "sequence": [
+              [
+                null,
+                2
+              ],
+              [
+                "B4",
+                2
+              ],
+              [
+                null,
+                4
+              ],
+              [
+                "G4",
+                2
+              ],
+              [
+                null,
+                6
+              ]
+            ]
+          },
+          {
+            "name": "thread",
+            "wave": "saw",
+            "volume": 0.1,
+            "envelope": {
+              "attack": 0.2,
+              "decay": 0.2,
+              "sustain": 0.6,
+              "release": 0.5
+            },
+            "sequence": [
+              [
+                "E4",
+                4
+              ],
+              [
+                "G4",
+                4
+              ],
+              [
+                "A4",
+                4
+              ],
+              [
+                "G4",
+                4
+              ]
+            ]
+          }
+        ]
+      },
+      "sky": {
+        "top": [
+          0.06,
+          0.08,
+          0.22
+        ],
+        "horizon": [
+          0.42,
+          0.34,
+          0.5
+        ]
+      }
+    },
+    {
+      "name": "Chart House",
+      "hue": 210,
+      "order": {
+        "mode": "clockwise"
+      },
+      "mist": {
+        "hue": 210,
+        "strength": 0.12
+      },
+      "sky": {
+        "top": [
+          0.08,
+          0.12,
+          0.3
+        ],
+        "horizon": [
+          0.46,
+          0.5,
+          0.7
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "0x24",
+      "0x5 3 0x11 3 0x4 3 0",
+      "0x3 3 0x8 2x11 0",
+      "0x12 2x11 0",
+      "0x11 3 2x11 0",
+      "0x12 2x11 0",
+      "0x12 2x11 0",
+      "0 3 0x4 3 0x2 1x3 2x11 0",
+      "0 3 0x5 3 0x4 2x11 0",
+      "0x6 3 0x2 3 0x2 2x11 0",
+      "0x2 3 0x9 2x11 0",
+      "0x4 3x3 0x4 3 2x11 0",
+      "0 1x23",
+      "0x14 3 0x9",
+      "0x24",
+      "0x24"
+    ],
+    "objects": [
+      "9x24",
+      "9 255x22 9",
+      "9 255x5 9x4 255x2 9x12",
+      "9 255 9x3 255 9x4 255x2 9 255x9 9x2",
+      "9 255 9x3 255 9x4 255x2 9 255x9 9x2",
+      "9 255 9x3 255x7 9 255x9 9x2",
+      "9 255x11 9 255x9 9x2",
+      "9 255x21 9x2",
+      "9 255x11 9 255x9 9x2",
+      "9 255x11 9 255x9 9x2",
+      "9 255x11 9 255x9 9x2",
+      "9 255x11 9x12",
+      "9 255x23",
+      "9 255x22 9",
+      "9 255 9x4 255x17 9",
+      "9x24"
+    ],
+    "collision": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ],
+    "regions": [
+      "0x24",
+      "0x24",
+      "0x12 1x11 0",
+      "0x12 1x11 0",
+      "0x12 1x11 0",
+      "0x12 1x11 0",
+      "0x12 1x11 0",
+      "0x12 1x11 0",
+      "0x12 1x11 0",
+      "0x12 1x11 0",
+      "0x12 1x11 0",
+      "0x12 1x11 0",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ],
+    "encounters": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ]
+  },
+  "entities": [
+    {
+      "id": "lane-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 3,
+      "y": 11,
+      "facing": "east",
+      "interact": {
+        "text": "BEDSIDE LANE. Vigil says this is only a story, and a model of one: not a prophecy and not a proof. Everything in this town works, and nothing joins. Three sheets of the survey lie about, and the Chart House, east of the lane, is where they are pinned together."
+      }
+    },
+    {
+      "id": "sheet-a",
+      "kind": "item",
+      "sprite": "scrap",
+      "x": 6,
+      "y": 9,
+      "facing": "south",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "give",
+              "item": "sheet-a"
+            },
+            {
+              "do": "hide",
+              "entity": "sheet-a"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A sheet of the town survey, in somebody's careful hand. It maps one corner and says nothing of the rest."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sheet-b",
+      "kind": "item",
+      "sprite": "scrap",
+      "x": 9,
+      "y": 14,
+      "facing": "south",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "give",
+              "item": "sheet-b"
+            },
+            {
+              "do": "hide",
+              "entity": "sheet-b"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A sheet of the town survey, in somebody's careful hand. It maps one corner and says nothing of the rest."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sheet-c",
+      "kind": "item",
+      "sprite": "scrap",
+      "x": 20,
+      "y": 4,
+      "facing": "south",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "give",
+              "item": "sheet-c"
+            },
+            {
+              "do": "hide",
+              "entity": "sheet-c"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A sheet of the town survey, in somebody's careful hand. It maps one corner and says nothing of the rest."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 14,
+      "y": 3,
+      "facing": "south",
+      "interact": {
+        "text": "THE CHART HOUSE. A world drawn many times is one world drawn badly. Pin every sheet to the table, once, and let them agree."
+      }
+    },
+    {
+      "id": "chart-table",
+      "kind": "table",
+      "sprite": "desk",
+      "x": 17,
+      "y": 6,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "took-slow"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The sheets will not merge. Each was mended on its own, one street at a time, and the table cannot find the seams between them. The broker's offer has to go back before the chart can be one."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "world-charted"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The chart lies flat on the table, one world, with every seam shown."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "flag": "item:sheet-a",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "flag": "item:sheet-b",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "flag": "item:sheet-c",
+                "op": ">=",
+                "value": 1
+              }
+            ]
+          },
+          "steps": [
+            {
+              "do": "take",
+              "item": "sheet-a"
+            },
+            {
+              "do": "take",
+              "item": "sheet-b"
+            },
+            {
+              "do": "take",
+              "item": "sheet-c"
+            },
+            {
+              "do": "give",
+              "item": "world-chart"
+            },
+            {
+              "do": "set",
+              "flag": "world-charted"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You pin the three sheets where their edges agree. Where they do not, the table marks the gap instead of hiding it.",
+                "A thin voice, from the lamp above: \"That is the shared world, as well as it can be drawn tonight. Keep the chart. I will need it.\""
+              ],
+              "speaker": "Vigil"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Three sheets belong here, and you are not yet holding all of them. Two are in the lane and one is in this house."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "broker-slow",
+      "kind": "person",
+      "sprite": "broker",
+      "x": 10,
+      "y": 13,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "took-slow"
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "took-slow",
+              "value": false
+            },
+            {
+              "do": "add",
+              "flag": "shortcuts",
+              "amount": -1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You hand the offer back. The broker shrugs, and the lane dims to what it has earned."
+              ],
+              "speaker": "Broker"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "took-slow"
+            },
+            {
+              "do": "add",
+              "flag": "shortcuts",
+              "amount": 1
+            },
+            {
+              "do": "deed",
+              "kind": "glimpse",
+              "place": {
+                "x": 8,
+                "y": 11
+              },
+              "radius": 4,
+              "amount": 0.7
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A broker in a bright coat leans on the lane lamp. \"Why trouble the whole town? Mend one street, then the next, and never be asked to join them. Take my offer and the lane is color tonight.\" The lane brightens at once.",
+                "Slow increments: the color is real and so are its seams. The chart table will not merge what was mended one street at a time. Speak to him again to put the offer back."
+              ],
+              "speaker": "Broker"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate-1",
+      "kind": "gate",
+      "sprite": "gate",
+      "x": 22,
+      "y": 12,
+      "facing": "east",
+      "interact": {
+        "text": "The lane gate is barred. Nothing leaves the Quarter until its world has been charted."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 23,
+      "y": 12,
+      "to": {
+        "map": "works",
+        "x": 1,
+        "y": 9,
+        "facing": "east"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24",
+      "0x24"
+    ]
+  }
+}

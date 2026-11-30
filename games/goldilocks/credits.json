@@ -1,0 +1,32 @@
+{
+  "game": "Goldilocks",
+  "folders": [
+    {
+      "folder": "art",
+      "files": [
+        {
+          "file": "goldilocks-tiles.png",
+          "origin": "Drawn as data for this repository by an AI model (Claude Sonnet 5.5, Anthropic), pixel by pixel from rules and the game's own colours (ground, walls, the brass-pipped masts and the three dial faces from procedural drawing functions; figures, signs, levers, gate, door, paper sheet and desk from letter-coded pixel rows); not traced from or based on any existing tileset or game. Source of truth: build/draw-tiles.mjs in this game folder, which regenerates the file byte for byte.",
+          "author": "The Frontier Studio project",
+          "terms": "Apache License 2.0"
+        }
+      ]
+    }
+  ],
+  "engine": [
+    {
+      "file": "fonts/frontier-5x8.json",
+      "origin": "Drawn by hand as data for this repository by an AI model (Claude), glyph by glyph; not traced from or based on any existing font or game. Source of truth: src/render/font.ts.",
+      "author": "The Frontier Studio project",
+      "terms": "Apache License 2.0"
+    }
+  ],
+  "licence": {
+    "name": "Apache License 2.0",
+    "identifier": "Apache-2.0",
+    "files": [
+      "LICENSE",
+      "NOTICE"
+    ]
+  }
+}

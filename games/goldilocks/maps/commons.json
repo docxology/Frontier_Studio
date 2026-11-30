@@ -1,0 +1,1456 @@
+{
+  "format": 1,
+  "name": "commons",
+  "width": 36,
+  "height": 18,
+  "tileset": "goldilocks",
+  "regions": [
+    {
+      "name": "Commons Market",
+      "hue": 55,
+      "order": {
+        "mode": "both"
+      },
+      "mist": {
+        "hue": 55,
+        "strength": 0.1
+      },
+      "sky": {
+        "top": [
+          0.16,
+          0.14,
+          0.3
+        ],
+        "horizon": [
+          0.8,
+          0.6,
+          0.5
+        ]
+      }
+    },
+    {
+      "name": "Hearing Room",
+      "hue": 230,
+      "order": {
+        "mode": "counter"
+      },
+      "mist": {
+        "hue": 230,
+        "strength": 0.12
+      },
+      "sky": {
+        "top": [
+          0.1,
+          0.14,
+          0.32
+        ],
+        "horizon": [
+          0.5,
+          0.56,
+          0.78
+        ]
+      }
+    },
+    {
+      "name": "Gauge Garden",
+      "hue": 160,
+      "order": {
+        "mode": "clockwise"
+      },
+      "mist": {
+        "hue": 160,
+        "strength": 0.1
+      },
+      "sky": {
+        "top": [
+          0.08,
+          0.2,
+          0.26
+        ],
+        "horizon": [
+          0.5,
+          0.74,
+          0.62
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "0x36",
+      "0x12 2x10 0 3x12 0",
+      "0 3x2 0x9 2x10 0 3x12 0",
+      "0 3x2 0x7 3 0 2x10 0 3x12 0",
+      "0x2 3 0x2 3 0x6 2x10 0 3x12 0",
+      "0x8 3 0x3 2x10 0 3x12 0",
+      "0x8 3 0x3 2x10 0 3x12 0",
+      "0x7 3 0x4 2x10 0 3x12 0",
+      "0x5 3 0 3 0x4 2x10 0 3x12 0",
+      "1x12 2x24",
+      "0x2 3 0x7 3 0 2x10 0 3x12 0",
+      "0 3 0x6 3 0x3 2x10 0 3x12 0",
+      "0x4 3 0x7 2x10 0 3x12 0",
+      "0x9 3 0x2 2x10 0 3x12 0",
+      "0x12 2x10 0 3x12 0",
+      "0x12 2x10 0 3x12 0",
+      "0x4 3 0x2 3 0 3 0x2 2x10 0 3x12 0",
+      "0x36"
+    ],
+    "objects": [
+      "9x36",
+      "9 255x10 9 255x10 9 255x12 9",
+      "9 255x10 9 255x10 9 255x12 9",
+      "9 255x10 9 255x10 9x2 14 9x2 16 9x2 15 9x2 14 9x2",
+      "9 255x10 9 255x10 9 255x12 9",
+      "9 255x10 9 255x10 9 255x12 9",
+      "9 255x10 9 255x10 9 255x12 9",
+      "9 255x10 9 255x10 9 255x12 9",
+      "9 255x10 9 255x10 9 255x12 9",
+      "255x36",
+      "9 255x10 9 255x10 9 255x12 9",
+      "9 255x10 9 255x10 9 255x12 9",
+      "9 255x10 9x3 255 9x2 255x5 9 255x12 9",
+      "9 255x10 9 255x4 9 255x5 9 255x12 9",
+      "9 255x10 9 255x4 9 255x5 9 255x12 9",
+      "9 255x10 9 255x4 9 255x5 9 255x12 9",
+      "9 255x10 9 255x4 9 255x5 9 255x12 9",
+      "9x36"
+    ],
+    "collision": [
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36"
+    ],
+    "regions": [
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13",
+      "0x12 1x11 2x13"
+    ],
+    "encounters": [
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36"
+    ]
+  },
+  "entities": [
+    {
+      "id": "market-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 2,
+      "y": 7,
+      "facing": "east",
+      "interact": {
+        "text": "THE COMMONS MARKET. Share the world once. Exchange the differences. Rebuild only what is needed. Three households wait here, and everything the market needs to feed them is a token from the stall."
+      }
+    },
+    {
+      "id": "share-stall",
+      "kind": "stall",
+      "sprite": "desk",
+      "x": 4,
+      "y": 4,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "took-econ"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The stall hands out nothing. The tokens went where the money already was, and the three households are not on that road. The broker's offer has to go back."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "tokens-given"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The stall is empty. Three tokens went out, one for each household."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "give",
+              "item": "share-token",
+              "count": 3
+            },
+            {
+              "do": "set",
+              "flag": "tokens-given"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "\"Three shares,\" says the stall, in Vigil's thin voice. \"One for each household, and the same size for each. Nobody is asked what they have done to deserve breakfast.\" You take the three tokens."
+              ],
+              "speaker": "Vigil"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "home-a",
+      "kind": "person",
+      "sprite": "neighbor",
+      "x": 3,
+      "y": 12,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "fed-home-a"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The household is fed, and the door is open to the whole street."
+              ],
+              "speaker": "Mirela"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "item:share-token",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "take",
+              "item": "share-token"
+            },
+            {
+              "do": "set",
+              "flag": "fed-home-a"
+            },
+            {
+              "do": "add",
+              "flag": "fed",
+              "amount": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Mirela takes the token and, for the first time in a long while, sits down."
+              ],
+              "speaker": "Mirela"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A household with an empty table. A token from the stall would be a start."
+              ],
+              "speaker": "Mirela"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "home-b",
+      "kind": "person",
+      "sprite": "neighbor",
+      "x": 6,
+      "y": 13,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "fed-home-b"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The household is fed, and the door is open to the whole street."
+              ],
+              "speaker": "Tavo"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "item:share-token",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "take",
+              "item": "share-token"
+            },
+            {
+              "do": "set",
+              "flag": "fed-home-b"
+            },
+            {
+              "do": "add",
+              "flag": "fed",
+              "amount": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Tavo turns the token over twice and laughs. \"Is that all? Then everyone has it.\""
+              ],
+              "speaker": "Tavo"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A household with an empty table. A token from the stall would be a start."
+              ],
+              "speaker": "Tavo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "home-c",
+      "kind": "person",
+      "sprite": "neighbor",
+      "x": 9,
+      "y": 12,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "fed-home-c"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The household is fed, and the door is open to the whole street."
+              ],
+              "speaker": "Oksa"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "item:share-token",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "take",
+              "item": "share-token"
+            },
+            {
+              "do": "set",
+              "flag": "fed-home-c"
+            },
+            {
+              "do": "add",
+              "flag": "fed",
+              "amount": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Oksa presses the token to her chest, and says nothing, and that is enough."
+              ],
+              "speaker": "Oksa"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A household with an empty table. A token from the stall would be a start."
+              ],
+              "speaker": "Oksa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cistern",
+      "kind": "cistern",
+      "sprite": "desk",
+      "x": 8,
+      "y": 3,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "evidence-taken"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The cistern still leaks, a slow bright thread across the stones. The reading is in your pocket."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "give",
+              "item": "evidence-slip"
+            },
+            {
+              "do": "set",
+              "flag": "evidence-taken"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A gauge on the side of the cistern shows a steady loss, and the stones below are wet through. You write the reading on a slip: demonstrable harm, measured, with the place and the hour. A slip is not a verdict. It is where a fair hearing starts."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "broker-econ",
+      "kind": "person",
+      "sprite": "broker",
+      "x": 9,
+      "y": 7,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "took-econ"
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "took-econ",
+              "value": false
+            },
+            {
+              "do": "add",
+              "flag": "shortcuts",
+              "amount": -1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You give the purse back. The stalls dim, and the stall at the head of the market waits for the three households."
+              ],
+              "speaker": "Broker"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "took-econ"
+            },
+            {
+              "do": "add",
+              "flag": "shortcuts",
+              "amount": 1
+            },
+            {
+              "do": "deed",
+              "kind": "glimpse",
+              "place": {
+                "x": 6,
+                "y": 9
+              },
+              "radius": 4,
+              "amount": 0.7
+            },
+            {
+              "do": "say",
+              "pages": [
+                "\"Economy first,\" says a broker in a bright coat, jingling a purse. \"Let the market run, and the rest will follow it. Take this purse and the market is color tonight.\" The stalls glow.",
+                "But a market with no floor under it feeds those who already have. The stall will hand out nothing. Speak to him again to put the purse back."
+              ],
+              "speaker": "Broker"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate-5",
+      "kind": "gate",
+      "sprite": "gate",
+      "x": 11,
+      "y": 9,
+      "facing": "east",
+      "interact": {
+        "text": "The door of the Hearing Room is barred until the market has been fed."
+      }
+    },
+    {
+      "id": "notice-board",
+      "kind": "board",
+      "sprite": "board",
+      "x": 13,
+      "y": 5,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "process",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The notice is posted: the leak, the reading and the household it harms, in plain words, with the right to answer."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "item:evidence-slip",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "take",
+              "item": "evidence-slip"
+            },
+            {
+              "do": "set",
+              "flag": "process",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You pin the slip to the board. The notice goes up for all to read, and the other side is told in the same breath. \"This branch does one thing,\" says Vigil. \"It looks at harm that can be shown, and it looks at it fairly. It does not run the market, and the market does not run it.\""
+              ],
+              "speaker": "Vigil"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "NOTICE BOARD. No case is heard without a notice, and no notice is posted without evidence. Bring a reading from the market."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clerk",
+      "kind": "person",
+      "sprite": "neighbor",
+      "x": 14,
+      "y": 7,
+      "facing": "east",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The clerk keeps the record and nothing else. \"I write down what is said. I do not decide what it means.\""
+              ],
+              "speaker": "Clerk"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bench",
+      "kind": "bench",
+      "sprite": "desk",
+      "x": 17,
+      "y": 3,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "took-central"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The bench is empty, and the same hand that runs the market sits behind it. A branch that answers to the thing it judges cannot hear a case. The broker's offer has to go back."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "process",
+            "op": "==",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "look-at",
+              "entity": "bench"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Both sides speak, each in turn. The owner of the cistern says it was never his to mend; the household beneath it says the floor is wet to the doorstep. The clerk writes down every word."
+              ]
+            },
+            {
+              "do": "fade",
+              "to": "black",
+              "seconds": 0.6
+            },
+            {
+              "do": "wait",
+              "seconds": 0.5
+            },
+            {
+              "do": "set",
+              "flag": "process",
+              "value": 2
+            },
+            {
+              "do": "walk-to",
+              "entity": "clerk",
+              "x": 18,
+              "y": 7,
+              "speed": 2
+            },
+            {
+              "do": "fade",
+              "to": "clear",
+              "seconds": 0.8
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The finding is read aloud: the harm is shown, the cistern is to be mended by those who can, and the household is to be made whole. Either side may ask the appeal desk to look again."
+              ]
+            },
+            {
+              "do": "look-at"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "process",
+            "op": ">=",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The finding is entered in the record, where anyone may read it."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "THE BENCH. Nothing is heard here until a notice has been posted."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "appeal-desk",
+      "kind": "desk",
+      "sprite": "desk",
+      "x": 20,
+      "y": 6,
+      "facing": "west",
+      "script": [
+        {
+          "when": {
+            "flag": "took-central"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "There is nobody at the appeal desk who is not also at the bench. Without another pair of eyes there is no review. The broker's offer has to go back."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "process",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The review is closed. The finding stands, and the way to ask again is still open."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "process",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "process",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A second pair of eyes goes over the record, line by line, and finds the finding fair. \"Harm that can be shown,\" says Vigil, \"handled with notice, a hearing and a review, apart from everything else that is going on. That is the whole of it.\""
+              ],
+              "speaker": "Vigil"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "THE APPEAL DESK. A review needs a finding to review."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "records-door",
+      "kind": "door",
+      "sprite": "door",
+      "x": 14,
+      "y": 12,
+      "facing": "south",
+      "opens": true
+    },
+    {
+      "id": "records-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 13,
+      "y": 15,
+      "facing": "south",
+      "interact": {
+        "text": "THE OPEN RECORD. Every finding the branch has made is kept here, where anyone may read it, and none of them is kept in the market."
+      }
+    },
+    {
+      "id": "broker-central",
+      "kind": "person",
+      "sprite": "broker",
+      "x": 19,
+      "y": 14,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "took-central"
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "took-central",
+              "value": false
+            },
+            {
+              "do": "add",
+              "flag": "shortcuts",
+              "amount": -1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You give the keys back. The broker shrugs, and the hall settles to its own light."
+              ],
+              "speaker": "Broker"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "took-central"
+            },
+            {
+              "do": "add",
+              "flag": "shortcuts",
+              "amount": 1
+            },
+            {
+              "do": "deed",
+              "kind": "glimpse",
+              "place": {
+                "x": 18,
+                "y": 9
+              },
+              "radius": 4,
+              "amount": 0.7
+            },
+            {
+              "do": "say",
+              "pages": [
+                "\"Centralized control,\" says a broker in a bright coat, sliding a ring of keys across the bench. \"One hand to run the market and judge it, and no more delay. Take the keys and the hall is color at once.\" The hall glows.",
+                "But a hand that holds every key cannot be reviewed by anyone. The bench and the appeal desk will not sit. Speak to him again to put the keys back."
+              ],
+              "speaker": "Broker"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate-6",
+      "kind": "gate",
+      "sprite": "gate",
+      "x": 22,
+      "y": 9,
+      "facing": "east",
+      "interact": {
+        "text": "The garden door is barred until the case has been heard and reviewed."
+      }
+    },
+    {
+      "id": "garden-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 24,
+      "y": 8,
+      "facing": "east",
+      "interact": {
+        "text": "THE GAUGE GARDEN. Four gauges: safety, rights, ecological integrity and capacity. Each lever has three places, LESS, AS IS and MORE. Read each gauge: a needle that is too low wants MORE, one that is too high wants LESS, and one that is just right wants AS IS. Set every lever, then press the seal."
+      }
+    },
+    {
+      "id": "lever-a",
+      "kind": "lever",
+      "sprite": "lever",
+      "x": 24,
+      "y": 4,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "verified"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever is sealed where it stands."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-a",
+            "op": "==",
+            "value": 0
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-a",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to LESS."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-a",
+            "op": "==",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-a",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to AS IS."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-a",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-a",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to MORE."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-a",
+            "op": "==",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-a",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to LESS."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lever-b",
+      "kind": "lever",
+      "sprite": "lever",
+      "x": 27,
+      "y": 4,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "verified"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever is sealed where it stands."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-b",
+            "op": "==",
+            "value": 0
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-b",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to LESS."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-b",
+            "op": "==",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-b",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to AS IS."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-b",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-b",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to MORE."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-b",
+            "op": "==",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-b",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to LESS."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lever-c",
+      "kind": "lever",
+      "sprite": "lever",
+      "x": 30,
+      "y": 4,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "verified"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever is sealed where it stands."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-c",
+            "op": "==",
+            "value": 0
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-c",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to LESS."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-c",
+            "op": "==",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-c",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to AS IS."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-c",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-c",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to MORE."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-c",
+            "op": "==",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-c",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to LESS."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lever-d",
+      "kind": "lever",
+      "sprite": "lever",
+      "x": 33,
+      "y": 4,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "verified"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever is sealed where it stands."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-d",
+            "op": "==",
+            "value": 0
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-d",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to LESS."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-d",
+            "op": "==",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-d",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to AS IS."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-d",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-d",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to MORE."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lever-d",
+            "op": "==",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lever-d",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lever clicks to LESS."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seal",
+      "kind": "plaque",
+      "sprite": "plate",
+      "x": 29,
+      "y": 9,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "verified"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The seal holds: safety, rights, ecological integrity and capacity, each just right, as far as four gauges can say."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "flag": "lever-a",
+                "op": "==",
+                "value": 3
+              },
+              {
+                "flag": "lever-b",
+                "op": "==",
+                "value": 1
+              },
+              {
+                "flag": "lever-c",
+                "op": "==",
+                "value": 2
+              },
+              {
+                "flag": "lever-d",
+                "op": "==",
+                "value": 3
+              }
+            ]
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "verified"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The four levers match the four gauges, and the seal sets. \"Four checks, none of them a proof,\" says Vigil. \"Check again tomorrow, and the day after.\""
+              ],
+              "speaker": "Vigil"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The seal will not set: at least one lever disagrees with its gauge."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate-7",
+      "kind": "gate",
+      "sprite": "gate",
+      "x": 34,
+      "y": 9,
+      "facing": "east",
+      "interact": {
+        "text": "The garden gate is barred until every gauge has been checked."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 0,
+      "y": 9,
+      "to": {
+        "map": "works",
+        "x": 34,
+        "y": 8,
+        "facing": "west"
+      }
+    },
+    {
+      "x": 35,
+      "y": 9,
+      "to": {
+        "map": "crossing",
+        "x": 1,
+        "y": 10,
+        "facing": "east"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36"
+    ]
+  }
+}

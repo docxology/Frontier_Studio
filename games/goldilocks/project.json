@@ -1,0 +1,312 @@
+{
+  "format": 2,
+  "id": "goldilocks",
+  "name": "Goldilocks",
+  "languages": { "default": "en", "others": ["es"] },
+  "world": { "maps": ["quarter", "works", "commons", "crossing"], "start": { "map": "quarter", "x": 2, "y": 12 } },
+  "tilesets": [
+    {
+      "id": "goldilocks",
+      "kinds": [
+        { "key": "lane", "solid": false, "wall": false, "color": [0.55, 0.47, 0.38], "accent": [0.72, 0.62, 0.46] },
+        { "key": "cobble", "solid": false, "wall": false, "color": [0.5, 0.5, 0.52], "accent": [0.34, 0.34, 0.38] },
+        { "key": "floor", "solid": false, "wall": false, "color": [0.74, 0.7, 0.62], "accent": [0.52, 0.48, 0.42] },
+        { "key": "grass", "solid": false, "wall": false, "color": [0.36, 0.56, 0.3], "accent": [0.56, 0.74, 0.4] },
+        { "key": "plan", "solid": false, "wall": false, "color": [0.3, 0.38, 0.52], "accent": [0.9, 0.76, 0.4] },
+        { "key": "wire", "solid": false, "wall": false, "color": [0.36, 0.38, 0.42], "accent": [0.94, 0.62, 0.22] },
+        { "key": "deck", "solid": false, "wall": false, "color": [0.6, 0.44, 0.28], "accent": [0.4, 0.28, 0.18] },
+        { "key": "canal", "solid": true, "wall": false, "color": [0.16, 0.34, 0.56], "accent": [0.6, 0.82, 0.92] },
+        { "key": "beacon", "solid": false, "wall": false, "color": [0.98, 0.82, 0.34], "accent": [0.92, 0.46, 0.24] },
+        { "key": "brick", "solid": true, "wall": true, "color": [0.56, 0.36, 0.3], "accent": [0.78, 0.62, 0.5] },
+        { "key": "rail", "solid": true, "wall": true, "color": [0.46, 0.5, 0.56], "accent": [0.76, 0.8, 0.84] },
+        { "key": "mast-i", "solid": true, "wall": true, "color": [0.24, 0.28, 0.38], "accent": [0.96, 0.78, 0.34] },
+        { "key": "mast-ii", "solid": true, "wall": true, "color": [0.24, 0.28, 0.38], "accent": [0.96, 0.78, 0.34] },
+        { "key": "mast-iii", "solid": true, "wall": true, "color": [0.24, 0.28, 0.38], "accent": [0.96, 0.78, 0.34] },
+        { "key": "dial-low", "solid": true, "wall": true, "color": [0.8, 0.76, 0.66], "accent": [0.8, 0.3, 0.26] },
+        { "key": "dial-mid", "solid": true, "wall": true, "color": [0.8, 0.76, 0.66], "accent": [0.3, 0.6, 0.38] },
+        { "key": "dial-high", "solid": true, "wall": true, "color": [0.8, 0.76, 0.66], "accent": [0.28, 0.4, 0.74] }
+      ],
+      "atlas": {
+        "file": "goldilocks-tiles.png",
+        "size": 16,
+        "cells": [
+          { "name": "lane", "col": 0, "row": 0 }, { "name": "cobble", "col": 1, "row": 0 }, { "name": "floor", "col": 2, "row": 0 }, { "name": "grass", "col": 3, "row": 0 }, { "name": "plan", "col": 4, "row": 0 }, { "name": "wire", "col": 5, "row": 0 }, { "name": "deck", "col": 6, "row": 0 }, { "name": "canal", "col": 7, "row": 0 }, { "name": "beacon", "col": 8, "row": 0 }, { "name": "brick", "col": 9, "row": 0 }, { "name": "brick-face", "col": 10, "row": 0 }, { "name": "rail", "col": 11, "row": 0 }, { "name": "rail-face", "col": 12, "row": 0 }, { "name": "mast", "col": 13, "row": 0 }, { "name": "mast-i-face", "col": 14, "row": 0 }, { "name": "mast-ii-face", "col": 15, "row": 0 },
+          { "name": "mast-iii-face", "col": 0, "row": 1 }, { "name": "dial", "col": 1, "row": 1 }, { "name": "dial-low-face", "col": 2, "row": 1 }, { "name": "dial-mid-face", "col": 3, "row": 1 }, { "name": "dial-high-face", "col": 4, "row": 1 }, { "name": "walker-south-0", "col": 5, "row": 1 }, { "name": "walker-south-1", "col": 6, "row": 1 }, { "name": "walker-north-0", "col": 7, "row": 1 }, { "name": "walker-north-1", "col": 8, "row": 1 }, { "name": "walker-east-0", "col": 9, "row": 1 }, { "name": "walker-east-1", "col": 10, "row": 1 }, { "name": "neighbor-south", "col": 11, "row": 1 }, { "name": "neighbor-north", "col": 12, "row": 1 }, { "name": "neighbor-east", "col": 13, "row": 1 }, { "name": "broker-south", "col": 14, "row": 1 }, { "name": "broker-north", "col": 15, "row": 1 },
+          { "name": "broker-east", "col": 0, "row": 2 }, { "name": "board", "col": 1, "row": 2 }, { "name": "lever", "col": 2, "row": 2 }, { "name": "plate", "col": 3, "row": 2 }, { "name": "gate", "col": 4, "row": 2 }, { "name": "door", "col": 5, "row": 2 }, { "name": "scrap", "col": 6, "row": 2 }, { "name": "desk", "col": 7, "row": 2 }
+        ],
+        "kinds": [
+          { "key": "lane", "cell": "lane" },
+          { "key": "cobble", "cell": "cobble" },
+          { "key": "floor", "cell": "floor" },
+          { "key": "grass", "cell": "grass" },
+          { "key": "plan", "cell": "plan" },
+          { "key": "wire", "cell": "wire" },
+          { "key": "deck", "cell": "deck" },
+          { "key": "canal", "cell": "canal" },
+          { "key": "beacon", "cell": "beacon" },
+          { "key": "brick", "cell": "brick", "face": "brick-face" },
+          { "key": "rail", "cell": "rail", "face": "rail-face" },
+          { "key": "mast-i", "cell": "mast", "face": "mast-i-face" },
+          { "key": "mast-ii", "cell": "mast", "face": "mast-ii-face" },
+          { "key": "mast-iii", "cell": "mast", "face": "mast-iii-face" },
+          { "key": "dial-low", "cell": "dial", "face": "dial-low-face" },
+          { "key": "dial-mid", "cell": "dial", "face": "dial-mid-face" },
+          { "key": "dial-high", "cell": "dial", "face": "dial-high-face" }
+        ],
+        "sprites": [
+          {
+            "id": "walker",
+            "south": ["walker-south-0", "walker-south-1"],
+            "north": ["walker-north-0", "walker-north-1"],
+            "east": ["walker-east-0", "walker-east-1"],
+            "mirrorWest": true
+          },
+          { "id": "neighbor", "south": ["neighbor-south"], "north": ["neighbor-north"], "east": ["neighbor-east"], "mirrorWest": true },
+          { "id": "broker", "south": ["broker-south"], "north": ["broker-north"], "east": ["broker-east"], "mirrorWest": true },
+          { "id": "board", "south": ["board"], "north": ["board"], "east": ["board"], "mirrorWest": true },
+          { "id": "lever", "south": ["lever"], "north": ["lever"], "east": ["lever"], "mirrorWest": true },
+          { "id": "plate", "south": ["plate"], "north": ["plate"], "east": ["plate"], "mirrorWest": true },
+          { "id": "gate", "south": ["gate"], "north": ["gate"], "east": ["gate"], "mirrorWest": true },
+          { "id": "door", "south": ["door"], "north": ["door"], "east": ["door"], "mirrorWest": true },
+          { "id": "scrap", "south": ["scrap"], "north": ["scrap"], "east": ["scrap"], "mirrorWest": true },
+          { "id": "desk", "south": ["desk"], "north": ["desk"], "east": ["desk"], "mirrorWest": true }
+        ]
+      }
+    }
+  ],
+  "player": { "sprite": "walker" },
+  "moves": [],
+  "species": [],
+  "items": [
+    { "id": "sheet-a", "name": "Survey Sheet, North", "kind": "key", "description": "One corner of the town, drawn with great care and no sense of the rest." },
+    { "id": "sheet-b", "name": "Survey Sheet, South", "kind": "key", "description": "Another corner, drawn by somebody else, in a different scale." },
+    { "id": "sheet-c", "name": "Survey Sheet, House", "kind": "key", "description": "The corner that was kept indoors, and so never compared with the rest." },
+    { "id": "world-chart", "name": "World Chart", "kind": "key", "description": "The three sheets pinned as one, with every gap marked instead of hidden." },
+    { "id": "keystone", "name": "Keystone", "kind": "key", "description": "The stone from under the heart of the empty bay. Every bay of the yard was made from the shape it holds." },
+    { "id": "template-plate", "name": "Template Plate", "kind": "key", "description": "A plate pressed with the pattern of the bays: make it once, reuse it wherever the same shape is needed." },
+    { "id": "share-token", "name": "Share Token", "kind": "key", "description": "One share of the world, the same size as every other share." },
+    { "id": "evidence-slip", "name": "Evidence Slip", "kind": "key", "description": "A reading of harm that can be shown, with its place and its hour. Not a verdict." }
+  ],
+  "flags": [
+    { "id": "world-charted", "kind": "flag" },
+    { "id": "habit", "kind": "counter", "initial": 0 },
+    { "id": "template-set", "kind": "flag" },
+    { "id": "pattern-found", "kind": "flag" },
+    { "id": "board-ready", "kind": "flag" },
+    { "id": "stack", "kind": "counter", "initial": 0 },
+    { "id": "tokens-given", "kind": "flag" },
+    { "id": "fed", "kind": "counter", "initial": 0 },
+    { "id": "fed-home-a", "kind": "flag" },
+    { "id": "fed-home-b", "kind": "flag" },
+    { "id": "fed-home-c", "kind": "flag" },
+    { "id": "evidence-taken", "kind": "flag" },
+    { "id": "process", "kind": "counter", "initial": 0 },
+    { "id": "lever-a", "kind": "counter", "initial": 0 },
+    { "id": "lever-b", "kind": "counter", "initial": 0 },
+    { "id": "lever-c", "kind": "counter", "initial": 0 },
+    { "id": "lever-d", "kind": "counter", "initial": 0 },
+    { "id": "verified", "kind": "flag" },
+    { "id": "crossed", "kind": "counter", "initial": 0 },
+    { "id": "took-slow", "kind": "flag" },
+    { "id": "took-intel", "kind": "flag" },
+    { "id": "took-infra", "kind": "flag" },
+    { "id": "took-econ", "kind": "flag" },
+    { "id": "took-central", "kind": "flag" },
+    { "id": "shortcuts", "kind": "counter", "initial": 0 },
+    { "id": "morning", "kind": "flag" }
+  ],
+  "tasks": [
+    {
+      "id": "chart-the-world",
+      "name": "Reconstruct the shared world",
+      "hint": "Find the three survey sheets and pin them together on the table in the Chart House.",
+      "region": "Chart House",
+      "map": "quarter",
+      "when": { "flag": "world-charted" },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 17, "y": 6 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["The Chart House comes up out of the gray, wall by wall, in the blue of a good plan."] }
+      ]
+    },
+    {
+      "id": "read-the-mirror",
+      "name": "Predict how it will behave",
+      "hint": "Take the chart to the Mirror Hall and strike the three plates in the order Vigil does things.",
+      "region": "Mirror Hall",
+      "map": "works",
+      "when": { "flag": "habit", "op": "==", "value": 3 },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 4, "y": 9 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["The Mirror Hall takes its color in violet, deepest at the glass."] }
+      ]
+    },
+    {
+      "id": "find-the-pattern",
+      "name": "Discover the reusable architecture",
+      "hint": "Read the Pattern Yard from above, dig under the heart of the empty bay and set what you find in the socket.",
+      "region": "Pattern Yard",
+      "map": "works",
+      "when": { "flag": "template-set" },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 14, "y": 10 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["Every bay of the yard lights from one template, green, and the same."] }
+      ]
+    },
+    {
+      "id": "raise-the-stack",
+      "name": "Coordinate the whole stack",
+      "hint": "Slot the template into the board and raise the five levers from the lowest to the highest, then light the lamp at the top.",
+      "region": "Switchyard",
+      "map": "works",
+      "when": { "all": [{ "flag": "stack", "op": "==", "value": 5 }, { "flag": "beacon:31,8" }] },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 30, "y": 12 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["The Switchyard glows blue along its cables, from the ground to the highest wire."] }
+      ]
+    },
+    {
+      "id": "share-the-world",
+      "name": "Establish prosperity for everyone",
+      "hint": "Take the three tokens from the stall and give one to each household in the Commons Market.",
+      "region": "Commons Market",
+      "map": "commons",
+      "when": { "flag": "fed", "op": "==", "value": 3 },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 6, "y": 9 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["The Commons Market fills with gold, stall by stall, and every table has something on it."] }
+      ]
+    },
+    {
+      "id": "hear-the-case",
+      "name": "Activate the separate branch",
+      "hint": "Take a reading of the leaking cistern to the notice board, then hear the case at the bench and take it to the appeal desk.",
+      "region": "Hearing Room",
+      "map": "commons",
+      "when": { "flag": "process", "op": "==", "value": 3 },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 17, "y": 9 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["The Hearing Room settles into a steady blue, apart from the market, and keeps its own books."] }
+      ]
+    },
+    {
+      "id": "read-the-gauges",
+      "name": "Verify safety, rights, ecology and capacity",
+      "hint": "Read the four gauges in the Gauge Garden, set each lever to what its gauge asks, and press the seal.",
+      "region": "Gauge Garden",
+      "map": "commons",
+      "when": { "flag": "verified" },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 28, "y": 12 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["The Gauge Garden greens from its four gauges outward, and the needles hold still."] }
+      ]
+    },
+    {
+      "id": "bring-everyone-across",
+      "name": "Bring everyone across",
+      "hint": "From behind the rail, read the pips on the three masts, take the households across the bridge in their order and light the far lamp.",
+      "region": "Footbridge",
+      "map": "crossing",
+      "when": { "all": [{ "flag": "crossed", "op": "==", "value": 3 }, { "flag": "beacon:15,4" }] },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 10, "y": 10 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["The Footbridge takes its color in a long cyan line, bank to bank, with nobody left on the far side of it."] }
+      ]
+    },
+    {
+      "id": "keep-improving",
+      "name": "Keep improving",
+      "hint": "Put back every broker's offer, climb the Morning Hill and light the lamp at the top.",
+      "region": "Morning Hill",
+      "map": "crossing",
+      "when": {
+        "all": [
+          { "flag": "task:chart-the-world" },
+          { "flag": "task:read-the-mirror" },
+          { "flag": "task:find-the-pattern" },
+          { "flag": "task:raise-the-stack" },
+          { "flag": "task:share-the-world" },
+          { "flag": "task:hear-the-case" },
+          { "flag": "task:read-the-gauges" },
+          { "flag": "task:bring-everyone-across" },
+          { "flag": "shortcuts", "op": "==", "value": 0 },
+          { "flag": "beacon:27,7" }
+        ]
+      },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 24, "y": 10 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["The lamp at the top catches, and the hill goes gold from the summit down."] }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "the-night-begins",
+      "map": "quarter",
+      "trigger": { "kind": "start" },
+      "steps": [
+        { "do": "say", "pages": ["You lie down in a town of separate pieces, whose streets never quite meet."] },
+        { "do": "fade", "to": "black", "seconds": 0.8 },
+        { "do": "wait", "seconds": 0.2 },
+        { "do": "fade", "to": "clear", "seconds": 1 },
+        { "do": "say", "pages": ["A patient voice begins to count. It calls itself Vigil, and asks for one night."], "speaker": "Vigil" }
+      ]
+    },
+    { "id": "open-gate-1", "map": "quarter", "trigger": { "kind": "flag", "flag": "task:chart-the-world" }, "steps": [{ "do": "hide", "entity": "gate-1" }, { "do": "say", "pages": ["The lane gate swings open on its own. East of it, the night goes on."] }] },
+    { "id": "open-gate-2", "map": "works", "trigger": { "kind": "flag", "flag": "task:read-the-mirror" }, "steps": [{ "do": "hide", "entity": "gate-2" }, { "do": "say", "pages": ["The plank gate to the Pattern Yard slides back. The mirror has been checked."] }] },
+    { "id": "open-gate-3", "map": "works", "trigger": { "kind": "flag", "flag": "task:find-the-pattern" }, "steps": [{ "do": "hide", "entity": "gate-3" }, { "do": "say", "pages": ["The way to the Switchyard opens. The yard has its template."] }] },
+    { "id": "open-gate-4", "map": "works", "trigger": { "kind": "flag", "flag": "task:raise-the-stack" }, "steps": [{ "do": "hide", "entity": "gate-4" }, { "do": "say", "pages": ["The Works gate lifts. The stack stands, and the road east is open."] }] },
+    { "id": "open-gate-5", "map": "commons", "trigger": { "kind": "flag", "flag": "task:share-the-world" }, "steps": [{ "do": "hide", "entity": "gate-5" }, { "do": "say", "pages": ["The door of the Hearing Room is unbarred. Nobody in the market is hungry now."] }] },
+    { "id": "open-gate-6", "map": "commons", "trigger": { "kind": "flag", "flag": "task:hear-the-case" }, "steps": [{ "do": "hide", "entity": "gate-6" }, { "do": "say", "pages": ["The garden door opens. The case is closed, and the finding stands."] }] },
+    { "id": "open-gate-7", "map": "commons", "trigger": { "kind": "flag", "flag": "task:read-the-gauges" }, "steps": [{ "do": "hide", "entity": "gate-7" }, { "do": "say", "pages": ["The garden gate opens. Every gauge has been checked."] }] },
+    { "id": "open-gate-8", "map": "crossing", "trigger": { "kind": "flag", "flag": "task:bring-everyone-across" }, "steps": [{ "do": "hide", "entity": "gate-8" }, { "do": "say", "pages": ["The east gate opens, and the hill rises beyond it."] }] },
+    {
+      "id": "yard-heart",
+      "map": "works",
+      "trigger": { "kind": "enter", "x": 20, "y": 11 },
+      "when": { "flag": "pattern-found", "value": false },
+      "steps": [
+        { "do": "set", "flag": "pattern-found" },
+        { "do": "give", "item": "keystone" },
+        { "do": "deed", "kind": "glow", "place": { "x": 20, "y": 11 }, "radius": 5, "amount": 0.5 },
+        {
+          "do": "say",
+          "pages": [
+            "You stand at the heart of the empty bay, and something shifts under your boot: the stone every other bay was shaped from. You lift it out. It is heavier than it looks, and it is warm.",
+            "\"Make a shape once,\" says Vigil, \"and reuse it. Take it to the socket.\""
+          ],
+          "speaker": "Vigil"
+        }
+      ]
+    },
+    {
+      "id": "the-morning",
+      "map": "crossing",
+      "trigger": { "kind": "interact", "entity": "ledger" },
+      "when": { "all": [{ "flag": "task:keep-improving" }, { "flag": "morning", "value": false }] },
+      "steps": [
+        { "do": "say", "pages": ["You open the ledger at the first blank page. Behind you, at the foot of the hill, a lamp you did not light is lit."] },
+        { "do": "look-at", "entity": "ledger" },
+        { "do": "fade", "to": "black", "seconds": 1.5 },
+        { "do": "wait", "seconds": 1 },
+        { "do": "set", "flag": "morning" },
+        { "do": "deed", "kind": "task", "place": { "x": 6, "y": 12 }, "radius": 1, "amount": 1, "map": "quarter" },
+        { "do": "fade", "to": "clear", "seconds": 2.5 },
+        {
+          "do": "say",
+          "pages": [
+            "Morning. The same town, the same streets, the same people, and now they meet: the lamps keep one hour, the sheets agree, and nobody has been left on the wrong bank of anything.",
+            "Share the world once. Exchange the differences. Rebuild only what is needed. It was a story, and a model; the checking is still yours, and it begins tomorrow."
+          ],
+          "speaker": "Vigil"
+        },
+        { "do": "look-at" }
+      ]
+    }
+  ],
+  "presentation": {
+    "frames": { "topdown": { "width": 288, "height": 192 }, "chase": { "width": 336, "height": 210 } },
+    "palette": { "panel": [0.07, 0.09, 0.18], "ink": [0.96, 0.93, 0.84], "accent": [0.92, 0.74, 0.34] },
+    "startView": "topdown"
+  },
+  "rules": { "sightRadius": 5, "beaconRadius": 7 }
+}

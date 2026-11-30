@@ -1,0 +1,30 @@
+{
+  "name": "Goldilocks",
+  "short_name": "Goldilocks",
+  "description": "Goldilocks is a walking game with no battles about one night: you go to sleep in a town of separate pieces and walk it through nine steps while a patient voice, Vigil, helps it become one coordinated town by morning. You pin a chart together, check a mirror, read a pattern from above, raise a stack of levers, share a market, hold a fair hearing, read four gauges and lead three households across a bridge, and each district takes its color back as you finish its step. It is a game in each of the three views, with no creature, no encounter and nobody to fight, and it is told in English and Spanish.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

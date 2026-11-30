@@ -1,0 +1,677 @@
+{
+  "format": 1,
+  "name": "crossing",
+  "width": 30,
+  "height": 18,
+  "tileset": "goldilocks",
+  "regions": [
+    {
+      "name": "Footbridge",
+      "hue": 195,
+      "order": {
+        "mode": "both"
+      },
+      "mist": {
+        "hue": 195,
+        "strength": 0.1
+      },
+      "sky": {
+        "top": [
+          0.12,
+          0.2,
+          0.42
+        ],
+        "horizon": [
+          0.62,
+          0.7,
+          0.86
+        ]
+      }
+    },
+    {
+      "name": "Morning Hill",
+      "hue": 25,
+      "order": {
+        "mode": "clockwise"
+      },
+      "mist": {
+        "hue": 25,
+        "strength": 0.08
+      },
+      "music": {
+        "tempo": 84,
+        "beats": 16,
+        "scale": "D pentatonic",
+        "voices": [
+          {
+            "name": "warmth",
+            "wave": "triangle",
+            "volume": 0.38,
+            "envelope": {
+              "attack": 0.4,
+              "decay": 0.3,
+              "sustain": 0.85,
+              "release": 0.6
+            },
+            "sequence": [
+              [
+                "D3",
+                8
+              ],
+              [
+                "A2",
+                8
+              ]
+            ]
+          },
+          {
+            "name": "steps",
+            "wave": "triangle",
+            "volume": 0.3,
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.12,
+              "sustain": 0.6,
+              "release": 0.1
+            },
+            "sequence": [
+              [
+                "D3",
+                2
+              ],
+              [
+                "E3",
+                2
+              ],
+              [
+                "F#3",
+                2
+              ],
+              [
+                "A3",
+                2
+              ],
+              [
+                "B3",
+                2
+              ],
+              [
+                "A3",
+                2
+              ],
+              [
+                "F#3",
+                2
+              ],
+              [
+                "E3",
+                2
+              ]
+            ]
+          },
+          {
+            "name": "sunrise",
+            "wave": "triangle",
+            "volume": 0.26,
+            "envelope": {
+              "attack": 0.03,
+              "decay": 0.12,
+              "sustain": 0.6,
+              "release": 0.3
+            },
+            "sequence": [
+              [
+                "A4",
+                2
+              ],
+              [
+                "B4",
+                1
+              ],
+              [
+                "D5",
+                1
+              ],
+              [
+                "F#5",
+                4
+              ],
+              [
+                "E5",
+                2
+              ],
+              [
+                "D5",
+                2
+              ],
+              [
+                "B4",
+                2
+              ],
+              [
+                "A4",
+                2
+              ]
+            ]
+          }
+        ]
+      },
+      "sky": {
+        "top": [
+          0.38,
+          0.5,
+          0.82
+        ],
+        "horizon": [
+          1,
+          0.82,
+          0.56
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "0x30",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "1x8 6x4 1x6 3 0x11",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x8 7x4 3x5 0 3x11 0",
+      "0x30"
+    ],
+    "objects": [
+      "9x30",
+      "9x8 255x9 9 255x11 9",
+      "9x3 12 9 13 9 11 255x9 9 255x11 9",
+      "9 10x7 255x9 9 255x11 9",
+      "9 255x14 8 255 9 255x11 9",
+      "9 255x16 9 255x11 9",
+      "9 255x16 9 255x11 9",
+      "9 255x16 9 255x9 8 255 9",
+      "9 255x16 9 255x11 9",
+      "9 255x16 9 255x11 9",
+      "255x29 9",
+      "9 255x16 9 255x11 9",
+      "9 255x16 9 255x11 9",
+      "9 255x16 9 255x11 9",
+      "9 255x16 9 255x11 9",
+      "9 255x16 9 255x11 9",
+      "9 255x16 9 255x11 9",
+      "9x30"
+    ],
+    "collision": [
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30"
+    ],
+    "regions": [
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12",
+      "0x18 1x12"
+    ],
+    "encounters": [
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30"
+    ]
+  },
+  "entities": [
+    {
+      "id": "bank-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 2,
+      "y": 6,
+      "facing": "east",
+      "script": [
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "THE FOOTBRIDGE. Nobody is left behind, and nobody goes first because they shout loudest. Each household stands below its mast, and the pips on the mast say when it crosses: the household with one pip first. The masts are tall, and the rail is low. Look from behind.",
+                "As you read, the three masts behind the rail catch a little light."
+              ]
+            },
+            {
+              "do": "deed",
+              "kind": "glimpse",
+              "place": {
+                "x": 3,
+                "y": 2
+              },
+              "radius": 2,
+              "amount": 0.8
+            },
+            {
+              "do": "deed",
+              "kind": "glimpse",
+              "place": {
+                "x": 5,
+                "y": 2
+              },
+              "radius": 2,
+              "amount": 0.8
+            },
+            {
+              "do": "deed",
+              "kind": "glimpse",
+              "place": {
+                "x": 7,
+                "y": 2
+              },
+              "radius": 2,
+              "amount": 0.8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kin-a",
+      "kind": "person",
+      "sprite": "neighbor",
+      "x": 3,
+      "y": 4,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "crossed",
+            "op": ">=",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Safe on the far bank, and glad of it."
+              ],
+              "speaker": "Ilse"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "crossed",
+            "op": "==",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Ready? Take my hand as far as the bridge."
+              ],
+              "speaker": "Ilse"
+            },
+            {
+              "do": "walk-to",
+              "entity": "kin-a",
+              "x": 3,
+              "y": 10,
+              "speed": 3
+            },
+            {
+              "do": "walk-to",
+              "entity": "kin-a",
+              "x": 13,
+              "y": 10,
+              "speed": 3
+            },
+            {
+              "do": "walk-to",
+              "entity": "kin-a",
+              "x": 13,
+              "y": 13,
+              "speed": 3
+            },
+            {
+              "do": "set",
+              "flag": "crossed",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "One more household across the water."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Not yet. Somebody here needs the bridge sooner than I do."
+              ],
+              "speaker": "Ilse"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kin-b",
+      "kind": "person",
+      "sprite": "neighbor",
+      "x": 5,
+      "y": 4,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "crossed",
+            "op": ">=",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Safe on the far bank, and glad of it."
+              ],
+              "speaker": "Bram"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "crossed",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Ready? Take my hand as far as the bridge."
+              ],
+              "speaker": "Bram"
+            },
+            {
+              "do": "walk-to",
+              "entity": "kin-b",
+              "x": 5,
+              "y": 10,
+              "speed": 3
+            },
+            {
+              "do": "walk-to",
+              "entity": "kin-b",
+              "x": 13,
+              "y": 10,
+              "speed": 3
+            },
+            {
+              "do": "walk-to",
+              "entity": "kin-b",
+              "x": 15,
+              "y": 10,
+              "speed": 3
+            },
+            {
+              "do": "walk-to",
+              "entity": "kin-b",
+              "x": 15,
+              "y": 7,
+              "speed": 3
+            },
+            {
+              "do": "set",
+              "flag": "crossed",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "One more household across the water."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Not yet. Somebody here needs the bridge sooner than I do."
+              ],
+              "speaker": "Bram"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kin-c",
+      "kind": "person",
+      "sprite": "neighbor",
+      "x": 7,
+      "y": 4,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "crossed",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Safe on the far bank, and glad of it."
+              ],
+              "speaker": "Neru"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "crossed",
+            "op": "==",
+            "value": 0
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Ready? Take my hand as far as the bridge."
+              ],
+              "speaker": "Neru"
+            },
+            {
+              "do": "walk-to",
+              "entity": "kin-c",
+              "x": 7,
+              "y": 10,
+              "speed": 3
+            },
+            {
+              "do": "walk-to",
+              "entity": "kin-c",
+              "x": 13,
+              "y": 10,
+              "speed": 3
+            },
+            {
+              "do": "walk-to",
+              "entity": "kin-c",
+              "x": 13,
+              "y": 7,
+              "speed": 3
+            },
+            {
+              "do": "set",
+              "flag": "crossed",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "One more household across the water."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Not yet. Somebody here needs the bridge sooner than I do."
+              ],
+              "speaker": "Neru"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate-8",
+      "kind": "gate",
+      "sprite": "gate",
+      "x": 17,
+      "y": 10,
+      "facing": "east",
+      "interact": {
+        "text": "The east gate is barred until everyone is across."
+      }
+    },
+    {
+      "id": "hill-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 19,
+      "y": 12,
+      "facing": "east",
+      "interact": {
+        "text": "THE MORNING HILL. The last lamp is at the top, and beside it the open ledger. A world is never finished; it is kept up. Climb, light it, and write the next line."
+      }
+    },
+    {
+      "id": "ledger",
+      "kind": "ledger",
+      "sprite": "desk",
+      "x": 28,
+      "y": 9,
+      "facing": "west",
+      "interact": {
+        "text": "An open ledger, and a pen. Its pages are blank from here on. Nothing in it says the night is over; only that you may begin the next line."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 0,
+      "y": 10,
+      "to": {
+        "map": "commons",
+        "x": 34,
+        "y": 9,
+        "facing": "west"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x30",
+      "0x30",
+      "0x3 8 0 8 0 8 0x22",
+      "0 3x7 0x22",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30",
+      "0x30"
+    ],
+    "ground": [
+      "0x30",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x8 1x4 0x6 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x18 1 2 3 4 5 6 7 8x4 0",
+      "0x30"
+    ]
+  }
+}

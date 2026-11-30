@@ -1,0 +1,1540 @@
+{
+  "format": 1,
+  "name": "works",
+  "width": 36,
+  "height": 18,
+  "tileset": "goldilocks",
+  "regions": [
+    {
+      "name": "Mirror Hall",
+      "hue": 285,
+      "order": {
+        "mode": "counter"
+      },
+      "mist": {
+        "hue": 285,
+        "strength": 0.12
+      },
+      "sky": {
+        "top": [
+          0.12,
+          0.1,
+          0.3
+        ],
+        "horizon": [
+          0.5,
+          0.42,
+          0.7
+        ]
+      }
+    },
+    {
+      "name": "Pattern Yard",
+      "hue": 130,
+      "order": {
+        "mode": "both"
+      },
+      "mist": {
+        "hue": 130,
+        "strength": 0.08
+      },
+      "sky": {
+        "top": [
+          0.08,
+          0.2,
+          0.28
+        ],
+        "horizon": [
+          0.46,
+          0.66,
+          0.6
+        ]
+      }
+    },
+    {
+      "name": "Switchyard",
+      "hue": 215,
+      "order": {
+        "mode": "clockwise"
+      },
+      "music": {
+        "tempo": 108,
+        "beats": 16,
+        "scale": "A dorian",
+        "voices": [
+          {
+            "name": "pulse",
+            "wave": "square",
+            "volume": 0.22,
+            "envelope": {
+              "attack": 0.005,
+              "decay": 0.08,
+              "sustain": 0.4,
+              "release": 0.05
+            },
+            "sequence": [
+              [
+                "A2",
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                "C3",
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                "D3",
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                "E3",
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                "C3",
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                "G2",
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                "E3",
+                1
+              ],
+              [
+                "D3",
+                1
+              ]
+            ]
+          },
+          {
+            "name": "ticks",
+            "wave": "noise",
+            "volume": 0.08,
+            "envelope": {
+              "attack": 0.002,
+              "decay": 0.01,
+              "sustain": 0.2,
+              "release": 0.02
+            },
+            "notes": [
+              {
+                "at": 0,
+                "length": 0.03,
+                "volume": 1
+              },
+              {
+                "at": 1,
+                "length": 0.03,
+                "volume": 0.4
+              },
+              {
+                "at": 2,
+                "length": 0.03,
+                "volume": 0.4
+              },
+              {
+                "at": 3,
+                "length": 0.03,
+                "volume": 0.4
+              },
+              {
+                "at": 4,
+                "length": 0.03,
+                "volume": 1
+              },
+              {
+                "at": 5,
+                "length": 0.03,
+                "volume": 0.4
+              },
+              {
+                "at": 6,
+                "length": 0.03,
+                "volume": 0.4
+              },
+              {
+                "at": 7,
+                "length": 0.03,
+                "volume": 0.4
+              },
+              {
+                "at": 8,
+                "length": 0.03,
+                "volume": 1
+              },
+              {
+                "at": 9,
+                "length": 0.03,
+                "volume": 0.4
+              },
+              {
+                "at": 10,
+                "length": 0.03,
+                "volume": 0.4
+              },
+              {
+                "at": 11,
+                "length": 0.03,
+                "volume": 0.4
+              },
+              {
+                "at": 12,
+                "length": 0.03,
+                "volume": 1
+              },
+              {
+                "at": 13,
+                "length": 0.03,
+                "volume": 0.4
+              },
+              {
+                "at": 14,
+                "length": 0.03,
+                "volume": 0.4
+              },
+              {
+                "at": 15,
+                "length": 0.03,
+                "volume": 0.4
+              }
+            ]
+          },
+          {
+            "name": "arpeggio",
+            "wave": "triangle",
+            "volume": 0.2,
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.15,
+              "sustain": 0.3,
+              "release": 0.15
+            },
+            "sequence": [
+              [
+                "A4",
+                1
+              ],
+              [
+                "C5",
+                1
+              ],
+              [
+                "E5",
+                1
+              ],
+              [
+                "A5",
+                1
+              ],
+              [
+                "G5",
+                1
+              ],
+              [
+                "E5",
+                1
+              ],
+              [
+                "C5",
+                1
+              ],
+              [
+                "A4",
+                1
+              ],
+              [
+                "D5",
+                1
+              ],
+              [
+                "F#5",
+                1
+              ],
+              [
+                "A5",
+                1
+              ],
+              [
+                "D6",
+                1
+              ],
+              [
+                "C6",
+                1
+              ],
+              [
+                "A5",
+                1
+              ],
+              [
+                "F#5",
+                1
+              ],
+              [
+                "D5",
+                1
+              ]
+            ]
+          }
+        ]
+      },
+      "sky": {
+        "top": [
+          0.2,
+          0.1,
+          0.2
+        ],
+        "horizon": [
+          0.78,
+          0.46,
+          0.4
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "1x36",
+      "1 2x8 1x17 9x9 1",
+      "1 2x8 1x2 4x5 1x2 4x5 1x3 9x9 1",
+      "1 2x8 1x2 4 1x3 4 1x2 4 1x3 4 1x3 9x9 1",
+      "1 2x8 1x2 4 1x3 4 1x2 4 1x3 4 1x3 9x9 1",
+      "1 2x8 1x2 4 1x3 4 1x2 4 1x3 4 1x3 9x9 1",
+      "1 2x8 1x2 4x5 1x2 4x5 1x3 9x9 1",
+      "1 2x8 1x17 9x9 1",
+      "1 2x8 1x17 5x10",
+      "1 2x9 1 4x5 1x10 5x9 1",
+      "1 2x8 1x2 4 1x3 4 1x10 5x9 1",
+      "1 2x8 1x2 4 1x3 4 1x10 5x9 1",
+      "1 2x8 1x2 4 1x3 4 1x10 5x9 1",
+      "1 2x8 1x2 4x5 1x10 5x9 1",
+      "1 2x8 1x17 5x9 1",
+      "1 2x8 1x17 5x9 1",
+      "1 2x8 1x17 5x9 1",
+      "1x36"
+    ],
+    "objects": [
+      "9x36",
+      "9 255x8 9 255x15 9x11",
+      "9 255x8 9 255x15 9x11",
+      "9 255x8 9 255x15 9x11",
+      "9 255x8 9 255x15 9x11",
+      "9 255x8 9 255x15 9x11",
+      "9 255x8 9 255x15 9x11",
+      "9 255x8 9 255x15 9x11",
+      "9 255x8 9 255x15 9 255x5 8 255x4",
+      "255x25 9 255x9 9",
+      "9 255x8 9 255x15 9 255x9 9",
+      "9 255x8 9 255x15 9 255x9 9",
+      "9 255x8 9 255x15 9 255x9 9",
+      "9 255x8 9 255x15 9 255x9 9",
+      "9 255x8 9 255x15 9 255x9 9",
+      "9 255x8 9 255x25 9",
+      "9 255x8 9 255x15 9 255x9 9",
+      "9x36"
+    ],
+    "collision": [
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36"
+    ],
+    "regions": [
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10",
+      "0x10 1x16 2x10"
+    ],
+    "encounters": [
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36"
+    ]
+  },
+  "entities": [
+    {
+      "id": "habit-1",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 2,
+      "y": 4,
+      "facing": "south",
+      "interact": {
+        "text": "FIRST HABIT. Before it moves a thing, it listens. A model of its behavior that starts anywhere else is a poor model."
+      }
+    },
+    {
+      "id": "habit-2",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 5,
+      "y": 4,
+      "facing": "south",
+      "interact": {
+        "text": "SECOND HABIT. Having listened, it shares what it has learned, so nobody has to learn the same thing twice."
+      }
+    },
+    {
+      "id": "habit-3",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 8,
+      "y": 4,
+      "facing": "south",
+      "interact": {
+        "text": "THIRD HABIT. Only then does it act, and it acts where it was asked to. Predict it in that order and it will not surprise you."
+      }
+    },
+    {
+      "id": "plate-listen",
+      "kind": "plate",
+      "sprite": "plate",
+      "x": 3,
+      "y": 12,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "item:world-chart",
+            "op": "<",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The mirror is blank. A model needs a world to look at: bring the chart from the Chart House."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "took-intel"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The plate rings before you touch it: the mirror has already answered, faster than anyone could listen. An answer with nothing behind it cannot be predicted. The broker's offer has to go back."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "habit",
+            "op": "==",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The plate is warm. The mirror shows Vigil's habits in the order you struck them."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "habit",
+            "op": "==",
+            "value": 0
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "habit",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The mirror clears a little. It shows a lamp turning toward a voice."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "habit",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "That is not what it does next. The mirror clouds, and the habits begin again."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plate-share",
+      "kind": "plate",
+      "sprite": "plate",
+      "x": 5,
+      "y": 12,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "item:world-chart",
+            "op": "<",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The mirror is blank. A model needs a world to look at: bring the chart from the Chart House."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "took-intel"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The plate rings before you touch it: the mirror has already answered, faster than anyone could listen. An answer with nothing behind it cannot be predicted. The broker's offer has to go back."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "habit",
+            "op": "==",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The plate is warm. The mirror shows Vigil's habits in the order you struck them."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "habit",
+            "op": "==",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "habit",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A second picture joins the first: the lamp passes what it heard to its neighbors."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "habit",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "That is not what it does next. The mirror clouds, and the habits begin again."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plate-act",
+      "kind": "plate",
+      "sprite": "plate",
+      "x": 7,
+      "y": 12,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "item:world-chart",
+            "op": "<",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The mirror is blank. A model needs a world to look at: bring the chart from the Chart House."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "took-intel"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The plate rings before you touch it: the mirror has already answered, faster than anyone could listen. An answer with nothing behind it cannot be predicted. The broker's offer has to go back."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "habit",
+            "op": "==",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The plate is warm. The mirror shows Vigil's habits in the order you struck them."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "habit",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "habit",
+              "value": 3
+            },
+            {
+              "do": "deed",
+              "kind": "glimpse",
+              "place": {
+                "x": 4,
+                "y": 9
+              },
+              "radius": 4,
+              "amount": 0.4
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A third picture: the lamp acts, once, where it was asked. The three agree, and the mirror holds them. \"Yes,\" says a voice. \"That is how I mean to behave. It is a model, not a promise. Keep checking it.\""
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "habit",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "That is not what it does next. The mirror clouds, and the habits begin again."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "broker-intel",
+      "kind": "person",
+      "sprite": "broker",
+      "x": 7,
+      "y": 15,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "took-intel"
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "took-intel",
+              "value": false
+            },
+            {
+              "do": "add",
+              "flag": "shortcuts",
+              "amount": -1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You give the glass back. The hall settles to its own light, and the plates wait to be struck."
+              ],
+              "speaker": "Broker"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "took-intel"
+            },
+            {
+              "do": "add",
+              "flag": "shortcuts",
+              "amount": 1
+            },
+            {
+              "do": "deed",
+              "kind": "glimpse",
+              "place": {
+                "x": 4,
+                "y": 9
+              },
+              "radius": 4,
+              "amount": 0.7
+            },
+            {
+              "do": "say",
+              "pages": [
+                "\"Intelligence first,\" says a broker in a bright coat, holding out a glass. \"Let the great mind arrive before anything is ready, and let it sort the rest. Take this and the whole hall is color.\" The hall blazes.",
+                "But a mind with no world to stand on answers before it listens. The mirror plates ring on their own and cannot be read. Speak to him again to put it back."
+              ],
+              "speaker": "Broker"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate-2",
+      "kind": "gate",
+      "sprite": "gate",
+      "x": 9,
+      "y": 9,
+      "facing": "east",
+      "interact": {
+        "text": "A gate of old planks. It does not open for a hand, only for a model that has been checked."
+      }
+    },
+    {
+      "id": "yard-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 10,
+      "y": 11,
+      "facing": "east",
+      "interact": {
+        "text": "THE PATTERN YARD. Where a shape repeats, build it once and reuse it. Three bays stand. The fourth place is empty, and what the pattern is made from lies under its heart. A yard is easier to read from above than from within it."
+      }
+    },
+    {
+      "id": "socket",
+      "kind": "socket",
+      "sprite": "desk",
+      "x": 16,
+      "y": 15,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "template-set"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The template stands in its socket, and the yard's three bays draw from it."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "item:keystone",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "take",
+              "item": "keystone"
+            },
+            {
+              "do": "give",
+              "item": "template-plate"
+            },
+            {
+              "do": "set",
+              "flag": "template-set"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You set the keystone in the socket. It presses a plate, once, with the pattern of the bays on it: a template. \"Reuse it,\" says Vigil, \"wherever the same shape is needed. Change it once and every copy changes.\""
+              ],
+              "speaker": "Vigil"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A socket the size of a keystone. It is empty. The pattern has no template yet."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate-3",
+      "kind": "gate",
+      "sprite": "gate",
+      "x": 25,
+      "y": 15,
+      "facing": "east",
+      "interact": {
+        "text": "The way to the Switchyard is barred until the yard has its template."
+      }
+    },
+    {
+      "id": "stack-board",
+      "kind": "board",
+      "sprite": "desk",
+      "x": 30,
+      "y": 15,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "board-ready"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The board shows the stack as a stair: one lever for each layer, the lowest first. \"From the ground up,\" it says, \"or the upper layers have nothing to stand on.\""
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "item:template-plate",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "take",
+              "item": "template-plate"
+            },
+            {
+              "do": "set",
+              "flag": "board-ready"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You slot the template into the board. The five levers light, each wired to one layer of the stack. Energy is the lowest, the network the highest, and each leans on the one below it."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The board has a slot the shape of a template, and nothing in it. The levers do nothing until the board has a pattern to follow."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lever-energy",
+      "kind": "lever",
+      "sprite": "lever",
+      "x": 28,
+      "y": 14,
+      "facing": "east",
+      "script": [
+        {
+          "when": {
+            "flag": "took-infra"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever moves and holds nothing. The steel is up and the cables are strung, but nobody is there to use them. The broker's offer has to go back."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "board-ready",
+            "value": false
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever is loose in its socket. The board has no template to follow."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "stack",
+            "op": "==",
+            "value": 5
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever stays where it is, with the rest of the stack."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "stack",
+            "op": "==",
+            "value": 0
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stack",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lowest lever clicks home. The first layer, energy, takes up the weight."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stack",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "That layer has nothing under it yet. The stack slips, and every lever springs back."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lever-materials",
+      "kind": "lever",
+      "sprite": "lever",
+      "x": 28,
+      "y": 13,
+      "facing": "east",
+      "script": [
+        {
+          "when": {
+            "flag": "took-infra"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever moves and holds nothing. The steel is up and the cables are strung, but nobody is there to use them. The broker's offer has to go back."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "board-ready",
+            "value": false
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever is loose in its socket. The board has no template to follow."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "stack",
+            "op": "==",
+            "value": 5
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever stays where it is, with the rest of the stack."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "stack",
+            "op": "==",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stack",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The next lever clicks home, resting on the one below it."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stack",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "That layer has nothing under it yet. The stack slips, and every lever springs back."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lever-machines",
+      "kind": "lever",
+      "sprite": "lever",
+      "x": 28,
+      "y": 12,
+      "facing": "east",
+      "script": [
+        {
+          "when": {
+            "flag": "took-infra"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever moves and holds nothing. The steel is up and the cables are strung, but nobody is there to use them. The broker's offer has to go back."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "board-ready",
+            "value": false
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever is loose in its socket. The board has no template to follow."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "stack",
+            "op": "==",
+            "value": 5
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever stays where it is, with the rest of the stack."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "stack",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stack",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The next lever clicks home, resting on the one below it."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stack",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "That layer has nothing under it yet. The stack slips, and every lever springs back."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lever-roads",
+      "kind": "lever",
+      "sprite": "lever",
+      "x": 28,
+      "y": 11,
+      "facing": "east",
+      "script": [
+        {
+          "when": {
+            "flag": "took-infra"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever moves and holds nothing. The steel is up and the cables are strung, but nobody is there to use them. The broker's offer has to go back."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "board-ready",
+            "value": false
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever is loose in its socket. The board has no template to follow."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "stack",
+            "op": "==",
+            "value": 5
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever stays where it is, with the rest of the stack."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "stack",
+            "op": "==",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stack",
+              "value": 4
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The next lever clicks home, resting on the one below it."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stack",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "That layer has nothing under it yet. The stack slips, and every lever springs back."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lever-network",
+      "kind": "lever",
+      "sprite": "lever",
+      "x": 28,
+      "y": 10,
+      "facing": "east",
+      "script": [
+        {
+          "when": {
+            "flag": "took-infra"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever moves and holds nothing. The steel is up and the cables are strung, but nobody is there to use them. The broker's offer has to go back."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "board-ready",
+            "value": false
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever is loose in its socket. The board has no template to follow."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "stack",
+            "op": "==",
+            "value": 5
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lever stays where it is, with the rest of the stack."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "stack",
+            "op": "==",
+            "value": 4
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stack",
+              "value": 5
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The last lever clicks home. The network lies over every layer beneath it, and the whole stack hums as one."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "stack",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "That layer has nothing under it yet. The stack slips, and every lever springs back."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stack-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 30,
+      "y": 13,
+      "facing": "west",
+      "interact": {
+        "text": "THE SWITCHYARD. Energy, materials, machines, roads and the network are one stack. Raise it from the ground up: the lowest lever first, one step at a time, the lamp at the top last."
+      }
+    },
+    {
+      "id": "broker-infra",
+      "kind": "person",
+      "sprite": "broker",
+      "x": 32,
+      "y": 13,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "took-infra"
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "took-infra",
+              "value": false
+            },
+            {
+              "do": "add",
+              "flag": "shortcuts",
+              "amount": -1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "You give the key back. The girders go quiet, and the levers wait for their order."
+              ],
+              "speaker": "Broker"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "took-infra"
+            },
+            {
+              "do": "add",
+              "flag": "shortcuts",
+              "amount": 1
+            },
+            {
+              "do": "deed",
+              "kind": "glimpse",
+              "place": {
+                "x": 31,
+                "y": 12
+              },
+              "radius": 4,
+              "amount": 0.7
+            },
+            {
+              "do": "say",
+              "pages": [
+                "\"Infrastructure first,\" says a broker in a bright coat, leaning on a girder. \"Pour the steel and string the cables, and let people find a use for it later. Take this key and the yard is color.\" The yard flares.",
+                "But steel with no plan under it is only weight. The stack's levers will not hold. Speak to him again to put the key back."
+              ],
+              "speaker": "Broker"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate-4",
+      "kind": "gate",
+      "sprite": "gate",
+      "x": 34,
+      "y": 8,
+      "facing": "east",
+      "interact": {
+        "text": "The Works gate is barred while the stack is down."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 0,
+      "y": 9,
+      "to": {
+        "map": "quarter",
+        "x": 22,
+        "y": 12,
+        "facing": "west"
+      }
+    },
+    {
+      "x": 35,
+      "y": 8,
+      "to": {
+        "map": "commons",
+        "x": 1,
+        "y": 9,
+        "facing": "east"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36"
+    ],
+    "ground": [
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x26 4x10",
+      "0x26 4x9 0",
+      "0x26 4x9 0",
+      "0x26 3x9 0",
+      "0x26 2x9 0",
+      "0x26 1x9 0",
+      "0x36",
+      "0x36",
+      "0x36",
+      "0x36"
+    ]
+  }
+}

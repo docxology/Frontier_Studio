@@ -1,0 +1,10 @@
+{
+  "note": "Every file under this game's art/ folder must be listed here with where it came from and the terms it is used under. tools/check.mjs fails on any file that is not listed. See docs/ORIGINALITY.md.",
+  "files": {
+    "goldilocks-tiles.png": {
+      "origin": "Drawn as data for this repository by an AI model (Claude Sonnet 5.5, Anthropic), pixel by pixel from rules and the game's own colours (ground, walls, the brass-pipped masts and the three dial faces from procedural drawing functions; figures, signs, levers, gate, door, paper sheet and desk from letter-coded pixel rows); not traced from or based on any existing tileset or game. Source of truth: build/draw-tiles.mjs in this game folder, which regenerates the file byte for byte.",
+      "author": "The Frontier Studio project",
+      "terms": "Apache License 2.0"
+    }
+  }
+}
