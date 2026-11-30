@@ -65,7 +65,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `journal.test.ts` | The pause menu's journal: every task of each shipped game in each of its languages, the hints, open before finished, and the hint field of the project. |
 | `knowledge.test.ts` | A sprite from gray to one hue to full colour with knowledge. |
 | `layers.test.ts` | The one import reader shared by the layer gate and the export walk: imports and re-exports split over lines, words that only look like imports, agreement with the TypeScript compiler on every file, and a forbidden multi-line import that fails the gate. |
-| `manuscripts.test.ts` | The manuscripts' tools (`tools/manuscripts/`): every token holds what its source gives, the check passes on both manuscripts and fails on a fixture that breaks each rule, the figures come out the same bytes twice, hydration leaves no token behind. The render itself is not run here. |
+| `manuscripts.test.ts` | The manuscripts' tools (`tools/manuscripts/`): every token holds what its source gives, the check passes on both manuscripts and fails on a fixture that breaks each rule, the figures come out the same bytes twice, the pictures that count the games count the games on disk, every creature has a second pose, hydration leaves no token behind. The render itself is not run here. |
 | `map-model.test.ts` | The map editor's model: every action is a command and undoes exactly, the two height modes included. |
 | `map-view.test.ts` | Where the map sits on the canvas and what the editor draws, heights included. |
 | `map-workshop.test.ts` | The map workshop's page code driven through a stand-in page, including Generate terrain with its seed and Redo, and the two height modes. |

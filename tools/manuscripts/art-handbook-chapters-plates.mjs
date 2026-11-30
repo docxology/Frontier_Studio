@@ -1,5 +1,5 @@
 // The handbook's chapter plates that show the real game: a lantern's reach on a real map, a battle screen, the line a challenger
-// sees along, the heads-up display, the pause menu and its settings, and a postcard from each of the three games. Every screen is
+// sees along, the heads-up display, the pause menu and its settings, and a postcard from each game that comes with the studio. Every screen is
 // drawn by the game's own views and screens from the games on disk; the labels and callouts are drawn over them by hand.
 
 import { TUNING as PLAY_TUNING } from '../../src/sim/step.ts';
@@ -20,6 +20,10 @@ import { C, badge, blend, callout, canvas, centered, disc, ellipse, frameBox, gl
 import { LANTERN, SIGNPOST, SPECIES, TEASEL, creature } from './art-handbook-chapters-cast.mjs';
 import { frameBlit, setUp, shoot } from './art-handbook-chapters-real.mjs';
 import { frameRect, ring } from './draw.mjs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gameDir, gameIds } from '../games.mjs';
+import { countWord } from './figure-files.mjs';
 
 export const PW = 1500;
 export const PH = 900;
@@ -280,40 +284,43 @@ export function pauseSettings() {
   return out;
 }
 
-// ---- The preface: three games, three postcards --------------------------------------------------------------------------------------
+// ---- The preface: the games, a postcard from each --------------------------------------------------------------------------------------
 
 export function threeGames() {
-  const W = 216;
-  const H = 135;
-  const out = page('three games to begin with');
+  const W = 150;
+  const H = 94;
   const cards = [
-    { game: 'starter', map: 'meadow', at: { x: 11, y: 19 }, angle: -Math.PI / 2, view: 'chase', name: 'Starter Frontier', note: 'the long one', words: 'A whole small country with a lamp to begin, and an ending, in two languages.', level: 0.78, mascot: 'puddlekin' },
-    { game: 'saltwrack', map: 'strand', at: { x: 5, y: 10 }, angle: -Math.PI / 2, view: 'firstperson', name: 'Saltwrack', note: 'the short one', words: 'A tidal coast where each place has a puzzle for a different view, and a bell that waits.', level: 0.7, mascot: 'kettleback' },
-    { game: 'tickwood', map: 'hollow', at: { x: 9, y: 24 }, angle: -Math.PI / 2, view: 'topdown', name: 'Tickwood', note: 'the showcase', words: 'A forest that grew over a machine, shrines that hide their answers, and a great wheel that has stopped.', level: 0.75, mascot: 'bellwren' },
+    { game: 'starter', map: 'meadow', at: { x: 11, y: 19 }, angle: -Math.PI / 2, view: 'chase', note: 'the long one', words: 'A whole small country with a lamp to begin, and an ending, in two languages.', level: 0.78, mascot: creature('puddlekin') },
+    { game: 'saltwrack', map: 'strand', at: { x: 5, y: 10 }, angle: -Math.PI / 2, view: 'firstperson', note: 'the short one', words: 'A tidal coast where each place has a puzzle for a different view, and a bell that waits.', level: 0.7, mascot: creature('kettleback') },
+    { game: 'tickwood', map: 'hollow', at: { x: 9, y: 24 }, angle: -Math.PI / 2, view: 'topdown', note: 'the showcase', words: 'A forest that grew over a machine, shrines that hide their answers, and a great wheel that has stopped.', level: 0.75, mascot: creature('bellwren') },
+    { game: 'cairnpost', map: 'lowpost', at: { x: 4, y: 12 }, angle: 0, view: 'chase', note: 'no battles', words: 'A ridge of dark lamp stations to relight by walking, reading and delivering, with nobody to fight.', level: 0.7, mascot: LANTERN },
   ];
-  const cw = 456;
-  const gap = 34;
-  const x0 = Math.round((PW - (3 * cw + 2 * gap)) / 2);
+  const ids = gameIds();
+  if (cards.length !== ids.length || cards.some(c => !ids.includes(c.game))) throw new Error(`the postcards are for ${cards.map(c => c.game).join(', ')} but the games on disk are ${ids.join(', ')}`);
+  const out = page(`${countWord(cards.length)} games to begin with`);
+  const cw = 336;
+  const gap = 26;
+  const x0 = Math.round((PW - (cards.length * cw + (cards.length - 1) * gap)) / 2);
   cards.forEach((c, i) => {
     const x = x0 + i * (cw + gap);
-    const y = 120 + (i === 1 ? 26 : 0);
+    const y = 120 + (i % 2 === 1 ? 26 : 0);
     // The card: cream, a stamp, a postmark, a handwritten caption.
     rect(out, x + 8, y + 10, cw, 640, mixc(C.ink, C.paper, 0.8));
     rect(out, x, y, cw, 640, C.cream);
     frameRect(out, x, y, cw, 640, C.paper2, 6);
     const state = setUp({ game: c.game, map: c.map, at: c.at, angle: c.angle, field: c.level, view: c.view });
     const f = shoot(state, c.view, W, H);
-    frameBox(out, x + 12, y + 56, W * 2, H * 2, { thick: 5 });
-    frameBlit(out, f, x + 12, y + 56, 2);
-    text(out, c.name, x + 16, y + 16, C.ember, 3);
-    text(out, c.note, x + 16, y + 56 + H * 2 + 20, C.inkSoft, 3);
+    frameBox(out, x + 16, y + 70, W * 2, H * 2, { thick: 5 });
+    frameBlit(out, f, x + 16, y + 70, 2);
+    text(out, JSON.parse(readFileSync(join(gameDir(c.game), 'project.json'), 'utf8')).name, x + 16, y + 28, C.ember, 2);
+    text(out, c.note, x + 16, y + 70 + H * 2 + 20, C.inkSoft, 3);
     // The stamp and its postmark.
-    stamp(out, creature(c.mascot), x + cw - 90, y + 10, 3);
-    ring(out, x + cw - 96, y + 44, 26, 3, C.inkSoft);
-    for (let k = 0; k < 3; k++) line(out, x + cw - 124, y + 36 + k * 9, x + cw - 68, y + 36 + k * 9, C.inkSoft, 2);
-    wrapText(c.words, cw - 56, 2).forEach((l, k) => text(out, l, x + 28, y + 56 + H * 2 + 90 + k * 36, C.ink, 2));
-    for (let k = 0; k < 4; k++) line(out, x + 20, y + 56 + H * 2 + 106 + k * 36, x + cw - 20, y + 56 + H * 2 + 106 + k * 36, C.paper2, 3);
-    tag(out, { topdown: 'from above', chase: 'from behind', firstperson: 'through your eyes' }[c.view], x + cw / 2, y + 580, 3, { center: true });
+    stamp(out, c.mascot, x + cw - 74, y + 14, 2);
+    ring(out, x + cw - 80, y + 40, 20, 3, C.inkSoft);
+    for (let k = 0; k < 3; k++) line(out, x + cw - 112, y + 34 + k * 8, x + cw - 64, y + 34 + k * 8, C.inkSoft, 2);
+    wrapText(c.words, cw - 56, 2).forEach((l, k) => text(out, l, x + 28, y + 70 + H * 2 + 90 + k * 36, C.ink, 2));
+    for (let k = 0; k < 6; k++) line(out, x + 20, y + 70 + H * 2 + 106 + k * 36, x + cw - 20, y + 70 + H * 2 + 106 + k * 36, C.paper2, 3);
+    tag(out, { topdown: 'from above', chase: 'from behind', firstperson: 'through your eyes' }[c.view], x + cw / 2, y + 590, 3, { center: true });
   });
   stamp(out, TEASEL, 20, 770, 5);
   centered(out, 'Wish you were here. Bring a lantern.', 760, 810, C.ember, 3);

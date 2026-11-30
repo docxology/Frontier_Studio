@@ -16,7 +16,14 @@ import { BUDGET_MS, FAIL_FACTOR } from '../tools/bench.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { MANUSCRIPTS, bibKeys, configProblems, directoryProblems, franchiseProblems, hydrate, manuscriptProblems, names, patternDigest, phrases, projectDir, sectionFiles, sourceDigest, sourceDir, table, tokens } from '../tools/manuscripts/facts.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { FIGURES } from '../tools/manuscripts/figure-files.mjs';
+import { FIGURES, GAMES, countWord } from '../tools/manuscripts/figure-files.mjs';
+// @ts-expect-error plain JavaScript tool module without declarations
+import { SPECIES, creature } from '../tools/manuscripts/art-handbook-chapters-cast.mjs';
+// @ts-expect-error plain JavaScript tool module without declarations
+import { threeGames } from '../tools/manuscripts/art-handbook-chapters-plates.mjs';
+// @ts-expect-error plain JavaScript tool module without declarations
+import { drawPlate3 } from '../tools/manuscripts/art-architecture-plate3.mjs';
+import { gameIds } from '../tools/games.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { drawFigures, writeFigures } from '../tools/manuscripts/figures.mjs';
 import { decodePng } from '../tools/png.mjs';
@@ -266,6 +273,35 @@ test('the figures are drawn, are real pictures, and come out the same bytes twic
     const colours = new Set<number>();
     for (let i = 0; i < png.data.length; i += 4) colours.add((png.data[i]! << 16) | (png.data[i + 1]! << 8) | png.data[i + 2]!);
     assert.ok(colours.size > 20, `${name} is not blank`);
+  }
+});
+
+test('the pictures that count the games count the games on disk: captions, postcards and plate 3', () => {
+  const ids: string[] = gameIds();
+  assert.equal(GAMES, countWord(ids.length));
+  assert.ok(FIGURES['fig_hb_three_games.png'].toLowerCase().startsWith(GAMES), 'the postcards caption starts with the number of games');
+  assert.ok(FIGURES['fig_ar_plate3.png'].includes(`three views, ${GAMES} games`), 'the plate 3 caption names the number of games');
+  for (const [name, caption] of Object.entries(FIGURES) as [string, string][]) assert.ok(!/\bthree games\b/i.test(caption) || ids.length === 3, `${name}: its caption says three games`);
+  // The postcards throw when a game has none (or one is for a game that is gone); drawing them proves there is one for each game.
+  const postcards = threeGames();
+  assert.equal(postcards.width, 1500);
+  // Plate 3 throws when its rows do not fit above its footer; drawing it proves they do.
+  const plate = drawPlate3();
+  assert.equal(plate.height, 1650);
+});
+
+test('every creature has a second pose, glad, that differs from its calm one and keeps its silhouette', () => {
+  for (const id of Object.keys(SPECIES)) {
+    const calm = creature(id);
+    const glad = creature(id, 'glad');
+    assert.equal(glad.w, calm.w);
+    assert.equal(glad.h, calm.h);
+    assert.notDeepEqual(glad.cells, calm.cells, `${id}: the glad pose is the calm one`);
+    // The body is the same: only the face and the sparks differ, so cells that are clear in the calm pose stay clear except the sparks' few.
+    let moved = 0;
+    glad.cells.forEach((c: unknown, i: number) => { if (Boolean(c) !== Boolean(calm.cells[i])) moved++; });
+    assert.ok(moved <= 12, `${id}: ${moved} cells change between filled and clear`);
+    assert.deepEqual(creature(id, 'glad').cells, glad.cells, `${id}: the glad pose is deterministic`);
   }
 });
 

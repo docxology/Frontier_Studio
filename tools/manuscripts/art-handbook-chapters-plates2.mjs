@@ -134,12 +134,18 @@ export function hueWheel() {
     const side = Math.sin((sp.hue * Math.PI) / 180);
     const w = sp.name.length * 12;
     text(out, sp.name, side > 0.3 ? x + 62 : side < -0.3 ? x - 62 - w : lx - w / 2, side > 0.3 || side < -0.3 ? y - 8 : ly - 8, C.ink, 2);
+    // Its second pose, glad, small beside the name.
+    const gx = side > 0.3 ? x + 62 : side < -0.3 ? x - 62 - 48 : lx + w / 2 + 6;
+    const gy = side > 0.3 || side < -0.3 ? y + 12 : ly - 22;
+    stamp(out, sp.sprite('glad'), Math.round(gx), Math.round(gy), 2);
   });
   // The achromatic creature stands in the middle, on no side of anything.
   disc(out, cx, cy, 70, C.cream);
   ring(out, cx, cy, 70, 6, C.fogDark);
   stamp(out, SPECIES.slatewick.sprite(), cx - 60, cy - 66, 5);
   centered(out, SPECIES.slatewick.name, cx, cy + 82, C.ink, 2);
+  stamp(out, SPECIES.slatewick.sprite('glad'), cx - 24, cy + 100, 2);
+  text(out, 'each friend twice: calm, and glad', 990, 850, C.inkSoft, 2);
   // The legend.
   const lx = 990;
   card(out, lx, 130, 470, 230, C.emberLight);

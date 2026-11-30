@@ -8,7 +8,7 @@ import { C, grid, hex, hsl, mixc, overlay, spriteOf } from './art-handbook-chapt
 
 const TEASEL_COLOURS = {
   k: '#2b1a14', c: '#a4502a', C: '#763820', h: '#cf7a40', H: '#e89a5a', f: '#f3d2a6', F: '#d9a878', e: '#2b1a14', m: '#b5654a',
-  s: '#6fa055', S: '#46742f', b: '#4a2f1e', B: '#6e4a30', p: '#e0b050', w: '#ffffff', y: '#ffe9a0',
+  s: '#6fa055', S: '#46742f', x: '#ee9a90', q: '#5a3320', b: '#4a2f1e', B: '#6e4a30', p: '#e0b050', w: '#ffffff', y: '#ffe9a0',
 };
 
 /** One row of the cloak, `w` cells wide, centred in 16: a rim, the cloth, a shaded right edge, and an optional mark at a column. */
@@ -33,11 +33,11 @@ const HOOD_TOP = [
 export const TEASEL = grid([
   ...HOOD_TOP,
   '...khhDDDDhhk...',
-  '..khhDffffDhhk..',
-  '..khDfefeffDhk..',
-  '..khDffffffDhk..',
-  '..khDffmmffDhk..',
-  '...khDffffDhk...',
+  '..khhDqffqDhhk..',
+  '..khDfeffefDhk..',
+  '..khDxeffexDhk..',
+  '..khDffFFffDhk..',
+  '...khDfmmfDhk...',
   '...kssssssssk...',
   '..kcssSssSssck..',
   cloak(12),
@@ -248,7 +248,7 @@ export function palette(hue) {
 }
 
 /** Build one creature in a `size` by `size` cell. `blobs` are ellipses [cx, cy, rx, ry, key]; `parts` are lettered grids placed at (x, y), drawn behind the body when `back`. */
-function build({ hue, size = 24, blobs, parts = [], eyes, cheeks = true, extra }) {
+function build({ hue, size = 24, blobs, parts = [], eyes, cheeks = true, extra, pose = 'calm' }) {
   const pal = palette(hue);
   const colour = { ...Object.fromEntries(Object.entries(ACCENT).map(([k, v]) => [k, hex(v)])), ...pal };
   const spr = spriteOf(size, size);
@@ -284,7 +284,31 @@ function build({ hue, size = 24, blobs, parts = [], eyes, cheeks = true, extra }
     if (near) rim.push([x, y]);
   }
   for (const [x, y] of rim) put(x, y, colour.k);
-  if (eyes) {
+  if (eyes && pose === 'glad') {
+    // The second pose: each eye a closed arch, a small open smile between them, and a spark of joy in the clear corners.
+    for (const ex of [eyes.x, eyes.x + eyes.gap]) {
+      put(ex - 1, eyes.y + 1, colour.k);
+      put(ex, eyes.y, colour.k);
+      put(ex + 1, eyes.y, colour.k);
+      put(ex + 2, eyes.y + 1, colour.k);
+    }
+    const mx = Math.round(eyes.x + eyes.gap / 2 + 0.5);
+    put(mx - 1, eyes.y + 3, colour.k);
+    put(mx, eyes.y + 4, colour.k);
+    put(mx + 1, eyes.y + 4, colour.k);
+    put(mx + 2, eyes.y + 3, colour.k);
+    put(mx, eyes.y + 3, hex('#e0504c'));
+    put(mx + 1, eyes.y + 3, hex('#e0504c'));
+    if (cheeks) {
+      put(eyes.x - 2, eyes.y + 3, hex('#ff9aa8'));
+      put(eyes.x + eyes.gap + 3, eyes.y + 3, hex('#ff9aa8'));
+    }
+    const spark = (cx, cy) => {
+      for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) if (!spr.cells[(cy + dy) * size + cx + dx]) put(cx + dx, cy + dy, hex('#ffe066'));
+    };
+    spark(2, 2);
+    spark(size - 3, 3);
+  } else if (eyes) {
     for (const ex of [eyes.x, eyes.x + eyes.gap]) {
       put(ex, eyes.y, colour.k);
       put(ex + 1, eyes.y, colour.k);
@@ -308,7 +332,7 @@ const rows = (...r) => r;
 
 /** The species, in the order of the wheel. Each has a hue (degrees) or none. */
 export const SPECIES = {
-  emberpup: { name: 'Emberpup', hue: 15, sprite: () => build({
+  emberpup: { name: 'Emberpup', hue: 15, sprite: (pose = 'calm') => build({ pose,
     hue: 15, blobs: [[11.5, 16, 8, 5.5], [11.5, 10, 6.6, 5.6], [8, 21.2, 2.6, 1.6], [15, 21.2, 2.6, 1.6]],
     parts: [
       { back: true, x: 4, y: 3, rows: rows('.bb.', 'bbbb', 'bbbb') },
@@ -319,7 +343,7 @@ export const SPECIES = {
     eyes: { x: 8, y: 9, gap: 5 },
     extra: (s, put, c) => { put(11, 12, c.k); put(12, 12, c.k); put(11, 13, c.r); put(12, 13, c.r); },
   }) },
-  wickmoth: { name: 'Wickmoth', hue: 60, sprite: () => build({
+  wickmoth: { name: 'Wickmoth', hue: 60, sprite: (pose = 'calm') => build({ pose,
     hue: 60, blobs: [[5.5, 10, 5.5, 6.5, 'B'], [18.5, 10, 5.5, 6.5, 'B'], [7, 16.5, 3.8, 3.5, 'b'], [17, 16.5, 3.8, 3.5, 'b'], [12, 13.5, 2.8, 5.5], [12, 8.2, 3.6, 3.2]],
     parts: [
       { back: true, x: 7, y: 1, rows: rows('k.....k', '.k...k.', '..k.k..') },
@@ -328,13 +352,13 @@ export const SPECIES = {
     ],
     eyes: { x: 10, y: 7, gap: 3, tall: false }, cheeks: false,
   }) },
-  rushhare: { name: 'Rushhare', hue: 105, sprite: () => build({
+  rushhare: { name: 'Rushhare', hue: 105, sprite: (pose = 'calm') => build({ pose,
     hue: 105, blobs: [[10.5, 17, 7.5, 5.5], [11.5, 11.5, 5.6, 4.8], [8.5, 4.5, 1.8, 5.2], [15, 4, 1.8, 5.2], [18.5, 18, 2.2, 2.2, 'B'], [7.5, 21.5, 2.8, 1.5], [13.5, 21.5, 2.8, 1.5]],
     parts: [{ x: 8, y: 3, rows: rows('B', 'B', 'B') }, { x: 14, y: 2, rows: rows('B', 'B', 'B') }],
     eyes: { x: 8, y: 10, gap: 4 },
     extra: (s, put, c) => { put(11, 13, c.k); put(12, 13, c.k); },
   }) },
-  mintwhorl: { name: 'Mintwhorl', hue: 150, sprite: () => build({
+  mintwhorl: { name: 'Mintwhorl', hue: 150, sprite: (pose = 'calm') => build({ pose,
     hue: 150, blobs: [[10, 19, 9.5, 3.4], [4.5, 15.5, 3, 3.6], [14, 11.5, 6.8, 6.8, 'B']],
     parts: [{ back: true, x: 2, y: 8, rows: rows('k..k', 'k..k', '.kk.') }, { back: true, x: 5, y: 9, rows: rows('k..k', 'k..k') }],
     eyes: { x: 3, y: 14, gap: 3 },
@@ -346,7 +370,7 @@ export const SPECIES = {
       }
     },
   }) },
-  kettleback: { name: 'Kettleback', hue: 195, sprite: () => build({
+  kettleback: { name: 'Kettleback', hue: 195, sprite: (pose = 'calm') => build({ pose,
     hue: 195, blobs: [[14, 13, 8.8, 7.2], [4.5, 16.5, 3.2, 3], [8, 21.5, 2.6, 1.7], [18, 21.5, 2.6, 1.7]],
     parts: [
       { x: 1, y: 7, rows: rows('.kk', 'kbk', 'kbk') },
@@ -357,13 +381,13 @@ export const SPECIES = {
     eyes: { x: 3, y: 15, gap: 3, tall: false },
     extra: (s, put, c) => { for (let x = 9; x < 20; x++) put(x, 9, c.d); for (let y = 9; y < 20; y++) put(14, y, c.d); },
   }) },
-  puddlekin: { name: 'Puddlekin', hue: 240, sprite: () => build({
+  puddlekin: { name: 'Puddlekin', hue: 240, sprite: (pose = 'calm') => build({ pose,
     hue: 240, blobs: [[12, 16, 8.5, 6.2], [12, 10.5, 5, 6.2]],
     parts: [{ x: 11, y: 1, rows: rows('.gG', 'gGg', 'gg.', '.g.') }],
     eyes: { x: 8, y: 13, gap: 5 },
     extra: (s, put, c) => { put(11, 17, c.k); put(12, 17, c.k); put(10, 16, c.k); put(13, 16, c.k); put(12, 6, c.w); put(12, 7, c.w); },
   }) },
-  bellwren: { name: 'Bellwren', hue: 285, sprite: () => build({
+  bellwren: { name: 'Bellwren', hue: 285, sprite: (pose = 'calm') => build({ pose,
     hue: 285, blobs: [[12, 14.5, 8, 7], [6, 15, 3.2, 4, 'd'], [18, 15, 3.2, 4, 'd'], [9, 22, 1.5, 1.2, 'd'], [15, 22, 1.5, 1.2, 'd']],
     parts: [
       { back: true, x: 9, y: 20, rows: rows('.b..b.', 'bb..bb') },
@@ -372,7 +396,7 @@ export const SPECIES = {
     ],
     eyes: { x: 7, y: 10, gap: 6, tall: true },
   }) },
-  pinfox: { name: 'Pinfox', hue: 330, sprite: () => build({
+  pinfox: { name: 'Pinfox', hue: 330, sprite: (pose = 'calm') => build({ pose,
     hue: 330, blobs: [[11, 16.5, 7.5, 5], [14.5, 10.5, 5.5, 4.6], [5, 15, 3.8, 5.6], [3.8, 11, 1.9, 2, 'B'], [8.5, 21.8, 2.4, 1.4], [15, 21.8, 2.4, 1.4], [19, 12.5, 3, 2, 'B']],
     parts: [
       { back: true, x: 11, y: 3, rows: rows('.bb.', 'bbbb', 'bbbb') },
@@ -382,7 +406,7 @@ export const SPECIES = {
     eyes: { x: 13, y: 9, gap: 4 },
     extra: (s, put, c) => { put(20, 13, c.k); put(21, 13, c.k); },
   }) },
-  slatewick: { name: 'Slatewick', hue: null, sprite: () => build({
+  slatewick: { name: 'Slatewick', hue: null, sprite: (pose = 'calm') => build({ pose,
     hue: null, blobs: [[12, 16, 10, 6.5], [12, 17, 7, 4.2, 'B']],
     parts: [{ x: 11, y: 5, rows: rows('.n.', 'nnn', '.n.', '.k.', '.k.') }],
     eyes: { x: 8, y: 14, gap: 5 }, cheeks: false,
@@ -393,8 +417,8 @@ export const SPECIES = {
 /** All of them in the order of the wheel (hue ascending), with the gray one last. */
 export const WHEEL_ORDER = ['emberpup', 'wickmoth', 'rushhare', 'mintwhorl', 'kettleback', 'puddlekin', 'bellwren', 'pinfox'];
 
-/** Each species' sprite is built once per call site; `creature('pinfox')` returns a fresh, equal sprite. */
-export const creature = id => SPECIES[id].sprite();
+/** Each species' sprite is built once per call site; `creature('pinfox')` returns a fresh, equal sprite. `pose` is 'calm' (wide eyes) or 'glad' (eyes closed in arches, an open smile, sparks of joy). */
+export const creature = (id, pose = 'calm') => SPECIES[id].sprite(pose);
 
 /** A copy of a sprite with some colours swapped: `pairs` is a list of ['#from', '#to'], matched by exact colour. */
 export function recolored(spr, pairs) {
