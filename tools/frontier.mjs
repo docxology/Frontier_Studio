@@ -23,7 +23,7 @@
 //   press <game> <outDir> [--url address] [--studio-commit sha]
 //                                       everything a game's own repository needs to be played without the studio: the export
 //                                       as the root of a branch (offline worker, manifest, icons) and desktop/ (the package)
-//   site [outDir] [--check] [--branch-tree dir] [--repo url|none] [--url address]
+//   site [outDir] [--check] [--branch-tree dir] [--repo url|none] [--url address] [--incubated]
 //                                       the public site: every game, the studio, the licence (default dist/site)
 //   build <game> [--check]              run the game's own build, when it has one (build/build.mjs); --check writes nothing
 //   new <template> <id> | new --from <game> <id> [--name "Name"] [--languages es,fr] [--hue 0..359] [--out dir]
@@ -52,7 +52,7 @@ class CliError extends Error {
 }
 
 const VALUE_FLAGS = new Set(['view', 'x', 'y', 'angle', 'explore', 'size', 'out', 'steps', 'time', 'port', 'from', 'name', 'map', 'branch-tree', 'repo', 'languages', 'hue', 'to', 'every', 'stills', 'url', 'studio-commit']);
-const SWITCHES = new Set(['json', 'check', 'verbose']);
+const SWITCHES = new Set(['json', 'check', 'verbose', 'incubated']);
 
 /** `{ positional, flags }`; the switches (`--json`, `--check`, `--verbose`) take no value, every other flag takes one. */
 export function parseArgs(argv) {
@@ -418,7 +418,7 @@ async function pressCommand({ positional, flags }) {
 async function siteCommand({ positional, flags }) {
   const { SiteError, siteCommand: run } = await import('./site.mjs');
   try {
-    const result = await run({ outDir: positional[0], check: flags.check === true, branchTree: flags['branch-tree'], repo: flags.repo, url: flags.url });
+    const result = await run({ outDir: positional[0], check: flags.check === true, branchTree: flags['branch-tree'], repo: flags.repo, url: flags.url, incubated: flags.incubated === true });
     if (result.problems) throw new CliError(result.problems);
     return result;
   } catch (error) {

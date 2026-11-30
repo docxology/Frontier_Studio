@@ -20,7 +20,7 @@ import { build } from './build.mjs';
 import { buildEngine } from './engine-bundle.mjs';
 import { credits, exportGame } from './export.mjs';
 import { filmFiles, filmRecording } from './film.mjs';
-import { GAMES, defaultGame, gameIds, recordingFiles } from './games.mjs';
+import { GAMES, defaultGame, gameIds, presentGameIds, recordingFiles } from './games.mjs';
 import { names as manuscriptNames, MANUSCRIPTS, pdfFile } from './manuscripts/paths.mjs';
 import { readProjectFolder } from './project.mjs';
 import { catalog, coverageOf } from './coverage.mjs';
@@ -737,8 +737,9 @@ const siteFiles = out => walk(out);
 export function buildSite(outDir, options = {}) {
   const repo = options.repo === undefined ? repositoryAddress() : options.repo;
   const siteUrl = options.url === undefined ? pagesAddress(repo) : options.url;
-  const ids = options.games ?? gameIds();
-  const known = gameIds();
+  // The games tracked here, and, when asked, the incubated games whose files are present (a game kept in a repository of its own).
+  const known = options.incubated ? presentGameIds() : gameIds();
+  const ids = options.games ?? known;
   const unknown = ids.filter(id => !known.includes(id));
   if (unknown.length > 0) throw new SiteError(`no such game: ${unknown.join(', ')}. The games are: ${known.join(', ') || 'none'}.`);
   if (ids.length === 0) throw new SiteError('there is no game to put on the site.');
@@ -760,8 +761,9 @@ export function buildSite(outDir, options = {}) {
   if (options.studio !== false) {
     const studioOut = join(out, 'studio');
     build(studioOut);
+    // The studio's copy holds the games tracked here (an incubated game is played from its own page of the site, not opened in the site's studio).
     // The studio's copy of games/ is data; a game's own scripts (checks.mjs, playthrough.mjs) import the repository's tools and belong nowhere on a site.
-    for (const id of known) for (const entry of readdirSync(join(studioOut, GAMES, id))) if (entry.endsWith('.mjs')) rmSync(join(studioOut, GAMES, id, entry));
+    for (const id of gameIds()) for (const entry of readdirSync(join(studioOut, GAMES, id))) if (entry.endsWith('.mjs')) rmSync(join(studioOut, GAMES, id, entry));
     const studioPage = join(studioOut, 'index.html');
     writeFileSync(studioPage, insertAt(readFileSync(studioPage, 'utf8'), LINK_MARKER, '<a href="../index.html" class="dim">All games</a>', 'index.html'));
     buildEngine(join(out, 'engine')); // the engine as one module and its types, beside the studio, for programs that import it
@@ -1100,7 +1102,7 @@ const mb = bytes => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
  * The `site` command: `{ ok, ..., text, problems? }`. Options: `{ check, branchTree, repo }`; `outDir` is the folder to build into.
  * Used by `frontier site`, which wraps a failure in its own error type, and by this file's own command line.
  */
-export async function siteCommand({ outDir, check = false, branchTree, repo, url }) {
+export async function siteCommand({ outDir, check = false, branchTree, repo, url, incubated = false }) {
   // An address typed here goes into public pages: credentials in it are dropped, and a value that is no address is refused.
   const address = repo === undefined || repo === 'none' ? null : publicAddress(repo);
   if (repo !== undefined && repo !== 'none' && address === null) throw new SiteError(`--repo ${repo} is not an http(s) or git address; pass an address, or "none" for no source link.`);
@@ -1111,7 +1113,7 @@ export async function siteCommand({ outDir, check = false, branchTree, repo, url
     if (parsed === null) throw new SiteError(`--url ${url} is not an http(s) address; pass the address the site will be served at, such as https://example.github.io/frontier/`);
     siteUrl = parsed.endsWith('/') ? parsed : `${parsed}/`;
   }
-  const options = { ...(repo === undefined ? {} : { repo: address }), ...(siteUrl === undefined ? {} : { url: siteUrl }) };
+  const options = { ...(repo === undefined ? {} : { repo: address }), ...(siteUrl === undefined ? {} : { url: siteUrl }), ...(incubated ? { incubated: true } : {}) };
   if (check) {
     const result = await checkSite(options);
     if (result.problems.length > 0) return { ok: false, problems: result.problems.map(message => ({ path: '', message })), text: `the site has ${count(result.problems.length, 'problem')}` };
