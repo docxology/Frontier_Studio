@@ -27,7 +27,7 @@ The inspector on the right holds, from the top:
 
 **Battles.** A battle is part of the simulation and is the same in all three views. From above it is a flat screen; in the chase view and in first person it is staged on the ground in front of you, seen from behind the player or from their eyes. V and the number keys switch view during one. The player chooses **Fight** (one of the creature's moves, or **Scramble** when it has no uses left), **Switch**, **Run** (wild battles only), **Attune** (try to attune the lens to the creature, wild battles only) or **Bag** (use an item). The menu shows all five of those rows at once; a longer list (a party, a bag) scrolls. The keys are the menu keys: arrows or W, A, S, D move, Enter, Space or E confirm, and Escape, Backspace, Tab or P go back; a gamepad's d-pad, A and B and touch's **OK** and **Back** do the same. Winning earns experience, possibly growth; a lost battle heals the party and puts the player on the last place rested, with the line "You come to at the last place you rested. Your party is whole again." ([RULES.md](../RULES.md)).
 
-**The pause menu.** Tab or P (Start on a pad, **Menu** on touch) opens it, and a blocking screen stops the world. It is not available during a battle or while recording. Its entries:
+**The pause menu.** Tab or P (Start on a pad, **Menu** on touch) opens it, and a blocking screen stops the world. It is not available during a battle. While recording it opens, and what it changes in the game (using an item, rearranging the party) is recorded; opening screens and moving the cursor are not. Its entries:
 
 | Entry | Does |
 |---|---|

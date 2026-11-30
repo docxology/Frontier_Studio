@@ -7,17 +7,19 @@
 import type { Project } from '../content/project.ts';
 import { itemDescriptionKey, itemNameKey, moveNameKey, speciesNameKey } from '../core/textkeys.ts';
 import { moveDetails, statsOf, type MoveData } from '../rules/creature.ts';
-import { useItem, usableInField, type ItemData } from '../rules/items.ts';
-import { changeItem } from '../sim/flags.ts';
-import { noteFlag } from '../sim/script.ts';
-import { type Change, moveToStorage, release, reorder, type Roster } from '../rules/party.ts';
+import { usableInField, type ItemData } from '../rules/items.ts';
+import { applyMenuAction, type MenuAction, type MenuPlan } from '../sim/menu-actions.ts';
 import type { GameState } from '../sim/state.ts';
 
 /** The project's own text for a key in the language in use, else the fallback (`tr` of src/ui/strings.ts). */
 export type Translate = (key: string, fallback: string) => string;
 
-/** The party and index screens for a game. `state` is read on every use, because loading a save replaces it. */
-export function pauseEnv(project: Project, state: () => GameState, tr: Translate) {
+/**
+ * The party and index screens for a game. `state` is read on every use, because loading a save replaces it. Every change the
+ * screens make is a `MenuAction` (src/sim/menu-actions.ts) handed to `act`, which by default does it to the state; a page that
+ * is recording hands in one that also puts it into the recording, so a replay reproduces it.
+ */
+export function pauseEnv(project: Project, state: () => GameState, tr: Translate, act: (action: MenuAction) => MenuPlan = action => applyMenuAction(state(), action)) {
   const moves: Record<string, MoveData> = Object.fromEntries(project.moves.map(m => [m.id, m]));
   const speciesOf = (id: string) => {
     const found = project.species.find(s => s.id === id);
@@ -41,23 +43,20 @@ export function pauseEnv(project: Project, state: () => GameState, tr: Translate
       moves: c.moves.map(m => ({ name: moveName(m.id), uses: m.uses, maxUses: moveDetails(moves[m.id] ?? { id: m.id, hue: null, power: 0 }).uses })),
     };
   };
-  const apply = (change: (r: Roster) => Change): string | null => {
-    const s = state();
-    const result = change({ party: s.party, storage: s.storage });
-    if (!result.ok) return result.reason;
-    s.party = result.roster.party;
-    s.storage = result.roster.storage;
-    return null;
+  /** A change to the party: null when done, or the reason it was refused. */
+  const change = (action: MenuAction): string | null => {
+    const result = act(action);
+    return result.ok ? null : result.message;
   };
   return {
     party: {
       state,
       card,
       ops: {
-        moveUp: (at: number) => apply(r => reorder(r, at, at - 1)),
-        moveDown: (at: number) => apply(r => reorder(r, at, at + 1)),
-        toStorage: (at: number) => apply(r => moveToStorage(r, at)),
-        release: (at: number) => apply(r => release(r, 'party', at)),
+        moveUp: (at: number) => change({ kind: 'up', at }),
+        moveDown: (at: number) => change({ kind: 'down', at }),
+        toStorage: (at: number) => change({ kind: 'store', at }),
+        release: (at: number) => change({ kind: 'release', at }),
       },
     },
     bag: {
@@ -65,15 +64,10 @@ export function pauseEnv(project: Project, state: () => GameState, tr: Translate
       card,
       entries: () => bagEntries((project.items ?? []).map(i => ({ ...i, name: tr(itemNameKey(i.id), i.name), ...(i.description === undefined ? {} : { description: tr(itemDescriptionKey(i.id), i.description) }) })), state().progress.inventory),
       use: (id: string, at: number) => {
-        const s = state();
-        const item = project.items?.find(i => i.id === id);
-        const target = s.party[at];
-        if (!item || !target || (s.progress.inventory[id] ?? 0) < 1) return { ok: false, message: 'There is nothing to use.' };
-        const result = useItem(item, target, { where: 'field', species: speciesOf(target.species), name: speciesOf(target.species).name });
-        if (!result.ok) return { ok: false, message: result.reason + '.' };
-        s.party = s.party.map((c, i) => (i === at ? result.creature : c));
-        if (changeItem(s, id, -1)) noteFlag(s, `item:${id}`);
-        return { ok: true, message: result.message };
+        const item = (project.items ?? []).findIndex(i => i.id === id);
+        if (item < 0) return { ok: false, message: 'There is nothing to use.' };
+        const result = act({ kind: 'use', item, at });
+        return { ok: result.ok, message: result.message };
       },
     },
     index: {

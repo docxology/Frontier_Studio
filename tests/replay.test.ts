@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Project } from '../src/content/project.ts';
+import { withBuiltinMath } from '../src/core/trig.ts';
 import { CHECKPOINT_EVERY, ReplayError, digest, newGame as makeGame, record, replay as playBack, restart, stepCount, type Recording } from '../src/sim/replay.ts';
 import { IDLE } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
@@ -37,13 +38,15 @@ test('a replayed checkpoint matches a live session stepped by hand', () => {
   const live = newGame(project());
   let n = 0;
   const seen: string[] = [];
-  for (const [count, axisX, axisY, turn, toggle] of recording.runs) {
-    for (let k = 0; k < count; k++) {
-      // The committed recording is format 1: its toggle is the old flip between top-down and first person, applied by hand here.
-      step(live, { axisX, axisY, turn, toggleView: false, ...(toggle === 1 ? { setView: live.view === 'topdown' ? 'firstperson' : 'topdown' } : {}) }, 1 / 60);
-      if (++n % CHECKPOINT_EVERY === 0) seen.push(digest(live));
+  // The committed recording is format 1: made with the engine's own maths and the shorter digest, and its toggle is the old flip between top-down and first person, applied by hand here.
+  withBuiltinMath(() => {
+    for (const [count, axisX, axisY, turn, toggle] of recording.runs) {
+      for (let k = 0; k < count; k++) {
+        step(live, { axisX, axisY, turn, toggleView: false, ...(toggle === 1 ? { setView: live.view === 'topdown' ? 'firstperson' : 'topdown' } : {}) }, 1 / 60);
+        if (++n % CHECKPOINT_EVERY === 0) seen.push(digest(live, recording.format));
+      }
     }
-  }
+  });
   assert.deepEqual(seen, replay(project(), recording).checkpoints);
 });
 

@@ -13,6 +13,7 @@ import { type EncounterSetup, rollEncounters } from './encounters.ts';
 import { createWatch, trackCrossings } from './events.ts';
 import { applyDeeds, requestDeed } from './deeds.ts';
 import { interact } from './interact.ts';
+import { applyMenuAction } from './menu-actions.ts';
 import { createWorld, walkIntoWarp } from './maps.ts';
 import { endWalk, walkTopdown } from './walk.ts';
 import { challengerStep } from './challengers.ts';
@@ -21,6 +22,7 @@ import { enteredTile, isBusy, noteFlag, runScripts, startScripts, storyOf } from
 import { createProgress } from './flags.ts';
 import type { GameState, Intent } from './state.ts';
 import { switchView } from './view.ts';
+import * as trig from '../core/trig.ts';
 
 export const TUNING = {
   walkSpeed: 4.2,
@@ -77,6 +79,8 @@ const blocked = (map: WorldMap, x: number, y: number, r: number): boolean =>
 export function step(state: GameState, intent: Intent, dt: number): void {
   // While a battle is on the world stands still: no walking, no scripts, no time (src/sim/battles.ts).
   if (state.battle !== null) return stepBattle(state, intent);
+  // A change from the pause menu comes first; a refusal changes nothing, so a replay that meets one agrees with the live game.
+  if (intent.menu) applyMenuAction(state, intent.menu);
   const startedAt = state.events.length;
   const { map, player, field } = state;
   // While a script runs the player stands still; the view may still be switched.
@@ -91,12 +95,12 @@ export function step(state: GameState, intent: Intent, dt: number): void {
     endWalk(player);
     player.angle += intent.turn * TUNING.turnSpeed * dt + (intent.look ?? 0);
     const forward = -intent.axisY;
-    const cos = Math.cos(player.angle);
-    const sin = Math.sin(player.angle);
+    const cos = trig.cos(player.angle);
+    const sin = trig.sin(player.angle);
     dx = cos * forward - sin * intent.axisX;
     dy = sin * forward + cos * intent.axisX;
   }
-  const len = Math.hypot(dx, dy);
+  const len = trig.length(dx, dy);
   if (len > 1) {
     dx /= len;
     dy /= len;
@@ -111,7 +115,7 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   if (!blocked(map, player.x, ny, TUNING.bodyRadius) && !entityBlocks(state.entities, player.x, ny, TUNING.bodyRadius) && canStepTo(map, player.x, player.y, player.x, ny)) player.y = ny;
 
   // Distance walked drives the walk cycle. A player who has not moved keeps the field as it was (absent before the first step).
-  const walked = Math.hypot(player.x - fromX, player.y - fromY);
+  const walked = trig.length(player.x - fromX, player.y - fromY);
   if (walked > 0) player.walk = (player.walk ?? 0) + walked;
 
   observeSight(field, map, player.x, player.y, TUNING.sightRadius, TUNING.sightRate * dt, sightCap(state.tuning));

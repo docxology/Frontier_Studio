@@ -5,6 +5,7 @@
 
 import { eyeZ, stopsSight } from './heights.ts';
 import { inBounds, type WorldMap } from './map.ts';
+import * as trig from '../core/trig.ts';
 
 /** The last visible set computed for one observer tile; it lives on the exploration field. */
 export interface SightCache {
@@ -87,8 +88,8 @@ export function eyeVisibleTiles(map: WorldMap, ox: number, oy: number, depth: nu
       const ey = oy + fy;
       for (let r = 0; r < rays; r++) {
         const a = (2 * Math.PI * r) / rays;
-        const dx = Math.cos(a);
-        const dy = Math.sin(a);
+        const dx = trig.cos(a);
+        const dy = trig.sin(a);
         const deltaX = Math.abs(1 / dx);
         const deltaY = Math.abs(1 / dy);
         let x = ox;

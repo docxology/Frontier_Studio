@@ -6,6 +6,7 @@ import type { Deed } from '../world/deeds.ts';
 import type { BattleKit } from './battles.ts';
 import type { EncounterTable } from '../world/encounters.ts';
 import type { Progress } from './flags.ts';
+import type { MenuAction } from './menu-actions.ts';
 import type { RestPoint } from './rest.ts';
 import type { World } from './maps.ts';
 import type { Story } from './script.ts';
@@ -79,6 +80,8 @@ export interface Intent {
   readonly confirm?: boolean;
   /** The choice made in a battle this step; read only while a battle is on, and recorded like the rest. Absent means none. */
   readonly battle?: BattleAction;
+  /** A change the pause menu makes to the party or the bag (src/sim/menu-actions.ts), applied at the start of the step and recorded like the rest. Absent means none. */
+  readonly menu?: MenuAction;
 }
 
 export const IDLE: Intent = { axisX: 0, axisY: 0, turn: 0, toggleView: false, look: 0, sprint: false, interact: false, confirm: false };

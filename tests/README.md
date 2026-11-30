@@ -30,6 +30,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `coverage.test.ts` | `tools/coverage.mjs`: the feature list follows the story definitions and the schema, each detector finds what it names in a game folder, and the command prints one game, every game and JSON. |
 | `creature.test.ts` | The creature fields of the project format, derived stats, experience and levelling, variation from the seed. |
 | `creatures.test.ts` | The Creatures workshop's model and placeholder picture. |
+| `determinism.test.ts` | The step's own sine, cosine, arctangent and length stay within their stated error; a gate check that no file under `src/core`, `src/sim`, `src/world` or `src/rules` calls a transcendental `Math` function; every game's whole-game recordings replay to their stored digests with the engine's built-in maths swapped for slightly wrong ones. |
 | `deeds.test.ts` | Deeds: a beacon, a capture and a task through the one path that raises exploration. |
 | `detail.test.ts` | Detail without popping: neighbouring levels, continuous across a boundary in top-down and first person, blend or dither by project. |
 | `diagnostics.test.ts` | The bounded error list and the global handlers that fill it. |
@@ -89,6 +90,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `region-music.test.ts` | A region's own music: the field and each way it can be wrong, the tune it becomes, the engine playing it with the cross-fade and the built-in tune as the fallback, following the reveal, and the music the shipped games carry. |
 | `regions.test.ts` | Soft region borders on the hue wheel. |
 | `render-fast.test.ts` | Fast render paths equal slow reference copies, byte for byte, on random input. |
+| `recording-state.test.ts` | What a recording carries and its digest covers: a session that uses a bag item from the pause menu replays to its digest, the menu codes, and the digest moving with the party, storage, knowledge and rest point while an older format keeps its digest. |
 | `replay.test.ts` | Committed recordings replay to their stored digests. |
 | `rest.test.ts` | The rest point, the `rest` step, recovery after a lost battle, saves carrying it. |
 | `reveal-order.test.ts` | The order in which a region's hues open and the mist tint. |
@@ -99,6 +101,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `script-maps.test.ts` | A task, a deed step and a beacon name that name their map act there, and are checked against it. |
 | `script.test.ts` | Conditions, steps, triggers and the running of scripts. |
 | `settings.test.ts` | Key bindings and the settings store with a fake storage. |
+| `single-writer.test.ts` | Every view, overlay, menu and heads-up display of every game, in each view and in three states, drawn from a state that throws on any write; a view that writes fails. |
 | `sight.test.ts` | Symmetric sight: walls block, water does not. |
 | `site.test.ts` | The public site: the output folder's refusals, a one-game build (static, relative, deterministic, with the licence, a picture and the back link), the landing page listing every game, the check finding each kind of fault, and the publishing commands. |
 | `starter.test.ts` | What the starter is made of: the files on disk are what `games/starter/build/build.mjs` writes, the hand-made core is kept, every place can be walked to. |

@@ -42,6 +42,7 @@ import { openSpeech } from '../../ui/speech.ts';
 import { localizeSpeech, onLanguage, reopenDialogue, setLanguage, t as words, tr } from '../../ui/strings.ts';
 import { drawMenu, MENU_BUTTONS, MENU_KEYS, MENU_OPEN_KEYS, menuOpen, type MenuButton, type MenuInput, type MenuStack, NO_MENU_INPUT, openMenu, pausesWorld, stepMenu, topScreen } from '../../ui/menu.ts';
 import { createPauseMenu } from '../../ui/screens/pause.ts';
+import { type MenuAction, type MenuPlan, planMenuAction } from '../../sim/menu-actions.ts';
 import { pauseEnv } from './pause-env.ts';
 import { coverage, valueAt } from '../../world/exploration.ts';
 import { regionAt } from '../../world/map.ts';
@@ -232,10 +233,17 @@ function createSession(ctx: WorkshopContext): Session {
   // replay). While it is open the keys go to it and a blocking screen stops the world.
   let menu: MenuStack | null = null;
   const menuHeld = new Set<string>();
+  // A change the menu makes (using an item, rearranging the party): while recording it is one recorded step, so a replay reproduces it; otherwise it is done at once. A refusal changes nothing and is not recorded.
+  const menuChange = (action: MenuAction): MenuPlan => {
+    const plan = planMenuAction(need().state, action);
+    if (!plan.ok) return plan;
+    if (recorder) recorder.step({ ...IDLE, menu: action });
+    else plan.commit();
+    return plan;
+  };
   const openPause = () => {
     if (battle.active) return;
-    if (recorder) throw new Error('The pause menu does not open while recording; stop the recording first.');
-    menu = openMenu(createPauseMenu(pauseEnv(need().project, () => need().state)));
+    menu = openMenu(createPauseMenu(pauseEnv(need().project, () => need().state, menuChange)));
     pointer.release();
   };
   // Q-04: a change of language rebuilds what was baked in the language it was made in: the open box and the pause menu.
@@ -244,7 +252,7 @@ function createSession(ctx: WorkshopContext): Session {
     if (!attached || !game || e.repeat) return;
     if (menu) {
       if (MENU_KEYS[e.code]) { menuHeld.add(e.code); e.preventDefault(); }
-    } else if (MENU_OPEN_KEYS.includes(e.code) && !recorder) { openPause(); e.preventDefault(); }
+    } else if (MENU_OPEN_KEYS.includes(e.code)) { openPause(); e.preventDefault(); }
   });
   window.addEventListener('keyup', e => { menuHeld.delete(e.code); battle.key(e.code, false); });
   window.addEventListener('keydown', e => { if (attached && !e.repeat && battle.key(e.code, true)) e.preventDefault(); });
@@ -369,7 +377,7 @@ function createSession(ctx: WorkshopContext): Session {
       const view = game?.state.view ?? 'topdown';
       // Always read, so a toggle or tap made while hidden is not replayed later.
       const ui = routeUi(mergeUi(gamepad.readUi(STEP), touch.readUi(STEP)), { battle: battle.active, menu: menu !== null, dialogue: dialogue !== null });
-      if (ui.openMenu && attached && game && !recorder) openPause();
+      if (ui.openMenu && attached && game) openPause();
       battle.device(ui.battle);
       const intent = scaleTurn(mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), touch.read(view), { ...IDLE, interact: ui.interact }), settings.get()); // P-07
       if (menuTick(STEP, ui.menu)) { owed -= STEP; continue; }

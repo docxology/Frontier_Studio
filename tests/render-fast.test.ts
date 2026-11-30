@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Rgb, type Hsl, hueDelta, hslToRgb, rgbToHsl, wrap360 } from '../src/core/color.ts';
 import { clamp, smoothstep } from '../src/core/math.ts';
+import * as trig from '../src/core/trig.ts';
 import { hash, createRng } from '../src/core/rng.ts';
 import { metalGround, metalTop } from '../src/reveal/metal.ts';
 import { mistExtra } from '../src/reveal/mist.ts';
@@ -166,7 +167,7 @@ function refHueAt(map: WorldMap, wx: number, wy: number): number {
       const r = map.regions[y * map.width + x]!;
       if (r === own) continue;
       const dx = wx < x ? x - wx : wx > x + 1 ? wx - (x + 1) : 0;
-      const d = Math.hypot(dx, dy);
+      const d = trig.length(dx, dy); // the same length the simulation's hueAt uses (src/core/trig.ts)
       const seen = closest.get(r);
       if (d < BLEND_TILES && (seen === undefined || d < seen)) closest.set(r, d);
     }

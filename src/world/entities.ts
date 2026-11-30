@@ -5,6 +5,8 @@
 // `EntityDef` is the stored form (a tile, a compass word); `Entity` is the live form the
 // game state holds (a world position, a facing in radians). The map file stores defs.
 
+import * as trig from '../core/trig.ts';
+
 export type Facing = 'north' | 'east' | 'south' | 'west';
 
 /** Facing in radians for each compass word: 0 is east and a quarter turn is south (y grows downward), as for the player. */
@@ -124,8 +126,8 @@ export const INTERACT_WIDTH = 0.5;
  * the facing line. Defined once here so all three views, the step and the markers agree.
  */
 export function interactionTarget(entities: readonly Entity[], player: { readonly x: number; readonly y: number; readonly angle: number }, reach = INTERACT_REACH): Entity | null {
-  const fx = Math.cos(player.angle);
-  const fy = Math.sin(player.angle);
+  const fx = trig.cos(player.angle);
+  const fy = trig.sin(player.angle);
   let best: Entity | null = null;
   let bestDistance = Infinity;
   for (const e of entities) {
@@ -135,7 +137,7 @@ export function interactionTarget(entities: readonly Entity[], player: { readonl
     const ahead = dx * fx + dy * fy;
     const aside = Math.abs(dx * fy - dy * fx);
     if (ahead <= 0 || aside > INTERACT_WIDTH) continue;
-    const distance = Math.hypot(dx, dy);
+    const distance = trig.length(dx, dy);
     if (distance <= reach && distance < bestDistance) {
       best = e;
       bestDistance = distance;

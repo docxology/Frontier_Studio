@@ -26,9 +26,20 @@ Each seam is a small typed interface with tests, and each is where new work plug
 
 | Seam | Where | Promise | Held by |
 |---|---|---|---|
-| Simulation and view | `GameState` in `src/sim/state.ts`, `View` in `src/render/frame.ts` | A view is a function from state to frame. It never changes the state. Switching views changes no fact of the world. | `tests/parity.test.ts`, `tests/views.test.ts` |
+| Simulation and view | `GameState` in `src/sim/state.ts`, `View` in `src/render/frame.ts` | A view is a function from state to frame. It never changes the state. Switching views changes no fact of the world. | `tests/parity.test.ts`, `tests/views.test.ts`, `tests/single-writer.test.ts` |
 | Exploration and appearance | `reveal()` and `applyReveal()` in `src/reveal/reveal.ts` | One number per tile decides resolution, mist, saturation, open hues and sheen, the same way in every view, sprite, menu and sound. | `tests/reveal.test.ts`, `tests/reveal.golden.json` |
 | Project and runtime | `validateProject()` in `src/content/project.ts`, `bootProject()` in `src/runtime/boot.ts` | A project is plain data. It is fully validated before anything runs, and every problem is reported. | `tests/project.test.ts`, `tests/reveal-project.test.ts` |
+
+## The single writer
+
+Only the simulation (`step` and the functions it calls) writes the game state. A view, an overlay, a menu screen and the heads-up display read it and keep what they need to remember (a frame, a pulse list, a menu stack, a transition) in presentation state of their own. `tests/single-writer.test.ts` draws all of them from a state that throws on any write.
+
+The named exceptions are the places a page or a tool changes the state on purpose, each outside the code that draws:
+
+- **The pause menu's changes.** Using an item and rearranging the party are `MenuAction`s (`src/sim/menu-actions.ts`) that the page applies through `applyMenuAction`, or records as an intent when recording. The screens only name the action.
+- **The Playtest's tools.** Teleporting, painting exploration, lighting beacons, setting a flag, starting a battle and the time controls change the state from outside the step (`src/studio/playtest/tools.ts`) and are refused while recording.
+- **The start-view choice.** A new game begins in the view the settings name (`Settings.defaultView`), set on the state before the first step by the page that boots it.
+- **A restart, a load and a boot.** These replace or reset the whole state (`restart`, `loadGame`, `bootProject`) and are not drawing.
 
 ## Layers
 
@@ -62,12 +73,12 @@ Each layer folder has its own guide, indexed in [../src/README.md](../src/README
 
 | Layer | Modules |
 |---|---|
-| `core` | `color`, `math`, `music`, `palette`, `rng`, `textkeys` |
+| `core` | `color`, `math`, `music`, `trig` (sine, cosine, arctangent and length the same on every engine), `palette`, `rng`, `textkeys` |
 | `reveal` | `reveal` (curves, stages, tuning, `applyReveal`), `order` (colour order per region), `mist` (drifting mist), `detail` (blending between levels of detail), `metal` (the sheen), `access` (stage marks, thinner mist, hue clash), `knowledge` (the number for a thing), `moments` (pulses where a place changes stage) |
 | `world` | `map`, `tiles`, `regions` (soft borders), `exploration`, `sight`, `heights`, `entities`, `encounters`, `deeds`, `attunement`, `warps`, `art` (binding a drawn atlas to tile kinds), `authored` (a decoded map file to a `WorldMap`), `generate` (the `sample` world), `generators/` (the registry and the `cave`, `islands` and `town` generators) |
 | `rules` | `creature`, `elements`, `battle`, `battle-items`, `capture`, `opponent`, `items`, `growth`, `party` |
 | `content` | `project`, `schema`, `map`, `script`, `strings`, `challenger`, `warps`, `warp-targets`, `migrate` |
-| `sim` | `state`, `step`, `view`, `walk`, `events`, `interact`, `maps`, `load`, `start`, `battles`, `battle-bag`, `capture`, `challengers`, `challenge-scripts`, `encounters`, `deeds`, `flags`, `script`, `rest`, `growth`, `save`, `worldsave`, `replay` |
+| `sim` | `state`, `step`, `view`, `walk`, `events`, `interact`, `maps`, `load`, `start`, `battles`, `battle-bag`, `capture`, `challengers`, `challenge-scripts`, `encounters`, `deeds`, `flags`, `script`, `rest`, `growth`, `menu-actions` (the pause menu's changes to the party and bag), `save`, `worldsave`, `replay` |
 | `render` | Views: `topdown`, `chase`, `firstperson`, `frame`, `camera`, `eye` (where a ground view looks from). Tile pictures: `textures`, `atlas`, `sample`. First person parts: `atmosphere`, `billboard`, `lowwall`. Pictures of things: `sprite`, `figures`, `entities`. Top-down relief: `relief`. Overlays: `hud`, `prompt`, `moments`, `transition`, `worldmap`. Settings: `comfort`. Battle: `battle`, `battle3d`. Text: `text`, `font`. Checking: `visible` |
 | `ui` | `dialogue`, `speech`, `menu`, `screens/` (`pause`, `party`, `bag`, `index`, `settings`, `save`, `blob`), `battle`, `battle-session`, `growth`, `notices` (and the first minute's hints), `announce` (the text a screen reader is given), `strings` |
 | `input` | `bindings`, `keyboard`, `gamepad`, `pointer`, `touch`, `merge`, `interface` |

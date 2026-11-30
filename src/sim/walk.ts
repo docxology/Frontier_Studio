@@ -18,6 +18,7 @@ import { entityBlocks } from '../world/entities.ts';
 import { canStepTo } from '../world/heights.ts';
 import { solidAt } from '../world/map.ts';
 import type { GameState, Intent, Player, WalkCtl } from './state.ts';
+import * as trig from '../core/trig.ts';
 
 export const WALK = {
   /** Seconds a direction must be held, after turning to face it, before the player steps. */
@@ -37,7 +38,7 @@ const EPS = 1e-9;
 export const onCentre = (p: { readonly x: number; readonly y: number }): boolean =>
   Math.abs(p.x - Math.floor(p.x) - 0.5) < EPS && Math.abs(p.y - Math.floor(p.y) - 0.5) < EPS;
 
-const faces = (angle: number, d: Dir): boolean => Math.cos(angle) * d.x + Math.sin(angle) * d.y > 1 - 1e-6;
+const faces = (angle: number, d: Dir): boolean => trig.cos(angle) * d.x + trig.sin(angle) * d.y > 1 - 1e-6;
 
 const tileOpen = (state: GameState, tx: number, ty: number, radius: number): boolean =>
   tx >= 0 && ty >= 0 && tx < state.map.width && ty < state.map.height && !solidAt(state.map, tx, ty) && !entityBlocks(state.entities, tx + 0.5, ty + 0.5, radius);
@@ -104,7 +105,7 @@ export function walkTopdown(state: GameState, intent: Intent, dt: number, speed:
   let left = dt;
   for (let guard = 0; left > 0 && guard < 8; guard++) {
     // A target left over from before a teleport, load or restart is not one tile away: drop it.
-    if (p.stepTo && (Math.hypot(p.stepTo.x - p.x, p.stepTo.y - p.y) > 2.5 || !onCentre(p.stepTo))) delete p.stepTo;
+    if (p.stepTo && (trig.length(p.stepTo.x - p.x, p.stepTo.y - p.y) > 2.5 || !onCentre(p.stepTo))) delete p.stepTo;
     if (!p.stepTo) {
       if (!onCentre(p)) {
         const near = nearestOpenCentre(state, p.x, p.y, radius);
@@ -112,7 +113,7 @@ export function walkTopdown(state: GameState, intent: Intent, dt: number, speed:
         p.stepTo = near;
       } else if (dir) {
         if (!faces(p.angle, dir)) {
-          p.angle = Math.atan2(dir.y, dir.x);
+          p.angle = trig.atan2(dir.y, dir.x);
           ctl.wait = WALK.turnDelay;
         }
         if (ctl.wait > 0) {
@@ -132,7 +133,7 @@ export function walkTopdown(state: GameState, intent: Intent, dt: number, speed:
       }
     }
     const to = p.stepTo;
-    const dist = Math.hypot(to.x - p.x, to.y - p.y);
+    const dist = trig.length(to.x - p.x, to.y - p.y);
     const need = dist / speed;
     let moved = dist;
     if (need <= left) {

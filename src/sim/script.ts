@@ -17,6 +17,7 @@ import { type FlagInfo, type Progress, type Waiting, changeItem, getFlag, holds,
 import { switchMap } from './maps.ts';
 import { rest } from './rest.ts';
 import type { GameState, Intent } from './state.ts';
+import * as trig from '../core/trig.ts';
 
 /** One script: steps, and the condition checked when a trigger would start it. */
 export interface ScriptDef {
@@ -298,7 +299,7 @@ function exec(state: GameState, step: Step): 'next' | 'wait' | 'end' {
     }
     case 'face': {
       const e = entityNamed(state, stageOf(state), step.entity);
-      e.facing = step.facing === 'player' ? Math.atan2(state.player.y - e.y, state.player.x - e.x) : FACING[step.facing];
+      e.facing = step.facing === 'player' ? trig.atan2(state.player.y - e.y, state.player.x - e.x) : FACING[step.facing];
       return 'next';
     }
     case 'show':
