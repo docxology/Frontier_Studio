@@ -27,7 +27,7 @@ labels are the stable names. Figures are the paper's own diagrams, `fig_ar_*.png
 | `01_introduction.md` | the problem, the three promises, six contributions, related work, the terms, the notation table and the kinds of statement | none | none |
 | `02_goals.md` | design goals and constraints, with the mechanism, the test and the statement that holds each | none | none |
 | `03_architecture.md` | the path of a frame, the layers as a partial order and the gate, the three seams, the project and booting, games and skeletons | `def:layers`, `prop:layer-order`, `inv:headless`, `prop:gate`, `def:project`, `prop:boot` | `fig_frame`, `fig_layers`, `project` |
-| `04_reveal.md` | the field and its rise, sight, deeds, the stage partition, the reveal map and its ramps, the colour function, an algorithm for one pixel, the invariants | `def:field`, `prop:field-rises`, `def:sight`, `def:deed`, `def:stages`, `lem:ramp`, `def:reveal`, `prop:reveal-monotone`, `def:colour`, `prop:gray`, `alg:pixel`, `inv:ends`, `inv:wellformed`, `inv:monotone`, `inv:ramp-order`, `inv:gray`, `inv:sight-cap`, `ppt:no-colour`, `ppt:one-colour` | `fig_stages`, `fig_curves`, `bands`, `colour` |
+| `04_reveal.md` | the field and its rise, sight, deeds, the stage partition, the reveal map and its ramps, the color function, an algorithm for one pixel, the invariants | `def:field`, `prop:field-rises`, `def:sight`, `def:deed`, `def:stages`, `lem:ramp`, `def:reveal`, `prop:reveal-monotone`, `def:colour`, `prop:gray`, `alg:pixel`, `inv:ends`, `inv:wellformed`, `inv:monotone`, `inv:ramp-order`, `inv:gray`, `inv:sight-cap`, `ppt:no-colour`, `ppt:one-colour` | `fig_stages`, `fig_curves`, `bands`, `colour` |
 | `05_simulation.md` | state, intent, the step and its algorithm, maps and story, the rules, the battle as a state machine, capture, growth, saves | `def:state`, `def:intent`, `def:step`, `alg:step`, `def:story`, `lem:effectiveness`, `def:battle`, `prop:battle-machine`, `prop:capture` | `fig_hues`, `state`, `step`, `story`, `battle` |
 | `06_views.md` | the view as a function, the single-writer property, the three views, the chase camera, parity | `def:view`, `ppt:single-writer`, `def:chase`, `prop:chase`, `ppt:parity` | `fig_triple`, `raycast`, `cameras` |
 | `07_studio.md` | workshops, the store and the command stack, validation, the playtest, agents as authors | `def:command`, `ppt:undo` | none |
@@ -35,7 +35,7 @@ labels are the stable names. Figures are the paper's own diagrams, `fig_ar_*.png
 | `09_performance.md` | the frame budget and the measured frame times | `def:budget` | none |
 | `10_export.md` | export, the exported player, provenance and credits, the desktop folder, the public static site and its address | `def:export`, `prop:export` | `export` |
 | `11_limitations.md` | what the evidence does not cover, what the statements leave open, what is unfinished and future work | none | none |
-| `12_availability.md` | version, licence, the public site's address, how to check the claims | none | none |
+| `12_availability.md` | version, license, the public site's address, how to check the claims | none | none |
 
 ## Where the numbers come from
 

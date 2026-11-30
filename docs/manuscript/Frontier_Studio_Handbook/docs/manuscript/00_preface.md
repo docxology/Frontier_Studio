@@ -1,10 +1,10 @@
 # Before You Begin {#sec:preface .unnumbered}
 
-![The edge of the Lowlight. Notice that the ground under the traveller has its colour and the country ahead has none yet, and that a band of spectrum lies low on the far horizon, waiting.](../../output/figures/fig_hb_vignette_edge.png){#fig:hb_vignette_edge width=100%}
+![The edge of the Lowlight. Notice that the ground under the traveler has its color and the country ahead has none yet, and that a band of spectrum lies low on the far horizon, waiting.](../../output/figures/fig_hb_vignette_edge.png){#fig:hb_vignette_edge width=100%}
 
-*You are standing at the edge of the Lowlight, a country that has not finished being drawn. The ground ahead is a rough gray and the air is thick with something between mist and forgetting. Somewhere out in it, colour is waiting. This book is how you go and wake it.*
+*You are standing at the edge of the Lowlight, a country that has not finished being drawn. The ground ahead is a rough gray and the air is thick with something between mist and forgetting. Somewhere out in it, color is waiting. This book is how you go and wake it.*
 
-This is a book for the person holding the controls. It tells you how to play a Frontier game and, more broadly, how to play the idea underneath one: a world that looks exactly as well as you know it. The ground you have never seen is coarse, misted and gray. Ground you have walked sharpens and takes on one colour. Ground you have earned opens into the whole wheel of colours, and the best of it gains a moving sheen. Everything you do in a Frontier game is, one way or another, a way of waking the world.
+This is a book for the person holding the controls. It tells you how to play a Frontier game and, more broadly, how to play the idea underneath one: a world that looks exactly as well as you know it. The ground you have never seen is coarse, misted and gray. Ground you have walked sharpens and takes on one color. Ground you have earned opens into the whole wheel of colors, and the best of it gains a moving sheen. Everything you do in a Frontier game is, one way or another, a way of waking the world.
 
 A game has rules, the play that comes of those rules, and the feelings that come of the play [@hunicke2004mda]. This book is mostly about the third, and it names the first two only as far as they explain it. If you want to know how a game like this is made, that is a different book, and the last chapter points you to it.
 
@@ -20,7 +20,7 @@ The page lists every game, each with a **Play** button.
 
 1. **Open the address and choose a game.** If this is your first visit, choose Saltwrack, the short one. Each of its places has a small puzzle that reads best in a different view, which makes it a good first walk. If the page says that some of the game's files did not arrive, check your connection and reload the page; a file was missed on the way, and nothing is wrong with the game.
 2. **Wake the page.** A card says "Tap or press any key to start". Nothing moves until you do, so your first touch is never wasted.
-3. **Walk toward the gray.** On a keyboard use W, A, S and D or the arrow keys; on a touch screen drag your left thumb. Then stand still for a moment and watch the ground in front of you sharpen and take on one colour. That is the whole idea of the game, and the first chapter is about it.
+3. **Walk toward the gray.** On a keyboard use W, A, S and D or the arrow keys; on a touch screen drag your left thumb. Then stand still for a moment and watch the ground in front of you sharpen and take on one color. That is the whole idea of the game, and the first chapter is about it.
 4. **Look at the same place three ways.** Press **V**, or tap **Switch view**, to see yourself from behind, and again to see through your own eyes. One more press returns you to the view from above.
 5. **Talk to someone.** When you find a person or a sign, face it and press **F** (on a touch screen, **OK**). Press Enter, Space or E, or **OK**, to turn the page of what they say. If a person wants a battle, one begins, and the chapter on battles explains every choice. Losing one costs you the walk back and never the game.
 
@@ -46,8 +46,8 @@ Each chapter says which of the two a feature belongs to, and one table in the ch
 
 The studio comes with {{GAME_COUNT}} games, and each plays from the link and opens in the Playtest. All {{GAMES_PLAYED_THROUGH}} have been played from their first picture to their ending in each of the three views, so whichever view you like best, you can finish.
 
-- **Starter Frontier** is the long one. You wake in a meadow with a lamp, and the whole of a small country lies ahead: {{GAME_STARTER_MAPS}} maps, {{GAME_STARTER_SPECIES}} kinds of creature, {{GAME_STARTER_TASKS}} tasks that each bring a region's colour back, and an ending, in English and Spanish.
-- **Saltwrack** is the short one, on a tidal coast: {{GAME_SALTWRACK_MAPS}} places, {{GAME_SALTWRACK_SPECIES}} kinds of creature, {{GAME_SALTWRACK_TASKS}} tasks and a bell that rings once colour has returned to every place. Each place has a small puzzle that reads best in a different view.
+- **Starter Frontier** is the long one. You wake in a meadow with a lamp, and the whole of a small country lies ahead: {{GAME_STARTER_MAPS}} maps, {{GAME_STARTER_SPECIES}} kinds of creature, {{GAME_STARTER_TASKS}} tasks that each bring a region's color back, and an ending, in English and Spanish.
+- **Saltwrack** is the short one, on a tidal coast: {{GAME_SALTWRACK_MAPS}} places, {{GAME_SALTWRACK_SPECIES}} kinds of creature, {{GAME_SALTWRACK_TASKS}} tasks and a bell that rings once color has returned to every place. Each place has a small puzzle that reads best in a different view.
 - **Tickwood** is the showcase, in a forest that grew over a machine: {{GAME_TICKWOOD_MAPS}} maps, {{GAME_TICKWOOD_SPECIES}} kinds of creature, shrines that each keep their answer in one of the three views and hide it from the other two, and a great wheel in the east that has stopped. It can be played in English, Spanish or French.
 - **Cairnpost** is the quiet one, and it has no battles at all. You carry the post along a ridge of lamp stations: things to deliver, a buried page to find, plates to strike and lamps to light, each in an order the place itself gives you, and a place takes its color back each time you finish what it asks. It is {{GAME_CAIRNPOST_MAPS}} maps and {{GAME_CAIRNPOST_TASKS}} tasks, with no creature at all, and it shows that the reveal and the three views carry a game that is not about collecting. It can be played in English or Spanish.
 

@@ -1,8 +1,8 @@
 # Saving and Coming Back {#sec:saving}
 
-![Dusk and morning in the lamp-hut. Notice that the lantern in the window has kept its colour overnight.](../../output/figures/fig_hb_vignette_morning.png){#fig:hb_vignette_morning width=100%}
+![Dusk and morning in the lamp-hut. Notice that the lantern in the window has kept its color overnight.](../../output/figures/fig_hb_vignette_morning.png){#fig:hb_vignette_morning width=100%}
 
-*You do not remember deciding to stop. You only remember the lamp-hut at dusk, and Teasel setting the kettle down, and a long breath of woodsmoke. The next thing you know it is morning and the hut is the same, except that the lantern in the window is the colour it was when you left it. Your lens is in your hand. Teasel does not ask where you have been. "Back, then," she says, and holds the door.*
+*You do not remember deciding to stop. You only remember the lamp-hut at dusk, and Teasel setting the kettle down, and a long breath of woodsmoke. The next thing you know it is morning and the hut is the same, except that the lantern in the window is the color it was when you left it. Your lens is in your hand. Teasel does not ask where you have been. "Back, then," she says, and holds the door.*
 
 A Frontier game has no save button that you have to remember to press. It saves itself, in a game played from a link and in the studio's Playtest alike, and picks up where you left off. There is a Save screen as well, for the times you want to be sure.
 

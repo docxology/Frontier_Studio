@@ -2,7 +2,7 @@
 
 ![A shelf of curios, each with its label. Notice the creature on the lower shelf, shown four ways: unmet, seen, captured and mastered.](../../output/figures/fig_hb_vignette_shelf.png){#fig:hb_vignette_shelf width=100%}
 
-**Achromatic.** Having no hue. A creature or move with no colour gains and loses nothing by the hue chart.
+**Achromatic.** Having no hue. A creature or move with no color gains and loses nothing by the hue chart.
 
 **Attune.** To bring a wild creature into your lens in a battle, so that it comes with you.
 
@@ -16,7 +16,7 @@
 
 **Challenger.** A person who battles on sight, along the line they are facing.
 
-**Change of form.** A creature growing into another kind once it has reached the level that kind asks for and you have grown attuned to a region of its own colour. It keeps its level, its experience, its private bonus and the moves it knew.
+**Change of form.** A creature growing into another kind once it has reached the level that kind asks for and you have grown attuned to a region of its own color. It keeps its level, its experience, its private bonus and the moves it knew.
 
 **Chase view.** The view from a camera behind and above you, so that you are in the picture. It is steered like first person.
 
@@ -44,7 +44,7 @@
 
 **Force, guard, pace, vigor.** A creature's {{STAT_COUNT}} stats. Force gives a strike its power, guard turns a blow aside, pace decides who moves first and powers a surge, and vigor is how much it can take.
 
-**Fork.** A copy of a game that you rename and change, as the licence allows.
+**Fork.** A copy of a game that you rename and change, as the license allows.
 
 **From a link.** How a published game is played: as a page in a browser, with a start card, touch controls, a pause menu, a Settings screen and a saved game of its own.
 
@@ -58,7 +58,7 @@
 
 **Hints.** The short lines a game played from a link shows in your first minute, each once: how to walk, how to see the other views, what you can use and the pause menu. Settings shows them again.
 
-**Hue.** A colour as a place on the wheel, in degrees. The **hue chart** is that wheel used as the rule for strong and weak hits.
+**Hue.** A color as a place on the wheel, in degrees. The **hue chart** is that wheel used as the rule for strong and weak hits.
 
 **Index.** The list of every kind of creature, gray until met.
 
@@ -94,7 +94,7 @@
 
 **Reduced motion.** A choice, starting from your system's, that stills the drifting mist and turns moves and pulses into gentle fades.
 
-**Region.** A named part of a map with its own signature colour.
+**Region.** A named part of a map with its own signature color.
 
 **Rest point.** Where you come back to after losing a battle: the last place you rested or, at first, where you began.
 
@@ -110,9 +110,9 @@
 
 **Sprint.** Walking faster while Shift is held, or while the touch pad is pushed to its edge.
 
-**Stage.** One of the {{STAGE_COUNT}} named degrees of knowing a place: **Unseen** (coarse, misted, gray), **Sketch** (sharper, nearly gray), **Mono** (full detail and one colour), **Spectrum** (the other colours open) and **Metallic** (full colour with a moving sheen).
+**Stage.** One of the {{STAGE_COUNT}} named degrees of knowing a place: **Unseen** (coarse, misted, gray), **Sketch** (sharper, nearly gray), **Mono** (full detail and one color), **Spectrum** (the other colors open) and **Metallic** (full color with a moving sheen).
 
-**Stage marks.** An optional pattern, different for each stage, that lets you read how well a place is known without colour.
+**Stage marks.** An optional pattern, different for each stage, that lets you read how well a place is known without color.
 
 **Start card.** The card a game played from a link shows before anything moves: "Tap or press any key to start", or, when you have a saved game, an offer to continue it beside a New game button. It comes back, asking you to continue, after the page was hidden.
 

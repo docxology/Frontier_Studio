@@ -3,7 +3,7 @@
 A creature-collecting adventure is a game about going out and finding things, yet it is usually drawn the same way whether
 a place has been found or not, and a separate log records what was seen. Frontier Studio makes a different choice: the
 record of where you have been is the look of the world. A player starts on a small patch of known ground; past it is
-blocky, pale, colourless shape under mist. Walking toward a shape resolves it, staying gives it one colour, the colour of
+blocky, pale, colorless shape under mist. Walking toward a shape resolves it, staying gives it one color, the color of
 its region, doing something that matters opens the rest of the spectrum, and mastering the place makes it gleam.
 
 Two further requirements make the engineering problem hard. First, the game can be played from above, in the small-sprite,
@@ -28,7 +28,7 @@ The paper makes six contributions, each delivered in the section named.
 1. **A single-writer architecture for three views.** The simulation is the only code that writes the state, and the views
    are functions from state to pixels ([@sec:architecture]; [@sec:views]). A chase view is the first-person renderer drawn
    from another eye, so adding it added a camera and no second renderer.
-2. **A reveal contract.** One pure function maps exploration to five appearance parameters, and one colour function applies
+2. **A reveal contract.** One pure function maps exploration to five appearance parameters, and one color function applies
    them in every view, sprite, menu and sound. We give both as definitions with the shipped constants, state the invariants
    that every accepted tuning keeps, and say which are proved and which are sampled ([@sec:reveal]).
 3. **Layers enforced as data.** A table lists which folder of `src/` may import which, a gate fails on any other import,
@@ -62,13 +62,13 @@ else, and a separate module that draws nothing describes what each should show (
 inputs [@fiedler2004]; recordings and digests ([@sec:recordings]) rest on it.
 **Rendering.** The ground views are grid raycasters that walk a ray cell by cell, in the manner of the grid traversal of
 Amanatides and Woo [@amanatides1987]. Mixing the two nearest levels of detail ([@sec:detail]) is the idea of filtering
-between mip levels [@williams1983]. Colour is handled in hue, saturation and lightness [@smith1978hsl]; the metallic
+between mip levels [@williams1983]. Color is handled in hue, saturation and lightness [@smith1978hsl]; the metallic
 highlight uses a Blinn-style specular term [@blinn1977]; the alternative detail mode uses an ordered dither
 [@bayer1973]. Shadow casting for sight, golden-image tests and a layered import rule are standard techniques that we use
 and do not cite individually.
 **Game design vocabulary.** In the terms of Hunicke, LeBlanc and Zubek [@hunicke2004mda] the reveal is one mechanic whose
-dynamic is the pacing of exploration and whose aesthetic is discovery. A second channel for reading the reveal without colour
-uses a simulation of colour-vision deficiency [@machado2009].
+dynamic is the pacing of exploration and whose aesthetic is discovery. A second channel for reading the reveal without color
+uses a simulation of color-vision deficiency [@machado2009].
 
 Many games hide unexplored ground behind darkness or a map overlay. This paper does not compare that treatment with a
 reveal that changes detail, mist, saturation, hue and sheen together, and it makes no claim about whether players prefer

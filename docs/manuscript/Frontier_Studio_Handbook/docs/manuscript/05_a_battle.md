@@ -18,7 +18,7 @@ Every part of the screen in [@fig:hb_battle_turn] is drawn by the game itself.
 
 The menu holds **Fight**, **Switch**, **Run**, **Attune** and **Bag**, all in view without scrolling. A choice that cannot be made now is grayed out and the cursor skips it. A list opened from a choice can be longer than the menu is tall, a full party or a heavy bag, and that list scrolls as you move down it.
 
-**Fight** opens a list of your creature's moves. Each row shows the move's name and, at the right edge, how many uses it has left; the help line shows its power, its accuracy and its uses. A move with no uses left is greyed. If a creature has no uses left in any move, the only move it has is the **Scramble**, a last strike that costs no use and that hurts your creature too, by {{SCRAMBLE_RECOIL}} percent of the damage it does. It is there so that a battle can never stall, and a spent creature wants resting.
+**Fight** opens a list of your creature's moves. Each row shows the move's name and, at the right edge, how many uses it has left; the help line shows its power, its accuracy and its uses. A move with no uses left is grayed. If a creature has no uses left in any move, the only move it has is the **Scramble**, a last strike that costs no use and that hurts your creature too, by {{SCRAMBLE_RECOIL}} percent of the damage it does. It is there so that a battle can never stall, and a spent creature wants resting.
 
 **Switch** opens your party, each row with a creature's name and, at the right edge, its vigor; the help line adds its level. You cannot switch to the creature already out, or to one that has fainted. A switch is a whole turn, and it comes before attacks, so the foe's blow lands on whoever you sent in.
 
@@ -34,9 +34,9 @@ The five choices fit on one page of cards in [@fig:hb_five_choices].
 
 ## Attuning the lens
 
-Your lens is set to the signature colour of the region you are standing in, and the game weighs three things when you try to attune it to a creature. How **worn** the creature is counts for {{WEAKNESS_WEIGHT}} of the pull: a creature that has lost most of its vigor has little left to resist. How **close** the creature's colour is to the lens's counts for {{ACCORD_WEIGHT}}: it is easier to hold a creature in the colour of the place you found it. A creature with no colour sits in the middle. And how **familiar** the kind is to you counts for {{FAMILIARITY_WEIGHT}}, a reward for having looked before you reached.
+Your lens is set to the signature color of the region you are standing in, and the game weighs three things when you try to attune it to a creature. How **worn** the creature is counts for {{WEAKNESS_WEIGHT}} of the pull: a creature that has lost most of its vigor has little left to resist. How **close** the creature's color is to the lens's counts for {{ACCORD_WEIGHT}}: it is easier to hold a creature in the color of the place you found it. A creature with no color sits in the middle. And how **familiar** the kind is to you counts for {{FAMILIARITY_WEIGHT}}, a reward for having looked before you reached.
 
-The odds never fall below {{CAPTURE_FLOOR}} and never rise above {{CAPTURE_CEILING}}, so no attempt is hopeless and none is certain. A failed attempt costs the turn, and the foe then acts. A success ends the battle without any experience: the creature comes with you, to the party if there is room and to the store if there is not. The first time you hold a kind, a little colour opens around you, as the chapter on waking places described.
+The odds never fall below {{CAPTURE_FLOOR}} and never rise above {{CAPTURE_CEILING}}, so no attempt is hopeless and none is certain. A failed attempt costs the turn, and the foe then acts. A success ends the battle without any experience: the creature comes with you, to the party if there is room and to the store if there is not. The first time you hold a kind, a little color opens around you, as the chapter on waking places described.
 
 The game never shows you the odds. What it lets you feel is a tension in the design: wearing a creature down makes it easier to attune, but strike too hard and it faints, and then you cannot attune it at all.
 
@@ -52,6 +52,6 @@ The battle ends when one side has nobody left, or when you run or attune success
 
 ## Opponents
 
-A wild creature picks at random among what it may do. People play at one of {{SKILL_COUNT}} grades of skill: a novice picks at random, a steady opponent usually attacks and favours the hue chart, and a keen one weighs how much damage each move should do and will switch out of a matchup it is losing. No opponent uses an item, runs, or attunes a lens.
+A wild creature picks at random among what it may do. People play at one of {{SKILL_COUNT}} grades of skill: a novice picks at random, a steady opponent usually attacks and favors the hue chart, and a keen one weighs how much damage each move should do and will switch out of a matchup it is losing. No opponent uses an item, runs, or attunes a lens.
 
 Not every battle is a meeting in the grass. Some are started by people who have been watching the road, and the next chapter is about them.

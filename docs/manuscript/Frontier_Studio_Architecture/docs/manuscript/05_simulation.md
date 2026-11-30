@@ -19,7 +19,7 @@ species and moves a battle reads, from the project; the rules in force, the proj
 
 The components and the module that writes each are drawn in [@fig:ar_state].
 
-![The game state as a structure. Each box is a component of the state and its colour says which module writes it; the components that are fixed once the game is built are gray. Note that every component is written from the simulation layer, and that the event queue is the one component another layer, the presentation, empties.](../../output/figures/fig_ar_state.png){#fig:ar_state width=100%}
+![The game state as a structure. Each box is a component of the state and its color says which module writes it; the components that are fixed once the game is built are gray. Note that every component is written from the simulation layer, and that the event queue is the one component another layer, the presentation, empties.](../../output/figures/fig_ar_state.png){#fig:ar_state width=100%}
 
 \begin{definition}[Intent]\label{def:intent}
 An \emph{intent} \(a\) is what the player wants in one step: two movement axes and a turn, each in \([-1, 1]\); a request to step
@@ -75,13 +75,13 @@ The same order is drawn as a numbered flow in [@fig:ar_step].
 ![The step in order, drawn from the order of the calls in `src/sim/step.ts`. A step that finds a battle on takes only the first branch. Note that exploration is written in two phases only, sight and deeds, and that a battle that is asked for begins in the same step.](../../output/figures/fig_ar_step.png){#fig:ar_step width=100%}
 
 The procedure is the body of `step` read from top to bottom; the order of the calls is checked when the diagram is drawn, which
-stops if the calls in the file change order, and recordings pin the behaviour, because any change to a phase changes a digest
+stops if the calls in the file change order, and recordings pin the behavior, because any change to a phase changes a digest
 ([@sec:recordings]). **Held in** `src/sim/step.ts`, `src/sim/view.ts`, `src/sim/walk.ts` and `src/sim/battles.ts`. **Checked by**
 `tests/replay.test.ts`, `tests/walk.test.ts`, `tests/triple-view.test.ts` and `tests/battles.test.ts`. **Not shown:** that a phase
 touches nothing outside its own components; the single-writer claim of [@sec:views] is about layers, not about phases within one.
 
 **Tile steps from above, free movement on the ground.** Positions are continuous in every view. From above, the rule
-that turns a press into a walk to the next tile centre lives in the simulation, so a recording replays the same walk; a
+that turns a press into a walk to the next tile center lives in the simulation, so a recording replays the same walk; a
 press toward a direction the player is not facing only turns, until {{TURN_DELAY}} seconds of holding it start the walk.
 The player walks at {{WALK_SPEED}} tiles per second, {{SPRINT_FACTOR}} times that when sprinting, with a body of radius
 {{BODY_RADIUS}} tiles; on the ground, in the chase and first-person views, the turn rate is {{TURN_SPEED}} radians per second and each axis is tried on its own
@@ -138,7 +138,7 @@ of tasks, not the steps of one script, which the length bound of a script limits
 ## Creatures and the rules of play {#sec:rules}
 
 The rules are pure functions in a layer that imports only the base. Creatures carry a hue instead of a named element,
-so the combat chart is the colour wheel itself ([@fig:hues]). An attack of hue $h_{a}$ against a defender of hue $h_{d}$, in
+so the combat chart is the color wheel itself ([@fig:hues]). An attack of hue $h_{a}$ against a defender of hue $h_{d}$, in
 degrees, is scaled by a multiplier $m$ ([@eq:effectiveness]),
 
 $$ m(h_{a}, h_{d}) = 1 + \tfrac{1}{2}\sin(h_{a} - h_{d}) $$ {#eq:effectiveness}
@@ -160,7 +160,7 @@ pairing sum to two: \(m(h_{a}, h_{d}) + m(h_{d}, h_{a}) = 2\). When either hue i
 The lemma is the balance of the chart: what one side gains by hue the other loses. **Held in** `src/rules/elements.ts`; **checked by**
 `tests/battle.test.ts` (hue advantage multiplies damage, and the two directions of a pairing sum to two).
 
-![The hue wheel with the starter project's species and region signature hues placed on it. Achromatic species sit in the centre. Note that the species are spread all the way round the wheel.](../../output/figures/fig_hues.png){#fig:hues width=75%}
+![The hue wheel with the starter project's species and region signature hues placed on it. Achromatic species sit in the center. Note that the species are spread all the way round the wheel.](../../output/figures/fig_hues.png){#fig:hues width=75%}
 
 A creature is a species, a level up to {{MAX_LEVEL}}, experience, vigor, at most {{MAX_KNOWN_MOVES}} known moves, the moves it has been offered and has no room for, and a
 variation of {{STAT_COUNT}} small flat bonuses; a party holds up to {{PARTY_SIZE}} creatures and storage {{STORAGE_SIZE}}. Knowledge of a species feeds the reveal for things ([@sec:things]): seen starts at

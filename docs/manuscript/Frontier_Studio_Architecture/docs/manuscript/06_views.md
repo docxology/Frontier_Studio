@@ -52,7 +52,7 @@ size, in `src/render/views.ts`, where one call registers both. The player, the p
 ask the registry and name no view, so a fourth view is one registration, which `tests/view-registry.test.ts` makes from a test
 file and finds in the cycle, the number keys, the recorder and the transition without a change to a shipped file. Nothing in the simulation depends on which is showing except how the player is steered: from above
 a press walks to the next tile, and in the other two the axes are strafe and forward and the turn is free. All three are
-reached through the same intent, so no view has behaviour of its own ([@tbl:views]).
+reached through the same intent, so no view has behavior of its own ([@tbl:views]).
 
 | | Top-down | Chase | First person |
 |------------------|------------------------|--------------------------|--------------------------|
@@ -74,8 +74,8 @@ that carries the view it came from as well as the one it went to.
 
 ## What the views share {#sec:shared}
 
-Every view takes the colour of a tile through one function, so none can disagree about what a tile looks like. The two properties of [@sec:invariants], \propertyref{ppt:no-colour} and \propertyref{ppt:one-colour}, test this sharing. Every view
-reads exploration smoothly ([@sec:smoothing]), colour through `applyReveal()` ([@sec:colour]), blend between levels of detail
+Every view takes the color of a tile through one function, so none can disagree about what a tile looks like. The two properties of [@sec:invariants], \propertyref{ppt:no-colour} and \propertyref{ppt:one-colour}, test this sharing. Every view
+reads exploration smoothly ([@sec:smoothing]), color through `applyReveal()` ([@sec:colour]), blend between levels of detail
 ([@sec:detail]), apply region order, tint, borders and mist ([@sec:regions; @sec:mist]) and, from the Metallic stage, the
 view's highlight ([@sec:metal]). All are plain CPU code and are the reference: the decision log allows a faster renderer only if it matches them within a
 stated tolerance ([@sec:limitations]).
@@ -110,7 +110,7 @@ a blocking entity shortens, and tips the horizon down a little so the player sta
 player is one more board, whole from {{CHASE_SHOW_FIGURE}} tiles out, thinned between {{CHASE_HIDE_FIGURE}} tile and that
 distance, and not drawn closer. The camera is a pure function of the player's position and facing, with no state of its
 own, so a replay and a live game draw the same picture. The boom is the clearance along the line behind the player, found
-exactly over the grid and eased by a fan of neighbouring lines so that a wall swinging across it as the player turns is met
+exactly over the grid and eased by a fan of neighboring lines so that a wall swinging across it as the player turns is met
 gradually. With the boom shortened to nothing the frame is first person's, except for the entities that the chase view cuts
 to the player's sight set, and a test draws both and compares.
 
@@ -143,7 +143,7 @@ boom is that less the margin, clipped at zero and at \(B\). The eye height, tilt
 preferences. Nothing is stored between calls.
 \end{proof}
 
-The camera and its two neighbours are drawn together in [@fig:ar_cameras].
+The camera and its two neighbors are drawn together in [@fig:ar_cameras].
 
 ![The three cameras in plan and in elevation, for one player and one wall. Left, in plan: the top-down camera sits above the player and looks straight down; the chase camera sits on a boom behind the player, which a wall shortens; the first-person eye is the player's own. Right, in elevation: the same player, the wall, and the three heights of eye, with the field of view that each sees. Note that the boom stops short of the wall by the margin and that the wall hides what is behind it from both ground cameras.](../../output/figures/fig_ar_cameras.png){#fig:ar_cameras width=100%}
 
@@ -171,7 +171,7 @@ Let \(S_{v}(G)\) be the description of what view \(v\) should show for state \(G
 \(\Gamma\) be the states of the parity test. For every \(G \in \Gamma\): (i) what first person shows lies in the sight set of the player's tile; (ii)
 every entity the chase view shows, from the eye of \defref{def:chase}, lies in that set, while the walls and floors it shows may lie outside it; (iii) whatever the views list has
 one reveal stage, which the real pixels of every frame agree with; (iv) first person and the chase view show nothing that a large enough
-top-down frame leaves out; and (v) collision, targeting and the digest do not depend on the view: a neighbouring tile can be walked onto
+top-down frame leaves out; and (v) collision, targeting and the digest do not depend on the view: a neighboring tile can be walked onto
 from above exactly when it can on the ground, the target is the same in every view, and three presses of the switch leave the digest as
 it was apart from three view-changed events.
 \end{property}
@@ -179,7 +179,7 @@ it was apart from three view-changed events.
 The parity test holds the real frames to that description. It runs over seeded random states of the starter project and of
 generated worlds, {{PARITY_WORLDS}} worlds with {{PARITY_STATES_PER_WORLD}} states each, with mixed exploration, and asserts a floor of
 {{PARITY_STATE_FLOOR}} states visited, so $\Gamma$ has at least that many members. It also asserts that the states produced floors, walls,
-entities and both gray and coloured tiles in large numbers, so a pass cannot hide an empty run.
+entities and both gray and colored tiles in large numbers, so a pass cannot hide an empty run.
 
 It is a property and not a proposition, for three reasons. The quantifier ranges over every state of every project, and $\Gamma$ is a
 sample of the starter and a few generated worlds. The description and the views share the geometry they are meant to check: the grid

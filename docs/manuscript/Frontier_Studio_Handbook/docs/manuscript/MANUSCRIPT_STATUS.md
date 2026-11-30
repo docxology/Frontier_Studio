@@ -20,7 +20,7 @@
   and tasks, with the journal; the heads-up displays of the two ground views, the prompt and the pause menu with its party, bag, index, journal, storage, save and settings; the
   controls on keyboard, gamepad and touch in one table, with the touch buttons and what answers a
   finger, a pen or a mouse; comfort, accessibility, the first-minute hints, difficulty, the view at start and language; saving, the start card's Continue and New game, and the Save screen; the games to begin with, each played from its
-  first picture to its ending in all three views; and making a game by forking one, under the licence
+  first picture to its ending in all three views; and making a game by forking one, under the license
   the repository names.
 - **Read from the code before writing:** `src/input` (bindings, keyboard, gamepad, touch, interface,
   pointer), `src/ui` (battle, menu, screens, strings, growth, notices), `src/sim` (step, view, walk,
@@ -57,7 +57,7 @@
     kept when you leave, a game as a picnic basket, the four kinds of item, a tile at four levels of detail,
     and a lantern with its moths. Those are thirty pictures of the book's own; with the older four, thirty-four in all.
   - *The older four*: the three views (`fig_triple.png`), the stages, the curves and the hue wheel.
-  The creatures and people in the pictures (Teasel, the traveller, the drover and a cast of nine little
+  The creatures and people in the pictures (Teasel, the traveler, the drover and a cast of nine little
   invented creatures) are the book's own cast; they are not data of any game. Five tables are placed (the
   stages, the pause menu, what the Playtest and a link each have, the controls, the workshops), with column
   widths set by the dashes of their rule lines. `fig_views.png`, the two-view picture, is still drawn for other
@@ -65,8 +65,8 @@
 - **Cross-references:** every table, and every plate that the prose mentions, is cited in its chapter as
   `[@fig:...]` or `[@tbl:...]`, the bracketed form the check resolves and the template renders, never at
   the start of a sentence. The vignettes are placed and not cited: each stands in for the scene under it.
-- **Look:** warm serif text and display faces, wide margins, loose leading, coloured headings, links
-  and citations in one colour. A chapter starts on a new page (`section_breaks` in `config.yaml`), so
+- **Look:** warm serif text and display faces, wide margins, loose leading, colored headings, links
+  and citations in one color. A chapter starts on a new page (`section_breaks` in `config.yaml`), so
   that each begins as a chapter of a storybook does; a chapter that ends early leaves the rest of its
   last page blank on purpose. The preface's sections and the glossary are unnumbered.
 - **Bibliography:** one entry, cited.
