@@ -2523,3 +2523,89 @@ Entries are listed so that anything an entry is blocked by comes before it. Each
 
 **Done when.**
 - A fresh clone reaches a green gate by following the page alone, tried on a clean checkout.
+
+### F-20: Doors in the digest
+
+- milestone: M9
+- labels: type:infra, area:sim, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/sim/replay.ts`, `src/sim/state.ts`, `docs/TESTING.md`
+
+**Why.** Whether a door on the current map is open is saved and drawn, but the state digest leaves it out, so two games that differ only in an open door replay to the same digest and a regression in doors could pass every recording.
+
+**Do.**
+- Add the open doors of the current map to the digest for a new recording format, as F-15 did for the party, keeping older formats' digests unchanged.
+- Say in `docs/TESTING.md` what the digest covers.
+
+**Done when.**
+- A test shows two states that differ only in one open door give different digests in the new format and the same digest in every older one.
+- Every stored recording still replays to its stored digest.
+
+### S-22: The Playtest reads its own Settings rows
+
+- milestone: M9
+- labels: type:feature, area:studio, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/studio/playtest/`, `docs/handbook/playtest.md`, `docs/handbook/settings.md`
+
+**Why.** The Playtest's Settings screen shows Prompt, Ground display and Hints rows, and changing them does nothing in the Playtest, so a creator cannot preview what a player turning them off will see.
+
+**Do.**
+- Make the Playtest draw the prompt and the ground display (compass, corner map, region name) by the studio's settings, as the exported player does, and show the first minute's hints when Hints asks for them.
+- Correct the handbook pages that say the rows change nothing.
+
+**Done when.**
+- A stand-in page test turns each row off and on in the Playtest and sees the frame change accordingly, and the default frame is byte for byte what it was.
+
+### P-12: Looking up and down on touch and from the keys
+
+- milestone: M9
+- labels: type:feature, area:firstperson, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/input/touch.ts`, `src/input/keyboard.ts`, `src/input/bindings.ts`, `docs/handbook/controls.md`
+
+**Why.** First person looks up and down with the mouse and a pad's right stick, but a phone has no way to look up or down and no key does it, so a player without a mouse or pad cannot see the top of a tall wall.
+
+**Do.**
+- Give touch a vertical look (the right half of the screen dragged up and down, as it is dragged sideways to turn), and give the keyboard two bindable keys that tilt the view, listed in the key list.
+- Keep pitch out of recordings, saves and the digest, as it is today.
+
+**Done when.**
+- Tests drive a touch drag and the two keys and see the pitch change within its limits, and a recording made with them replays to the same digest as one made without.
+
+### W-12: Heights in the Playtest's overlays and in a challenger's sight
+
+- milestone: M9
+- labels: type:feature, area:world, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/studio/playtest/`, `src/sim/challengers.ts`, `docs/PROJECT_FORMAT.md`
+
+**Why.** The Playtest's collision and sight overlays draw a map as if it were flat, and a challenger sees the player across a wall that blocks the player's own sight, so a creator cannot trust either on a map with heights.
+
+**Do.**
+- Draw ground levels and wall heights in the Playtest's overlays as the map workshop does.
+- Make a challenger's line of sight stop where the player's would, using the same height rule; record the choice in `docs/DECISIONS.md`.
+
+**Done when.**
+- A test shows a challenger behind a two-tile wall does not see the player, and one with a clear line does.
+- Every stored recording still replays to its stored digest (no shipped challenger stands behind a wall), or the ones that change are regenerated and named.
+
+### F-21: The gate inside its budget
+
+- milestone: M9
+- labels: type:infra, area:tooling, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tools/check.mjs`, `tests/single-writer.test.ts`, `docs/TESTING.md`
+
+**Why.** The gate's budget is sixty seconds and it now takes from seventy seconds on an idle machine to several minutes on a busy one, mostly in a few slow test files, so it is run less often than it should be.
+
+**Do.**
+- Measure each test file's time, and speed up or split the slowest (the frozen-state drawing, the manuscripts' figures, the playthrough replays) without dropping what they prove.
+
+**Done when.**
+- The gate's `total` line is under its budget on an idle machine of the kind `docs/TESTING.md` names, with the measured times of the slowest files before and after in the change.
