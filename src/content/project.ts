@@ -112,6 +112,8 @@ export interface SpeciesDef {
   readonly learnset?: readonly { readonly level: number; readonly move: string }[];
   /** Experience weight when this species is defeated, 1 to 255. Default 40. */
   readonly yield?: number;
+  /** Optional: the id of an atlas sprite that draws this species (its south cells from the front, its north cells from the back). Absent means the generated placeholder. */
+  readonly sprite?: string;
   /** Optional: the form this species changes into, and what must be true first (docs/RULES.md). */
   readonly becomes?: Becomes;
 }
@@ -265,7 +267,7 @@ export function validateProject(value: unknown, generators: readonly string[] = 
 
   check(schema, value, '');
   if (isObject(value) && Array.isArray(value.moves)) problems.push(...checkMoves(value.moves));
-  if (isObject(value)) problems.push(...checkForms(value.species), ...checkItems(value.items));
+  if (isObject(value)) problems.push(...checkForms(value.species), ...checkItems(value.items), ...checkSpeciesSprites(value));
   if (isObject(value)) {
     checkStory(value, maps, bad);
     const tilesets = Array.isArray(value.tilesets) ? value.tilesets : [];
@@ -284,6 +286,21 @@ export function validateProject(value: unknown, generators: readonly string[] = 
 }
 
 type Bad = (path: string, message: string) => void;
+
+/** A species' sprite must be one an atlas describes, in any tileset, so a drawing of it can be found wherever the player stands. */
+function checkSpeciesSprites(project: Record<string, unknown>): Problem[] {
+  if (!Array.isArray(project.species)) return [];
+  const drawn = new Set<string>();
+  if (Array.isArray(project.tilesets)) for (const t of project.tilesets) {
+    const sprites = isObject(t) && isObject(t.atlas) && Array.isArray(t.atlas.sprites) ? t.atlas.sprites : [];
+    for (const s of sprites) if (isObject(s) && typeof s.id === 'string') drawn.add(s.id);
+  }
+  const out: Problem[] = [];
+  project.species.forEach((s, i) => {
+    if (isObject(s) && typeof s.sprite === 'string' && /^[a-z][a-z0-9-]*$/.test(s.sprite) && !drawn.has(s.sprite)) out.push({ path: `species[${i}].sprite`, message: `no sprite has the id '${s.sprite}' in any tileset's atlas` });
+  });
+  return out;
+}
 
 /** What the schema cannot say: a zone has one table, and a level range runs upward. */
 function checkEncounters(tables: unknown, bad: Bad): void {

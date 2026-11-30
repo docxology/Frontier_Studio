@@ -21,11 +21,11 @@ The in-game interface, drawn over a finished frame and the same in all three vie
 | `screens/party.ts` | The party screen: one row each with a vigor bar and hue swatch, and a page of stats, moves and party actions. |
 | `screens/bag.ts` | The bag: held items with counts, an item page, and use on a party member outside battle. |
 | `screens/index.ts` | The index of every species of the project, gray until met, through the reveal. |
-| `screens/blob.ts` | `placeholderBlob`: a deterministic picture grown from a species id, used wherever a species is drawn. |
+| `screens/blob.ts` | `speciesPicture`: a species' own sprite when the project gave it one, else `placeholderBlob`, a deterministic picture grown from the species id; used wherever a species is drawn. |
 
 ## Before you change it
 
 - This layer may not import `rules`, `content` or `world`. Screens receive what they need through an `Env` object the page builds (`PartyEnv`, `BagEnv`, `IndexEnv`, `SettingsEnv`, `PauseEnv`); `runtime/pause-env.ts` builds the first three for the studio's playtest (through `studio/playtest/pause-env.ts`) and the exported player alike, and the player builds the settings one in `player/settings-env.ts`.
 - Input is a small type of its own (`MenuInput`, `DialogueInput`), edge-detected here. Gamepad and touch reach it as interface actions from [input](../input/README.md).
 - The language is a presentation concern: text is translated by key when shown, so recordings and digests never depend on it. A new piece of interface text needs a line in each built-in table, and its first word must be a namespace in `INTERFACE_NAMESPACES` (`src/core/textkeys.ts`), so a project's table may translate it.
-- Species have no drawn art; the blob is what stands in, and the reveal acts on it.
+- A species with a sprite is drawn from it; any other is drawn as the blob, which stands in. The reveal acts on both, and a species not yet met is drawn in gray.

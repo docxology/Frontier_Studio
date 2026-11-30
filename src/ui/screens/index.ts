@@ -1,7 +1,7 @@
 // The index: every species of the project in its order, gray until met. What is shown
 // follows what is known (seen, captured, mastered) through the same reveal ramp as
-// everything else, via `drawSprite`. There are no creature sprites yet, so each species
-// is drawn as a placeholder blob (blob.ts); the ramp acting on it is real, the picture is not.
+// everything else, via `drawSprite`. A species with a sprite of its own is drawn from it; any other is drawn as a
+// placeholder blob (blob.ts). The ramp acting on either is the real one.
 
 import { LINE_HEIGHT } from '../../render/font.ts';
 import { drawSprite } from '../../render/sprite.ts';
@@ -9,7 +9,7 @@ import { fillRect } from '../../render/text.ts';
 import type { GameState } from '../../sim/state.ts';
 import { createScreen, POP, push, STAY, type MenuItem, type MenuPanel, type MenuScreen } from '../menu.ts';
 import { t } from '../strings.ts';
-import { placeholderBlob } from './blob.ts';
+import { speciesPicture } from './blob.ts';
 import { swatchColor } from './party.ts';
 
 /** What the index shows of a species. The studio builds it from the project. */
@@ -38,10 +38,10 @@ export const rowLabel = (card: SpeciesCard, level: Level): string =>
 const ROW_SPRITE = 8;
 const BIG_SPRITE = 24;
 
-/** The placeholder picture for a species at its knowledge. An unmet species is built without its hue, so none can show. */
-export function drawSpecies(frame: Parameters<typeof drawSprite>[0], card: SpeciesCard, level: Level, value: number, x: number, y: number, size: number): void {
+/** The picture of a species at its knowledge: its own sprite, else the placeholder. An unmet species is built without its hue, so none can show. */
+export function drawSpecies(frame: Parameters<typeof drawSprite>[0], map: GameState['map'], card: SpeciesCard, level: Level, value: number, x: number, y: number, size: number): void {
   const known = level !== 'unmet';
-  drawSprite(frame, placeholderBlob(card.id, known ? card.hue : null, size), x, y, known ? value : 0, known ? (card.hue ?? 0) : 0);
+  drawSprite(frame, speciesPicture(map, card.id, card.hue, size, known), x, y, known ? value : 0, known ? (card.hue ?? 0) : 0);
 }
 
 /** Where a row's small picture is drawn, given the panel and the row's top. */
@@ -67,7 +67,7 @@ export function createIndexScreen(env: IndexEnv): MenuScreen {
       body: describe(card, level, value),
       items: [{ label: t('common.back'), onConfirm: () => POP }],
       draw: (frame, panel) => {
-        drawSpecies(frame, card, level, value, panel.x + 6, panel.bodyTop, BIG_SPRITE);
+        drawSpecies(frame, state.map, card, level, value, panel.x + 6, panel.bodyTop, BIG_SPRITE);
         if (level === 'captured' || level === 'mastered') fillRect(frame, panel.x + 36, panel.bodyTop + 2, 6, 6, swatchColor(card.hue));
       },
     });
@@ -87,9 +87,10 @@ export function createIndexScreen(env: IndexEnv): MenuScreen {
       for (let row = 0; row < s.rows; row++) {
         const card = env.species[s.scroll + row];
         if (!card) continue;
-        const { level, value } = levelOf(env.state(), card.id);
+        const now = env.state();
+        const { level, value } = levelOf(now, card.id);
         const at = rowSpriteAt(panel, panel.listTop + row * LINE_HEIGHT);
-        drawSpecies(frame, card, level, value, at.x, at.y, ROW_SPRITE);
+        drawSpecies(frame, now.map, card, level, value, at.x, at.y, ROW_SPRITE);
       }
     },
   });

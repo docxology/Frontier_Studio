@@ -66,7 +66,7 @@ export function classify(problem: Problem): Placement {
     case 'world':
       if (t[1] === 'start') return { workshop: 'map', label: t[2] ? `Start position: ${t[2]}` : 'Start position' };
       if (t[1] === 'maps') return { workshop: 'map', label: t[2] ? `World: map ${num(t[2])}` : 'World: map list' };
-      if (t[1] === 'regions') return { workshop: 'palette', label: t[2] ? `World region ${num(t[2])}${t[3] ? `: ${t[3]}` : ''}` : 'World regions' };
+      if (t[1] === 'regions') return { workshop: t[3] === 'music' ? 'sound' : 'palette', label: t[2] ? `World region ${num(t[2])}${t[3] ? `: ${t[3]}` : ''}` : 'World regions' };
       return { workshop: 'map', label: t.length > 1 ? `World: ${t.slice(1).join('.')}` : 'World' };
     case 'flags':
       return { workshop: 'story', label: t.length < 2 ? 'Flags' : t.length < 3 ? `Flag ${num(t[1])}` : `Flag ${num(t[1])}: ${rest.join('.')}` };
@@ -91,7 +91,7 @@ function classifyMapFile(file: string, t: string[]): Placement {
   const name = /^maps\/(.*)\.json$/.exec(file)?.[1] ?? file;
   const head = `Map ${name}`;
   if (t[0] === 'layers') return { workshop: 'map', label: t[2] === undefined ? `${head}: ${t[1] ?? 'layers'}` : `${head}: ${t[1]} row ${num(t[2])}` };
-  if (t[0] === 'regions') return { workshop: 'palette', label: t[1] === undefined ? `${head}: regions` : `${head}, region ${num(t[1])}${t[2] ? `: ${t[2]}` : ''}` };
+  if (t[0] === 'regions') return { workshop: t[2] === 'music' ? 'sound' : 'palette', label: t[1] === undefined ? `${head}: regions` : `${head}, region ${num(t[1])}${t[2] ? `: ${t.slice(2).join('.')}` : ''}` };
   return { workshop: 'map', label: t.length > 0 ? `${head}: ${t.join('.')}` : head };
 }
 

@@ -1,6 +1,6 @@
 # src/studio
 
-The workshops that edit a project, and what they share: the store that holds the open project, the undo stack, project files and folders, the validation panel and the shell. Nine workshops are live (and the guide, a card in the rail) (Playtest, Maps, Regions and reveal, Creatures, Moves, Dialogue and events, Encounters, Art, Export). How to use each is in the [handbook](../../docs/handbook/README.md); the design is in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md). Layer map: [src/README.md](../README.md).
+The workshops that edit a project, and what they share: the store that holds the open project, the undo stack, project files and folders, the validation panel and the shell. Ten workshops are live (and the guide, a card in the rail) (Playtest, Maps, Regions and reveal, Creatures, Moves, Dialogue and events, Encounters, Art, Sound, Export). How to use each is in the [handbook](../../docs/handbook/README.md); the design is in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md). Layer map: [src/README.md](../README.md).
 
 **Imports:** every layer except `app`. Not headless as a whole; each workshop keeps its logic in a headless `model.ts` and its page code in `index.ts`.
 
@@ -21,8 +21,11 @@ The workshops that edit a project, and what they share: the store that holds the
 | `art/model.ts`, `art/files.ts` | Pixel operations limited to one cell, palettes, atlases and the reveal preview; which art files changed and may be saved. |
 | `art/index.ts` | The Art workshop page: draw a 16-pixel cell, assign cells to tile kinds, import or start an atlas, fill in its provenance. |
 | `creatures/model.ts`, `creatures/placeholder.ts` | Reading and editing the roster as commands; the placeholder picture grown from a species id. |
+| `creatures/sprite.ts` | The species' sprite slot: the sprites the atlases hold, choosing one for a species, starting one (room, four cells, the sprite, its first pixels, the provenance note) as commands, and cutting its picture from the open images. |
+| `creatures/sprite-editor.ts` | The sprite part of the Creatures page: the choice, a pixel editor for the front and back, two frames each, the four frames side by side and the image's provenance fields. |
 | `creatures/index.ts` | The Creatures workshop page: species list, form, derived stats across levels, the hue wheel. |
 | `moves/model.ts`, `moves/index.ts` | Move edits as commands and the hue chart's arithmetic; the Moves workshop page. |
+| `sound/model.ts`, `sound/index.ts` | A region's music as data: reading it from the project or a map file, every edit as a command the music validator has accepted, notes as text, what the reveal lets a listener hear, the cues and a check without speakers; the Sound workshop page (listen at any exploration, piano roll, cues, WAV render). |
 | `export/model.ts`, `export/index.ts` | What the Export workshop asks the local server and how it shows the answer (check, sizes, groups, credits, write); the Export workshop page. Nothing in it builds a byte of an export. |
 | `encounters/model.ts`, `encounters/index.ts` | Table edits as commands, zone coverage, warnings and a seeded walk with the game's own roll; the Encounters workshop page. |
 | `map/model.ts`, `map/view.ts` | What each tool does to a map file as commands (the five layers and the two height modes, and `generateTerrain`, which replaces a map's terrain from a generator as one undo step); zoom, pan and pointer-to-tile arithmetic. |

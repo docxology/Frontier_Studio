@@ -15,7 +15,7 @@ import type { BattleAction, BattleEvent, BattleState, GameState } from '../sim/s
 import { TYPE_RATE } from './dialogue.ts';
 import { t } from './strings.ts';
 import { CLOSE, createScreen, menuOpen, MENU_BUTTONS, openMenu, topScreen, push, stepMenu, type MenuInput, type MenuItem, type MenuScreen, type MenuStack } from './menu.ts';
-import { placeholderBlob } from './screens/blob.ts';
+import { speciesPicture } from './screens/blob.ts';
 
 /** Seconds a finished line stays before the next one comes on its own; a confirm moves on sooner. */
 export const LINE_HOLD = 0.7;
@@ -374,11 +374,12 @@ export function stepBattleScreen(screen: BattleScreen, state: GameState, input: 
 
 // ---- The scene ---------------------------------------------------------------------
 
-function spriteFor(screen: BattleScreen, species: string, hue: number | null, size: number): Sprite {
-  const key = `${species}:${hue ?? 'gray'}:${size}`;
+/** The picture of a creature: its species' own sprite (the front for a foe, the back for the player's creature) or the placeholder. */
+function spriteFor(screen: BattleScreen, state: GameState, species: string, hue: number | null, size: number, met: boolean, side: 0 | 1): Sprite {
+  const key = `${species}:${hue ?? 'gray'}:${size}:${met}:${side}`;
   let sprite = screen.sprites.get(key);
   if (!sprite) {
-    sprite = placeholderBlob(species, hue, size);
+    sprite = speciesPicture(state.map, species, hue, size, met, side === 0 ? 'back' : 'front');
     screen.sprites.set(key, sprite);
   }
   return sprite;
@@ -397,7 +398,7 @@ function plateOf(screen: BattleScreen, state: GameState, side: 0 | 1, layout: Ba
     vigor: c.vigor,
     maxVigor: c.maxVigor,
     numbers: side === 0,
-    sprite: spriteFor(screen, c.species, met ? c.hue : null, layout.spriteSize),
+    sprite: spriteFor(screen, state, c.species, c.hue, layout.spriteSize, met, side),
     value: met ? Math.max(SIGHT_FLOOR, k.value) : SIGHT_FLOOR,
     hue: met ? (c.hue ?? 0) : 0,
   };

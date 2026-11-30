@@ -93,9 +93,11 @@ export interface AudioEngine {
   stopMusic(): void;
 }
 
-const SFX_LEVEL = 0.8;
-const MUSIC_LEVEL = 0.5;
-const SHIMMER_LEVEL = 0.6;
+export const SFX_LEVEL = 0.8;
+export const MUSIC_LEVEL = 0.5;
+export const SHIMMER_LEVEL = 0.6;
+/** The seed of the one second of white noise every noise voice reads, so every run (and every render to a file) sounds the same. */
+export const NOISE_SEED = 0x2545f491;
 
 /** A parameter that moves in straight lines to its targets, and knows where it is on the way. */
 interface Glide { value: number; target: number; from: number; start: number; end: number }
@@ -151,7 +153,7 @@ export function createAudioEngine(ctx: AudioContextLike, options: EngineOptions 
     // One second of white noise from a fixed generator, so every run sounds the same.
     const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = buffer.getChannelData(0);
-    let seed = 0x2545f491;
+    let seed = NOISE_SEED;
     for (let i = 0; i < data.length; i++) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       data[i] = seed / 0x80000000 - 1;

@@ -11,6 +11,7 @@ Sound and music as data, the pure functions that expand them into scheduled note
 | `reveal.ts` | `soundFor`: the exploration under the player becomes a low-pass cutoff, a voice count and a shimmer that never fall as exploration rises. |
 | `engine.ts` | `createAudioEngine`: plays cues and music on a context through volume, mute and cross-fade buses. The tune of a region comes from its `tuneFor` option, the built-in `tuneForRegion` by default. |
 | `hookup.ts` | `installAudio`: makes the engine on the first key or pointer input, subscribes it to the event bus, follows the volume and mute settings and the region, keeps the music scheduled, asks the page for the music of the region being entered (`regionMusic`) and offers an offline check of any cue. |
+| `render.ts` | `renderTunePcm`, `encodeWav`, `decodeWav`: a tune at an exploration value as mono samples and as a WAV file's bytes with no audio context (the engine's notes, envelopes, level and noise, the reveal's voices and shimmer, a one-pole low-pass at its cutoff), so music can be checked in Node and written to a file for checking without speakers. The same input gives the same bytes. |
 | `check.ts` | `renderCue`, `renderTune` and `measure`: render a cue, or the first pass of a tune (a region's music), offline and measure the samples, to check it without hearing it. |
 
 ## Region music

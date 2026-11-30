@@ -10,7 +10,7 @@ import { type MapFiles, loadWorld } from '../sim/load.ts';
 import { mapsOf } from '../sim/maps.ts';
 import { createGame } from '../sim/step.ts';
 import { applyStart } from './start.ts';
-import { type AtlasImage, bindArt } from '../world/art.ts';
+import { type AtlasImage, bindArt, bindCreatureArt } from '../world/art.ts';
 import { generatorNames } from '../world/generators/index.ts';
 
 export class ProjectError extends Error {
@@ -90,6 +90,18 @@ export function bootProject(stored: unknown, files: ProjectFiles = { maps: {} })
         } catch (error) {
           throw new ProjectError([{ path: `tilesets[${project.tilesets.indexOf(tileset)}].atlas`, message: error instanceof Error ? error.message : String(error) }]);
         }
+      }
+    }
+  }
+  // Species with a sprite of their own: bound to every map, so a creature is drawn the same wherever the player stands.
+  const speciesSprites = Object.fromEntries(project.species.flatMap(s => (s.sprite === undefined ? [] : [[s.id, s.sprite] as const])));
+  if (Object.keys(speciesSprites).length > 0) {
+    const atlases = project.tilesets.flatMap(t => (t.atlas && images[t.atlas.file] ? [{ spec: t.atlas, image: images[t.atlas.file]! }] : []));
+    for (const { map: loaded } of mapsOf(map)) {
+      try {
+        bindCreatureArt(loaded, speciesSprites, atlases);
+      } catch (error) {
+        throw new ProjectError([{ path: 'species', message: error instanceof Error ? error.message : String(error) }]);
       }
     }
   }

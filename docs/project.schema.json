@@ -739,6 +739,10 @@
             "minimum": 1,
             "maximum": 255
           },
+          "sprite": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
           "becomes": {
             "type": "object",
             "properties": {

@@ -164,6 +164,8 @@ export function projectSchema(version: number): Node {
           of: { kind: 'array', min: 0, max: 32, message: 'a list of up to 32 level and move pairs is required', items: object({ level: integer(2, 50, 'an integer from 2 to 50 is required'), move: { kind: 'ref', to: 'moves', message: 'a move id' } }) },
         },
         yield: { kind: 'optional', of: integer(1, 255, 'an integer from 1 to 255 is required') },
+        // Optional; absent means the generated placeholder. The id of a sprite of a tileset's atlas: its south cells draw the species from the front, its north cells from the back (docs/PROJECT_FORMAT.md, Species).
+        sprite: { kind: 'optional', of: idString },
         // Optional; absent means the species keeps its form. Changes when the player is attuned to a region of its hue (docs/RULES.md, Change of form).
         becomes: {
           kind: 'optional',

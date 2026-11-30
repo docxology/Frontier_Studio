@@ -49,7 +49,7 @@ The art is written all together or not at all. It is refused when any changed fi
 
 ## What it does not do
 
-- It does not edit sprites. A tileset's `atlas.sprites` list figures with walk frames for people and the player (`player.sprite`), and each frame is a named cell; draw the cells here and write the list by hand. A frame is a 16-pixel cell with see-through background and the figure's feet on its bottom row.
+- It does not start or list sprites. A tileset's `atlas.sprites` list figures with walk frames for people and the player (`player.sprite`), and each frame is a named cell; draw the cells here and write the list by hand. A creature's sprite is started and drawn in the [Creatures workshop](creatures.md), which adds its four cells to the atlas and draws them with these same tools, so a species' sprite shows up here as ordinary cells. A frame is a 16-pixel cell with see-through background and the figure's feet on its bottom row.
 - It does not set `edges` (variant cells for the sides of a tile that touch a different kind), `tall` (a kind that stands taller than its tile) or `roofed`. Assigning a cell keeps an existing `edges` setting; the variants are cells you name and the flag is written by hand.
 - It makes new atlases with 16-pixel cells; an existing atlas keeps the `size` it has.
 
