@@ -95,7 +95,7 @@ export function lanternReach() {
   glow(out, px, py, 60, hex('#fff0b0'), 0.35, 2);
   // The legend, with leader lines to the two circles and to the ground nobody has seen.
   const lx = 1040;
-  callout(out, 'Sight: how far looking takes you. It brings ground to one clear colour, and no further.', lx, 120, px + S * 16 * s * Math.cos(-0.5), py + S * 16 * s * Math.sin(-0.5), { scale: 2, maxWidth: 390, line: C.ember });
+  callout(out, 'Sight: how far looking takes you. It brings ground to one clear color, and no further.', lx, 120, px + S * 16 * s * Math.cos(-0.5), py + S * 16 * s * Math.sin(-0.5), { scale: 2, maxWidth: 390, line: C.ember });
   callout(out, 'A beacon you stand on reaches farther, strongest at its middle, and lifts ground all the way to the whole spectrum and its sheen.', lx, 290, px + R * 16 * s * Math.cos(-0.15), py + R * 16 * s * Math.sin(-0.15), { scale: 2, maxWidth: 390, line: C.goldDeep });
   callout(out, 'Beyond both, ground nobody has looked at stays coarse, misted and gray.', lx, 530, fx + 700, fy + 700, { scale: 2, maxWidth: 390, line: C.inkSoft });
   callout(out, 'You, standing on the beacon.', lx, 700, px + 8, py + 8, { scale: 2, maxWidth: 390, line: C.moss });

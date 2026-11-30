@@ -172,7 +172,7 @@ export function sprite(rows, palette) {
     for (let x = 0; x < width; x++) {
       const ch = rows[y][x] ?? '.';
       if (ch === '.' || ch === ' ') cells.push(null);
-      else if (!(ch in palette)) throw new Error(`sprite: no colour for '${ch}'`);
+      else if (!(ch in palette)) throw new Error(`sprite: no color for '${ch}'`);
       else cells.push(palette[ch]);
     }
   }
@@ -378,7 +378,7 @@ export { canvas };
 /** A transparent layer to draw a sprite into; `paste` lays it on a page, skipping the clear pixels. */
 export const layer = (w, h) => createFrame(w, h);
 
-/** Fill a polygon (even-odd, hard pixels). `paint` is a colour or `(x, y) => colour`. */
+/** Fill a polygon (even-odd, hard pixels). `paint` is a colour or `(x, y) => color`. */
 export function poly(f, pts, paint) {
   const ys = pts.map(p => p[1]);
   const y0 = Math.floor(Math.min(...ys));
@@ -401,7 +401,7 @@ export function poly(f, pts, paint) {
 /** True when the pixel of a layer is drawn. */
 export const solid = (f, x, y) => x >= 0 && y >= 0 && x < f.width && y < f.height && f.data[(y * f.width + x) * 4 + 3] !== 0;
 
-/** Colour a layer by a rule `(x, y, c) => colour` over its drawn pixels. */
+/** Colour a layer by a rule `(x, y, c) => color` over its drawn pixels. */
 export function recolor(f, rule) {
   for (let y = 0; y < f.height; y++) {
     for (let x = 0; x < f.width; x++) {

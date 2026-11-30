@@ -254,7 +254,7 @@ function colourBoxes(f, y0, h) {
     {
       n: 4,
       title: 'MIST MIX',
-      text: `t = clamp(${mist} mist + extra); the colour moves toward the mist gray by t`,
+      text: `t = clamp(${mist} mist + extra); the color moves toward the mist gray by t`,
       draw: (x, y) => {
         miniPlot(f, x, y, inner, 62, [{ color: P.ink2, fn: e => Math.min(1, mist * reveal(e).mist) }], { axis: '' });
         label(f, `t = ${mist} mist`, x + 6, y + 66, P.ink2, 2);
@@ -322,12 +322,12 @@ function invariants() {
     ['ends fixed', ['The ends are fixed'], lo.texels === 2 && lo.mist === 1 && lo.saturation === 0 && lo.hueSpan === 0 && lo.metallic === 0 && hi.texels === 16 && hi.mist === 0 && hi.saturation === 1 && hi.hueSpan === 360 && hi.metallic === 1, `e 0: ${lo.texels} ${lo.mist} ${lo.saturation} ${lo.hueSpan} ${lo.metallic}; e 1: ${hi.texels} ${hi.mist} ${hi.saturation} ${hi.hueSpan} ${hi.metallic}`],
     ['stages in order', ['Stages come in order'], starts.every((v, i) => i === 0 || v > starts[i - 1]) && starts[starts.length - 1] < 1, `${starts.map(n).join(' < ')} < 1`],
     ['one direction only', ['one direction'], sampled(e => reveal(e + 0.001).texels >= reveal(e).texels && reveal(e + 0.001).mist <= reveal(e).mist + 1e-9 && reveal(e + 0.001).saturation >= reveal(e).saturation - 1e-9 && reveal(e + 0.001).hueSpan >= reveal(e).hueSpan - 1e-9 && reveal(e + 0.001).metallic >= reveal(e).metallic - 1e-9, 0.001), '5 parameters, 1000 steps, none turns back'],
-    ['the order is fixed', ['The order is fixed'], texels8 <= satStart + tol && satFull <= hueStart + tol && mistClear <= hueStart + tol && hueFull <= metalStart + tol, `detail ${n(texels8)}, colour ${n(satStart)}, hues ${n(hueStart)}, metal ${n(metalStart)}`],
+    ['the order is fixed', ['The order is fixed'], texels8 <= satStart + tol && satFull <= hueStart + tol && mistClear <= hueStart + tol && hueFull <= metalStart + tol, `detail ${n(texels8)}, color ${n(satStart)}, hues ${n(hueStart)}, metal ${n(metalStart)}`],
     ['sketch is gray', ['Sketch start is exactly gray'], reveal(t.stages.sketch).saturation === 0, `saturation at ${n(t.stages.sketch)} is ${reveal(t.stages.sketch).saturation}`],
     ['mono has one hue', ['Mono shows only the signature hue'], sampled(e => e >= t.stages.spectrum || reveal(e).hueSpan === 0), `span 0 for every e below ${n(t.stages.spectrum)}`],
-    ['sight ends at one colour', ['Sight alone ends at one full colour'], atCap.saturation >= 1 - 1e-9 && atCap.hueSpan === 0 && cap < t.stages.spectrum, `cap ${cap.toFixed(3)}: saturation ${atCap.saturation}, span ${atCap.hueSpan}`],
+    ['sight ends at one color', ['Sight alone ends at one full color'], atCap.saturation >= 1 - 1e-9 && atCap.hueSpan === 0 && cap < t.stages.spectrum, `cap ${cap.toFixed(3)}: saturation ${atCap.saturation}, span ${atCap.hueSpan}`],
     ['e 1 changes only contrast', ['no highlight'], Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6, 'hue and saturation pass through unchanged'],
-    ['unexplored has no colour', ['An unexplored world'], un.coloured === 0, `${un.coloured} of ${un.total} pixels coloured, 3 views`],
+    ['unexplored has no color', ['An unexplored world'], un.coloured === 0, `${un.coloured} of ${un.total} pixels colored, 3 views`],
   ];
   const body = read('docs/REVEAL.md').split('## Invariants')[1].split('\n## ')[0];
   const bullets = body.split('\n').filter(l => l.startsWith('- **'));
@@ -366,7 +366,7 @@ function invariantList(f, y0, y1) {
 
 export function drawPlate2() {
   const f = canvas(PW, PH, P.paper);
-  plateFrame(f, 2, 'THE REVEAL CONTRACT ON ONE PAGE', 'one number per tile, e from 0 to 1, decides five parameters; every row below shares that axis', 'reveal() curves, drawTopDown tiles, applyReveal colours, checks run at draw time');
+  plateFrame(f, 2, 'THE REVEAL CONTRACT ON ONE PAGE', 'one number per tile, e from 0 to 1, decides five parameters; every row below shares that axis', 'reveal() curves, drawTopDown tiles, applyReveal colors, checks run at draw time');
 
   // Stage names over the hue plate.
   const stages = REVEAL_STAGES.map((s, i) => [s.name, i === 0 ? 0 : DEFAULT_TUNING.stages[s.name], i === REVEAL_STAGES.length - 1 ? 1 : DEFAULT_TUNING.stages[REVEAL_STAGES[i + 1].name]]);

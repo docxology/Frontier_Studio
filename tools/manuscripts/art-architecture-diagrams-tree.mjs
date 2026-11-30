@@ -191,8 +191,8 @@ function exportTrees() {
   para(out, 'It is not an installer or a signed application, and no browser engine is bundled.', xs[1] + 12, y, colW - 30, GRAY, 2);
   // Site.
   y = top + 66;
-  y = item(2, y, 'index.html  about.html', 'the landing page, and the licence', 'orange');
-  y = item(2, y, 'games/<id>/', `an export of each of the ${games.length} games, with its credits page, licence and notice, and a link back to all games`, 'orange');
+  y = item(2, y, 'index.html  about.html', 'the landing page, and the license', 'orange');
+  y = item(2, y, 'games/<id>/', `an export of each of the ${games.length} games, with its credits page, license and notice, and a link back to all games`, 'orange');
   y = item(2, y, 'studio/', 'the studio built statically, with its own copy of the games, so its game picker works', 'orange');
   y = item(2, y, 'pictures/', 'one picture of each game', 'orange');
   y = item(2, y, 'manuscripts/', 'the rendered papers, when they exist', 'orange');
