@@ -41,6 +41,7 @@ The workshops that edit a project, and what they share: the store that holds the
 | `playtest/tools.ts` | The tools as pure functions: carry a game across an edit, teleport, paint exploration, light beacons, set a flag, start a test battle, check a recording. |
 | `playtest/overlays.ts` | Overlays drawn over a finished top-down frame (collision, regions, exploration, sight, entities, encounters; collision and sight also mark ground levels and wall heights); never part of the game. |
 | `playtest/pause-env.ts` | Gives the pause menu's party, bag, index and settings screens the rules, the open project and the studio's settings store: binds the words to `runtime/pause-env.ts`, which the exported player uses too. Every change they make is a `MenuAction` handed to the page, which records it while recording; `rebuildPauseMenu` makes the open menu again after a language change. |
+| `playtest/display.ts` | What the Playtest draws by the studio's Settings rows: the heads-up display's options (the prompt and the ground display behind their rows, the prompt named for the device used last) and the words of the hint on show. Pure; the exported player's rows read the same shared pieces (`ui/device.ts`, `ui/notices.ts`). |
 | `playtest/fit.ts`, `playtest/guard.ts` | Whole-pixel canvas size for the stage; one tick of the loop that stops it once on an error instead of every frame. |
 
 ## Before you change it

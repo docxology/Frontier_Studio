@@ -15,6 +15,7 @@ import { GLYPH_H, LINE_HEIGHT } from '../render/font.ts';
 import type { Frame } from '../render/frame.ts';
 import { drawLines, fillRect, wrapText } from '../render/text.ts';
 import type { EventBus } from '../sim/events.ts';
+import { target } from '../sim/interact.ts';
 import type { GameState } from '../sim/state.ts';
 import { growthLines } from './growth.ts';
 import { t } from './strings.ts';
@@ -127,6 +128,36 @@ export function createHints(seen: () => readonly string[], remember: (id: HintId
       current = next;
       shown = 0;
       at = { viewChanges: c.viewChanges, interactions: c.interactions, menuOpens: c.menuOpens };
+    },
+  };
+}
+
+/** What the hints watch, counted from the game's steps; one per game, made again when a game begins. */
+export interface HintWatch {
+  /** Say whether the pause menu is open this step; each opening counts once. */
+  menu(open: boolean): void;
+  /** Count one step of play. `interacted` is true when the player used something faced; `busy` when something else holds their attention. Ends the hints' clock once every hint has been seen. */
+  step(state: GameState, dt: number, busy: boolean, interacted: boolean): void;
+}
+
+/** Counts time played, tiles walked, view changes, things used and menu openings from `first` on, and feeds `hints` (unless `allSeen()`). */
+export function createHintWatch(first: GameState, hints: Hints, allSeen: () => boolean): HintWatch {
+  const counts = { played: 0, walked: 0, viewChanges: 0, interactions: 0, menuOpens: 0, view: first.view, x: first.player.x, y: first.player.y, menu: false };
+  return {
+    menu(open) {
+      if (open && !counts.menu) counts.menuOpens++;
+      counts.menu = open;
+    },
+    step(state, dt, busy, interacted) {
+      counts.played += dt;
+      const moved = Math.hypot(state.player.x - counts.x, state.player.y - counts.y);
+      if (moved < 2) counts.walked += moved; // a jump (a warp, a load) is not walking
+      counts.x = state.player.x;
+      counts.y = state.player.y;
+      if (state.view !== counts.view) counts.viewChanges++;
+      counts.view = state.view;
+      if (interacted) counts.interactions++;
+      if (!allSeen()) hints.step({ dt, busy, played: counts.played, walked: counts.walked, viewChanges: counts.viewChanges, facing: target(state) !== null, interactions: counts.interactions, menuOpens: counts.menuOpens });
     },
   };
 }

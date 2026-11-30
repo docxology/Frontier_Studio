@@ -25,7 +25,7 @@ import { regionKey } from '../core/textkeys.ts';
 import { accessOptions } from '../reveal/access.ts';
 import { PLAYER_LANGUAGE_KEY, SETTINGS_KEY, chooseStart } from './language.ts';
 import { createGate, fitCanvas, isStartKey, wantsPointerLock } from './page.ts';
-import { createDeviceTracker, hintWords, interactLabel } from './device.ts';
+import { createDeviceTracker, hintWords, interactLabel } from '../ui/device.ts';
 import { createKeyCapture, createKeysScreen } from './keys-screen.ts';
 import { createPauseController } from './pause.ts';
 import { createPlayerSaves } from './saves.ts';
@@ -41,7 +41,7 @@ import { applyMenuAction, difficultyPosition } from '../sim/menu-actions.ts';
 import { createBattleSession } from '../ui/battle-session.ts';
 import type { MenuScreen } from '../ui/menu.ts';
 import { createAnnouncer, describeBattle, describeScreen } from '../ui/announce.ts';
-import { HINTS, createHints, drawHint, hintText, createNotices } from '../ui/notices.ts';
+import { HINTS, createHintWatch, createHints, drawHint, hintText, createNotices } from '../ui/notices.ts';
 import { createSpeaker } from '../ui/speech.ts';
 import { createPauseMenu } from '../ui/screens/pause.ts';
 import { getLanguage, localizeSpeech, onLanguage, setLanguage, setProjectStrings, t, tr, viewLabel } from '../ui/strings.ts';
@@ -251,7 +251,7 @@ async function main(): Promise<void> {
 
   // The first minute's hints (src/ui/notices.ts): each once, when its moment comes, in the terms of the device in use.
   const hints = createHints(() => settings.get().hintsSeen, id => settings.update({ hintsSeen: [...settings.get().hintsSeen, id] }));
-  const counts = { played: 0, walked: 0, viewChanges: 0, interactions: 0, menuOpens: 0, view: game.state.view, x: game.state.player.x, y: game.state.player.y, menu: false };
+  const watch = createHintWatch(game.state, hints, () => HINTS.every(id => settings.get().hintsSeen.includes(id)));
   const hintWordsNow = (): string | null => {
     const shown = hints.current;
     return shown === null ? null : hintText(shown, device.device, hintWords(device.device, settings.get().bindings, game.state.view, t('touch.switchView')));
@@ -347,12 +347,11 @@ async function main(): Promise<void> {
         if (padIntent.axisX !== 0 || padIntent.axisY !== 0 || padIntent.turn !== 0 || padIntent.sprint === true || padIntent.toggleView || padIntent.setView !== undefined) device.see('pad');
         const intent = scaleTurn(mergeIntents(keyboard.read(view), padIntent, pointer.read(), touch.read(view), { ...IDLE, interact: ui.interact }), settings.get());
         if (pause.tick(STEP, ui.menu)) {
-          if (!counts.menu) counts.menuOpens++;
-          counts.menu = true;
+          watch.menu(true);
           owed -= STEP;
           continue;
         }
-        counts.menu = pause.open;
+        watch.menu(pause.open);
         if (!walksOnGround(view)) pointer.release();
         const faced = target(state) !== null;
         step(state, battle.shape(speaker.takeConfirm() ? { ...intent, confirm: true } : intent, STEP), STEP);
@@ -360,17 +359,7 @@ async function main(): Promise<void> {
         notices.release(!speaker.open && !pause.open && !isBusy(state) && state.battle === null, lines => speaker.say(lines, views.slot(state.view).frame.width, null));
         saves.tick(STEP);
         // What the hints watch: time played, tiles walked, view changes, things used and the pause menu.
-        counts.played += STEP;
-        const moved = Math.hypot(state.player.x - counts.x, state.player.y - counts.y);
-        if (moved < 2) counts.walked += moved; // a jump (a warp, a load) is not walking
-        counts.x = state.player.x;
-        counts.y = state.player.y;
-        if (state.view !== counts.view) counts.viewChanges++;
-        counts.view = state.view;
-        if (intent.interact === true && faced) counts.interactions++;
-        if (!HINTS.every(id => settings.get().hintsSeen.includes(id))) {
-          hints.step({ dt: STEP, busy: speaker.open || pause.open || isBusy(state) || state.battle !== null, played: counts.played, walked: counts.walked, viewChanges: counts.viewChanges, facing: target(state) !== null, interactions: counts.interactions, menuOpens: counts.menuOpens });
-        }
+        watch.step(state, STEP, speaker.open || pause.open || isBusy(state) || state.battle !== null, intent.interact === true && faced);
         owed -= STEP;
       }
       draw();

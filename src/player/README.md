@@ -12,7 +12,6 @@ The page an exported game runs: it fetches `./project.json`, the map files, the 
 | `pause.ts` | The pause menu as a controller a Node test can drive (`createPauseController`): Tab or P opens it, keys and the levels a pad or touch shows step it, a blocking screen stops the world, it draws over a finished frame, `rebuild` makes its screens again after a language change, and an `intercept` takes a key for something else (the key list waiting for a new key). |
 | `saves.ts` | Saved games: `createPlayerSaves` decides what the start card offers (fresh, a save to continue, or a save that cannot be used, with a sentence), keeps the game autosaved once the player has chosen, and is what the Save screen saves and clears through. The player's saves live under `SAVE_PREFIX`, apart from the studio's. |
 | `keys-screen.ts` | The key list of Settings: every action with its keys, a row to change one (`createKeyCapture` takes the next key), Reset. |
-| `device.ts` | `createDeviceTracker`: which device was used last, and `hintWords` / `interactLabel`: what to call its buttons, from the input layer's tables and the player's own bindings. |
 | `settings-env.ts` | `playerSettingsEnv`: what the Settings screen of `ui/screens/settings.ts` reads and writes, meeting the settings store and the language in use in one pure place. |
 
 ## Before you change it

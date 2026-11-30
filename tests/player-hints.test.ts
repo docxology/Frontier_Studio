@@ -1,11 +1,11 @@
 // A first minute that teaches itself (Q-15): at most four hints, each once when its moment comes, in the words of the
 // device in use, remembered in the game's own settings; a returning player sees none, and a Settings row shows them
-// again. The moments are decided in Node (src/ui/notices.ts, src/player/device.ts); the page tests run the exported
+// again. The moments are decided in Node (src/ui/notices.ts, src/ui/device.ts); the page tests run the exported
 // player and read what it said.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { DEFAULT_BINDINGS } from '../src/input/bindings.ts';
-import { hintWords } from '../src/player/device.ts';
+import { hintWords } from '../src/ui/device.ts';
 import { playerSettingsKey } from '../src/settings/store.ts';
 import { HINT_GAP, HINT_MAX, HINT_MIN, HINTS, createHints, hintText, type HintContext, type HintDevice, type HintId } from '../src/ui/notices.ts';
 import { INTERFACE_TABLES, setLanguage } from '../src/ui/strings.ts';
