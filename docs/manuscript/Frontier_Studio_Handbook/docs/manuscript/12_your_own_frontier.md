@@ -62,6 +62,8 @@ A finished game can be exported as a page of its own that any web host serves, p
 
 Whatever you hand to people, tell them what the page is: the whole game, with saves that live in the browser they play in. A game played on one phone is not on another, and clearing a browser's site data clears it, which is worth saying once.
 
-If you want to know why the code has layers, why the rules are data and why the reveal is a single function, that is the other manuscript in this repository, the technical paper on the architecture. It is the companion to this book, which is the one for the person holding the controls.
+If you want to know why the code has layers, why the rules are data and why the reveal is a single function, that is the other manuscript, the technical paper on the architecture, archived at <https://doi.org/{{ARCHITECTURE_DOI}}>. It is the companion to this book, which is the one for the person holding the controls.
+
+This book is version {{VERSION}}, archived at <https://doi.org/{{HANDBOOK_VERSION_DOI}}>; <https://doi.org/{{HANDBOOK_DOI}}> always leads to its newest version.
 
 The glossary that follows gathers the book's terms in one place.

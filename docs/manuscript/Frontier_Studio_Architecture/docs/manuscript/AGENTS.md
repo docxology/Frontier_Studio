@@ -46,7 +46,7 @@ architecture paper.
 - **Pages.** `config.yaml` turns off a page break after each section; the paper runs on. Tables name tests and files in
   short forms and give wide columns to code, because a code span does not break at a hyphen.
 - **`config.yaml`** carries the version as `{{VERSION}}`, hydrated from `package.json`;
-  `release_status` stays `unreleased` until a release has a record.
+  `release_status` is `unreleased` until a release has a record, and `released` with that record's DOIs.
 - **Everything is original.** No franchise or commercial game names anywhere; say "creature-collecting
   adventure" and "first-person view". The check refuses names its digest list recognizes.
 - **Render after a change** with `python3 tools/manuscripts/build.py architecture`; the check

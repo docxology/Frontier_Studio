@@ -107,7 +107,7 @@ constant. A test in `tests/manuscripts.test.ts` should compare it with its sourc
 - **an unlabelled display equation**, a section that does not start with a level-one heading, and a section file whose
   name is not `NN_name.md`;
 - **a config that disagrees with the repository**: the version fields must be `{{VERSION}}` (or equal
-  `package.json`'s), `release_status` must be `unreleased`, the author must be Daniel Ari Friedman, a title must exist,
+  `package.json`'s), `release_status` must be `unreleased` with empty publication fields, or `released` with the published version, both DOIs and the record's address, the author must be Daniel Ari Friedman, a title must exist,
   and no other token may appear;
 - **a name the franchise patterns catch** in any text file of a manuscript. The repository names no one else's game, so
   the committed list, `tools/manuscripts/franchise.sha256`, holds only SHA-256 digests of plain one-to-three word

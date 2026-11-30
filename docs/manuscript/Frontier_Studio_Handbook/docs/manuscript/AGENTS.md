@@ -25,8 +25,8 @@ handbook.
   heading carrying a `{#sec:...}` label.
 - **The look lives in `preamble.md`** and uses only packages the template already loads. Change a
   face by changing its two lines there, and render to see it.
-- **`config.yaml`** carries the version as `{{VERSION}}`; `release_status` stays `unreleased` until
-  a release has a record.
+- **`config.yaml`** carries the version as `{{VERSION}}`; `release_status` is `unreleased` until
+  a release has a record, and `released` with that record's DOIs.
 - **Everything is original.** No franchise or commercial game names anywhere, in any chapter, title
   or caption; say "creature-collecting adventure" and "first-person view".
 - **Render after a change** with `python3 tools/manuscripts/build.py handbook`; the check
