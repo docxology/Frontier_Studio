@@ -3,8 +3,8 @@
 # The docxology/template renderer loads this file with yaml.safe_load for the title page and the
 # publication metadata. The version is the one token the build resolves here, from package.json, in
 # the copy the renderer reads; tools/manuscripts/hydrate.py writes it. Every other value is literal.
-# `node tools/manuscripts/facts.mjs --check handbook` enforces the rest: release_status stays
-# unreleased until a release has a record.
+# `node tools/manuscripts/facts.mjs --check handbook` enforces the rest: release_status is
+# unreleased until a release has a record, and released with that record's DOIs.
 
 paper:
   title: "The Frontier Handbook"
@@ -29,12 +29,12 @@ authors:
       - "FractiAI"
 
 publication:
-  release_status: "unreleased"
+  release_status: "released"
   intended_version: "0.1.0"
-  last_published_version: ""
-  doi: ""
-  version_doi: ""
-  version_record: ""
+  last_published_version: "0.1.0"
+  doi: "10.5281/zenodo.24690127"
+  version_doi: "10.5281/zenodo.24690128"
+  version_record: "https://zenodo.org/records/24690128"
   github_repository: "docxology/Frontier_Studio"
   repository_url: "https://github.com/docxology/Frontier_Studio"
   journal: ""

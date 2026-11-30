@@ -133,7 +133,7 @@
 \protected\def\breakseq#1{\seqsplit{#1}}
 \protected\def\breaktt#1{\begingroup\ttfamily\seqsplit{#1}\endgroup}
 \title{Frontier Studio}
-\author{Daniel Ari Friedman\\\footnotesize{FractiAI}\\\footnotesize{Active Inference Institute}\\\footnotesize{\href{https://orcid.org/0000-0001-6232-9096}{ORCID: 0000-0001-6232-9096}} \\and Pru Mendez\\\footnotesize{FractiAI}}
+\author{Daniel Ari Friedman\\\footnotesize{FractiAI}\\\footnotesize{Active Inference Institute}\\\footnotesize{\href{https://orcid.org/0000-0001-6232-9096}{ORCID: 0000-0001-6232-9096}} \\and Pru Mendez\\\footnotesize{FractiAI} \\ \footnotesize{DOI: \href{https://doi.org/10.5281/zenodo.24690125}{10.5281/zenodo.24690125}}}
 \date{\today}
 
 % Mathematics. The template expects the theorem environments and listings to be declared here,
@@ -226,7 +226,8 @@
       {\sffamily\fontsize{14}{19}\selectfont\color{coversub} One Simulation, Three Views, and a Reveal That Rewards Exploration\par}}}}}%
     \AtPageLowerLeft{\raisebox{0.030\paperheight}{\makebox[\paperwidth][c]{\parbox{0.86\paperwidth}{\centering\color{white}
       {\normalsize\bfseries Daniel Ari Friedman\textsuperscript{1,2}\quad\textperiodcentered\quad Pru Mendez\textsuperscript{1}\par}\vspace{0.25em}
-      {\footnotesize \textsuperscript{1}FractiAI\quad \textsuperscript{2}Active Inference Institute\quad\textperiodcentered\quad \@date\par}}}}}}%
+      {\footnotesize \textsuperscript{1}FractiAI\quad \textsuperscript{2}Active Inference Institute\quad\textperiodcentered\quad \@date\par}\vspace{0.2em}
+      {\footnotesize\ttfamily doi:10.5281/zenodo.24690125\par}}}}}}%
   \null\clearpage
   \frontierplate{fig_ar_plate1.png}\frontierplate{fig_ar_plate2.png}\frontierplate{fig_ar_plate3.png}}
 \makeatother
@@ -662,7 +663,7 @@ pictures.}\label{fig:frame}
 
 \subsection{Layers and their import rules}\label{sec:layers}
 
-The source under \texttt{src/} is 228 files, about 39615 lines, in 18
+The source under \texttt{src/} is 228 files, about 39619 lines, in 18
 layers, one for each folder. The layers and the imports each may make
 are the data of one table, and the claim about structure is a claim
 about that table (tbl.~\ref{tbl:layers}; fig.~\ref{fig:layers}).
@@ -2941,7 +2942,7 @@ of the games runs the command-line test on each folder under
 \texttt{games/}, and the export check exports every game and every
 skeleton twice and requires the two to be identical and to hold no
 studio code. A check that cannot run prints a skip, and a skip is never
-a pass. The suite declares 1657 tests in 142 files, a static count of
+a pass. The suite declares 1675 tests in 143 files, a static count of
 declarations; the runner's count is higher.
 
 Continuous integration is local, a recorded decision. A second command
@@ -3290,11 +3291,31 @@ touched. The site of this repository is published that way at
 \url{https://docxology.github.io/Frontier_Studio/}. A site on a Pages
 host is public even when the repository is private, as this one is, so
 the pages, the credits and any source link are checked before
-publishing. That the site is published says nothing about how it looks
-in a browser: the checks above ran in Node, so that a browser accepts
-the worker and the manifest, offers to install a game and starts it with
-the network off is not shown, and a written look at it in real browsers
-is still to be done (sec.~\ref{sec:evidence-gaps}).
+publishing. The checks above ran in Node. In one desktop browser the
+worker was seen to register, to cache the game's files, to start the
+game with the server stopped, and, when asked to look for an update, to
+replace an older build's cache with a newer one's; a phone, an installed
+game and other browsers are still to be looked at
+(sec.~\ref{sec:evidence-gaps}).
+
+\subsection{A game in its own repository}\label{sec:incubated}
+
+A game need not live in this repository. A folder under \texttt{games/}
+may be a git submodule, read from the repository's list of submodules
+without running git; such a game is called incubated. When its files are
+present the studio lists it, opens it and runs every command on it. The
+gate, the manuscripts' counts and the public site take only the games
+tracked here, so they give the same result whether the submodule is
+fetched or not, and a test holds both states with a fixture root. One
+command presses an incubated game out: the export dressed as the site
+dresses a game, the desktop folder beside it, and an index naming the
+game's version, the studio commit and a digest of every file, the same
+bytes twice. Pushed as the pages branch of the game's own repository,
+that folder is the game played from a link with nothing of the studio in
+it. \textbf{Held in} \texttt{tools/games.mjs} and
+\texttt{tools/press.mjs}. \textbf{Checked by}
+\breaktt{tests/games.test.ts} and \breaktt{tests/press.test.ts}.
+\textbf{Not shown:} a pressed game served from a real host.
 
 \section{Limitations and future work}\label{sec:limitations}
 
@@ -3331,12 +3352,15 @@ desktop folder have not been exercised in a real browser. The exported
 player's start card, saved games, pause menu, hints, touch layout and
 text channel for a screen reader, and the public site with its manifests
 and workers, have been checked in Node against stand-ins for the
-browser; the site is published (sec.~\ref{sec:site}), but no written
-look at the player or the studio in real browsers exists, no screen
-reader has read the player's page, and no phone has installed a game or
-played one with the network off. The staged battles are held by tests
-that measure where the creatures stand against the message box, and have
-not been looked at by eye.
+browser. A written look in one desktop browser now exists, in the
+testing guide: the studio's workshops and guide open, the site's worker
+registers, caches a game and starts it with the server stopped, an older
+build is replaced by a newer one, and the player's start card, pause
+menu, saved game and Settings rows were read through its text channel.
+No screen reader has spoken the player's page, and no phone has
+installed a game or played one with the network off. The staged battles
+are held by tests that measure where the creatures stand against the
+message box, and have not been looked at by eye.
 
 \textbf{The toolchain.} The minimum Node version, 24, is the version
 that the clean-export run of the gate requires, exactly, and that run
@@ -3426,20 +3450,25 @@ GPU.
 
 \section{Availability}\label{sec:availability}
 
-This paper describes version 0.1.0 of Frontier Studio, which is
-unreleased. The games are playable in a browser, with nothing to
-install, at \url{https://docxology.github.io/Frontier_Studio/}: the page
-lists every game and each plays from its link on a computer or a phone.
-The source repository is private; the source is available from the
-author. All of it is under the Apache License 2.0: the studio, the
-engine, the tools, the documents, and the games, art, text and data
-under \texttt{games/} and \texttt{templates/}. The license text is in
-\texttt{LICENSE} and the notice in \texttt{NOTICE} at the root, and
-every export, desktop folder and site carries both. The license was
-chosen because it allows forks, including proprietary ones, grants
-patent rights explicitly, and asks only that the license and notice
-travel with what is passed on. A game made with the studio belongs to
-its maker; only the engine files it ships carry these terms.
+This paper describes version 0.1.0 of Frontier Studio. It is archived at
+\url{https://doi.org/10.5281/zenodo.24690126}, and
+\url{https://doi.org/10.5281/zenodo.24690125} always leads to its newest
+version. Its companion, \emph{The Frontier Handbook}, tells the same
+games to the person holding the controls, and is archived at
+\url{https://doi.org/10.5281/zenodo.24690127}. The games are playable in
+a browser, with nothing to install, at
+\url{https://docxology.github.io/Frontier_Studio/}: the page lists every
+game and each plays from its link on a computer or a phone. The source
+repository is private; the source is available from the author. All of
+it is under the Apache License 2.0: the studio, the engine, the tools,
+the documents, and the games, art, text and data under \texttt{games/}
+and \texttt{templates/}. The license text is in \texttt{LICENSE} and the
+notice in \texttt{NOTICE} at the root, and every export, desktop folder
+and site carries both. The license was chosen because it allows forks,
+including proprietary ones, grants patent rights explicitly, and asks
+only that the license and notice travel with what is passed on. A game
+made with the studio belongs to its maker; only the engine files it
+ships carry these terms.
 
 A person with the source can check the claims directly. Every statement
 of the paper names the file that holds it and the test or gate that

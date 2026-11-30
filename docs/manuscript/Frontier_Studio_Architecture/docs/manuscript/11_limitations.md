@@ -18,8 +18,7 @@ the game is well balanced: the starter's scripted playthrough loses many battles
 Sound has not been heard, and pointer lock, the gamepad, touch on a phone, the file pickers, comfort settings, stage marks,
 the metallic glint and the desktop folder have not been exercised in a real browser. The exported player's start card, saved
 games, pause menu, hints, touch layout and text channel for a screen reader, and the public site with its manifests and workers,
-have been checked in Node against stand-ins for the browser; the site is published ([@sec:site]), but no written look at the
-player or the studio in real browsers exists, no screen reader has read the player's page, and no phone has installed a game or
+have been checked in Node against stand-ins for the browser. A written look in one desktop browser now exists, in the testing guide: the studio's workshops and guide open, the site's worker registers, caches a game and starts it with the server stopped, an older build is replaced by a newer one, and the player's start card, pause menu, saved game and Settings rows were read through its text channel. No screen reader has spoken the player's page, and no phone has installed a game or
 played one with the network off. The staged battles are held by tests that measure where the creatures stand against the message
 box, and have not been looked at by eye.
 

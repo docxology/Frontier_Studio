@@ -96,7 +96,8 @@ xcolor, hyperref, cleveref, natbib).
       {\sffamily\fontsize{14}{19}\selectfont\color{coversub} One Simulation, Three Views, and a Reveal That Rewards Exploration\par}}}}}%
     \AtPageLowerLeft{\raisebox{0.030\paperheight}{\makebox[\paperwidth][c]{\parbox{0.86\paperwidth}{\centering\color{white}
       {\normalsize\bfseries Daniel Ari Friedman\textsuperscript{1,2}\quad\textperiodcentered\quad Pru Mendez\textsuperscript{1}\par}\vspace{0.25em}
-      {\footnotesize \textsuperscript{1}FractiAI\quad \textsuperscript{2}Active Inference Institute\quad\textperiodcentered\quad \@date\par}}}}}}%
+      {\footnotesize \textsuperscript{1}FractiAI\quad \textsuperscript{2}Active Inference Institute\quad\textperiodcentered\quad \@date\par}\vspace{0.2em}
+      {\footnotesize\ttfamily doi:10.5281/zenodo.24690125\par}}}}}}%
   \null\clearpage
   \frontierplate{fig_ar_plate1.png}\frontierplate{fig_ar_plate2.png}\frontierplate{fig_ar_plate3.png}}
 \makeatother

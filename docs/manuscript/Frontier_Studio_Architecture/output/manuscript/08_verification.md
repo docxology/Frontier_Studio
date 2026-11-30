@@ -157,7 +157,7 @@ come out in a fixed order. The
 check of the games runs the command-line test on each folder under `games/`, and the export check exports every game and
 every skeleton twice and requires the two to be identical and to hold no studio code. A check that cannot run prints a
 skip, and a skip is never a pass.
-The suite declares 1657 tests in 142 files, a static count of declarations; the runner's count is
+The suite declares 1675 tests in 143 files, a static count of declarations; the runner's count is
 higher.
 
 Continuous integration is local, a recorded decision. A second command exports the committed tree of one revision into a
