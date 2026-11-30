@@ -43,14 +43,14 @@ export const FIGURES = {
   'fig_hb_screen_tour.png': 'The real first-person view with its heads-up display numbered: compass, corner map, region and bar, lens, reticle and prompt.',
   'fig_hb_hands.png': 'A keyboard, a gamepad and a phone drawn as friendly objects, with the keys and buttons the game reads, matching src/input.',
   'fig_hb_pause_settings.png': 'The real pause menu of a game played from a link, and its Settings screen at the top of its list and scrolled to the foot.',
-  'fig_hb_kept.png': 'What a game played from a link keeps, only the settings, beside what the studio\'s Playtest keeps, the place you stand.',
+  'fig_hb_kept.png': 'What a game played from a link keeps, its settings and the place you stand, beside what the studio\'s Playtest keeps.',
   'fig_hb_basket.png': 'A game as a picnic basket: maps, creatures, words and pictures, with a fork beside it for copying.',
   'fig_hb_spot_lantern_moth.png': 'A lantern in the dark with moths round its glass, the glossary\'s beacon.',
   // ---- The architecture paper's own pictures (tools/manuscripts/art-architecture.mjs) ----
   'fig_ar_cover.png': 'The architecture paper cover: a panorama of one game swept from Unseen to Metallic, and below the title panel one game state drawn by the real top-down, chase and first-person views with the cameras\' fans and the five reveal curves on the same exploration axis.',
   'fig_ar_plate1.png': 'Plate 1, the system at a glance: the layers of src/ as read from tools/boundaries.mjs with their file and line counts, the three seams, the games that feed them, the path of a frame and a step, the gate, the tools and the evidence.',
   'fig_ar_plate2.png': 'Plate 2, the reveal contract on one page: the five ramps of reveal() on one exploration axis with the stage starts and the sight cap, real top-down tiles at twenty-one exploration values, the four lines of the colour function, and the invariants as checks run when the page is drawn.',
-  'fig_ar_plate3.png': 'Plate 3, one state, three views, three games: each shipped game drawn by the top-down, chase and first-person views from one state at a radial reveal, with plan and elevation insets of each camera, the parity guarantee and the frame sizes.',
+  'fig_ar_plate3.png': 'Plate 3, one state, three views, every game: each shipped game drawn by the top-down, chase and first-person views from one state at a radial reveal, with plan and elevation insets of each camera, the parity guarantee and the frame sizes.',
   // ---- The architecture paper's diagrams (tools/manuscripts/art-architecture-diagrams.mjs): fig_ar_*.png ----
   'fig_ar_bands.png': 'The stage partition of exploration: the five stages as bands, where sight stops and deeds take over, and the five ramps of reveal() drawn on the same axis.',
   'fig_ar_colour.png': 'What happens to one pixel between a texture sample and the frame: hue window, saturation, lightness and glint, mist, with the parameter or view input that each step takes.',

@@ -92,19 +92,22 @@ headless layer runs in Node is therefore shown by the tests that load and run it
 invariant alone.
 
 \begin{proposition}[What the gate decides]\label{prop:gate}
-Let \(M(f)\) be the set of specifiers that the gate's import pattern matches in file \(f\): imports and re-exports whose
-\texttt{from} clause is on the line of the keyword, and dynamic imports with a literal specifier. The \texttt{layers} check of
-\texttt{tools/check.mjs} reports no problem if and only if every file under \texttt{src/} lies in a listed layer, every
-specifier in every \(M(f)\) is relative, ends in \texttt{.ts} and respects \defref{def:layers}, and every file of a headless layer
-satisfies \invref{inv:headless}.
+Let \(M(f)\) be the set of specifiers that the gate's import reader finds in file \(f\): every import and re-export, on one line
+or over many, every import of a module for its effects, and every dynamic import with a literal specifier. The \texttt{layers}
+check of \texttt{tools/check.mjs} reports no problem if and only if every file under \texttt{src/} lies in a listed layer, no
+dynamic import has a specifier that is not a literal, every specifier in every \(M(f)\) is relative, ends in \texttt{.ts} and
+respects \defref{def:layers}, and every file of a headless layer satisfies \invref{inv:headless}.
 \end{proposition}
 
-The statement is exactly as strong as the pattern. Of the {{IMPORT_STATEMENTS}} import and re-export statements of the tree,
-{{IMPORTS_UNSEEN_BY_GATE}} spread their list over several lines and put the \texttt{from} clause on a later one; the pattern does not match
-them. A stricter scan written for this paper, which reads those too, finds no violation among them, so the rule holds of the
-whole tree now. The gate would not notice a new multi-line import that broke it, and the exporter, which follows imports to find
-the files a game needs, reads the same single-line shape; the convention that keeps both sound is a comment at the top of the
-file that most needs it, and no check holds it.
+The statement is exactly as strong as the reader. The gate and the exporter, which follows imports to find the files a game
+needs, share one reader, a small tokenizer in `tools/imports.mjs` that skips comments, strings and templates and does not
+mistake a property named `import` for a statement. The tree has {{IMPORT_STATEMENTS}} import and re-export statements, and the
+gate reads every one of them wherever its clause falls. **Held in** `tools/boundaries.mjs` and `tools/imports.mjs`. **Checked
+by** `tests/layers.test.ts`, which compares the reader with the imports that TypeScript's own pre-processor finds in every file
+of `src/` and `tests/`, and which shows that a forbidden import, a forbidden re-export, an outside package, a missing ending and
+a dynamic import with no literal file each fail the gate, split over lines or not. **Not shown:** that the tokenizer is a parser.
+It would mistake a regular expression it took for division, and the comparison with TypeScript holds only for the files that
+exist; and a file read at run time by a computed path, with no import, is outside the reader.
 
 The rule is a decision about what each layer may know, in the sense of Parnas [@parnas1972]. The reveal imports only the
 base, so the contract that decides every picture cannot depend on a map or a view; the rules layer imports only the base, so
@@ -113,7 +116,9 @@ world, so the limits on wall height that a map file may state are written in bot
 Because the headless layers run in Node, tests can draw all three views and compare pixels. Two layers exist for reuse.
 The `engine` layer is one file of re-exports that nothing under `src/` imports: a program of its own boots a game, steps it,
 draws it with any of the three views and replays it through that one module, and a test requires every export to be listed
-in the composing guide and every example in it to run. The `settings` layer is the one store that the studio page and the exported player share;
+in the composing guide and every example in it to run. The same module can be joined, type-stripped and unminified, into one
+importable file with one declaration file, built the same bytes twice, and a generated reference lists every export with its
+signature and whether it is stable or experimental; the gate fails when the reference differs from what the module says. The `settings` layer is the one store that the studio page and the exported player share;
 settings are presentation only, so they never enter the state, a save or a digest, with the single exception of turn speed,
 which scales the turn in the intent before the step.
 
@@ -138,15 +143,21 @@ A game is a project: plain JSON in a game folder ([@sec:games]). It carries a fo
 identifier and a name; the identifier is stored in recordings and the seed of the project's encounter rolls is a hash of it. The
 other fields are these, and [@fig:ar_project] shows them as the folder a game is.
 
-- **World and maps.** Authored, a list of map names with a start tile, or generated, a named generator with a seed. A map
+- **World and maps.** Authored, a list of map names with a start tile, or generated, a named generator (one of {{GENERATOR_COUNT}}) with a seed. A map
   file has its own version, currently {{MAP_FORMAT}}, with run-length coded layers named ground, objects, collision,
   regions and encounters, and entities, warps and optional heights.
 - **Regions and tilesets.** A map file lists its regions, each a name and a signature hue in degrees with an optional colour
-  order, mist tint and sky ([@sec:regions]). A tileset is tile kinds with flags for solid, wall, roofed and tall, optionally
+  order, mist tint, sky and music ([@sec:regions]). A tileset is tile kinds with flags for solid, wall, roofed and tall, optionally
   bound to a drawn atlas.
-- **Rules, story and reveal.** Species, moves, items of {{ITEM_KIND_COUNT}} kinds, encounter tables and a starting party
+- **Rules, story and reveal.** Species, each with an optional sprite, moves, items of {{ITEM_KIND_COUNT}} kinds, encounter tables and a starting party
   ([@sec:simulation]); flags, counters, tasks and events with scripts ([@sec:story]); an optional tuning
   ([@sec:tuning]); and the languages that have string tables.
+- **Rules as data, difficulty and presentation.** An optional `rules` block sets any of the {{RULE_COUNT}} rules a game may tune
+  (how far the player sees and how far a beacon reaches, the odds of an attunement, the level cap, the size of the party, the
+  experience curve, how hard the foe hits and how much a win gives), each with a validated range, and a list of at most
+  {{DIFFICULTY_MAX}} named difficulty presets that change those that are safe to change in the middle of a game. An optional
+  `presentation` block sets the frame size of each view, the colors of the menus and the dialogue, and the view a new game
+  starts in. A game that sets none of it plays and draws as it always did.
 
 ![A game is a folder. Left, the files of the starter game as they are on disk: the project, its maps, string tables, art with its provenance record, and recordings. Right, what booting does with them, in order: migrate, validate, check strings, check the reveal tuning, load the world. Note that the studio, the command line and the export all open the same folder, and that a problem stops the boot at the stage that found it.](../../output/figures/fig_ar_project.png){#fig:ar_project width=100%}
 
@@ -184,7 +195,7 @@ reads those, and an export carries none of them. The studio opens whichever game
 is a setting at the repository root; every tool takes a game as an identifier or a folder, through one resolver. A test
 requires that nothing under `src/` and no tool names a game.
 
-Two skeletons under `templates/`, `blank` and `first-route`, are only ever copied: the command that makes a game from a
+{{SKELETON_COUNT}} skeletons under `templates/`, `blank`, `first-route` and `no-battles`, are only ever copied: the command that makes a game from a
 skeleton or forks another game writes the new folder only when its project validates. `frontier coverage` reads a game
 folder and lists the {{COVERAGE_FEATURES}} features of the format as used or unused, with where the first use is; the list is
 derived from the schema, the step definitions and the runtime enumerations of entity and deed kinds, so it follows the format
@@ -195,12 +206,15 @@ without a hand-kept table. The {{GAME_COUNT}} games that ship are chosen to demo
 | `starter` | {{GAME_STARTER_MAPS}} | {{GAME_STARTER_SPECIES}} | {{GAME_STARTER_TASKS}} | {{GAME_STARTER_LANGUAGES}} | {{GAME_STARTER_FEATURES}} |
 | `saltwrack` | {{GAME_SALTWRACK_MAPS}} | {{GAME_SALTWRACK_SPECIES}} | {{GAME_SALTWRACK_TASKS}} | {{GAME_SALTWRACK_LANGUAGES}} | {{GAME_SALTWRACK_FEATURES}} |
 | `tickwood` | {{GAME_TICKWOOD_MAPS}} | {{GAME_TICKWOOD_SPECIES}} | {{GAME_TICKWOOD_TASKS}} | {{GAME_TICKWOOD_LANGUAGES}} | {{GAME_TICKWOOD_FEATURES}} |
+| `cairnpost` | {{GAME_CAIRNPOST_MAPS}} | {{GAME_CAIRNPOST_SPECIES}} | {{GAME_CAIRNPOST_TASKS}} | {{GAME_CAIRNPOST_LANGUAGES}} | {{GAME_CAIRNPOST_FEATURES}} |
 
 : The games that ship, counted from their folders. Languages include the default; features are of the {{COVERAGE_FEATURES}} that the coverage command lists. {#tbl:games}
 
 The starter is the long worked example, generated from a description kept beside it, and is the default game. Saltwrack is the
 short game written by hand with no build step; it touches each core system once and is the one to fork first. Tickwood is the
-feature showcase, with its own tileset art.
+feature showcase, with its own tileset art. Cairnpost has no battles: its species and moves are empty lists, it has no encounter
+and no challenger, and its verbs are walking, reading, delivering, striking and lighting. It shows that the reveal and the three
+views carry a game that is not a creature-collecting adventure, and it needed no change to the engine.
 
 Tickwood is where the three views meet the content: each of its shrines keeps its answer where only one view can read
 it, and the game's own checks hold that claim against the data, for instance that a first-person eye cannot see a rail that

@@ -194,7 +194,7 @@ export function drawPlate3() {
   const sizes = shippedSizes();
   must('src/render/chase.ts', /back: [\d.]+/);
   must('src/render/firstperson.ts', /eyeHeight \* h\) \/ wallDist/);
-  plateFrame(f, 3, 'ONE STATE, THREE VIEWS, THREE GAMES', `${games.length} games, one state each, drawn by the three real views`, 'frames drawn by drawTopDown, drawChase and drawFirstPerson; insets use CHASE, PLANE and HEIGHTS');
+  plateFrame(f, 3, 'ONE STATE, THREE VIEWS, EVERY GAME', `${games.length} games, one state each, drawn by the three real views`, 'frames drawn by drawTopDown, drawChase and drawFirstPerson; insets use CHASE, PLANE and HEIGHTS');
 
   // ---- column headers with insets ----
   const colX = c => GX + c * (FRAME[0] + GAP);

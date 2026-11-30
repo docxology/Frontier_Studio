@@ -14,7 +14,7 @@ requested and not yet applied (\defref{def:deed}); the things on the map; the ev
 from a position held; the reveal tuning; the encounter tables with the generator that rolls them; the party, the storage and the
 book of what is known of each species; the story, which is fixed when the world is loaded, and its progress (flags, inventory,
 tasks done and the script that runs); the maps of the world with the state of each; the battle in progress, or none; the
-species and moves a battle reads, from the project; and, once set, the place the player last rested.
+species and moves a battle reads, from the project; the rules in force, the project's own and, once one is chosen, the difficulty preset over them; what a script has staged, how dark the picture is and the place the camera points at; and, once set, the place the player last rested.
 \end{definition}
 
 The components and the module that writes each are drawn in [@fig:ar_state].
@@ -24,7 +24,7 @@ The components and the module that writes each are drawn in [@fig:ar_state].
 \begin{definition}[Intent]\label{def:intent}
 An \emph{intent} \(a\) is what the player wants in one step: two movement axes and a turn, each in \([-1, 1]\); a request to step
 through the views and, optionally, a direct choice of one; optionally a mouse-look angle, a sprint, an interaction and a
-confirmation that a dialogue box or a finished battle was closed; and, optionally, a battle choice. The idle intent has every axis
+confirmation that a dialogue box or a finished battle was closed; optionally a battle choice; optionally a look up or down, which only the first-person view uses and only the view reads; and, optionally, a change made in the pause menu, to the party, the bag or the difficulty. The idle intent has every axis
 zero and every request false. From above the axes are compass directions; in the chase and first-person views they are strafe
 and forward, and that is the only thing about the active view that the step reads for movement.
 \end{definition}
@@ -50,10 +50,11 @@ before the call to the state after it, and where this paper writes $G'$ it means
 \begin{procedure}[The step]\label{alg:step}
 For a state \(G\), an intent \(a\) and a duration \(\Delta t\), when no battle is on:
 \begin{enumerate}
+\item Apply the change \(a\) carries from the pause menu, if any; a change that is refused changes nothing, so a replay agrees with the live game.
 \item If a script is running, set the movement part of \(a\) to nothing: the player stands still, and the view may still be switched.
 \item Switch the view if \(a\) asks, and queue a view-changed event.
 \item Move the player: from above by the tile-walk rule, on the ground by turning and then moving along the facing and the strafe,
-  trying each axis on its own against solid tiles, blocking things and the step of the ground, so that walls are slid along.
+  trying each axis on its own against solid tiles, blocking things (a door that opens blocks only while it is shut) and the step of the ground, so that walls are slid along.
 \item Raise exploration by sight (\defref{def:sight}).
 \item If the player's tile is a beacon, light it once and set its flag; request the beacon deed.
 \item Apply every requested deed (\defref{def:deed}), and if any was a one-shot deed ask the growth rule.
@@ -124,7 +125,7 @@ The model is drawn in [@fig:ar_story].
 
 ![The model of scripts, tasks, deeds and beacons. Triggers start scripts; a script's steps set flags, give items, warp, start a battle or request a deed; flags and beacons feed the conditions of tasks; a finished task runs its own script, and a deed raises the exploration field. Note that the field is raised only by deeds and sight, never by a script directly.](../../output/figures/fig_ar_story.png){#fig:ar_story width=100%}
 
-One script runs at a time and the others a trigger starts meanwhile queue behind it. A script runs one step after another until a
+One script runs at a time and the others a trigger starts meanwhile queue behind it. Three kinds of step stage a moment: one walks a person to a tile at a speed, one fades the picture to black or back over some seconds, and one points the camera at a place or a person; the script waits until each is done. What a fade and a look leave is simulation state, held in a component that is absent until a script uses it, so a recording replays them, a save keeps them and a game that stages nothing digests as it always did; the views only honor it. A script runs one step after another until a
 step waits: a line of dialogue waits for the confirmation intent, a battle with a wait flag waits until the battle ends, and a pause
 counts down simulated time. Because the progress of a script is part of the state and the dialogue box only raises the
 confirmation, a recording that carries intents carries the script as well. A step that would start more than {{MAX_STEPS}}
@@ -161,7 +162,7 @@ The lemma is the balance of the chart: what one side gains by hue the other lose
 
 ![The hue wheel with the starter project's species and region signature hues placed on it. Achromatic species sit in the centre. Note that the species are spread all the way round the wheel.](../../output/figures/fig_hues.png){#fig:hues width=75%}
 
-A creature is a species, a level up to {{MAX_LEVEL}}, experience, vigor, at most {{MAX_KNOWN_MOVES}} known moves and a
+A creature is a species, a level up to {{MAX_LEVEL}}, experience, vigor, at most {{MAX_KNOWN_MOVES}} known moves, the moves it has been offered and has no room for, and a
 variation of {{STAT_COUNT}} small flat bonuses; a party holds up to {{PARTY_SIZE}} creatures and storage {{STORAGE_SIZE}}. Knowledge of a species feeds the reveal for things ([@sec:things]): seen starts at
 {{SEEN_VALUE}} and rises to {{SEEN_CEILING}}, captured is {{CAPTURED_VALUE}}, and mastered, reached at a creature of level
 {{MASTERY_LEVEL}}, is {{MASTERED_VALUE}}.
@@ -226,7 +227,7 @@ $$ \theta = {{WEAKNESS_WEIGHT}}\,\omega + {{ACCORD_WEIGHT}}\,\alpha + {{FAMILIAR
 where $\omega = 1 - v / v_{\max}$ is the share of vigor lost ($v$ is the target's current vigor and $v_{\max}$ its greatest), $\alpha = \tfrac{1}{2}(1 + \cos(h_{\mathrm{l}} - h_{\mathrm{c}}))$ is how near the
 lens hue $h_{\mathrm{l}}$, the signature hue of the region the player stands in, is to the creature's hue $h_{\mathrm{c}}$
 ({{NEUTRAL_ACCORD}} when either is missing), $\phi$ is the species' knowledge, $\delta$ is the shift of a lens filter, at most
-{{MAX_LENS_SHIFT}} percentage points, $P_{\min}$ is {{CAPTURE_FLOOR}} and $P_{\max}$ is {{CAPTURE_CEILING}}: no attempt is
+{{MAX_LENS_SHIFT}} percentage points, $P_{\min}$ is {{CAPTURE_FLOOR}} and $P_{\max}$ is {{CAPTURE_CEILING}}, by default: no attempt is
 hopeless and none is certain. The code also reads each of $\omega$, $\alpha$ and $\phi$ and the shift as a share clamped to zero and one,
 treats a number that is not finite as zero, and rounds the result to hundredths.
 
@@ -252,6 +253,13 @@ rate of success a player will see.
 with randomness that is a function of the battle, so a recorded session replays exactly. A script's rest step heals the
 party and sets the one rest point a lost battle returns the player to.
 
+**Rules as data.** The numbers of this section are defaults. A project's optional `rules` block sets any of {{RULE_COUNT}} rules, with a validated range
+for each: how far the player sees and how far a beacon reaches, the floor, the ceiling and the three weights of the capture odds (which must sum to one), the level cap, the size
+of the party, the experience curve, the percentage of its damage a foe's hit deals and the percentage of the experience a won fight gives. Up to {{DIFFICULTY_MAX}} named difficulty presets
+change those that are safe to change in the middle of a game, which leaves out the level cap, the party size and the curve, because they shape a saved party. The rules in force are
+components of the state, and the chosen preset is a menu change, so a replay starts with the standard rules and a recording that chose a preset carries its first step as a change of difficulty; a save keeps it. A game that sets none of this plays as it always did.
+**Held in** `src/rules/ruleset.ts`, whose ranges the validator and the JSON schema share. **Checked by** `tests/rules.test.ts` (that the defaults are the constants of the files that own them, that a block overrides only what it names, that a value out of range is refused with its path, that a preset may not change what shapes a saved party, that each rule changes play, and that a game with rules and a game with a chosen difficulty replay to the digest they recorded). **Not shown:** that any tuned game is balanced, or that the capture odds keep their order under a tuned weight, since \propref{prop:capture} is stated for the default weights.
+
 ## Growth in play {#sec:growth}
 
 A species may name a form it becomes. A creature is **ready** to change when it has reached the level that form asks for, if
@@ -265,7 +273,9 @@ have changed: when a battle is left, because a level may have been gained; in a 
 because a region's attunement may have risen; and when a one-shot deed has been applied, because a finished task, a capture
 or a script's deed can open a whole region, or another map, with no tile near the player reaching a stage. It reads every
 region of every map of the game. A creature that is ready is replaced in its place, in the party first and then in storage,
-and a creature-changed event is raised; a form that is itself ready changes again in the same pass. The change draws no
+and a creature-changed event is raised; a form that is itself ready changes again in the same pass. A move that a level or a change of form would teach to a creature that knows its full set is not lost and
+not dropped: it waits on the creature as an offer, oldest first, until the player settles it from the party screen by forgetting a known move or letting the offer go, and that
+choice is a menu change like any other. The change draws no
 random number and lives in the party and storage, so it is the same in every view, in a recording and in a save. The
 interface says it in the active language through the box a script's lines use, but never over one: the line waits in a queue
 until no box is open, no script is running and no battle is on.

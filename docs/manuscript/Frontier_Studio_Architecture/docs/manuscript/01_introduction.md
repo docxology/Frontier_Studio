@@ -8,7 +8,7 @@ its region, doing something that matters opens the rest of the spectrum, and mas
 
 Two further requirements make the engineering problem hard. First, the game can be played from above, in the small-sprite,
 tile-by-tile style of handheld games of the nineteen-nineties; from behind the player, through a chase camera that keeps the
-player's figure in the picture; and from the ground, through a first-person camera that turns but does not tilt. A player
+player's figure in the picture; and from the ground, through a first-person camera that turns and looks up and down. A player
 can switch at any moment, so three renderers must show one world. Second, the software is a studio, not one game: a creator
 edits maps, creatures, story and art as plain data in a game folder, watches a live playtest update, and exports a
 standalone game or puts every game on a public site that plays from a link. What a creator makes must behave identically
@@ -16,8 +16,8 @@ for a person, a test and an agent, in a browser and in Node.
 
 Three promises follow, and a creator can break none of them by editing data. **The views agree**: a tree to the north from
 above is the wall ahead on the ground. **The reveal is one ramp**: every picture and sound agrees about how known a place
-is. **A project is reproducible**: the same project, seed and intents give the same game, step for step, on one JavaScript
-engine ([@sec:determinism] says exactly what that covers). The claim of this paper is that these promises can be held by
+is. **A project is reproducible**: the same project, seed and intents give the same game, step for step, and the step uses no
+arithmetic that two JavaScript engines may round differently ([@sec:determinism] says exactly what that covers). The claim of this paper is that these promises can be held by
 structure and not by habit, and that the structure can be inspected as running code and tested against descriptions it does
 not share.
 
@@ -82,7 +82,8 @@ where exploration sits: Unseen, Sketch, Mono, Spectrum or Metallic. An **intent*
 **seam** is a small typed interface, with tests, where two large parts meet. A layer is **headless** when its code never names
 a browser global and so runs in Node. A **game** is a folder under `games/` that holds a project and what the project
 names; a **skeleton** is a folder under `templates/` that is only ever copied. The **view** is one of top-down, chase and
-first person, named `topdown`, `chase` and `firstperson` in code.
+first person, named `topdown`, `chase` and `firstperson` in code; they are the three entries of a registry, and a fourth is one more
+entry.
 
 ## Notation and the statements {#sec:notation}
 

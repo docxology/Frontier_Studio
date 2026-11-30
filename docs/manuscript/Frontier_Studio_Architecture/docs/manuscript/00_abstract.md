@@ -15,12 +15,15 @@ determinism, replay and capture, each tied to the file that enforces it and the 
 show stated beside it. {{FIGURE_DIAGRAM_COUNT}} diagrams drawn from the source show the structure. The source is {{SRC_FILES}}
 TypeScript files in {{LAYER_COUNT}} layers whose imports a gate enforces; {{HEADLESS_LAYER_COUNT}} of the layers run in Node
 without a browser, so tests draw all three views and compare them. The studio names no game: a game is a folder,
-{{GAME_COUNT}} ship with the repository and {{SKELETON_COUNT}} skeletons start new ones, and an exported game or the public
-static site plays from a link, on a phone too.
+{{GAME_COUNT}} ship with the repository, one of them with no battles, and {{SKELETON_COUNT}} skeletons start new ones. A game
+tunes its rules, difficulty presets, frame sizes and look as data, and an exported game, or the public static site, plays
+from a link on a phone too, with saved games, a party, bag, index, journal and storage, settings and a text channel for a
+screen reader, and offline once loaded.
 
 The evidence is stored beside the code: recordings replayed to state digests, {{GOLDEN_FRAMES}} golden frames, a parity test
 over at least {{PARITY_STATE_FLOOR}} random states, a slow reference renderer that the fast one must match byte for byte,
 and a gate of {{GATE_CHECKS}} checks that runs on a clean export of a commit. We also report what the evidence does not
 show. All three views meet their frame budget on a fully explored scene and exceed it on a partly explored one, parity and
-the reveal's ordering are tested and sampled, not proved, and determinism is established for one JavaScript engine. Every
+the reveal's ordering are tested and sampled, not proved, and determinism rests on arithmetic that the language fixes, tested
+by swapping the engine's own functions for wrong ones but run on only one real engine. Every
 number in the paper is computed from the repository.

@@ -225,7 +225,7 @@ function evidence() {
   const declared = tests.reduce((n, f) => n + (readFileSync(join(ROOT, 'tests', f), 'utf8').match(/^\s*(?:it|test)(?:\.\w+)?\(/gm) ?? []).length, 0);
   const golden = Object.keys(JSON.parse(source('tests/golden/digests.json'))).length;
   const revealPoints = JSON.parse(source('tests/reveal.golden.json')).reveal.length;
-  const gate = (source('tools/check.mjs').match(/^\s*run\('/gm) ?? []).length + 2;
+  const gate = (source('tools/check.mjs').match(/^ {2}\{ id: '[a-z-]+'/gm) ?? []).length; // the entries of CHECKS, one line of the gate each
   const floor = grab('tests/parity.test.ts', /seen\.states >= (\d+)/);
   const games = gameIds();
   const playthroughs = games.reduce((n, id) => n + list(`games/${id}/recordings`).filter(f => f.startsWith('playthrough')).length, 0);

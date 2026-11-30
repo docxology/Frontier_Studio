@@ -27,4 +27,4 @@ The tile in [@fig:hb_crate_tree] is the same four times over, which is the quick
 
 ## Everything follows the same rule
 
-Creatures are drawn through the same rule, as well as you know their kind. So is whatever the game lays over the picture, and so is the sound: in fog the music is muffled and thin, and it opens up as the place wakes. A gray place means you have not been here, or not properly; a place full of colour means you have. The next chapter shows the three ways you can look at it.
+Creatures are drawn through the same rule, as well as you know their kind. So is whatever the game lays over the picture, and so is the sound: in fog the music is muffled and thin, and it opens up as the place wakes. A region can have a tune of its own, and that tune is muffled and opens in the same way. A gray place means you have not been here, or not properly; a place full of color means you have. The next chapter shows the three ways you can look at it.

@@ -10,6 +10,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { ROOT, walk } from '../lib.mjs';
 import { LAYERS } from '../boundaries.mjs';
+import { scanImports } from '../imports.mjs';
 import { FIGURES } from './figure-files.mjs';
 import { sourceDir } from './paths.mjs';
 import { REVEAL_STAGES, MIST_COLOR, reveal } from '../../src/reveal/reveal.ts';
@@ -164,10 +165,11 @@ export function architectureFacts(fact) {
   if (!doNext) throw new Error('TODO.md: could not find the "Do next" section');
   fact('openBacklogEntries', String(new Set(doNext[1].match(/\*\*[A-Z]-\d+\*\*/g) ?? []).size), 'backlog keys in bold in the "Do next" list of TODO.md, each counted once');
 
-  // The gate: one line for each check of tools/check.mjs (the test run and the type check report without run()).
+  // The gate: one line for each check of tools/check.mjs (each entry of its CHECKS list).
   const gate = read('tools/check.mjs');
-  if (!gate.includes("`tests: ") || !gate.includes("'types: ")) throw new Error('tools/check.mjs: could not find the tests and types checks');
-  fact('gateChecks', String((gate.match(/^\s*run\('/gm) ?? []).length + 2), 'run( calls in tools/check.mjs plus the test run and the type check');
+  const checks = gate.match(/^ {2}\{ id: '[a-z-]+'/gm) ?? [];
+  if (checks.length === 0 || !gate.includes("{ id: 'tests'") || !gate.includes("{ id: 'types'")) throw new Error('tools/check.mjs: could not find the CHECKS list with the tests and types checks');
+  fact('gateChecks', String(checks.length), 'entries of the CHECKS list in tools/check.mjs, one line of the gate each');
 
   // Verification.
   const parity = read('tests/parity.test.ts');
@@ -185,6 +187,11 @@ export function architectureFacts(fact) {
   fact('goldenFirstpersonHeight', fp[2], 'the first-person height of the golden scenes');
   const digests = Object.keys(JSON.parse(read('tests/golden/digests.json'))).length;
   fact('goldenExtraScenes', String(digests - VIEW_ORDER.length * Number(grab('tests/golden/scenes.ts', /const LEVELS: readonly number\[\] = \[([^\]]*)\]/).split(',').length) * (scenes.match(/const PLACES[\s\S]*?\n\];/)[0].match(/\{ key: '/g) ?? []).length), 'entries in tests/golden/digests.json beyond the grid of every view, level and place');
+  const fixtureWorlds = (scenes.match(/export const FIXTURE_SCENES[\s\S]*?\n\];/)?.[0].match(/^ {2}\{\n? *name: '/gm) ?? []).length;
+  if (fixtureWorlds === 0) throw new Error('tests/golden/scenes.ts: could not find the fixed-world scenes');
+  fact('goldenFixtureWorlds', String(fixtureWorlds), 'fixed-world scenes in FIXTURE_SCENES of tests/golden/scenes.ts, each drawn in every view');
+  fact('goldenFixtureScenes', String(fixtureWorlds * VIEW_ORDER.length), 'the fixed-world scenes times the views');
+  fact('goldenChaseExtras', String(digests - VIEW_ORDER.length * Number(grab('tests/golden/scenes.ts', /const LEVELS: readonly number\[\] = \[([^\]]*)\]/).split(',').length) * (scenes.match(/const PLACES[\s\S]*?\n\];/)[0].match(/\{ key: '/g) ?? []).length - fixtureWorlds * VIEW_ORDER.length), 'the golden scenes beyond the grid and the fixed worlds: the chase view\'s own scenes');
   fact('goldenClock', grab('tests/golden/scenes.ts', /const CLOCK = ([\d.]+);/), 'CLOCK in tests/golden/scenes.ts: the clock of every golden scene');
   fact('revealGoldenApply', String(JSON.parse(read('tests/reveal.golden.json')).apply.length), 'applyReveal cases in tests/reveal.golden.json');
   fact('tuningGridPoints', String(Number(grab('src/reveal/reveal.ts', /for \(let i = 0; i <= (\d+); i\+\+\) points\.add/)) + 1), 'the grid checkTuning samples, in src/reveal/reveal.ts');
@@ -240,11 +247,6 @@ export function architectureFacts(fact) {
 
 // ---- The formal reading: what the statements and diagrams of the paper count ---------------------------------------
 
-/** The import statements of the source tree: every `import` or `export ... from` (also over several lines) and every literal dynamic import, comments removed. */
-const IMPORTS = /(?:^|\n)\s*(?:import|export)\b[^'";]*?from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
-/** The pattern of tools/boundaries.mjs, which stops at the end of a line: it misses an import whose from clause is on a later line. */
-const GATE_IMPORTS = /(?:^|\n)\s*(?:import|export)\b[^'"\n]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
-
 function formalFacts(fact) {
   // Layers as an order: ranks, maximal layers, and the pairs that lie below a layer without being imported by it.
   const names = Object.keys(LAYERS);
@@ -278,25 +280,21 @@ function formalFacts(fact) {
   fact('layerIndirectPairs', String(indirect), 'pairs of layers where one lies below the other through a chain and not by a direct import');
   if (!(LAYERS.ui.includes('sim') && LAYERS.ui.includes('render') && !LAYERS.ui.includes('world') && below.get('ui').has('world'))) throw new Error('tools/boundaries.mjs: the ui layer no longer reaches world only through sim; the paper uses that pair as its example');
 
-  // The import statements of the tree, and the ones the gate's own pattern cannot see.
+  // The import statements of the tree, read by the one reader the gate and the export walk share (tools/imports.mjs).
   const src = join(ROOT, 'src');
   let all = 0;
-  let seen = 0;
   for (const rel of walk(src)) {
     if (!rel.endsWith('.ts')) continue;
     const layer = rel.split('/')[0];
-    const code = readFileSync(join(src, rel), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
-    for (const m of code.matchAll(IMPORTS)) {
+    for (const { spec } of scanImports(readFileSync(join(src, rel), 'utf8'))) {
       all++;
-      const spec = m[1] || m[2] || m[3];
+      if (spec === null) throw new Error(`src/${rel} has a dynamic import with no literal file; the paper says the gate follows every import`);
       if (!spec.startsWith('.')) throw new Error(`src/${rel} imports ${spec}; the paper says no import names a package`);
       const target = posix.normalize(posix.join(dirname(rel), spec)).split('/')[0];
-      if (target !== layer && !LAYERS[layer].includes(target)) throw new Error(`src/${rel}: the ${layer} layer may not import from ${target}, and the gate's pattern cannot see this import; the paper says no violation exists`);
+      if (target !== layer && !LAYERS[layer].includes(target)) throw new Error(`src/${rel}: the ${layer} layer may not import from ${target}; the paper says no violation exists`);
     }
-    seen += [...code.matchAll(GATE_IMPORTS)].length;
   }
-  fact('importStatements', String(all), 'import and re-export statements under src/, read with a pattern that also matches over several lines');
-  fact('importsUnseenByGate', String(all - seen), 'of those, the ones the pattern of tools/boundaries.mjs does not match: the from clause is on a later line than the keyword');
+  fact('importStatements', String(all), 'import and re-export statements under src/, read by scanImports in tools/imports.mjs, the reader the gate and the export walk share');
 
   // Tuning: the constants of checkTuning.
   fact('detailFirstTexels', grab('src/reveal/reveal.ts', /p\.saturation > NEAR && p\.texels < (\d+)\)/), 'the texel count below which no saturation may appear, in checkTuning of src/reveal/reveal.ts');

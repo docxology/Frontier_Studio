@@ -22,7 +22,7 @@ with a path.
 | One world, three views | `GameState`; a view is `(state, frame) => void` | the parity and views tests | \ref{def:view}, \ref{ppt:single-writer}, \ref{ppt:parity} |
 | One reveal | `reveal()` and `applyReveal()` | the reveal test and the golden table | \ref{def:reveal}, \ref{def:colour} |
 | Earned colour | the sight cap | `checkTuning` and the reveal test | \ref{inv:sight-cap} |
-| Determinism | a fixed step and seeded generators | the replay test and the recordings | \ref{prop:determinism} |
+| Determinism | a fixed step, seeded generators and the step's own sine, cosine and arctangent | the replay test, the recordings and the determinism test | \ref{prop:determinism} |
 | No build step | erasable TypeScript, `.ts` imports | the gate's layer and type checks | \ref{def:layers}, \ref{prop:gate} |
 | Originality | provenance records | the gate's provenance checks | none |
 | The studio names no game | `resolveGame` and `studio.json` in `tools/games.mjs` | the games test | none |
@@ -33,6 +33,6 @@ with a path.
 
 Three constraints shape the work, and each has a price. The CPU renderers are the reference, which keeps pictures testable
 in Node and fixes their cost: frames stay small and a partly explored scene runs over its budget ([@sec:performance]). Export
-is a static folder that plays offline, and a public site is a static folder too, so the exported player is smaller than the
-playtest ([@sec:export]). Continuous integration is local, so no hosted runner is needed and the gate runs only where
+is a static folder that plays offline, and a public site is a static folder too, so the exported player carries the
+playtest's interface but none of its tools, and everything it imports ships in every exported game ([@sec:export]). Continuous integration is local, so no hosted runner is needed and the gate runs only where
 someone runs it ([@sec:gate]).
