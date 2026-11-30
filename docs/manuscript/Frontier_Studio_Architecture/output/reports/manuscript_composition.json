@@ -1,9 +1,9 @@
 {
   "algorithm": "shared-combined-markdown-v1",
-  "binding_sha256": "e1e3b23403f347816bd5f03d0a139e4ba0ce98ec6aad70d5a75f6c469050bcee",
+  "binding_sha256": "0e27c4a39fff5eb82c093af3ae738626bd3092fd33f8d24d1c17c5ec1ec0dd03",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "b363fbb8d3e5ce785efb06514709d0c07dfc60d72f0f9b698d19ff8fccbb8c33",
-  "combined_size_bytes": 163981,
+  "combined_sha256": "bc1670663adf57bfbc64b1e3a7af45ef689e0b16d5b097263455b687cdee0c1b",
+  "combined_size_bytes": 165592,
   "input_root_kind": "hydrated",
   "ordered_inputs": [
     {
@@ -27,7 +27,7 @@
     {
       "ordinal": 4,
       "path": "output/manuscript/03_architecture.md",
-      "sha256": "250c7a561064b4417a39a2551285e1ca8b8d3b614c33d94402da7d35c3ff763f",
+      "sha256": "3b1d7bb5aa69535adb5798406c23ea761957802de641769483aa6177344d78ed",
       "size_bytes": 19059
     },
     {
@@ -57,7 +57,7 @@
     {
       "ordinal": 9,
       "path": "output/manuscript/08_verification.md",
-      "sha256": "50321689259e54189626bae119831731e69696eafa24f44c23494f98a1404185",
+      "sha256": "4aa53c8eb3300c9bd8bf19c9de008310e6b1b397f77b9c4dd30fcde859b67038",
       "size_bytes": 17644
     },
     {
@@ -69,20 +69,20 @@
     {
       "ordinal": 11,
       "path": "output/manuscript/10_export.md",
-      "sha256": "fd61b469b92ebff399e4f8fa4ba1dcf1c5f79857f84daabaf2c88c7b7dc36345",
-      "size_bytes": 13788
+      "sha256": "dadae1b4ef9b4ae42d542ed268d27214b838b9446f1b87b0b7349b3b04ee809f",
+      "size_bytes": 14884
     },
     {
       "ordinal": 12,
       "path": "output/manuscript/11_limitations.md",
-      "sha256": "5e3d39fd3cd12d4a9def8c47cd6863c0b915621885e168ec2218c8fcb7ba15a7",
-      "size_bytes": 7009
+      "sha256": "23759f7b41b09575004ccb2059106522f9f0ad1f9da313036ab596333df9d9ca",
+      "size_bytes": 7243
     },
     {
       "ordinal": 13,
       "path": "output/manuscript/12_availability.md",
-      "sha256": "3fbd68b4ea5a92c9ed1f7db457aef5bc13a0bd6a3e31cd9942a097929cf478da",
-      "size_bytes": 1633
+      "sha256": "74420998686c8fe9a1bffb0db27e124433ed4b4db47f8602c10cb3017f42737c",
+      "size_bytes": 1914
     },
     {
       "ordinal": 14,
@@ -91,7 +91,7 @@
       "size_bytes": 31
     }
   ],
-  "ordered_inputs_sha256": "4e0ce87b4dc65f6d780d15ddd08fd9216052ed0b469e20505bf036e88a425c35",
+  "ordered_inputs_sha256": "5289740f86e2bde47b0c670797a2925eb65bbf0c72f79f19a80b06aa049bed6f",
   "project": "working/Frontier_Studio_Architecture",
   "schema_version": "template-manuscript-composition-v1"
 }

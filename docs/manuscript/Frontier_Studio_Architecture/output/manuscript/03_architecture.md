@@ -19,7 +19,7 @@ simulation.
 
 ## Layers and their import rules {#sec:layers}
 
-The source under `src/` is 228 files, about 39615 lines, in 18 layers, one for each
+The source under `src/` is 228 files, about 39619 lines, in 18 layers, one for each
 folder. The layers and the imports each may make are the data of one table, and the claim about structure is a claim about
 that table ([@tbl:layers]; [@fig:layers]).
 

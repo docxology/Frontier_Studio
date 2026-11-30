@@ -210,7 +210,7 @@ simulation.
 
 ## Layers and their import rules {#sec:layers}
 
-The source under `src/` is 228 files, about 39615 lines, in 18 layers, one for each
+The source under `src/` is 228 files, about 39619 lines, in 18 layers, one for each
 folder. The layers and the imports each may make are the data of one table, and the claim about structure is a claim about
 that table ([@tbl:layers]; [@fig:layers]).
 
@@ -1570,7 +1570,7 @@ come out in a fixed order. The
 check of the games runs the command-line test on each folder under `games/`, and the export check exports every game and
 every skeleton twice and requires the two to be identical and to hold no studio code. A check that cannot run prints a
 skip, and a skip is never a pass.
-The suite declares 1657 tests in 142 files, a static count of declarations; the runner's count is
+The suite declares 1675 tests in 143 files, a static count of declarations; the runner's count is
 higher.
 
 Continuous integration is local, a recorded decision. A second command exports the committed tree of one revision into a
@@ -1770,8 +1770,11 @@ root of a `gh-pages` branch and prints the commands a person runs from a fresh c
 and push it without force, so each publish is one more commit and the working copy is never touched. The site of this
 repository is published that way at <https://docxology.github.io/Frontier_Studio/>. A site on a Pages host is public even
 when the repository is private, as this one is, so the pages, the credits and any source link are checked before
-publishing. That the site is published says nothing about how it looks in a browser: the checks above ran in Node, so that a browser accepts the worker and the
-manifest, offers to install a game and starts it with the network off is not shown, and a written look at it in real browsers is still to be done ([@sec:evidence-gaps]).
+publishing. The checks above ran in Node. In one desktop browser the worker was seen to register, to cache the game's files, to start the game with the server stopped, and, when asked to look for an update, to replace an older build's cache with a newer one's; a phone, an installed game and other browsers are still to be looked at ([@sec:evidence-gaps]).
+
+## A game in its own repository {#sec:incubated}
+
+A game need not live in this repository. A folder under `games/` may be a git submodule, read from the repository's list of submodules without running git; such a game is called incubated. When its files are present the studio lists it, opens it and runs every command on it. The gate, the manuscripts' counts and the public site take only the games tracked here, so they give the same result whether the submodule is fetched or not, and a test holds both states with a fixture root. One command presses an incubated game out: the export dressed as the site dresses a game, the desktop folder beside it, and an index naming the game's version, the studio commit and a digest of every file, the same bytes twice. Pushed as the pages branch of the game's own repository, that folder is the game played from a link with nothing of the studio in it. **Held in** `tools/games.mjs` and `tools/press.mjs`. **Checked by** `tests/games.test.ts` and `tests/press.test.ts`. **Not shown:** a pressed game served from a real host.
 
 
 # Limitations and future work {#sec:limitations}
@@ -1794,8 +1797,7 @@ the game is well balanced: the starter's scripted playthrough loses many battles
 Sound has not been heard, and pointer lock, the gamepad, touch on a phone, the file pickers, comfort settings, stage marks,
 the metallic glint and the desktop folder have not been exercised in a real browser. The exported player's start card, saved
 games, pause menu, hints, touch layout and text channel for a screen reader, and the public site with its manifests and workers,
-have been checked in Node against stand-ins for the browser; the site is published ([@sec:site]), but no written look at the
-player or the studio in real browsers exists, no screen reader has read the player's page, and no phone has installed a game or
+have been checked in Node against stand-ins for the browser. A written look in one desktop browser now exists, in the testing guide: the studio's workshops and guide open, the site's worker registers, caches a game and starts it with the server stopped, an older build is replaced by a newer one, and the player's start card, pause menu, saved game and Settings rows were read through its text channel. No screen reader has spoken the player's page, and no phone has installed a game or
 played one with the network off. The staged battles are held by tests that measure where the creatures stand against the message
 box, and have not been looked at by eye.
 
@@ -1846,7 +1848,7 @@ that, the GPU drawing of the two ground views, and the comparison of all three a
 
 # Availability {#sec:availability}
 
-This paper describes version 0.1.0 of Frontier Studio, which is unreleased. The games are playable in a browser, with
+This paper describes version 0.1.0 of Frontier Studio. It is archived at <https://doi.org/10.5281/zenodo.24690126>, and <https://doi.org/10.5281/zenodo.24690125> always leads to its newest version. Its companion, *The Frontier Handbook*, tells the same games to the person holding the controls, and is archived at <https://doi.org/10.5281/zenodo.24690127>. The games are playable in a browser, with
 nothing to install, at <https://docxology.github.io/Frontier_Studio/>: the page lists every game and each plays from its link
 on a computer or a phone. The source repository is private; the source is available from the author. All of it is under the
 Apache License 2.0: the studio, the engine, the tools, the documents, and the games, art, text and data under `games/` and

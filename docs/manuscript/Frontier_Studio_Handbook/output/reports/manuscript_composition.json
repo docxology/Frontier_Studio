@@ -1,9 +1,9 @@
 {
   "algorithm": "shared-combined-markdown-v1",
-  "binding_sha256": "bc0812c3d4cb2214013c98e34931061a5b5d30ae8bfe2d1e2fb600cc2d44ab8a",
+  "binding_sha256": "ee81d133027969bb39d2e79873499a9d0042ca2ab3eb782328765ca6c7dc526a",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "c0ee60587b12862c68a74df1d8f3e2dfba1be182be636213129349293e9a4dec",
-  "combined_size_bytes": 102955,
+  "combined_sha256": "550ab52e6a777fa0daa4edd095f593c56cdfa79af620a01edcff24efed451f63",
+  "combined_size_bytes": 103376,
   "input_root_kind": "hydrated",
   "ordered_inputs": [
     {
@@ -81,8 +81,8 @@
     {
       "ordinal": 13,
       "path": "output/manuscript/12_your_own_frontier.md",
-      "sha256": "fbbe273461c7e5817a3dc88f65ccf84a90f1ca0efcb39ae706d0931e2d29c7b7",
-      "size_bytes": 9633
+      "sha256": "f56759ceb6ebe5271d2f9e9bacae04c254cdd2eeea86290d8969aeaabfcbef61",
+      "size_bytes": 10054
     },
     {
       "ordinal": 14,
@@ -97,7 +97,7 @@
       "size_bytes": 31
     }
   ],
-  "ordered_inputs_sha256": "0f5f07f6c20dae492a135868228b5cf38494cf40dfef9037052b56d6c2215527",
+  "ordered_inputs_sha256": "3aa9166ad7f406fde668646594ee1b0b313728486544cb62dd2ea73824c4a046",
   "project": "working/Frontier_Studio_Handbook",
   "schema_version": "template-manuscript-composition-v1"
 }

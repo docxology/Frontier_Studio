@@ -58,10 +58,12 @@ You are free to do this. The whole repository, the games included, is under the 
 
 ## Sharing it
 
-A finished game can be exported as a page of its own that any web host serves, packaged as a folder that opens by double-click, or put, with every other game and the studio, on a public site in one command, `node tools/frontier.mjs site`. A site is plain files, and publishing it is an ordinary push of a branch, which this book leaves to the maker's handbook. The address in the preface is a site made this way, so a game you make can be played from a link in the same fashion. A game on such a site can also be kept on a phone's home screen, and it plays with no connection once it has loaded. To show people a game before they play it, one command films a recording as an animated picture and a strip of stills.
+A finished game can be exported as a page of its own that any web host serves, packaged as a folder that opens by double-click, or put, with every other game and the studio, on a public site in one command, `node tools/frontier.mjs site`. A site is plain files, and publishing it is an ordinary push of a branch, which this book leaves to the maker's handbook. The address in the preface is a site made this way, so a game you make can be played from a link in the same fashion. A game can also be kept in a repository of its own and mounted in the studio while it is being made; one command then presses it out as a folder that plays from a link, or by double-click, with nothing of the studio in it. A game on such a site can also be kept on a phone's home screen, and it plays with no connection once it has loaded. To show people a game before they play it, one command films a recording as an animated picture and a strip of stills.
 
 Whatever you hand to people, tell them what the page is: the whole game, with saves that live in the browser they play in. A game played on one phone is not on another, and clearing a browser's site data clears it, which is worth saying once.
 
-If you want to know why the code has layers, why the rules are data and why the reveal is a single function, that is the other manuscript in this repository, the technical paper on the architecture. It is the companion to this book, which is the one for the person holding the controls.
+If you want to know why the code has layers, why the rules are data and why the reveal is a single function, that is the other manuscript, the technical paper on the architecture, archived at <https://doi.org/10.5281/zenodo.24690125>. It is the companion to this book, which is the one for the person holding the controls.
+
+This book is version 0.1.0, archived at <https://doi.org/10.5281/zenodo.24690128>; <https://doi.org/10.5281/zenodo.24690127> always leads to its newest version.
 
 The glossary that follows gathers the book's terms in one place.
