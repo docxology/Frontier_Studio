@@ -70,6 +70,9 @@ function casesOf(id: string, project: Project, state: GameState): Case[] {
   const rnd = createRng(14);
   played.field.values.forEach((v, i) => { if (v === 0 && rnd() < 0.2) played.field.values[i] = rnd(); });
 
+  // A game with no species has no battle to draw: there is no creature to put in the party or to meet.
+  if (species.length === 0) return [begun, { name: 'played for a while', state: played }];
+
   // In a battle: two creatures of the game's own, a wild opponent, the whole field seen so the boards are drawn.
   const fighting = newGame(project, readProject(id).maps as never);
   fighting.party = [createCreature(kit.species[species[0]!]!, 6, 3, kit.moves)];

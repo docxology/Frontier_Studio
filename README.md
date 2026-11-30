@@ -26,7 +26,7 @@ Three ideas define every game made here:
 - **Comfort and access settings**: field of view, turn speed, head bob, a fixed horizon, reduced motion, high contrast, stage marks, volume, language and rebindable keys, with keyboard, mouse, gamepad and touch controls.
 - **One command line** that operates any game folder without a browser, so an agent can author, test, play, render and export a game from a shell ([docs/CLI.md](docs/CLI.md)), and a small supported surface for using the engine without the studio ([docs/COMPOSING.md](docs/COMPOSING.md)).
 - **Export**, a standalone game of static files, a desktop folder that opens by double-click, and a public static site that lists every game and plays from a link, on a phone too ([docs/EXPORT.md](docs/EXPORT.md)). The exported player waits for a first tap or key behind a start card, has a pause menu with Settings, sound where the browser has Web Audio, touch controls and whole-pixel scaling.
-- **Games**, each a complete folder under `games/` ([games/README.md](games/README.md)): the starter game, `games/starter/` (the default, named in `studio.json`), `games/saltwrack/`, a small hand-written game to fork, and `games/tickwood/`, the feature showcase; and two skeletons to start from, `templates/blank/` and `templates/first-route/`. `node tools/frontier.mjs list` prints every game.
+- **Games**, each a complete folder under `games/` ([games/README.md](games/README.md)): the starter game, `games/starter/` (the default, named in `studio.json`), `games/saltwrack/`, a small hand-written game to fork, `games/tickwood/`, the feature showcase, and `games/cairnpost/`, a game with no battles; and three skeletons to start from, `templates/blank/`, `templates/first-route/` and `templates/no-battles/`. `node tools/frontier.mjs list` prints every game.
 
 ## Run the studio
 
@@ -112,7 +112,7 @@ Enable the pre-push hook once per clone with `git config core.hooksPath .githook
 | `tools/` | The server, the gate, export and packaging, the command line, and the other tools ([tools/README.md](tools/README.md)). |
 | `tests/` | The tests, the golden frames and the reveal table ([docs/TESTING.md](docs/TESTING.md)). |
 | `games/` | Every game, one folder each, and its own README ([games/README.md](games/README.md)). |
-| `templates/` | The skeletons a new game starts from: `blank` and `first-route`. |
+| `templates/` | The skeletons a new game starts from: `blank`, `first-route` and `no-battles`. |
 | `studio.json` | The one place the default game is named. |
 | `assets/` | The engine's own bundled assets, with their provenance. |
 | `docs/` | Every document, the handbook and the two manuscripts; [docs/README.md](docs/README.md) indexes them and says what each owns. |

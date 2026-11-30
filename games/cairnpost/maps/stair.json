@@ -1,0 +1,421 @@
+{
+  "format": 1,
+  "name": "stair",
+  "width": 22,
+  "height": 16,
+  "tileset": "cairnpost",
+  "regions": [
+    {
+      "name": "The Lamp Stair",
+      "hue": 305,
+      "order": {
+        "mode": "counter"
+      },
+      "sky": {
+        "top": [
+          0.22,
+          0.2,
+          0.46
+        ],
+        "horizon": [
+          0.84,
+          0.64,
+          0.8
+        ]
+      },
+      "music": {
+        "tempo": 72,
+        "beats": 16,
+        "scale": "A minor-pentatonic",
+        "voices": [
+          {
+            "name": "drone",
+            "wave": "triangle",
+            "volume": 0.4,
+            "envelope": {
+              "attack": 0.4,
+              "decay": 0.3,
+              "sustain": 0.85,
+              "release": 0.6
+            },
+            "sequence": [
+              [
+                "A2",
+                8
+              ],
+              [
+                "E3",
+                8
+              ]
+            ]
+          },
+          {
+            "name": "lamp-bell",
+            "wave": "triangle",
+            "volume": 0.32,
+            "envelope": {
+              "attack": 0.004,
+              "decay": 0.5,
+              "sustain": 0.1,
+              "release": 0.5
+            },
+            "sequence": [
+              [
+                "A5",
+                2
+              ],
+              [
+                null,
+                2
+              ],
+              [
+                "C6",
+                2
+              ],
+              [
+                null,
+                2
+              ],
+              [
+                "E6",
+                4
+              ],
+              [
+                null,
+                4
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "2x22",
+      "2x2 0 2 0x2 2 0 2x5 0 2 0x2 2 0x3 2",
+      "2 0 2x2 0x3 2 1x4 2x2 0x3 2 0x2 2x2",
+      "2 0 2x5 0 1 2x2 0x2 2 0 2 0 2x2 0x2 2",
+      "2 0 2x4 0 2 1 2 0 2x4 0 2 0x4 2",
+      "2x4 0x2 2 0 1 2 0 2x3 0 2 0 2 0 2x3",
+      "2 0 2x2 0 2 0x2 1x13 2",
+      "2 0 2 0x2 2 0x3 2x2 0 2 0 2x3 0x3 1 2",
+      "2 0 2x7 0x2 2 0x2 2x3 0x3 2x2",
+      "2x2 0x4 2x4 1 2 0 2 0 2x7",
+      "2x3 0 2 0x4 2 1 0 2x2 0 2x2 0 2 0x2 2",
+      "2 0 2 0x3 2 0x2 2 1 0 2 0 2x2 0x2 2x2 0 2",
+      "1x21 2",
+      "2 0 2 4x2 0 2x3 0 2x3 0 4x2 0x2 2 0 2x2",
+      "2x3 4 2x4 0 2 0x3 2 0 4 2x4 0 2",
+      "2x22"
+    ],
+    "objects": [
+      "5x22",
+      "5 255x20 5",
+      "5 255x10 6 255x9 5",
+      "5 255x20 5",
+      "5 255x20 5",
+      "5 255x4 9 255x5 10 255x5 8 255x3 5",
+      "5 255x20 5",
+      "5 7x19 255 5",
+      "5 255x20 5",
+      "5 255x20 5",
+      "5 255x20 5",
+      "5 255x20 5",
+      "255x21 5",
+      "5 255x20 5",
+      "5 255x20 5",
+      "5x22"
+    ],
+    "collision": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ],
+    "regions": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ],
+    "encounters": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ]
+  },
+  "entities": [
+    {
+      "id": "stair-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 2,
+      "y": 10,
+      "facing": "east",
+      "interact": {
+        "text": "THE LAMP STAIR. Three lamps, one order. The posts stand behind the low parapet and are cut with bars: the lamp before the post with the fewest bars burns first. Light them out of order and every lamp goes dark again."
+      }
+    },
+    {
+      "id": "lamp-a",
+      "kind": "lamp",
+      "sprite": "lantern",
+      "x": 5,
+      "y": 8,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "lamps",
+            "op": "==",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lamp burns steadily with the others."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lamps",
+            "op": "==",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lamps",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The wick takes. The lamp burns."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lamps",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lamp gutters, and every lamp on the Stair goes dark."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lamp-b",
+      "kind": "lamp",
+      "sprite": "lantern",
+      "x": 11,
+      "y": 8,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "lamps",
+            "op": "==",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lamp burns steadily with the others."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lamps",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lamps",
+              "value": 3
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The wick takes. The lamp burns."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lamps",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lamp gutters, and every lamp on the Stair goes dark."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lamp-c",
+      "kind": "lamp",
+      "sprite": "lantern",
+      "x": 17,
+      "y": 8,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "lamps",
+            "op": "==",
+            "value": 3
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lamp burns steadily with the others."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "lamps",
+            "op": "==",
+            "value": 0
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lamps",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The wick takes. The lamp burns."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "lamps",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "The lamp gutters, and every lamp on the Stair goes dark."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "summit-gate",
+      "kind": "gate",
+      "sprite": "gate",
+      "x": 20,
+      "y": 7,
+      "facing": "south",
+      "interact": {
+        "text": "A gate of old planks at the stair-head. It opens when the three lamps burn together."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 0,
+      "y": 12,
+      "to": {
+        "map": "terraces",
+        "x": 20,
+        "y": 12,
+        "facing": "west"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x5 8 0x5 8 0x5 8 0x4",
+      "0x22",
+      "0 3x19 0x2",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ]
+  }
+}

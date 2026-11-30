@@ -1,0 +1,150 @@
+{
+  "format": 2,
+  "id": "cairnpost",
+  "name": "Cairnpost",
+  "languages": { "default": "en", "others": ["es"] },
+  "world": { "maps": ["lowpost", "terraces", "stair"], "start": { "map": "lowpost", "x": 2, "y": 13 } },
+  "tilesets": [
+    {
+      "id": "cairnpost",
+      "kinds": [
+        { "key": "heath", "solid": false, "wall": false, "color": [0.5, 0.52, 0.3], "accent": [0.66, 0.66, 0.38] },
+        { "key": "track", "solid": false, "wall": false, "color": [0.62, 0.5, 0.34], "accent": [0.42, 0.32, 0.22] },
+        { "key": "scree", "solid": false, "wall": false, "color": [0.66, 0.65, 0.62], "accent": [0.44, 0.44, 0.46] },
+        { "key": "slate", "solid": false, "wall": false, "color": [0.4, 0.45, 0.52], "accent": [0.26, 0.3, 0.36] },
+        { "key": "tarn", "solid": true, "wall": false, "color": [0.16, 0.36, 0.56], "accent": [0.56, 0.78, 0.9] },
+        { "key": "crag", "solid": true, "wall": true, "color": [0.42, 0.4, 0.4], "accent": [0.64, 0.6, 0.56] },
+        { "key": "beacon", "solid": false, "wall": false, "color": [0.98, 0.8, 0.3], "accent": [0.9, 0.42, 0.24] },
+        { "key": "parapet", "solid": true, "wall": true, "color": [0.7, 0.66, 0.58], "accent": [0.46, 0.43, 0.4] },
+        { "key": "post-i", "solid": true, "wall": true, "color": [0.3, 0.32, 0.4], "accent": [0.9, 0.7, 0.3] },
+        { "key": "post-ii", "solid": true, "wall": true, "color": [0.3, 0.32, 0.4], "accent": [0.9, 0.7, 0.3] },
+        { "key": "post-iii", "solid": true, "wall": true, "color": [0.3, 0.32, 0.4], "accent": [0.9, 0.7, 0.3] },
+        { "key": "mural-bell", "solid": true, "wall": true, "color": [0.82, 0.78, 0.68], "accent": [0.8, 0.58, 0.2] },
+        { "key": "mural-star", "solid": true, "wall": true, "color": [0.82, 0.78, 0.68], "accent": [0.3, 0.4, 0.74] },
+        { "key": "mural-leaf", "solid": true, "wall": true, "color": [0.82, 0.78, 0.68], "accent": [0.28, 0.58, 0.32] }
+      ],
+      "atlas": {
+        "file": "cairnpost-tiles.png",
+        "size": 16,
+        "cells": [
+          { "name": "heath", "col": 0, "row": 0 }, { "name": "track", "col": 1, "row": 0 }, { "name": "scree", "col": 2, "row": 0 }, { "name": "slate", "col": 3, "row": 0 }, { "name": "tarn", "col": 4, "row": 0 }, { "name": "crag", "col": 5, "row": 0 }, { "name": "crag-face", "col": 6, "row": 0 }, { "name": "beacon", "col": 7, "row": 0 }, { "name": "parapet", "col": 8, "row": 0 }, { "name": "parapet-face", "col": 9, "row": 0 }, { "name": "post", "col": 10, "row": 0 }, { "name": "post-i-face", "col": 11, "row": 0 }, { "name": "post-ii-face", "col": 12, "row": 0 }, { "name": "post-iii-face", "col": 13, "row": 0 }, { "name": "mural", "col": 14, "row": 0 }, { "name": "mural-bell-face", "col": 15, "row": 0 },
+          { "name": "mural-star-face", "col": 0, "row": 1 }, { "name": "mural-leaf-face", "col": 1, "row": 1 }, { "name": "runner-south-0", "col": 2, "row": 1 }, { "name": "runner-south-1", "col": 3, "row": 1 }, { "name": "runner-north-0", "col": 4, "row": 1 }, { "name": "runner-north-1", "col": 5, "row": 1 }, { "name": "runner-east-0", "col": 6, "row": 1 }, { "name": "runner-east-1", "col": 7, "row": 1 }, { "name": "keeper-south", "col": 8, "row": 1 }, { "name": "keeper-north", "col": 9, "row": 1 }, { "name": "keeper-east", "col": 10, "row": 1 }, { "name": "board", "col": 11, "row": 1 }, { "name": "lantern", "col": 12, "row": 1 }, { "name": "gate", "col": 13, "row": 1 }, { "name": "plate", "col": 14, "row": 1 }
+        ],
+        "kinds": [
+          { "key": "heath", "cell": "heath" },
+          { "key": "track", "cell": "track" },
+          { "key": "scree", "cell": "scree" },
+          { "key": "slate", "cell": "slate" },
+          { "key": "tarn", "cell": "tarn" },
+          { "key": "crag", "cell": "crag", "face": "crag-face" },
+          { "key": "beacon", "cell": "beacon" },
+          { "key": "parapet", "cell": "parapet", "face": "parapet-face" },
+          { "key": "post-i", "cell": "post", "face": "post-i-face" },
+          { "key": "post-ii", "cell": "post", "face": "post-ii-face" },
+          { "key": "post-iii", "cell": "post", "face": "post-iii-face" },
+          { "key": "mural-bell", "cell": "mural", "face": "mural-bell-face" },
+          { "key": "mural-star", "cell": "mural", "face": "mural-star-face" },
+          { "key": "mural-leaf", "cell": "mural", "face": "mural-leaf-face" }
+        ],
+        "sprites": [
+          {
+            "id": "runner",
+            "south": ["runner-south-0", "runner-south-1"],
+            "north": ["runner-north-0", "runner-north-1"],
+            "east": ["runner-east-0", "runner-east-1"],
+            "mirrorWest": true
+          },
+          { "id": "keeper", "south": ["keeper-south"], "north": ["keeper-north"], "east": ["keeper-east"], "mirrorWest": true },
+          { "id": "board", "south": ["board"], "north": ["board"], "east": ["board"], "mirrorWest": true },
+          { "id": "lantern", "south": ["lantern"], "north": ["lantern"], "east": ["lantern"], "mirrorWest": true },
+          { "id": "gate", "south": ["gate"], "north": ["gate"], "east": ["gate"], "mirrorWest": true },
+          { "id": "plate", "south": ["plate"], "north": ["plate"], "east": ["plate"], "mirrorWest": true }
+        ]
+      }
+    }
+  ],
+  "player": { "sprite": "runner" },
+  "moves": [],
+  "species": [],
+  "items": [
+    { "id": "post-bag", "name": "Post Bag", "kind": "key", "description": "A canvas bag stamped with a cairn. It carries what the post carries." },
+    { "id": "letter-wenn", "name": "Wenn's Letter", "kind": "key", "description": "A letter sealed with green wax, for Wenn at the signal hut." },
+    { "id": "parcel-odd", "name": "Odd's Parcel", "kind": "key", "description": "A parcel tied with twine, for Odd at the south shed. It smells of lamp oil." },
+    { "id": "ledger-page", "name": "Ledger Page", "kind": "key", "description": "The keeper's last page, in a hand that never wasted ink." }
+  ],
+  "flags": [
+    { "id": "bag-given", "kind": "flag" },
+    { "id": "wenn-served", "kind": "flag" },
+    { "id": "odd-served", "kind": "flag" },
+    { "id": "ledger-found", "kind": "flag" },
+    { "id": "seq", "kind": "counter", "initial": 0 },
+    { "id": "murals-done", "kind": "flag" },
+    { "id": "lamps", "kind": "counter", "initial": 0 },
+    { "id": "ridge-awake", "kind": "flag" }
+  ],
+  "tasks": [
+    {
+      "id": "settle-lowpost",
+      "name": "Settle Lowpost",
+      "region": "Lowpost",
+      "map": "lowpost",
+      "when": {
+        "all": [{ "flag": "wenn-served" }, { "flag": "odd-served" }, { "flag": "ledger-found" }, { "flag": "beacon:17,4" }]
+      },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 10, "y": 8 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["Lowpost warms from its doorsteps outward. The ridge gate is no longer barred."] }
+      ]
+    },
+    { "id": "wake-the-terraces", "name": "Wake the Terraces", "region": "The Terraces", "map": "terraces", "when": { "all": [{ "flag": "murals-done" }, { "flag": "beacon:19,4" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 10, "y": 7 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The terraces take their colour in bands, step by step, up the hill."] }] },
+    {
+      "id": "kindle-the-stair",
+      "name": "Kindle the Stair",
+      "region": "The Lamp Stair",
+      "map": "stair",
+      "when": {
+        "all": [
+          { "flag": "lamps", "op": "==", "value": 3 },
+          { "flag": "beacon:11,2" },
+          { "flag": "task:settle-lowpost" },
+          { "flag": "task:wake-the-terraces" }
+        ]
+      },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 11, "y": 9 }, "radius": 1, "amount": 1 },
+        {
+          "do": "say",
+          "pages": [
+            "The Stair burns from its first lamp to its last, and the summit answers.",
+            "Far below, the post bell rings once on its own, and then the signal hut answers it, and then the south shed.",
+            "The lamp-chain is whole again from Lowpost to the summit. The post will run tomorrow."
+          ]
+        },
+        { "do": "set", "flag": "ridge-awake" }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "ring-heart",
+      "map": "lowpost",
+      "trigger": { "kind": "enter", "x": 5, "y": 5 },
+      "when": { "flag": "ledger-found", "value": false },
+      "steps": [
+        { "do": "set", "flag": "ledger-found" },
+        { "do": "give", "item": "ledger-page" },
+        {
+          "do": "say",
+          "pages": [
+            "Under the turf at the heart of the ring, wrapped in oilcloth: the keeper's last page. It draws the Lamp Stair, and says the bars cut in its posts are the order of the lamps."
+          ]
+        },
+        { "do": "deed", "kind": "glimpse", "map": "stair", "place": { "x": 5, "y": 5 }, "radius": 2, "amount": 0.8 },
+        { "do": "deed", "kind": "glimpse", "map": "stair", "place": { "x": 11, "y": 5 }, "radius": 2, "amount": 0.8 },
+        { "do": "deed", "kind": "glimpse", "map": "stair", "place": { "x": 17, "y": 5 }, "radius": 2, "amount": 0.8 }
+      ]
+    },
+    { "id": "open-ridge-gate", "map": "lowpost", "trigger": { "kind": "flag", "flag": "task:settle-lowpost" }, "steps": [{ "do": "hide", "entity": "ridge-gate" }, { "do": "say", "pages": ["Haldis lifts the bar from the ridge gate herself, and waves you through."] }] },
+    { "id": "lamps-lit", "map": "stair", "trigger": { "kind": "flag", "flag": "lamps", "is": 3 }, "steps": [{ "do": "hide", "entity": "summit-gate" }, { "do": "say", "pages": ["The third lamp catches, and the lamps burn together. Up at the stair-head, the summit gate swings open."] }] }
+  ]
+}

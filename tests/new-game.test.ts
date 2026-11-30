@@ -34,13 +34,13 @@ test('a fork\'s art records do not name a generator the fork lacks', () => {
   }
 });
 
-test('the skeletons are blank and first-route; games are forked with from', () => {
+test('the skeletons are blank, first-route and no-battles; games are forked with from', () => {
   const names: string[] = templateNames();
-  assert.deepEqual(names, ['blank', 'first-route']);
+  assert.deepEqual(names, ['blank', 'first-route', 'no-battles']);
 });
 
 // A skeleton, a fork by id and a fork by folder all make a valid game.
-const SOURCES = [{ template: 'blank' }, { template: 'first-route' }, { from: 'starter' }, { from: projectDir() }] as const;
+const SOURCES = [{ template: 'blank' }, { template: 'first-route' }, { template: 'no-battles' }, { from: 'starter' }, { from: projectDir() }] as const;
 for (const source of SOURCES) {
   test(`a game made from ${'template' in source ? `the ${source.template} skeleton` : `a fork of ${source.from}`} validates and boots`, () => {
     const out = temp();

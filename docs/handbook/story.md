@@ -95,6 +95,10 @@ Each row has **all of**, **any of** and **not** buttons that wrap it. A group re
 
 **Run in the playtest** on an event or an entity switches to the [Playtest](playtest.md) and starts that script in the running game, whatever the player's place. The result is told in the message under the panel when you come back. A script that needs the game as it stands (an item given, a flag set) sees the game as it stands. To set up a state first, use the Playtest's Story tool, which sets any declared flag.
 
+## A story with no battles
+
+A game does not have to fight. A project with no species, no moves, no encounter table, no starting party and no challenger has nothing that can start a battle: `species` and `moves` are required fields of the project but may be empty lists, and the party stays empty (the pause menu's party screen says so). What moves such a game along is the story above: tasks that ask for flags and lit beacons, `give` and `take` for things carried, counters for an order (a wrong step sets the counter back to 0), `hide` for a gate, and `deed` steps that open ground on any map. [`cairnpost`](../../games/cairnpost/README.md) is a whole game made this way, and `node tools/frontier.mjs new no-battles my-game` starts one from the skeleton. `node tools/frontier.mjs coverage my-game` lists the battle features as unused, with no warning, which is the check that nothing in the game can fight.
+
 ## What is not edited here
 
 - **Placing entities.** No workshop adds, moves or removes the people, signs and items standing on a map. The Maps workshop shows them but does not edit them. Add them to the `entities` of a map file by hand ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md)).

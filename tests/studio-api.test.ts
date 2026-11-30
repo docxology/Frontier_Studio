@@ -232,7 +232,7 @@ describe('the new-game wizard\'s routes', () => {
     const studio = studioHandler(miniRoot('options-root'));
     const r = await ask(studio, 'GET', '/_studio/new-game/options');
     assert.equal(r.status, 200);
-    assert.deepEqual(r.body.templates, ['blank', 'first-route']);
+    assert.deepEqual(r.body.templates, ['blank', 'first-route', 'no-battles']);
     assert.deepEqual(r.body.games, [{ id: 'starter', name: JSON.parse(readFileSync(join(projectDir(), 'project.json'), 'utf8')).name }]);
     assert.equal(r.body.defaultLanguage, 'en');
   });
