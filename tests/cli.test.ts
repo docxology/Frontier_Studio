@@ -229,7 +229,8 @@ describe('frontier test', () => {
     for (const part of ['project:', 'strings:', 'art:', 'recordings/walk.json', 'recordings/playthrough.json', 'recordings/playthrough-firstperson.json', 'playthrough:', 'declared: build:', 'declared: art:']) {
       assert.ok(names.some(n => n.includes(part)), `no check mentions ${part}`);
     }
-    assert.match(run('test', 'starter').out, /^starter: \d+ checks, all ok$/m);
+    // The plain-text summary line is the same code for every game; a skeleton with nothing to replay says it in a fraction of the starter's replays.
+    assert.match(run('test', skeletonDir('blank')).out, /^blank: \d+ checks, all ok$/m);
   });
 
   it('fails, naming the recording, when a stored digest is wrong, and names every broken part', () => {

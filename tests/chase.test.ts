@@ -592,13 +592,13 @@ const sharedChange = (a: Frame, b: Frame): number => {
 };
 
 /** The starter's open road facing south, an entity on tile (30, 12) behind the player, the player `d` tiles from its middle. */
+let behindBase: GameState | undefined;
 const behindEntity = (kind: string, blocks: boolean, d: number): { with: GameState; without: GameState } => {
-  const state = game();
+  // The game is booted from disk once and each call takes its own player: booting it for each of the thousands of steps below was a third of this file's time.
+  const state = (behindBase ??= game());
   const entity = createEntities([{ id: 'behind', kind, ...(kind === 'sign' ? { sprite: 'signpost' } : {}), x: 30, y: 12, facing: 'south', blocks }]);
-  state.player.x = 30.5;
-  state.player.y = 12.5 + d;
-  state.player.angle = Math.PI / 2;
-  return { with: { ...state, entities: entity }, without: { ...state, entities: [] } };
+  const player = { ...state.player, x: 30.5, y: 12.5 + d, angle: Math.PI / 2 };
+  return { with: { ...state, player, entities: entity }, without: { ...state, player, entities: [] } };
 };
 
 test('an entity that blocks holds the boom short like a solid tile, so the camera never reaches it', () => {
@@ -625,15 +625,19 @@ test('an entity that blocks holds the boom short like a solid tile, so the camer
 });
 
 test('walking away from an entity the camera can pass, it neither fills the frame nor vanishes in one step', () => {
-  for (const kind of ['sign', 'person', 'item', 'creature']) {
-    for (const options of [{}, { fixedHorizon: true }, { reducedMotion: true }]) {
+  for (const options of [{}, { fixedHorizon: true }, { reducedMotion: true }]) {
+    // The picture without the entity does not depend on its kind: drawn once for the four kinds.
+    const empty: Frame[] = [];
+    for (let d = 0.5; d <= 3.0; d += 0.01) empty.push(draw(behindEntity('sign', false, d).without, options));
+    for (const kind of ['sign', 'person', 'item', 'creature']) {
       let peak = 0;
       let biggestStep = 0;
       let before = 0;
       let last = 0;
+      let k = 0;
       for (let d = 0.5; d <= 3.0; d += 0.01) {
-        const { with: a, without: b } = behindEntity(kind, false, d);
-        const share = sharedChange(draw(a, options), draw(b, options));
+        const { with: a } = behindEntity(kind, false, d);
+        const share = sharedChange(draw(a, options), empty[k++]!);
         peak = Math.max(peak, share);
         // A texel of the art is a block of the frame this close, so a step of a few percent is the sprite's own shape moving across it (the old cull took 32% in one step). Closer than 0.6 tiles a texel of the art is a block of the frame and the sprite's own shape moves in and out of it; the steps judged are the ones the board's own growth makes.
         if (d > 0.5 && CHASE.back - d >= 0.6) biggestStep = Math.max(biggestStep, Math.abs(share - before));
