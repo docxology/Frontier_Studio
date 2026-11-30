@@ -13,6 +13,7 @@ import type { WorldMap } from '../world/map.ts';
 import { isWalkStep, warpAt } from '../world/warps.ts';
 import { createWatch } from './events.ts';
 import type { Story } from './script.ts';
+import { setLook } from './staging.ts';
 import type { GameState, Watch } from './state.ts';
 
 /** One map of the game with everything the player changes in it. */
@@ -145,7 +146,10 @@ export function switchMap(state: GameState, name: string, x: number, y: number, 
   }
   const from = world.current;
   state.events.push({ type: 'map-left', map: from, to: name });
-  if (name !== from) enter(state, name, true);
+  if (name !== from) {
+    enter(state, name, true);
+    setLook(state, null); // a place the camera was pointed at belongs to the map left
+  }
   state.player.x = x + 0.5;
   state.player.y = y + 0.5;
   if (facing) state.player.angle = FACING_ANGLE[facing];

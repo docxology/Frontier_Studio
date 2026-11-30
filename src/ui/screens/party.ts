@@ -9,7 +9,7 @@ import { creatureSprite } from '../../render/creature.ts';
 import { drawSprite } from '../../render/sprite.ts';
 import { fillRect } from '../../render/text.ts';
 import type { GameState } from '../../sim/state.ts';
-import { createScreen, POP, push, STAY, type MenuAction, type MenuItem, type MenuPanel, type MenuScreen } from '../menu.ts';
+import { createScreen, POP, popMany, push, STAY, type MenuAction, type MenuItem, type MenuPanel, type MenuScreen } from '../menu.ts';
 import { t } from '../strings.ts';
 
 export type Creature = GameState['party'][number];
@@ -24,6 +24,8 @@ export interface CreatureCard {
   readonly maxVigor: number;
   readonly stats: { readonly vigor: number; readonly force: number; readonly guard: number; readonly pace: number };
   readonly moves: readonly { readonly name: string; readonly uses: number; readonly maxUses: number }[];
+  /** The names of moves it reached but had no room for, oldest first. Absent or empty means none. */
+  readonly pending?: readonly string[];
 }
 
 /** Each returns null when done, or the reason it was refused. Positions are in the party. */
@@ -32,6 +34,8 @@ export interface PartyOps {
   moveDown(at: number): string | null;
   toStorage(at: number): string | null;
   release(at: number): string | null;
+  /** Settles the oldest move the creature at `at` was offered: `replace` is the position of the move it forgets, or null to skip the offer. */
+  learn(at: number, replace: number | null): string | null;
 }
 
 export interface PartyEnv {
@@ -90,6 +94,25 @@ const notice = (title: string, text: string): MenuScreen => createScreen({ title
 export function createPartyScreen(env: PartyEnv): MenuScreen {
   const items: MenuItem[] = [];
 
+  /** Which move to forget for the one offered, or to let it go. The party list is stale once one is settled, so the page and this one are left together. */
+  const learnScreen = (at: number, card: CreatureCard, offered: string): MenuScreen => {
+    const settle = (reason: string | null, replace: number | null): MenuAction => {
+      if (reason !== null) return push(notice(t('party.notPossible'), t('party.stays', { name: card.name, reason })));
+      refresh(at);
+      return popMany(2);
+    };
+    return createScreen({
+      title: t('learn.title', { name: card.name }),
+      body: t('learn.body', { name: card.name, move: offered }),
+      items: [
+        ...card.moves.map((m, slot) => ({ label: t('learn.forget', { move: m.name }), detail: t('learn.forgetDetail', { move: offered }), onConfirm: () => settle(env.ops.learn(at, slot), slot) })),
+        { label: t('learn.skip', { move: offered }), detail: t('learn.skipDetail', { move: offered }), onConfirm: () => settle(env.ops.learn(at, null), null) },
+        { label: t('common.back'), onConfirm: () => POP },
+      ],
+      rows: 6,
+    });
+  };
+
   const detailScreen = (at: number): MenuScreen => {
     const creature = env.state().party[at]!;
     const card = env.card(creature);
@@ -103,6 +126,8 @@ export function createPartyScreen(env: PartyEnv): MenuScreen {
     const build = () => {
       rows.length = 0;
       const last = env.state().party.length - 1;
+      const offered = card.pending?.[0];
+      if (offered !== undefined) rows.push({ label: t('party.learn', { move: offered }), detail: t('party.learnDetail'), onConfirm: () => push(learnScreen(at, card, offered)) });
       rows.push(
         { label: t('party.moveUp'), detail: t('party.moveUpDetail'), enabled: at > 0, onConfirm: () => settle(env.ops.moveUp(at), at - 1) },
         { label: t('party.moveDown'), detail: t('party.moveDownDetail'), enabled: at < last, onConfirm: () => settle(env.ops.moveDown(at), at + 1) },
@@ -123,8 +148,8 @@ export function createPartyScreen(env: PartyEnv): MenuScreen {
     state.party.forEach((creature, at) => {
       const card = env.card(creature);
       items.push({
-        label: `${short(card.name)} ${t('party.levelShort')}${card.level}`,
-        detail: t('party.rowDetail', { vigor: card.vigor, max: card.maxVigor, stored: state.storage.length }),
+        label: `${short(card.name)} ${t('party.levelShort')}${card.level}${card.pending?.length ? ' +' : ''}`,
+        detail: t('party.rowDetail', { vigor: card.vigor, max: card.maxVigor, stored: state.storage.length }) + (card.pending?.length ? ' ' + t('party.rowLearn', { move: card.pending[0]! }) : ''),
         onConfirm: () => push(detailScreen(at)),
       });
     });

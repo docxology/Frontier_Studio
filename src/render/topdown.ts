@@ -12,6 +12,7 @@ import { valueAt } from '../world/exploration.ts';
 import { kindAt, regionAt } from '../world/map.ts';
 import { hueAt, steadyHue } from '../world/regions.ts';
 import { cameraOrigin } from './camera.ts';
+import { fadeFrame } from './staging.ts';
 import { hasHeights } from '../world/heights.ts';
 import { drawFiguresTopDown } from './figures.ts';
 import { type View, put } from './frame.ts';
@@ -33,7 +34,7 @@ const PIXEL = new Float64Array(3);
  * rest is the same arithmetic as `applyReveal(tileColor(...), ...)`, written into scratch.
  * tests/reveal-fast.test.ts holds the allocating form and compares it with this one.
  */
-export const drawTopDown: View = (state, frame, options = {}) => {
+const drawScene: View = (state, frame, options = {}) => {
   const { map, field, player, time, tuning } = state;
   const revealAt = accessReveal(revealCache(tuning), options.access); // R-09: the lookup itself unless mist is thinned
   const cues = options.access?.cues === true;
@@ -93,4 +94,10 @@ export const drawTopDown: View = (state, frame, options = {}) => {
   const fx = Math.round(cx + Math.cos(player.angle) * 3);
   const fy = Math.round(cy + Math.sin(player.angle) * 3);
   for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 0; dx++) put(frame, fx + dx, fy + dy, INK);
+};
+
+/** The top-down view: the scene, then the fade a script may have set. */
+export const drawTopDown: View = (state, frame, options = {}) => {
+  drawScene(state, frame, options);
+  fadeFrame(frame, state);
 };

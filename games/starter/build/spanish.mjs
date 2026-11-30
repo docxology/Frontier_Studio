@@ -38,6 +38,7 @@ for (const [en, es] of [
   ['Reed Lamp', 'Lámpara de caña'],
   ["The keeper's lamp. Reeds burn slowly.", 'La lámpara del guardián. Las cañas arden despacio.'],
   ['Light the Fernreach basin', 'Encender la cuenca de Fernreach'],
+  ['Follow the path north and step on the lamp.', 'Sigue el camino al norte y pisa la lámpara.'],
   ['The Fernreach basin is alight. Far to the east, Tarnwater is waiting.', 'La cuenca de Fernreach está encendida. Lejos, al este, Tarnwater espera.'],
   ['Fernreach', 'Fernreach'],
   ['Tarnwater', 'Tarnwater'],

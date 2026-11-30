@@ -22,7 +22,7 @@ const labels = (s: MenuStack) => topScreen(s)!.items[topScreen(s)!.cursor]!.labe
 
 test('pause menu: open, move, wrap both ways, confirm into a placeholder naming its backlog key, cancel back, resume closes', () => {
   const m = openMenu(createPauseMenu());
-  assert.deepEqual(topScreen(m)!.items.map(i => i.label), ['Party', 'Bag', 'Index', 'World map', 'Save', 'Settings', 'Resume']);
+  assert.deepEqual(topScreen(m)!.items.map(i => i.label), ['Party', 'Bag', 'Index', 'Journal', 'Storage', 'World map', 'Save', 'Settings', 'Resume']);
   assert.ok(pausesWorld(m));
   assert.equal(labels(m), 'Party');
   press(m, 'up');
@@ -44,7 +44,7 @@ test('pause menu: open, move, wrap both ways, confirm into a placeholder naming 
 });
 
 test('pause menu: every destination names the right key and Back returns to it', () => {
-  const keys: Record<string, string> = { Party: 'C-06', Bag: 'C-08', Index: 'C-06', 'World map': 'T-07', Save: 'X-03' };
+  const keys: Record<string, string> = { Party: 'C-06', Bag: 'C-08', Index: 'C-06', Journal: 'C-13', Storage: 'C-12', 'World map': 'T-07', Save: 'X-03' };
   for (const [label, key] of PAUSE_DESTINATIONS) {
     if (!(label in keys)) continue;
     const m = openMenu(createPauseMenu());
@@ -55,7 +55,7 @@ test('pause menu: every destination names the right key and Back returns to it',
     assert.equal(topScreen(m)!.title, 'Paused');
   }
   const m = openMenu(createPauseMenu());
-  for (let i = 0; i < 6; i++) press(m, 'down');
+  for (let i = 0; i < 8; i++) press(m, 'down');
   assert.equal(labels(m), 'Resume');
   press(m, 'confirm');
   assert.equal(menuOpen(m), false);

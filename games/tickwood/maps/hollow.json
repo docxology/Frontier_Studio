@@ -856,7 +856,14 @@
               "do": "move",
               "entity": "gatekeeper",
               "x": 52,
-              "y": 22
+              "y": 23
+            },
+            {
+              "do": "walk-to",
+              "entity": "gatekeeper",
+              "x": 52,
+              "y": 22,
+              "speed": 1.5
             },
             {
               "do": "face",

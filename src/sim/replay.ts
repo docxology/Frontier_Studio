@@ -4,17 +4,19 @@
 import { type Project, isGenerated, validateProject } from '../content/project.ts';
 import { withBuiltinMath } from '../core/trig.ts';
 import { decodeBattleAction, encodeBattleAction, isBattleCode } from './battles.ts';
+import { rulebookOf } from '../rules/ruleset.ts';
 import { encounterSetup } from './encounters.ts';
-import { decodeMenuAction, encodeMenuAction, isMenuCode } from './menu-actions.ts';
+import { decodeMenuAction, encodeMenuAction, isMenuCode, type MenuAction } from './menu-actions.ts';
 import { generatorNames } from '../world/generators/index.ts';
 import { type MapFiles, loadWorld } from './load.ts';
 import { resetOthers, rewind } from './maps.ts';
 import { resetRest } from './rest.ts';
 import { storyDigest } from './script.ts';
 import { applyStart } from './start.ts';
-import type { GameState, Intent, ViewMode } from './state.ts';
+import { IDLE, type GameState, type Intent, type ViewMode } from './state.ts';
 import { legacyMate, viewInfo, viewOfCode } from './view.ts';
 import { createGame, step } from './step.ts';
+import { stagingDigest } from './staging.ts';
 import { worldDigest } from './worldsave.ts';
 
 /**
@@ -87,7 +89,7 @@ export function newGame(project: Project, maps: MapFiles = {}): GameState {
   const problems = validateProject(project, generatorNames(), maps);
   if (problems.length > 0) throw new ReplayError('The project is not valid:\n' + problems.map(p => `  ${p.path || '(root)'}: ${p.message}`).join('\n'));
   // The party the project starts with is part of the game (a battle needs it), as in a booted or restarted one.
-  return applyStart(createGame(loadWorld(project, maps), undefined, encounterSetup(project)), project);
+  return applyStart(createGame(loadWorld(project, maps), undefined, encounterSetup(project), rulebookOf(project)), project);
 }
 
 /**
@@ -96,7 +98,7 @@ export function newGame(project: Project, maps: MapFiles = {}): GameState {
  * supplies the starting party.
  */
 export function restart(state: GameState, project?: Project): void {
-  const fresh = createGame(rewind(state));
+  const fresh = createGame(rewind(state), undefined, undefined, state.rulebook);
   Object.assign(state.player, fresh.player);
   state.view = fresh.view;
   state.time = 0;
@@ -109,6 +111,7 @@ export function restart(state: GameState, project?: Project): void {
   Object.assign(state.watch, fresh.watch);
   state.encounters.rng = state.encounters.seed;
   state.battle = null;
+  delete state.staging;
   resetRest(state);
   Object.assign(state.progress, fresh.progress);
   resetOthers(state, fresh);
@@ -163,6 +166,11 @@ export function digest(state: GameState, format: number = RECORDING_FORMAT): str
   if (state.battle !== null) parts.push(new TextEncoder().encode(JSON.stringify(state.battle)));
   // The creatures carried and stored, what is known of each species and where the player last rested.
   if (format >= 3) parts.push(new TextEncoder().encode('roster:' + canonical({ party: state.party, storage: state.storage, knowledge: state.knowledge, rest: state.rest ?? null })));
+  // What a script's fade and look-at left joins the digest only while something is staged.
+  const staged = stagingDigest(state);
+  if (staged !== '') parts.push(new TextEncoder().encode(staged));
+  // A chosen difficulty joins the digest, so the standard rules digest as they always did.
+  if (format >= 3 && state.difficulty !== undefined) parts.push(new TextEncoder().encode('difficulty:' + state.difficulty));
   const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts) {
@@ -188,14 +196,26 @@ export interface Recorder {
   stop(): Recording;
 }
 
-/** Start recording a game that has not yet taken a step. */
+/**
+ * Start recording a game that has not yet taken a step. A difficulty already chosen is carried by the recording's first step
+ * as a menu change (the rules are part of the game, and a replay starts with the standard ones); when that step has a menu change of
+ * its own, a step of nothing but the difficulty comes first.
+ */
 export function record(project: Project, state: GameState): Recorder {
   if (state.time !== 0) throw new ReplayError('A recording starts at the beginning of a game; restart the game first.');
+  const chosen = state.difficulty === undefined ? -1 : state.rulebook.presets.findIndex(p => p.id === state.difficulty);
+  let announce: MenuAction | null = chosen < 0 ? null : { kind: 'difficulty', at: chosen + 1 };
   const runs: [number, number, number, number, number, number?, number?, number?, number?, number?, number?, number?][] = [];
   let stopped = false;
-  return {
+  const recorder: Recorder = {
     step(intent) {
       if (stopped) throw new ReplayError('This recording has been stopped.');
+      if (announce !== null) {
+        const first = announce;
+        announce = null;
+        if (intent.menu === undefined) intent = { ...intent, menu: first };
+        else recorder.step({ ...IDLE, menu: first });
+      }
       const i = clean(intent);
       const last = runs[runs.length - 1];
       const toggle = i.toggleView ? 1 : 0;
@@ -222,6 +242,7 @@ export function record(project: Project, state: GameState): Recorder {
       return { format: RECORDING_FORMAT, project: project.id, ...where, runs, digest: digest(state) };
     },
   };
+  return recorder;
 }
 
 /** Check a parsed recording and say everything wrong with it. */

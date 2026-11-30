@@ -21,6 +21,8 @@ export const AREAS = {
   start: { title: 'The starting party', doc: 'PROJECT_FORMAT.md#starting-party' },
   reveal: { title: 'Reveal tuning', doc: 'PROJECT_FORMAT.md#reveal-tuning' },
   presentation: { title: 'Presentation', doc: 'PROJECT_FORMAT.md#presentation' },
+  rules: { title: 'Rules', doc: 'PROJECT_FORMAT.md#rules' },
+  difficulties: { title: 'Difficulty presets', doc: 'PROJECT_FORMAT.md#difficulty-presets' },
   flags: { title: 'Flags and counters', doc: 'SCRIPTS.md#flags-and-counters' },
   tasks: { title: 'Tasks', doc: 'SCRIPTS.md#tasks' },
   events: { title: 'Events and steps', doc: 'SCRIPTS.md#steps' },
@@ -49,7 +51,8 @@ export const RULES = {
   mismatch: { test: /, the name the project lists$/, remedy: 'Make the name inside the file the name the project lists for it, or list the file under the name it has.' },
   'hue-less': { test: /has no region of its hue/, remedy: 'Give the species a hue that a region has, or take the change of form that needs one out.' },
   choice: { test: /^(one of|expected one of)\b|^('[^']*',? ?)+ or '[^']*' is required|exactly one of|all, any, not or flag|^a lowercase kind such as|^true, false or/, remedy: 'Use one of the values the message lists.' },
-  range: { test: /\bfrom -?\d+(\.\d+)? to -?\d+|\bby -?\d+ to -?\d+|^a hue in|between \d+ and \d+|above the highest|\bfrom \d+ is required|^an integer is required|other than -?\d+ is required/, remedy: 'Bring the number inside the range the message names.' },
+  range: { test: /\bfrom -?\d+(\.\d+)? to -?\d+|\bby -?\d+ to -?\d+|^a hue in|between \d+ and \d+|above the highest|\bfrom \d+ is required|^an integer is required|other than -?\d+ is required|must add up to|must be below|cannot both be/, remedy: 'Bring the number inside the range the message names.' },
+  'beyond-rules': { test: /creatures start, but the party size|is above the level cap/, remedy: 'Bring the party, the level or the encounter inside the rules block: raise the cap or the party size, or lower what exceeds it.' },
   needs: { test: /^an? [\w ]+ needs |needs a kind|needs a stat|needs the /, remedy: 'Add the part the message says is needed; this kind of thing cannot work without it.' },
   'id-format': { test: /lowercase (name|id|item id|deed kind)|language code/, remedy: 'Write it in lowercase letters, digits and hyphens, starting with a letter (a language code is like en or pt-br).' },
   grid: { test: /rows, expected|^a row is a string of runs|^run \d+ |^a list of rows is required/, remedy: 'Give the layer one row for each row of the map, each a string of runs such as "3x7 4"; saving the map from the Maps workshop writes it correctly.' },
@@ -115,7 +118,7 @@ export function areaOf(path: string): Area {
   switch (root) {
     case 'languages': return 'languages';
     case 'world': return second === 'regions' ? 'regions' : 'world';
-    case 'tilesets': case 'moves': case 'species': case 'items': case 'encounters': case 'start': case 'reveal': case 'presentation': case 'flags': case 'tasks': case 'events': return root;
+    case 'tilesets': case 'moves': case 'species': case 'items': case 'encounters': case 'start': case 'reveal': case 'presentation': case 'rules': case 'difficulties': case 'flags': case 'tasks': case 'events': return root;
     default: return path.startsWith('strings/') ? 'strings' : 'project';
   }
 }

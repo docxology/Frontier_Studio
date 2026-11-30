@@ -46,7 +46,7 @@ where `yield` is the defeated species' optional `yield` field (default 40, `DEFA
 
 ## Moves
 
-A species' `moves` are what it knows when created. Its optional `learnset` lists `{ level, move }` pairs (levels 2 to 50). A creature created at level `L` knows the starting moves followed by every learnset move at or below `L` (earlier levels first), and when that is more than four, the latest four. On a level-up each newly reached learnset move is learned if there is room; otherwise it is reported as pending, and the player chooses a move to forget (`learnMove` with a position). A move already known is not learned twice. *Why:* a creature should be the same whether it grew to a level or was met there, and the player, not the rules, decides what to give up.
+A species' `moves` are what it knows when created. Its optional `learnset` lists `{ level, move }` pairs (levels 2 to 50). A creature created at level `L` knows the starting moves followed by every learnset move at or below `L` (earlier levels first), and when that is more than four, the latest four. On a level-up each newly reached learnset move is learned if there is room; otherwise it is reported as pending and kept on the creature as `pending` (oldest first, absent when none), where it waits until the player settles it: `learnPending` forgets the move at a position the player chooses and learns the oldest offer in its place, or lets the offer go and keeps all four. A change of form that has no room for a move teaches it the same way. The pause menu's Party page offers each (a recording carries the choice, [Menu changes](TESTING.md#recordings)). A move already known is not learned twice. *Why:* a creature should be the same whether it grew to a level or was met there, and the player, not the rules, decides what to give up.
 
 The optional move fields, with their ranges and defaults, are in [PROJECT_FORMAT.md](PROJECT_FORMAT.md#moves); the defaults are `DEFAULT_ACCURACY` and `DEFAULT_USES` in `src/rules/creature.ts`. What they mean:
 
@@ -87,7 +87,7 @@ The player carries at most `PARTY_SIZE` = 6 creatures, in an order they choose. 
 | Add | A new creature joins the party if there is room, otherwise storage, and the result says which (`placed`). It is refused only when both are full. |
 | Reorder | Moves one member to another position; those between shift by one. |
 | To storage | Refused when storage is full, or when it would leave the party with no creature able to act. |
-| To party | Refused when the party is full. |
+| To party | Refused when the party is full (`state.rules.partySize`, [Rules a game can tune](#rules-a-game-can-tune)). The pause menu's Storage page lists stored creatures, withdraws one (the `withdraw` menu action) and deposits a party member (`store`), and says why a refusal was one. |
 | Release | Refused for the last creature in the party, and when it would leave nobody able to act. A stored creature can always be released. |
 
 A creature is *able to act* while its vigor is above 0. *Why:* a party of only fainted creatures could not do anything, so the rules never let the player arrange one by hand.
@@ -251,3 +251,23 @@ The game remembers one **rest point**: a map and a tile. A new game's rest point
 **No battle without a fighter.** A battle begins only if some creature in the party has vigor above 0; `beginBattle` returns false and changes nothing otherwise, whether an encounter, a script or a challenger asked. With recovery after a loss this is a guard, not a state the game can stay in.
 
 *Saves.* The rest point is saved only once one has been set (`rest: { map, x, y }`); a save without it loads with the start as the rest point. It is not part of the replay digest: what it moves, the player, is.
+
+## Rules a game can tune
+
+Every number named above as a constant is the default of a rule a project may tune without code. `src/rules/ruleset.ts` holds `Rules`, `DEFAULT_RULES` (each default is the constant of the file that owns it, so a game that sets nothing plays as it always did) and the ranges the validator checks; the project's fields are in [PROJECT_FORMAT.md](PROJECT_FORMAT.md#rules). The game state carries the rules in force (`state.rules`), and a battle reads the same object through its data (`BattleData.rules`), so the resolver stays a pure function of what it is given.
+
+| Rule | What it changes | Default is |
+|------|-----------------|------------|
+| `sightRadius`, `beaconRadius` | The reach of walking and of a lit beacon (`TUNING.sightRadius` and `TUNING.beaconRadius` in `src/sim/step.ts` read the defaults). | the constants in `DEFAULT_RULES` |
+| `capture` | The floor and ceiling of the odds and the weights of weakness, accord and familiarity ([Capture](#capture)). | `CAPTURE_FLOOR`, `CAPTURE_CEILING`, `WEAKNESS_WEIGHT`, `ACCORD_WEIGHT`, `FAMILIARITY_WEIGHT` |
+| `levelCap` | The highest level experience gives. A creature above a lowered cap keeps its level and its experience. | `MAX_LEVEL` |
+| `partySize` | How many creatures the party holds; a capture, a withdrawal and a starting party go to storage or are refused beyond it. | `PARTY_SIZE` |
+| `experience` | `quadratic * n * n + linear * n` for reaching level `n + 1`, so the curve of [Experience and levels](#experience-and-levels) is the default `6` and `4`. | `DEFAULT_EXPERIENCE_CURVE` |
+| `foeDamage` | A percent of every hit the opposing side lands, at least 1 damage still. | 100 |
+| `experienceGain` | A percent of the experience a won fight gives, before it is shared. | 100 |
+
+*Why a battle's rules are not saved with it:* a battle is plain data that must replay from its seed; the rules come from the project and the difficulty, which are fixed for the game or chosen through a recorded menu change.
+
+### Difficulty
+
+A project may list named presets (`difficulties` in the project). A preset changes only `sightRadius`, `beaconRadius`, `capture`, `foeDamage` and `experienceGain`, because a change to the level cap, the party size or the curve in the middle of a game could leave a saved creature illegal. Choosing one (Settings, Difficulty) is the menu action `difficulty` ([TESTING.md](TESTING.md#recordings)): it replaces `state.rules` and the rules a battle reads at once, is refused while a battle is on, is saved with the game when it is not the standard and is part of the replay digest from then on. A new game starts on the difficulty chosen last (`difficulty` in the settings), and a game that is resumed keeps the one it was saved on.

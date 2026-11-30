@@ -1,4 +1,4 @@
-// The settings screen of the pause menu: the view a new game starts in, comfort, stage marks, contrast, the prompt and the ground display, the hints, the keys (when the page can change them), language and sound. It
+// The settings screen of the pause menu: the view a new game starts in, the difficulty (when the game has presets), comfort, stage marks, contrast, the prompt and the ground display, the hints, the keys (when the page can change them), language and sound. It
 // holds no storage and no rule: the page hands it a `SettingsEnv` (the exported player builds one from its settings
 // store, src/player/settings-env.ts), and every row reads and writes through it. Rows are drawn from the live values, so a
 // change shows at once. Left and right change a row; confirm toggles or steps it on.
@@ -41,6 +41,13 @@ export interface SettingsEnv {
   /** The code in use now, and a choice of another. */
   readonly language: () => string;
   readonly chooseLanguage: (code: string) => void;
+  /**
+   * The difficulties the game offers, as the words to show, the standard first. Absent, or with fewer than two, there is nothing to choose and no row.
+   * `difficulty` is the position of the one in force and `chooseDifficulty` makes another one count (a change to the state, which the page records).
+   */
+  readonly difficulties?: () => readonly string[];
+  readonly difficulty?: () => number;
+  readonly chooseDifficulty?: (position: number) => void;
   /** Why settings are not behaving normally (storage blocked, saved data damaged); shown above the rows when there is something to say. */
   readonly notes?: () => readonly string[];
   /** Builds the screen that lists the keys and changes them. Without it there is no Keys row (a page whose keys cannot be changed). */
@@ -95,6 +102,11 @@ export function createSettingsScreen(env: SettingsEnv): MenuScreen {
   ];
   const keys = env.keys;
   if (keys) items.push({ get label() { return t('settings.keys'); }, get detail() { return t('settings.keysDetail'); }, onConfirm: () => push(keys()) });
+  const choices = env.difficulties?.() ?? [];
+  if (choices.length >= 2 && env.difficulty && env.chooseDifficulty) {
+    const at = (): number => env.difficulty!();
+    items.push(row('settings.difficulty', () => (env.difficulties!()[at()] ?? t('settings.difficultyStandard')), 'settings.difficultyDetail', d => env.chooseDifficulty!((at() + d + choices.length) % choices.length)));
+  }
   if (env.languages.length >= 2) items.push(row('settings.language', () => languageLabel(env.language()), 'settings.languageDetail', d => env.chooseLanguage(cycle(env.languages, env.language(), d))));
   items.push(
     row('settings.volume', () => `${Math.round(env.values().volume * 100)}%`, 'settings.volumeDetail', d => env.change({ volume: stepVolume(env.values().volume, d) })),

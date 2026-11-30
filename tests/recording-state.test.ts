@@ -105,7 +105,8 @@ test('menu actions are plain numbers in the recording: every kind round-trips an
   assert.equal(new Set(codes).size, codes.length, 'distinct actions have distinct codes');
   actions.forEach((a, i) => assert.deepEqual(decodeMenuAction(codes[i]!), a));
   assert.ok(isMenuCode(0) && decodeMenuAction(0) === undefined);
-  for (const bad of [-1, 1.5, 6, 7, 8 * PARTY_SIZE + 2, Number.NaN]) assert.equal(isMenuCode(bad), false, `${bad}`);
+  // 6 began the later kinds (the standard difficulty, as it happens), so it is a code now; 7 is still none.
+  for (const bad of [-1, 1.5, 7, 8 * PARTY_SIZE + 2, Number.NaN]) assert.equal(isMenuCode(bad), false, `${bad}`);
   assert.throws(() => encodeMenuAction({ kind: 'up', at: PARTY_SIZE }), RangeError);
   assert.throws(() => encodeMenuAction({ kind: 'use', item: -1, at: 0 }), RangeError);
 });
@@ -113,7 +114,7 @@ test('menu actions are plain numbers in the recording: every kind round-trips an
 test('a run with a menu change is checked: its code must be real and its format the current one', () => {
   const base: Recording = { format: RECORDING_FORMAT, project: 'starter', seed: 1, runs: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, encodeMenuAction({ kind: 'up', at: 1 })]], digest: '' };
   assert.deepEqual(checkRecording(base), []);
-  assert.match(checkRecording({ ...base, runs: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6]] })[0]!, /menu change 6/);
+  assert.match(checkRecording({ ...base, runs: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7]] })[0]!, /menu change 7/);
   assert.match(checkRecording({ ...base, format: 2 })[0]!, /needs format 3/);
   assert.deepEqual(checkRecording({ ...base, format: 2, runs: [[1, 0, 0, 0, 0]] }), [], 'format 2 stays a format a recording may have');
   assert.match(checkRecording({ ...base, format: 0 })[0]!, /format/);

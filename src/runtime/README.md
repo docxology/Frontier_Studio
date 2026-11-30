@@ -8,7 +8,7 @@ Turning a project into a running game, and keeping saved games in browser storag
 |------|---------------|
 | `boot.ts` | `bootProject(stored, files)`: migrate, validate everything (project, maps, string tables, reveal tuning), bind art, build the world and the game; throws a `ProjectError` listing every problem. Also `mapNames`, `atlasNames` and the page's atlas hook. |
 | `storage.ts` | Saved games: slots per project (`auto`, `1`, `2`, `3`), an autosave every `AUTOSAVE_SECONDS`, export and import as text, migration of old saves. Every failure is a `SaveStorageError` with a sentence a player can read. |
-| `pause-env.ts` | `pauseEnv(project, state, tr, act)`: the environments the pause menu's party, bag and index screens are handed (`ui` may not import the rules), reading the live state on every use; every change is a `MenuAction` handed to `act`, so a recording page can record it; `bagEntries`. The Playtest and the exported player both build their menu from it. |
+| `pause-env.ts` | `pauseEnv(project, state, tr, act)`: the environments the pause menu's party, bag and index screens are handed (`ui` may not import the rules), reading the live state on every use; every change is a `MenuAction` handed to `act`, so a recording page can record it; `bagEntries`. The Playtest and the exported player both build their menu from it. Also the journal, the storage page, the learn-a-move choice and the Settings Difficulty row (`difficultyChoices`). |
 | `start.ts` | Re-exports `applyStart` and `startSeed` from `sim/start.ts` for callers that import them from here. |
 
 ## Before you change it

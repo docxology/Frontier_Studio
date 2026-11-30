@@ -184,7 +184,7 @@ describe('with the picture hidden, the live region alone is enough', () => {
       page.start.dispatch('click', {});
       page.run(3);
       HANDS[0]!.menu(page);
-      assert.match(page.liveLines().at(-1)!, /^Pausa\. Grupo, 1 de 6\./);
+      assert.match(page.liveLines().at(-1)!, /^Pausa\. Grupo, 1 de 8\./);
     });
     await player.boot({}, page => assert.equal(page.root.attributes.get('lang'), 'en'));
   });

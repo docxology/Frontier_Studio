@@ -37,6 +37,7 @@ import { loadAtlases } from '../web/atlasLoader.ts';
 import { createEventBus } from '../sim/events.ts';
 import { target } from '../sim/interact.ts';
 import { pauseEnv } from '../runtime/pause-env.ts';
+import { applyMenuAction, difficultyPosition } from '../sim/menu-actions.ts';
 import { createBattleSession } from '../ui/battle-session.ts';
 import type { MenuScreen } from '../ui/menu.ts';
 import { createAnnouncer, describeBattle, describeScreen } from '../ui/announce.ts';
@@ -175,6 +176,11 @@ async function main(): Promise<void> {
   const begin = (choice: 'continue' | 'new' = 'continue') => {
     if (gate.phase === 'ready') {
       if (saves.begin(choice) === 'confirm') return showCard();
+      // A game that has not begun starts on the difficulty chosen last; a resumed one keeps the one it was saved on.
+      if (game.state.time === 0) {
+        const position = difficultyPosition(game.state, settings.get().difficulty);
+        if (position > 0) applyMenuAction(game.state, { kind: 'difficulty', at: position });
+      }
       gate.start();
       return resumed();
     }
@@ -215,7 +221,7 @@ async function main(): Promise<void> {
   const capture = createKeyCapture();
   const keysScreen = () => createKeysScreen({ bindings: () => settings.get().bindings, rebind: (scheme, action, code) => settings.rebind(scheme, action, code), reset: () => settings.resetBindings(), capture });
   const pause = createPauseController(
-    () => createPauseMenu({ ...pauseEnv(project, () => game.state, tr), onlyReal: true, settings: playerSettingsEnv(settings, project, keysScreen), save: saves }),
+    () => createPauseMenu({ ...pauseEnv(project, () => game.state, tr), onlyReal: true, settings: playerSettingsEnv(settings, project, keysScreen, { state: () => game.state, act: action => applyMenuAction(game.state, action) }), save: saves }),
     () => !battle.active && !speaker.open,
     code => capture.take(code, pause.screen),
   );

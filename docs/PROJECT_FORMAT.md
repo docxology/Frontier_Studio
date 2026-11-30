@@ -66,6 +66,8 @@ An id is a lowercase letter followed by lowercase letters, digits and hyphens (`
 | `start` | Optional. See [Starting party](#starting-party). |
 | `reveal` | Optional. See [Reveal tuning](#reveal-tuning). |
 | `presentation` | Optional. See [Presentation](#presentation). |
+| `rules` | Optional. See [Rules](#rules). |
+| `difficulties` | Optional. See [Difficulty presets](#difficulty-presets). |
 | `flags`, `tasks`, `events` | Optional. Declared in [SCRIPTS.md](SCRIPTS.md). A task, an event and a `deed` step may each name the map they speak of, and a beacon name may say its map (`beacon:<x>,<y>@<map>`): [SCRIPTS.md](SCRIPTS.md#which-map-a-script-speaks-of). |
 | `languages` | Optional. See [Text in more than one language](#text-in-more-than-one-language). |
 
@@ -224,6 +226,27 @@ Every number is from 0 to 1. Absent means the defaults. A tuning that breaks an 
 
 The frame sizes and the palette are read by the exported player and by the Playtest. A palette is checked for contrast, as WCAG 2.1 measures it: the ink against the panel should reach 4.5 to 1 and the accent against the panel 3 to 1, and a palette below either is a warning (`presentation/warn-contrast`), not an error, so a deliberate low-contrast look is allowed and says so.
 
+### Rules
+
+`rules` holds the numbers of the game that a project may tune without code. Every field is optional and absent means the engine's own value (`DEFAULT_RULES` in `src/rules/ruleset.ts`, each the constant of the file that owns it), so a project without `rules` plays exactly as it always did. The numbers' reasons are in [RULES.md](RULES.md#rules-a-game-can-tune).
+
+| Field | Rule |
+|---|---|
+| `sightRadius` | How far the player sees the ground open, in tiles: a number from 1 to 12. |
+| `beaconRadius` | How far a lit beacon opens the ground, in tiles: a number from 1 to 16. |
+| `capture` | `floor` (0 to 0.5), `ceiling` (0.5 to 1) and `weights`, `{ "weakness", "accord", "familiarity" }`, each from 0 to 1 and together 1. The floor is below the ceiling. Any part may be given alone. |
+| `levelCap` | The highest level experience gives: an integer from 2 to the engine's own limit. A creature may still start or be met above it. |
+| `partySize` | The most creatures the party holds: an integer from 1 to the engine's own limit. Creatures beyond it wait in storage. |
+| `experience` | `{ "quadratic", "linear" }`, integers from 0 to 50 and not both 0: the experience to reach a level is `quadratic * n * n + linear * n`, with `n` the level minus 1. |
+| `foeDamage` | Percent of its damage a hit of the opposing side deals: an integer from 25 to 300. |
+| `experienceGain` | Percent of the experience a won fight gives: an integer from 25 to 400. |
+
+The starting party may not hold more than `partySize` creatures or a level above `levelCap`, and an encounter entry's highest level may not be above the cap; each is a problem under the path it names. The engine's own limits are `PARTY_SIZE` in `src/rules/party.ts` and `MAX_LEVEL` in `src/rules/creature.ts`.
+
+### Difficulty presets
+
+`difficulties` lists up to six named presets, each `{ "id", "name", "rules" }`. A preset's `rules` may change `sightRadius`, `beaconRadius`, `capture`, `foeDamage` and `experienceGain`, laid over the project's `rules`; it may not change the level cap, the party size or the experience curve, because those shape a party that is already saved. A game that lists any shows a Difficulty row in Settings, with the project's own rules as the first choice and each preset after it. The choice is part of the game: it is saved with the game and a recording carries it ([TESTING.md](TESTING.md#recordings)). A preset's name is translated like other text, under the key `difficulties.<id>.name`.
+
 ### Validation
 
 `validateProject(project, generators, maps)` checks the shape of everything above, then the rules a shape cannot say: references to moves, species, flags, tasks, entities and maps, duplicate ids, the solid wall kind of each tileset, one table for each zone, and the forms of species. When the map files are supplied it checks each of them too, with paths such as `maps/meadow.json#layers.ground[3]`: a listed map with no file, a file whose `name` differs, a tileset the project lacks, a start tile outside the map or blocked, and warps (below).
@@ -251,6 +274,8 @@ Every problem and every warning has a code, `<area>/<rule>`, and a one-sentence 
 | `start` | The starting party | [PROJECT_FORMAT.md#starting-party](PROJECT_FORMAT.md#starting-party) |
 | `reveal` | Reveal tuning | [PROJECT_FORMAT.md#reveal-tuning](PROJECT_FORMAT.md#reveal-tuning) |
 | `presentation` | Presentation | [PROJECT_FORMAT.md#presentation](PROJECT_FORMAT.md#presentation) |
+| `rules` | Rules | [PROJECT_FORMAT.md#rules](PROJECT_FORMAT.md#rules) |
+| `difficulties` | Difficulty presets | [PROJECT_FORMAT.md#difficulty-presets](PROJECT_FORMAT.md#difficulty-presets) |
 | `flags` | Flags and counters | [SCRIPTS.md#flags-and-counters](SCRIPTS.md#flags-and-counters) |
 | `tasks` | Tasks | [SCRIPTS.md#tasks](SCRIPTS.md#tasks) |
 | `events` | Events and steps | [SCRIPTS.md#steps](SCRIPTS.md#steps) |
@@ -274,6 +299,7 @@ Every problem and every warning has a code, `<area>/<rule>`, and a one-sentence 
 | `hue-less` | Give the species a hue that a region has, or take the change of form that needs one out. |
 | `choice` | Use one of the values the message lists. |
 | `range` | Bring the number inside the range the message names. |
+| `beyond-rules` | Bring the party, the level or the encounter inside the rules block: raise the cap or the party size, or lower what exceeds it. |
 | `needs` | Add the part the message says is needed; this kind of thing cannot work without it. |
 | `id-format` | Write it in lowercase letters, digits and hyphens, starting with a letter (a language code is like en or pt-br). |
 | `grid` | Give the layer one row for each row of the map, each a string of runs such as "3x7 4"; saving the map from the Maps workshop writes it correctly. |
@@ -418,7 +444,8 @@ Each other language has a string table, `games/<id>/strings/<code>.json`: an obj
 
 | Key | Text |
 |---|---|
-| `species.<id>.name`, `moves.<id>.name`, `tasks.<id>.name`, `items.<id>.name` | The name. |
+| `species.<id>.name`, `moves.<id>.name`, `tasks.<id>.name`, `items.<id>.name`, `difficulties.<id>.name` | The name. |
+| `tasks.<id>.hint` | A task's hint line, when it has one. |
 | `items.<id>.description` | An item's description, when it has one. |
 | `events.<id>.steps[<n>].pages[<m>]` and `.speaker` | A `say` step of an event. |
 | `tasks.<id>.done[<n>].pages[<m>]` and `.speaker` | A `say` step of a task's `done`. |

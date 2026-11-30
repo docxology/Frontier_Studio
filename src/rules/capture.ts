@@ -34,6 +34,16 @@ export const CAPTURE_CEILING = 0.95;
 export const WEAKNESS_WEIGHT = 0.5;
 export const ACCORD_WEIGHT = 0.3;
 export const FAMILIARITY_WEIGHT = 0.2;
+/** What a game may tune about the odds (src/rules/ruleset.ts): the floor, the ceiling and the three weights, which sum to 1. */
+export interface CaptureTuning {
+  readonly floor: number;
+  readonly ceiling: number;
+  readonly weights: { readonly weakness: number; readonly accord: number; readonly familiarity: number };
+}
+
+/** The tuning the constants above make. */
+export const DEFAULT_CAPTURE_TUNING: CaptureTuning = { floor: CAPTURE_FLOOR, ceiling: CAPTURE_CEILING, weights: { weakness: WEAKNESS_WEIGHT, accord: ACCORD_WEIGHT, familiarity: FAMILIARITY_WEIGHT } };
+
 /** The accord when either hue is missing: halfway between opposite and equal. */
 export const NEUTRAL_ACCORD = 0.5;
 
@@ -49,18 +59,18 @@ export function hueAccord(a: number | null, b: number | null): number {
 /** The share of vigor the target has lost: 0 at full, 1 at none. */
 export const weakness = (vigor: number, maxVigor: number): number => (maxVigor > 0 ? unit(1 - vigor / maxVigor) : 1);
 
-/** The chance, from CAPTURE_FLOOR to CAPTURE_CEILING in hundredths, that one attempt attunes the creature. */
-export function captureOdds(input: CaptureInput): number {
-  const pull = WEAKNESS_WEIGHT * weakness(input.vigor, input.maxVigor)
-    + ACCORD_WEIGHT * hueAccord(input.lensHue, input.creatureHue)
-    + FAMILIARITY_WEIGHT * unit(input.familiarity);
-  const lifted = CAPTURE_FLOOR + (CAPTURE_CEILING - CAPTURE_FLOOR) * unit(pull) + unit((input.shift ?? 0) / 100);
-  return Math.round(Math.min(CAPTURE_CEILING, lifted) * 100) / 100;
+/** The chance, from the floor to the ceiling (CAPTURE_FLOOR and CAPTURE_CEILING unless the game tunes them) in hundredths, that one attempt attunes the creature. */
+export function captureOdds(input: CaptureInput, tuning: CaptureTuning = DEFAULT_CAPTURE_TUNING): number {
+  const pull = tuning.weights.weakness * weakness(input.vigor, input.maxVigor)
+    + tuning.weights.accord * hueAccord(input.lensHue, input.creatureHue)
+    + tuning.weights.familiarity * unit(input.familiarity);
+  const lifted = tuning.floor + (tuning.ceiling - tuning.floor) * unit(pull) + unit((input.shift ?? 0) / 100);
+  return Math.round(Math.min(tuning.ceiling, lifted) * 100) / 100;
 }
 
 /** One attempt: draws once from `next` (a seeded generator, as `createRng` makes) and succeeds when the draw is below the odds. */
-export function attemptCapture(input: CaptureInput, next: () => number): CaptureAttempt {
-  const odds = captureOdds(input);
+export function attemptCapture(input: CaptureInput, next: () => number, tuning: CaptureTuning = DEFAULT_CAPTURE_TUNING): CaptureAttempt {
+  const odds = captureOdds(input, tuning);
   const roll = next();
   return { odds, roll, success: roll < odds };
 }

@@ -4,6 +4,7 @@ import { MigrationError, migrate } from '../content/migrate.ts';
 import { type Problem, type Project, isGenerated, validateProject } from '../content/project.ts';
 import { checkStrings, languageProblems } from '../content/strings.ts';
 import { checkTuning } from '../reveal/reveal.ts';
+import { rulebookOf } from '../rules/ruleset.ts';
 import { encounterSetup } from '../sim/encounters.ts';
 import type { GameState } from '../sim/state.ts';
 import { VIEW_ORDER, viewNamed } from '../sim/view.ts';
@@ -119,5 +120,5 @@ export function bootProject(stored: unknown, files: ProjectFiles = { maps: {} })
       }
     }
   }
-  return { project, state: applyStart(createGame(map, project.reveal, encounterSetup(project)), project) };
+  return { project, state: applyStart(createGame(map, project.reveal, encounterSetup(project), rulebookOf(project)), project) };
 }

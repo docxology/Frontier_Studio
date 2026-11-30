@@ -112,7 +112,7 @@ describe('Party, Bag and Index in the exported pause menu', () => {
         page.run(3);
         hands.menu(page);
         const root = page.canvas.drawn.at(-1)!.hash;
-        assert.match(page.liveLines().at(-1)!, /^Paused\. Party, 1 of 6/, 'the menu lists Party first');
+        assert.match(page.liveLines().at(-1)!, /^Paused\. Party, 1 of 8/, 'the menu lists Party first');
         const opened: string[] = [];
         for (const [title, row] of [['Party', /Mistling/], ['Bag', /Mist Tonic/], ['Index', /Mistling|Not met/]] as const) {
           goTo(page, hands, new RegExp(`^Paused\\. ${title}, `));

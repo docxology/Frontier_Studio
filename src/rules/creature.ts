@@ -7,6 +7,12 @@
 import { createRng } from '../core/rng.ts';
 
 export const MAX_LEVEL = 50;
+/** The experience a level asks for is `quadratic * n * n + linear * n`, with n the level minus 1, rounded down; a game may tune both (src/rules/ruleset.ts). */
+export interface ExperienceCurve {
+  readonly quadratic: number;
+  readonly linear: number;
+}
+export const DEFAULT_EXPERIENCE_CURVE: ExperienceCurve = { quadratic: 6, linear: 4 };
 /** A creature knows at most this many moves at once. */
 export const MAX_KNOWN_MOVES = 4;
 /** The most an individual's variation adds to one stat. */
@@ -77,6 +83,8 @@ export interface Creature {
   readonly moves: readonly KnownMove[];
   /** Individual variation: a small flat bonus per stat, drawn once from a seed. */
   readonly variation: Stats;
+  /** Moves the creature reached but had no room for (four are known), oldest first, offered to `learnPending`. Absent when there are none. */
+  readonly pending?: readonly string[];
 }
 
 export const moveDetails = (move: MoveData): MoveDetails => ({
@@ -120,16 +128,22 @@ export function rollVariation(seed: number): Stats {
 }
 
 /** Total experience at which a creature reaches `level`. Level 1 needs none. */
-export const experienceForLevel = (level: number): number => {
+export const experienceForLevel = (level: number, curve: ExperienceCurve = DEFAULT_EXPERIENCE_CURVE): number => {
   const n = clampLevel(level) - 1;
-  return 6 * n * n + 4 * n;
+  return curve.quadratic * n * n + curve.linear * n;
 };
 
-/** The level that `experience` earns, capped at MAX_LEVEL. */
-export function levelForExperience(experience: number): number {
+/** The level that `experience` earns, capped at `cap` (MAX_LEVEL unless the game lowers it). */
+export function levelForExperience(experience: number, cap: number = MAX_LEVEL, curve: ExperienceCurve = DEFAULT_EXPERIENCE_CURVE): number {
   let level = 1;
-  while (level < MAX_LEVEL && experience >= experienceForLevel(level + 1)) level++;
+  while (level < cap && experience >= experienceForLevel(level + 1, curve)) level++;
   return level;
+}
+
+/** The part of a game's rules that levelling reads (src/rules/ruleset.ts holds all of them). */
+export interface LevelRules {
+  readonly levelCap: number;
+  readonly experience: ExperienceCurve;
 }
 
 /** Experience for defeating a creature of `foeLevel` whose species weighs `foeYield`. */
@@ -149,13 +163,13 @@ const lookup = (moves: Readonly<Record<string, MoveData>>, id: string): MoveDeta
 };
 
 /** A new creature at `level` (1 to MAX_LEVEL), at full vigor, with variation drawn from `seed`. */
-export function createCreature(species: SpeciesData, level: number, seed: number, moves: Readonly<Record<string, MoveData>>): Creature {
+export function createCreature(species: SpeciesData, level: number, seed: number, moves: Readonly<Record<string, MoveData>>, curve: ExperienceCurve = DEFAULT_EXPERIENCE_CURVE): Creature {
   if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL) throw new Error(`creature: level ${level} is outside 1 to ${MAX_LEVEL}`);
   const variation = rollVariation(seed);
   return {
     species: species.id,
     level,
-    experience: experienceForLevel(level),
+    experience: experienceForLevel(level, curve),
     vigor: vigorAt(species.stats.vigor, variation.vigor, level),
     moves: movesAtLevel(species, level).map(id => ({ id, uses: lookup(moves, id).uses })),
     variation,
@@ -174,10 +188,13 @@ export interface Gain {
 }
 
 /** Adds experience. On a level-up, current vigor rises by the gain in maximum vigor (a fainted creature stays at 0). */
-export function gainExperience(creature: Creature, species: SpeciesData, amount: number, moves: Readonly<Record<string, MoveData>>): Gain {
+export function gainExperience(creature: Creature, species: SpeciesData, amount: number, moves: Readonly<Record<string, MoveData>>, rules: LevelRules = { levelCap: MAX_LEVEL, experience: DEFAULT_EXPERIENCE_CURVE }): Gain {
   if (!(amount >= 0)) throw new Error(`creature: experience gain ${amount} is not a non-negative number`);
-  const experience = Math.min(creature.experience + Math.floor(amount), experienceForLevel(MAX_LEVEL));
-  const level = levelForExperience(experience);
+  // A creature already past a lowered cap keeps what it has.
+  const top = Math.max(creature.experience, experienceForLevel(rules.levelCap, rules.experience));
+  const experience = Math.min(creature.experience + Math.floor(amount), top);
+  // A gain never lowers a level, whatever curve the experience was counted on.
+  const level = creature.level > rules.levelCap ? creature.level : Math.max(creature.level, levelForExperience(experience, rules.levelCap, rules.experience));
   if (level === creature.level) return { creature: { ...creature, experience }, levelsGained: 0, learned: [], pending: [] };
   const before = vigorAt(species.stats.vigor, creature.variation.vigor, creature.level);
   const after = vigorAt(species.stats.vigor, creature.variation.vigor, level);
@@ -189,7 +206,28 @@ export function gainExperience(creature: Creature, species: SpeciesData, amount:
     if (known.length < MAX_KNOWN_MOVES) { known.push({ id: l.move, uses: lookup(moves, l.move).uses }); learned.push(l.move); } else pending.push(l.move);
   }
   const vigor = creature.vigor > 0 ? creature.vigor + (after - before) : 0;
-  return { creature: { ...creature, experience, level, vigor, moves: known }, levelsGained: level - creature.level, learned, pending };
+  return { creature: { ...creature, experience, level, vigor, moves: known, ...offered(creature, pending) }, levelsGained: level - creature.level, learned, pending };
+}
+
+/** The `pending` field a creature has once `more` moves are offered to it: what it was offered before, then these, none twice. Empty when there is nothing to offer, so the field stays absent. */
+export function offered(creature: Pick<Creature, 'pending' | 'moves'>, more: readonly string[]): { readonly pending?: readonly string[] } {
+  const all = [...(creature.pending ?? []), ...more].filter((id, i, list) => list.indexOf(id) === i && !creature.moves.some(m => m.id === id));
+  return all.length === 0 ? {} : { pending: all };
+}
+
+/**
+ * Settles the oldest move the creature was offered: `replace` is the position of the move to forget, or null to keep
+ * what it has and let the offer go. A creature with room learns the move without forgetting one. Throws when nothing is offered or
+ * `replace` names no move.
+ */
+export function learnPending(creature: Creature, replace: number | null, moves: Readonly<Record<string, MoveData>>): Creature {
+  const [move, ...rest] = creature.pending ?? [];
+  if (move === undefined) throw new Error('creature: no move is waiting to be learned');
+  const { pending: _gone, ...bare } = creature;
+  const left = rest.length === 0 ? {} : { pending: rest };
+  if (replace === null || creature.moves.some(m => m.id === move)) return { ...bare, ...left };
+  if (creature.moves.length < MAX_KNOWN_MOVES) return { ...learnMove(bare, move, moves), ...left };
+  return { ...learnMove(bare, move, moves, replace), ...left };
 }
 
 /** Learns `moveId`; when four are known, `replace` is the position to forget. */

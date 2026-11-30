@@ -62,7 +62,7 @@ test('the pause menu of the player lists only what is real, and Settings opens t
   assert.ok(labels(menu).some(l => l.startsWith('View at start')));
   // The studio's menu, with no environment, is as it was: every destination, Settings a placeholder.
   const studio = openMenu(createPauseMenu());
-  assert.deepEqual(labels(studio), ['Party', 'Bag', 'Index', 'World map', 'Save', 'Settings', 'Resume']);
+  assert.deepEqual(labels(studio), ['Party', 'Bag', 'Index', 'Journal', 'Storage', 'World map', 'Save', 'Settings', 'Resume']);
 });
 
 test('the settings screen changes each row, shows the change at once, and the store keeps it', () => {

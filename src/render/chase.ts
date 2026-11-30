@@ -29,6 +29,7 @@ import type { Eye } from './eye.ts';
 import { figureSprite, walkFrame } from './figures.ts';
 import { drawFromEye } from './firstperson.ts';
 import type { View, ViewOptions } from './frame.ts';
+import { lookedFrom } from './staging.ts';
 import type { Sprite } from './sprite.ts';
 
 /** The constants of the chase camera. Every one is stated, with its reason, in docs/TRIPLE_VIEW.md. */
@@ -284,7 +285,8 @@ export const chaseOptions = (options: ViewOptions, camera: ChaseCamera): ViewOpt
  * board, in order of depth with them, drawn sharp.
  */
 export const drawChase: View = (state, frame, options = {}) => {
-  const camera = chaseCamera(state, { reducedMotion: options.reducedMotion, fixedHorizon: options.fixedHorizon }, frame.height);
-  const shown = { ...state, entities: chaseEntities(state) };
+  const looked = lookedFrom(state); // a script may have turned the camera toward a place
+  const camera = chaseCamera(looked, { reducedMotion: options.reducedMotion, fixedHorizon: options.fixedHorizon }, frame.height);
+  const shown = { ...looked, entities: chaseEntities(state) };
   drawFromEye(shown, frame, chaseOptions(options, camera), camera.eye, camera.figure ? [playerFigure(state, camera.figureShare)] : undefined);
 };

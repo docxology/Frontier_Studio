@@ -14,6 +14,7 @@
 
 import type { Project } from '../content/project.ts';
 import { createRng } from '../core/rng.ts';
+import type { Rules } from '../rules/ruleset.ts';
 import { MAX_BATTLE_ITEMS } from '../rules/battle-items.ts';
 import { type Action, type Battle, type BattleData, type BattleEvent, type BattleKind, type SideId, canCapture, choose, legalActions, startBattle } from '../rules/battle.ts';
 import { MAX_KNOWN_MOVES, MAX_LEVEL, createCreature, moveDetails, statsOf } from '../rules/creature.ts';
@@ -35,8 +36,9 @@ export interface BattleKit extends BattleData {
   readonly moveNames: Readonly<Record<string, string>>;
 }
 
-export const battleKitOf = (project: Pick<Project, 'species' | 'moves'> & { readonly items?: Project['items'] }): BattleKit => ({
+export const battleKitOf = (project: Pick<Project, 'species' | 'moves'> & { readonly items?: Project['items'] }, rules?: Rules): BattleKit => ({
   ...(project.items ? { items: project.items } : {}),
+  ...(rules ? { rules } : {}),
   species: Object.fromEntries(project.species.map(s => [s.id, s])),
   moves: Object.fromEntries(project.moves.map(m => [m.id, m])),
   speciesNames: Object.fromEntries(project.species.map(s => [s.id, s.name])),
@@ -71,7 +73,7 @@ export function beginBattle(state: GameState, opponent: Opponent, kind: BattleKi
   // A challenger brings a whole party; every member must be one this project has, or no battle begins.
   if (party.length === 0 || party.some(m => !kit.species[m.species] || !Number.isInteger(m.level) || m.level < 1 || m.level > MAX_LEVEL)) return false;
   const seeds = drawFromEncounters(state, party.length + 1);
-  const foe = party.map((m, i) => createCreature(kit.species[m.species]!, m.level, seeds[i]!, kit.moves));
+  const foe = party.map((m, i) => createCreature(kit.species[m.species]!, m.level, seeds[i]!, kit.moves, state.rules.experience));
   state.battle = startBattle({ kind, player: state.party, foe, seed: seeds[party.length]! }, kit);
   state.events.push({ type: 'battle-started', kind, species: opponent.species, level: opponent.level });
   return true;

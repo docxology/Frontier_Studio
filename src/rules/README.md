@@ -14,6 +14,7 @@ Creatures and battles as pure, seeded functions: derived stats, experience and l
 | `opponent.ts` | `chooseOpponentAction`: how a challenger picks one of `legalActions` at skill `novice`, `steady` or `keen`. |
 | `items.ts` | Item kinds and what using one on a creature does or refuses (`useItem`, `usableInField`, `captureShift`, `checkItems`). |
 | `growth.ts` | Change of form: a species' `becomes`, ready once the player is attuned enough to a region of the creature's hue (`readyToChange`, `change`, `checkForms`). |
+| `ruleset.ts` | The numbers a game may tune without code (`Rules`, `DEFAULT_RULES`, `RULE_RANGES`), a project's `rules` laid over them, and the difficulty presets (`Rulebook`, `rulesFor`). |
 | `party.ts` | The party and storage (`Roster`), adding, reordering, moving and releasing, `summarize`, and `KnowledgeBook` (seen, captured, mastered per species). |
 
 ## Before you change it

@@ -146,7 +146,9 @@ function hollow() {
         { do: 'take', item: 'shoulder-seal' },
         { do: 'take', item: 'eye-seal' },
         { do: 'set', flag: 'gate-open' },
-        { do: 'move', entity: 'gatekeeper', x: H.gateAside[0], y: H.gateAside[1] },
+        // She shuffles one tile at once and walks the rest of the way aside, a staged moment (docs/SCRIPTS.md, "Staging").
+        { do: 'move', entity: 'gatekeeper', x: H.gateAside[0], y: H.gateAside[1] + 1 },
+        { do: 'walk-to', entity: 'gatekeeper', x: H.gateAside[0], y: H.gateAside[1], speed: 1.5 },
         { do: 'face', entity: 'gatekeeper', facing: 'south' },
         { do: 'say', pages: [T('She steps aside. "Go on, then. It has been waiting a long time."', 'Se hace a un lado. "Adelante, entonces. Hace mucho que espera."', 'Elle s\'écarte. « Vas-y, alors. Il attend depuis longtemps. »')], speaker: T('Gatekeeper', 'Portera', 'Portière') },
         { do: 'end' },
