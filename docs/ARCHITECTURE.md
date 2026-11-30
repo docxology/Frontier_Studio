@@ -88,8 +88,8 @@ Each layer folder has its own guide, indexed in [../src/README.md](../src/README
 | `engine` | `index` (re-exports only) |
 | `web` | `atlasLoader`, `imageCodec` |
 | `player` | `main`, `page`, `pause`, `settings-env`, `language`, `saves`, `keys-screen`, `device` |
-| `studio` | `shell`, `store`, `workshop`, `workshops`, `commands`, `files`, `folder`, `projectFolder`, `problems`, `identity`, `planned`, and one folder for each workshop |
-| `app` | `main`, `games`, `settingsPanel`, `diagnostics` |
+| `studio` | `shell`, `store`, `workshop`, `workshops`, `commands`, `files`, `folder`, `projectFolder`, `problems`, `identity`, `local`, `planned`, and one folder for each workshop |
+| `app` | `main`, `games`, `newGame`, `newGamePanel`, `settingsPanel`, `diagnostics` |
 
 ## The simulation
 
@@ -171,7 +171,7 @@ The studio is a shell around one open project. `src/app/main.ts` picks the game 
 | Dialogue and events | `story` | `src/studio/story/` | flags, tasks, events and entity scripts |
 | Encounters | `encounters` | `src/studio/encounters/` | encounter tables |
 | Art | `art` | `src/studio/art/` | tile art and its provenance records |
-| Export | `export` | none | planned (X-02) |
+| Export | `export` | `src/studio/export/` | nothing: it writes the open game's saved folder out through the studio's local server |
 
 Every workshop with a model keeps its edits in a headless `model.ts` and its page in `index.ts`, so tests drive every edit in Node.
 

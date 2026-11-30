@@ -8,13 +8,13 @@ import type { TilesetDef } from '../src/content/project.ts';
 import { applyReveal, quantize, reveal } from '../src/reveal/reveal.ts';
 import { createFrame } from '../src/render/frame.ts';
 import { tileColor } from '../src/render/textures.ts';
-import { type Overlays, buildScene, drawScene, patchCells } from '../src/studio/map/draw.ts';
+import { type Overlays, buildScene, drawScene, levelTint, patchCells, shadeHeights, wallTint } from '../src/studio/map/draw.ts';
 import { canvasPoint, centreOn, clampPan, fitView, nearestTile, panBy, tileAt, zoomAt } from '../src/studio/map/view.ts';
 import { kindAt, regionAt } from '../src/world/map.ts';
 
 const CANVAS = { width: 640, height: 448 };
 const MAP = { width: 60, height: 36 };
-const NONE: Overlays = { collision: false, regions: false, encounters: false, entities: false, grid: false };
+const NONE: Overlays = { collision: false, regions: false, encounters: false, entities: false, grid: false, heights: null };
 
 test('fit picks the largest whole zoom and centres the map', () => {
   const v = fitView(MAP, CANVAS);
@@ -142,4 +142,48 @@ test('overlays tint cells, and drawing only some cells leaves the rest alone', (
     }
   }
   assert.ok(changed > 0);
+});
+
+test('heights: the scene holds both parts, the view tints them, and the reveal preview shows them', () => {
+  const { scene } = starterScene();
+  assert.equal(scene.world.heights!.length, scene.file.width * scene.file.height, 'a map with no heights still has arrays to paint into');
+  assert.equal(scene.world.levels!.length, scene.file.width * scene.file.height);
+  const view = { zoom: 8, ox: 0, oy: 0 };
+  const cell = 5 * scene.file.width + 5;
+  const pixel = (f: ReturnType<typeof createFrame>, dx = 4, dy = 2) => [...f.data.slice(((5 * 8 + dy) * f.width + 5 * 8 + dx) * 4, ((5 * 8 + dy) * f.width + 5 * 8 + dx) * 4 + 3)];
+  const plain = createFrame(CANVAS.width, CANVAS.height);
+  drawScene(plain, scene, view, { preview: null, overlays: NONE });
+  // Painting a wall height changes nothing drawn until the wall view is on, and then only that cell.
+  patchCells(scene, 'walls', [cell], 12);
+  assert.equal(scene.world.heights![cell], 12);
+  const unshown = createFrame(CANVAS.width, CANVAS.height);
+  drawScene(unshown, scene, view, { preview: null, overlays: NONE });
+  assert.deepEqual(pixel(unshown), pixel(plain));
+  const walls = createFrame(CANVAS.width, CANVAS.height);
+  drawScene(walls, scene, view, { preview: null, overlays: { ...NONE, heights: 'walls' } });
+  assert.notDeepEqual(pixel(walls), pixel(plain), 'the wall view tints the cell');
+  assert.deepEqual([...walls.data.slice(0, 3)], [...plain.data.slice(0, 3)], 'and not a cell with no wall');
+  const asLevels = createFrame(CANVAS.width, CANVAS.height);
+  drawScene(asLevels, scene, view, { preview: null, overlays: { ...NONE, heights: 'levels' } });
+  assert.deepEqual(pixel(asLevels), pixel(plain), 'the ground-level view does not show walls');
+  patchCells(scene, 'levels', [cell], 3);
+  drawScene(asLevels, scene, view, { preview: null, overlays: { ...NONE, heights: 'levels' } });
+  assert.notDeepEqual(pixel(asLevels), pixel(plain));
+  // Taller reads deeper.
+  assert.ok(wallTint(40)[0] < wallTint(2)[0] && levelTint(8)[0] < levelTint(1)[0]);
+  // The preview shows heights: the foot of a wall is darker, and higher ground is paler, than the same cell with none.
+  const flat = createFrame(CANVAS.width, CANVAS.height);
+  patchCells(scene, 'walls', [cell], 0);
+  patchCells(scene, 'levels', [cell], 0);
+  drawScene(flat, scene, view, { preview: 0.9, overlays: NONE });
+  patchCells(scene, 'walls', [cell], 12);
+  patchCells(scene, 'levels', [cell], 3);
+  const raised = createFrame(CANVAS.width, CANVAS.height);
+  drawScene(raised, scene, view, { preview: 0.9, overlays: NONE });
+  assert.notDeepEqual(pixel(raised, 4, 7), pixel(flat, 4, 7), 'the foot of the cell differs in the preview');
+  assert.notDeepEqual(pixel(raised, 4, 0), pixel(flat, 4, 0), 'and so does its top');
+  assert.deepEqual(shadeHeights([0.5, 0.5, 0.5], 0.5, 0.5, 0, 0), [0.5, 0.5, 0.5], 'a flat cell is left alone');
+  const unpreviewed = createFrame(CANVAS.width, CANVAS.height);
+  drawScene(unpreviewed, scene, view, { preview: null, overlays: NONE });
+  assert.deepEqual(pixel(unpreviewed), pixel(plain), 'with no preview the tiles are as authored');
 });

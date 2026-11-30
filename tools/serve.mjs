@@ -1,7 +1,7 @@
 // Servers. The development server serves the repository as it is and strips types from .ts files on
 // the way out, so there is no build step while working; it also answers games/index.json from the
-// games folder (tools/games.mjs), the same index the static build writes. The player server serves an
-// exported game from a temporary folder.
+// games folder (tools/games.mjs), the same index the static build writes, and the few local routes the Export workshop
+// and the new-game wizard call (tools/studio-api.mjs). The player server serves an exported game from a temporary folder.
 //
 //   node tools/serve.mjs [port]      the studio, default 5173, or PORT
 //
@@ -19,7 +19,7 @@ import { ROOT, isMain, requireNode } from './lib.mjs';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.ts': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/markdown; charset=utf-8' };
 
 /** A request handler `(req, res) => Promise` that serves files under `root`; `.ts` files are stripped of types when `strip` is set, and `dynamic` maps a path to a body to send instead. */
-function createHandler(root, { strip = false, dynamic = {} } = {}) {
+function createHandler(root, { strip = false, dynamic = {}, api } = {}) {
   return async (req, res) => {
     const send = (status, type, body) => {
       res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
@@ -27,6 +27,7 @@ function createHandler(root, { strip = false, dynamic = {} } = {}) {
     };
     try {
       let path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+      if (api && path.startsWith('/_studio/')) return await api(req, res);
       if (path.endsWith('/')) path += 'index.html';
       if (Object.hasOwn(dynamic, path.slice(1))) return send(200, TYPES['.json'], dynamic[path.slice(1)]());
       const file = resolve(root, `.${path}`);
@@ -54,15 +55,25 @@ function listen(server, port) {
   });
 }
 
-/** The studio's request handler: the repository served with types stripped, and the index of games answered live. */
-export const studioHandler = (root = ROOT) => createHandler(root, { strip: true, dynamic: { [INDEX_PATH]: () => JSON.stringify(gamesIndex(root)) } });
+/**
+ * The studio's request handler: the repository served with types stripped, the index of games answered live, and the
+ * studio's local routes (tools/studio-api.mjs) under /_studio/. `outRoot` is where the Export workshop writes (default out/ of `root`).
+ */
+export function studioHandler(root = ROOT, { outRoot } = {}) {
+  let api; // loaded when first asked, so a Node too old for type stripping still reaches requireNode
+  const answer = async (req, res) => {
+    api ??= (await import('./studio-api.mjs')).studioApi({ root, ...(outRoot === undefined ? {} : { outRoot }) });
+    return api(req, res);
+  };
+  return createHandler(root, { strip: true, dynamic: { [INDEX_PATH]: () => JSON.stringify(gamesIndex(root)) }, api: answer });
+}
 
 /** The player's request handler: the files of an export folder, as they are. */
 export const playerHandler = exportDir => createHandler(resolve(exportDir));
 
 /** Serves the studio on 127.0.0.1. */
-export function startStudioServer({ port = 5173, root = ROOT } = {}) {
-  return listen(createServer(studioHandler(root)), port);
+export function startStudioServer({ port = 5173, root = ROOT, outRoot } = {}) {
+  return listen(createServer(studioHandler(root, { outRoot })), port);
 }
 
 /** The exported player of a game folder, served from a temporary export that is removed when the server closes. */

@@ -11,8 +11,11 @@ import { kindAt, solidAt } from '../src/world/map.ts';
 import { TILES } from '../src/world/tiles.ts';
 import { STARTER_GENERATOR, coreStarter, gameFile, generatedStarter } from './support/project.ts';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { bake, handPlaced } from '../tools/bake-map.mjs';
-import { readFileSync } from 'node:fs';
+import { bake, bakeOver, handPlaced } from '../tools/bake-map.mjs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const starterMap = (): Record<string, any> => structuredClone(coreStarter().maps.meadow as Record<string, any>);
 const v1 = (): Record<string, any> => JSON.parse(readFileSync(new URL('./support/starter-v1.json', import.meta.url), 'utf8'));
@@ -239,4 +242,63 @@ test('migration 1 to 2 keeps a generated world exactly and adds an empty tileset
   const migrated = bootProject(stored);
   assert.deepEqual(migrated.state.map.tiles, generateSampleWorld(STARTER_GENERATOR).tiles);
   assert.equal(migrated.project.format, 2);
+});
+
+// ---- tools/bake-map.mjs keeps the heights of a map that is baked again --------------------------------
+
+/** The starter's meadow with heights painted on it the way the workshop writes them: only the parts that have something. */
+function meadowWithHeights(): Record<string, any> {
+  const file = starterMap();
+  const row = (fill: (x: number) => number) => encodeRow(Array.from({ length: file.width }, (_, x) => fill(x)));
+  file.heights = {
+    walls: Array.from({ length: file.height }, (_, y) => row((x: number) => (y === 12 && x >= 12 && x <= 14 ? 8 : 0))),
+    ground: Array.from({ length: file.height }, (_, y) => row((x: number) => (y >= 14 && y <= 15 && x < 4 ? 2 : 0))),
+  };
+  assert.deepEqual(validateMap(file as never, { kinds: 10 }), []);
+  return file;
+}
+const PARAMS = () => ({ ...STARTER_GENERATOR, regions: [...STARTER_GENERATOR.regions], name: 'meadow' });
+
+test('baking over a map that has heights keeps them, and says so', () => {
+  const existing = meadowWithHeights();
+  const { file, notes } = bakeOver(PARAMS(), existing);
+  assert.deepEqual(file.heights, existing.heights, 'both parts, row for row');
+  assert.ok(notes.includes('kept the wall heights and ground levels from the existing file'), notes.join(' | '));
+  assert.deepEqual(validateMap(file, { kinds: 10 }), []);
+  assert.deepEqual(file, existing, 'baking over the hand-made meadow gives the file it was');
+  // One part alone is kept alone.
+  const walls = meadowWithHeights();
+  delete walls.heights.ground;
+  const kept = bakeOver(PARAMS(), walls);
+  assert.deepEqual(Object.keys(kept.file.heights), ['walls']);
+  assert.ok(kept.notes.includes('kept the wall heights from the existing file'));
+  // A map with none has none, and a fresh bake has none.
+  assert.equal(bakeOver(PARAMS(), starterMap()).file.heights, undefined);
+  assert.equal(bakeOver(PARAMS(), undefined).file.heights, undefined);
+  assert.equal(bake(PARAMS()).file.heights, undefined);
+});
+
+test('baking at another size cannot keep heights, and says they were dropped', () => {
+  const existing = meadowWithHeights();
+  const { file, notes } = bakeOver({ ...PARAMS(), width: 70, height: 40 }, { ...existing, regions: existing.regions });
+  assert.equal(file.heights, undefined);
+  assert.ok(notes.some((n: string) => /^dropped the heights of the existing file: its size \(60 by 36\) is not the new 70 by 40$/.test(n)), notes.join(' | '));
+  assert.deepEqual(validateMap(file, { kinds: 10 }), []);
+});
+
+test('the command line bakes over a file with heights and leaves them in it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bake-heights-'));
+  try {
+    const out = join(dir, 'meadow.json');
+    const existing = meadowWithHeights();
+    writeFileSync(out, formatMap(existing as never));
+    const args = ['--name', 'meadow', '--generator', STARTER_GENERATOR.generator, '--seed', String(STARTER_GENERATOR.seed), '--width', String(STARTER_GENERATOR.width), '--height', String(STARTER_GENERATOR.height), ...STARTER_GENERATOR.regions.flatMap(r => ['--region', `${r.name}:${r.hue}`]), '--out', out];
+    const run = spawnSync(process.execPath, [new URL('../tools/bake-map.mjs', import.meta.url).pathname, ...args], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /kept the wall heights and ground levels from the existing file/);
+    assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')).heights, existing.heights);
+    assert.equal(readFileSync(out, 'utf8'), formatMap(existing as never));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

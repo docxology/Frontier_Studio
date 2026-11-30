@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chooseStart } from '../src/player/language.ts';
+import { pauseEnv, rebuildPauseMenu } from '../src/studio/playtest/pause-env.ts';
+import { bootFromDisk } from './support/project.ts';
 import { createPauseController } from '../src/player/pause.ts';
 import { playerSettingsEnv, settingsValues } from '../src/player/settings-env.ts';
 import { createFrame } from '../src/render/frame.ts';
@@ -251,4 +253,71 @@ test('every new interface string has its Spanish', () => {
   const keys = interfaceKeys().filter(k => k.startsWith('settings.'));
   assert.ok(keys.length >= 20);
   for (const k of keys) assert.ok(INTERFACE_TABLES.es![k], `es has ${k}`);
+});
+
+test('the Playtest pause menu opens the real Settings screen, and a change made there is the studio store\'s', () => {
+  const g = bootFromDisk();
+  const store = createSettingsStore(() => memory(), quiet); // the studio's own record
+  const heard: number[] = [];
+  store.onChange(() => heard.push(1)); // what the header's drawer listens to
+  const menu = openMenu(createPauseMenu(pauseEnv(g.project, () => g.state, undefined, store)));
+  goTo(menu, 'Settings');
+  press(menu, 'confirm');
+  assert.equal(topScreen(menu)!.title, 'Settings', 'the real screen, not a placeholder');
+  assert.ok(labels(menu).some(l => l.startsWith('View at start')));
+  press(menu, 'right');
+  assert.equal(store.get().defaultView, 'chase', 'the change is in the studio store');
+  assert.equal(heard.length, 1, 'the header drawer is told');
+  goTo(menu, 'Volume');
+  press(menu, 'left');
+  assert.equal(store.get().volume, 0.9);
+  // A change in the store (the drawer's) shows on the screen at once.
+  store.update({ muted: true });
+  assert.equal(labels(menu).find(l => l.startsWith('Mute')), 'Mute: on');
+  // Without the studio's settings the menu is as it was: Settings opens its placeholder.
+  const bare = openMenu(createPauseMenu(pauseEnv(g.project, () => g.state)));
+  goTo(bare, 'Settings');
+  press(bare, 'confirm');
+  assert.match(topScreen(bare)!.body ?? '', /not built yet/);
+});
+
+test('changing the language in the Playtest pause menu keeps the player in Settings', () => {
+  const g = bootFromDisk();
+  const project = { ...g.project, languages: { default: 'en', others: ['es'] } };
+  const store = createSettingsStore(() => memory(), quiet);
+  const build = () => createPauseMenu(pauseEnv(project, () => g.state, undefined, store));
+  setLanguage('en');
+  try {
+    let menu = openMenu(build());
+    const stop = onLanguage(() => { menu = rebuildPauseMenu(menu, build); });
+    goTo(menu, 'Settings');
+    press(menu, 'confirm');
+    goTo(menu, 'Language');
+    press(menu, 'right');
+    stop();
+    assert.equal(store.get().language, 'es');
+    assert.equal(topScreen(menu)!.title, t('settings.title'));
+    assert.equal(menu.screens.length, 2);
+  } finally {
+    setLanguage('en');
+  }
+});
+
+test('a rebuild of the Playtest pause menu does not use an item again: it stops at the destination', () => {
+  const g = bootFromDisk();
+  g.state.progress.inventory['mist-tonic'] = 2;
+  g.state.party = [{ ...g.state.party[0]!, vigor: 5 }];
+  const store = createSettingsStore(() => memory(), quiet);
+  const build = () => createPauseMenu(pauseEnv(g.project, () => g.state, undefined, store));
+  let menu = openMenu(build());
+  goTo(menu, 'Bag');
+  press(menu, 'confirm');
+  press(menu, 'confirm'); // the tonic's page
+  press(menu, 'confirm'); // use it on the first creature
+  assert.equal(g.state.progress.inventory['mist-tonic'], 1, 'the tonic was used once');
+  assert.equal(topScreen(menu)!.title, 'Used');
+  menu = rebuildPauseMenu(menu, build);
+  assert.equal(g.state.progress.inventory['mist-tonic'], 1, 'rebuilding did not use it again');
+  assert.equal(topScreen(menu)!.title, 'Bag', 'the menu shows the destination, in the new words');
+  assert.equal(menu.screens.length, 2);
 });

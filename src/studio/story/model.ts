@@ -10,7 +10,7 @@
 // workshop: `events[0].steps[1]`, or `maps/<name>.json#entities[1].script[0].steps[2]`.
 
 import type { Condition, FlagKind, Step, Trigger } from '../../content/script.ts';
-import { ID, isBuiltinFlag } from '../../content/script.ts';
+import { ID, isBuiltinFlag, parseBeacon } from '../../content/script.ts';
 import { type Command, type CommandTarget, type Path, commandsFor, getAt, insertItemCommand, removeItemCommand, setValueCommand, updateAt } from '../commands.ts';
 import type { ProjectStore } from '../store.ts';
 import type { Problem } from '../../content/project.ts';
@@ -108,6 +108,8 @@ export interface TaskRow {
   readonly id: string;
   readonly name: string;
   readonly region: string | null;
+  /** The map the task speaks of (`map` of the task); null when it acts on the map being played. */
+  readonly map: string | null;
   readonly index: number;
   /** How many steps `done` has. */
   readonly steps: number;
@@ -138,7 +140,7 @@ export function readFlags(value: unknown): FlagRow[] {
 export function readTasks(value: unknown): TaskRow[] {
   if (!isRecord(value)) return [];
   return list(value.tasks).flatMap((t, index) => (isRecord(t)
-    ? [{ id: text(t.id), name: text(t.name), region: typeof t.region === 'string' ? t.region : null, index, steps: list(t.done).length }]
+    ? [{ id: text(t.id), name: text(t.name), region: typeof t.region === 'string' ? t.region : null, map: typeof t.map === 'string' ? t.map : null, index, steps: list(t.done).length }]
     : []));
 }
 
@@ -605,6 +607,36 @@ export function setLeaf(store: ProjectStore, loc: Loc, patch: { flag?: string; o
   setAt(store, 'Change the comparison', loc, next);
 }
 
+// ---- Beacon conditions ---------------------------------------------------------------
+
+/** The tile and map of a beacon name (`beacon:3,4` or `beacon:3,4@cellar`), or null when the name is not one. */
+export const beaconParts = (flag: string): { readonly x: number; readonly y: number; readonly map: string | null } | null => parseBeacon(flag);
+
+/** The beacon name for a tile and, optionally, a map. */
+export const beaconName = (x: number, y: number, map: string | null): string => `beacon:${x},${y}${map === null || map === '' ? '' : `@${map}`}`;
+
+/**
+ * Change one part of the beacon a comparison reads: its column, its row or its map (`null` or blank: the map being
+ * played). The comparison's flag is rewritten as one name. A comparison that does not read a beacon is refused.
+ */
+export function setBeaconPart(store: ProjectStore, loc: Loc, patch: { x?: unknown; y?: unknown; map?: string | null }): void {
+  const old = readLoc(store, loc);
+  const parts = isLeaf(old) ? beaconParts(old.flag) : null;
+  if (!parts) throw new Error('That condition does not read a beacon.');
+  const whole = (value: unknown, what: string): number => {
+    const n = typeof value === 'number' ? value : Number(String(value).trim());
+    if (String(value).trim() === '' || !Number.isInteger(n) || n < 0) throw new Error(`The ${what} of a beacon is a whole number, 0 or more; '${String(value)}' is not.`);
+    return n;
+  };
+  const x = 'x' in patch ? whole(patch.x, 'column') : parts.x;
+  const y = 'y' in patch ? whole(patch.y, 'row') : parts.y;
+  const map = 'map' in patch ? (patch.map === null || patch.map === undefined || patch.map.trim() === '' ? null : patch.map.trim()) : parts.map;
+  setLeaf(store, loc, { flag: beaconName(x, y, map) });
+}
+
+/** A name for the first beacon of `map` (or the map being played, with `null`): a comparison for a new beacon condition. */
+export const beaconLeaf = (map: string | null = null): Leaf => ({ flag: beaconName(0, 0, map) });
+
 // ---- Cross-references ---------------------------------------------------------------
 
 /** One place a name is set or read. `focus` is its path, for `context.focus`. */
@@ -789,6 +821,70 @@ export function storyWarnings(value: unknown, maps: Readonly<Record<string, unkn
       if (isRecord(e) && list(e.steps).length === 0) out.push({ path: `events[${index}]`, message: `Event '${text(e.id)}' has no steps.` });
     });
   }
+  return [...out, ...mapWarnings(value, maps)];
+}
+
+/**
+ * Every map the story names that the world does not list: a task's `map`, a deed's or warp's `map`, the map of a beacon a
+ * condition or trigger reads (`beacon:3,4@cellar`) and an event's `map`. The validator reports these too; here they are
+ * found by what names them, so the workshop can say which task, step or condition it is.
+ */
+export function mapWarnings(value: unknown, maps: Readonly<Record<string, unknown>>): StoryWarning[] {
+  const world = isRecord(value) && isRecord(value.world) ? value.world : null;
+  const listed = world ? list(world.maps).filter((m): m is string => typeof m === 'string') : null;
+  const out: StoryWarning[] = [];
+  const check = (map: unknown, path: string, what: string): void => {
+    if (typeof map !== 'string' || map === '') return;
+    if (listed === null) out.push({ path, message: `${what} names the map '${map}', but this project's world is generated and has no maps.` });
+    else if (!listed.includes(map)) out.push({ path, message: `${what} names the map '${map}', which this project does not list in world.maps.` });
+  };
+  const steps = (v: unknown, loc: Loc, label: string): void => {
+    list(v).forEach((st, i) => {
+      if (!isRecord(st)) return;
+      const at = under(loc, i);
+      if (st.do === 'deed' || st.do === 'warp') check(st.map, `${pathText(at)}.map`, `${label}, step ${i + 1}`);
+      if (isRecord(st.when)) condition(st.when, under(at, 'when'), `${label}, step ${i + 1}, its condition`);
+    });
+  };
+  const condition = (c: unknown, loc: Loc, label: string): void => {
+    if (!isRecord(c)) return;
+    if (typeof c.flag === 'string') return check(parseBeacon(c.flag)?.map ?? undefined, `${pathText(under(loc, 'flag'))}`, `${label} reads a beacon and`);
+    for (const key of ['all', 'any'] as const) list(c[key]).forEach((child, i) => condition(child, under(loc, key, i), label));
+    if (c.not !== undefined) condition(c.not, under(loc, 'not'), label);
+  };
+  if (isRecord(value)) {
+    list(value.tasks).forEach((t, i) => {
+      if (!isRecord(t)) return;
+      const loc: Loc = { path: ['tasks', i] };
+      const label = `Task '${text(t.id)}'`;
+      check(t.map, `tasks[${i}].map`, label);
+      condition(t.when, under(loc, 'when'), label);
+      steps(t.done, under(loc, 'done'), label);
+    });
+    list(value.events).forEach((e, i) => {
+      if (!isRecord(e)) return;
+      const loc: Loc = { path: ['events', i] };
+      const label = `Event '${text(e.id)}'`;
+      check(e.map, `events[${i}].map`, label);
+      if (isRecord(e.trigger) && typeof e.trigger.flag === 'string') check(parseBeacon(e.trigger.flag)?.map ?? undefined, `events[${i}].trigger.flag`, `${label}, trigger reads a beacon and`);
+      condition(e.when, under(loc, 'when'), label);
+      steps(e.steps, under(loc, 'steps'), label);
+    });
+  }
+  for (const map of Object.keys(maps)) {
+    const file = maps[map];
+    if (!isRecord(file)) continue;
+    list(file.entities).forEach((e, ei) => {
+      if (!isRecord(e)) return;
+      list(e.script).forEach((c, ci) => {
+        if (!isRecord(c)) return;
+        const loc: Loc = { map, path: ['entities', ei, 'script', ci] };
+        const label = `${text(e.id)} (${map}), case ${ci + 1}`;
+        condition(c.when, under(loc, 'when'), label);
+        steps(c.steps, under(loc, 'steps'), label);
+      });
+    });
+  }
   return out;
 }
 
@@ -890,9 +986,13 @@ export function createTask(store: ProjectStore, name: string, options: { id?: st
   return id;
 }
 
-export function setTaskField(store: ProjectStore, id: string, field: 'name' | 'region', value: string | null): void {
+export function setTaskField(store: ProjectStore, id: string, field: 'name' | 'region' | 'map', value: string | null): void {
   const row = taskAt(store.value, id);
   const loc: Loc = { path: ['tasks', row.index, field] };
+  if (field === 'map') {
+    if (value === null || value.trim() === '') return row.map === null ? undefined : clearAt(store, `Let ${id} act on the map being played`, loc);
+    return setAt(store, `Set the map of ${id}`, loc, value.trim());
+  }
   if (field === 'name') {
     const title = String(value ?? '').trim();
     if (title === '') throw new Error('A task needs a name.');

@@ -40,7 +40,7 @@ Choosing another trigger kind replaces the trigger with that kind's default. Und
 
 ### A task
 
-**Name**, **Region** (a text box that offers the regions of the open map files; blank for none), **Done when** (a condition, required) and **When done, run** (steps). **Delete task** is refused while anything reads `task:<id>`, and the refusal lists where. The task's `map` has no field here: it is written in `project.json` ([SCRIPTS.md](../SCRIPTS.md#which-map-a-script-speaks-of)), and the `deed` and `warp` steps inside it can name their map in their own **Map** field.
+**Name**, **Region** (a text box that offers the regions of the open map files; blank for none), **Map** (a choice of the project's maps; blank for the map being played), **Done when** (a condition, required) and **When done, run** (steps). **Delete task** is refused while anything reads `task:<id>`, and the refusal lists where. A task's **Map** is the one its condition's bare beacons belong to and its steps act on ([SCRIPTS.md](../SCRIPTS.md#which-map-a-script-speaks-of)); the `deed` and `warp` steps inside it can name another map in their own **Map** field. A condition that reads a beacon (`beacon:<x>,<y>` with or without `@<map>`) shows three more fields under its comparison, **Column**, **Row** and **Map**, which rewrite the name; **Add a beacon condition** adds one. A map that is not in the project's `world.maps` stays in the choice marked "(no such map)", the step or condition shows validation's sentence under it, and the Warnings list names the task, step or condition that uses it.
 
 ### An entity's script
 

@@ -13,7 +13,7 @@ import { createProjectStore, type ProjectStore } from '../src/studio/store.ts';
 import { story as workshop } from '../src/studio/story/index.ts';
 import {
   STEP_KINDS, STEP_ORDER, TRIGGER_KINDS, TRIGGER_ORDER, type Loc, type StepName,
-  addCase, addCondition, addStep, baseOf, coerceField, createEntityScript, createEvent, createFlag, createTask, crossReferences, defaultStep, deleteEntityScript, deleteEvent,
+  addCase, addCondition, beaconLeaf, beaconName, beaconParts, mapWarnings, setBeaconPart, addStep, baseOf, coerceField, createEntityScript, createEvent, createFlag, createTask, crossReferences, defaultStep, deleteEntityScript, deleteEvent,
   deleteFlag, deleteTask, eventLoc, moveCase, moveStep, parseLoc, pathText, problemLines, problemsUnder, readEntities, readEvents, readFlags, readTasks, removeCase,
   removeCondition, removeStep, renameEvent, renameFlag, scan, scriptLoc, selectionFor, setCondition, setEventMap, setFlagInitial, setFlagKind, setLeaf, setStepField,
   setStepKind, setTaskField, setTriggerField, setTriggerKind, storyContext, storyWarnings, taskLoc, uniqueId, unwrapCondition, usesOf, wrapCondition,
@@ -246,7 +246,7 @@ test('create, edit and delete a task, each undoing exactly', () => {
     setTaskField(store, id, 'region', 'Tarnwater');
   }), 4);
   const id = createTask(store, 'Wake the reeds');
-  assert.deepEqual(readTasks(store.value).find(t => t.id === id), { id, name: 'Wake the reeds', region: null, index: 1, steps: 0 });
+  assert.deepEqual(readTasks(store.value).find(t => t.id === id), { id, name: 'Wake the reeds', region: null, map: null, index: 1, steps: 0 });
   assert.deepEqual((store.value as { tasks: { when: unknown }[] }).tasks[1]!.when, { flag: 'met-keeper' }, 'starts on the first flag');
   assert.deepEqual(problemsOf(store), []);
   assert.equal(createTask(store, 'Wake the reeds'), 'wake-the-reeds-2');
@@ -677,4 +677,75 @@ test('running an entity\'s script does what talking to it does', () => {
   const { state: other } = bootFromDisk();
   assert.equal(runEntityScript(other, 'road-sign'), true, 'a sign says its text');
   assert.throws(() => runEntityScript(other, 'nobody'), /no entity 'nobody'/);
+});
+
+// ---- S-14: a map for a task, a deed step and a beacon condition ----------------------------------
+
+test('a task names a map from the workshop, and the file is written; blank puts it back', () => {
+  const store = open();
+  const id = readTasks(store.value)[0]!.id;
+  assert.equal(readTasks(store.value)[0]!.map, null);
+  assert.deepEqual(storyContext(store.value, store.maps).maps, ['meadow', 'hut']);
+  exact(store, () => setTaskField(store, id, 'map', 'hut'));
+  setTaskField(store, id, 'map', 'hut');
+  assert.equal((store.value as { tasks: { map?: string }[] }).tasks[0]!.map, 'hut');
+  assert.equal(readTasks(store.value)[0]!.map, 'hut');
+  assert.deepEqual(store.problems.filter(p => p.path.startsWith('tasks[0].map')), []);
+  setTaskField(store, id, 'map', null);
+  assert.equal(Object.hasOwn((store.value as { tasks: object[] }).tasks[0]!, 'map'), false);
+});
+
+test('a deed step names a map from the workshop, and the file is written', () => {
+  const store = open();
+  const loc = { path: ['tasks', 0, 'done'] } as Loc;
+  const at = (store.value as { tasks: { done: { do: string }[] }[] }).tasks[0]!.done.findIndex(s => s.do === 'deed');
+  assert.ok(at >= 0);
+  exact(store, () => setStepField(store, loc, at, 'map', 'hut'));
+  setStepField(store, loc, at, 'map', 'hut');
+  assert.equal((store.value as { tasks: { done: { map?: string }[] }[] }).tasks[0]!.done[at]!.map, 'hut');
+  assert.ok(STEP_KINDS.deed.fields.some(f => f.key === 'map' && f.type === 'map'));
+  setStepField(store, loc, at, 'map', '');
+  assert.equal(Object.hasOwn((store.value as { tasks: { done: object[] }[] }).tasks[0]!.done[at]!, 'map'), false);
+});
+
+test('a beacon condition names its tile and map from the workshop, and the file is written', () => {
+  const store = open();
+  const when = { path: ['tasks', 0, 'when'] } as Loc;
+  assert.deepEqual(beaconParts('beacon:10,3'), { x: 10, y: 3, map: null });
+  assert.equal(beaconParts('fernreach-awake'), null);
+  assert.equal(beaconName(4, 5, 'hut'), 'beacon:4,5@hut');
+  assert.equal(beaconName(4, 5, null), 'beacon:4,5');
+  exact(store, () => setBeaconPart(store, when, { map: 'hut' }));
+  setBeaconPart(store, when, { map: 'hut' });
+  assert.deepEqual((store.value as { tasks: { when: unknown }[] }).tasks[0]!.when, { flag: 'beacon:10,3@hut' });
+  setBeaconPart(store, when, { x: '2', y: 1 });
+  assert.deepEqual((store.value as { tasks: { when: unknown }[] }).tasks[0]!.when, { flag: 'beacon:2,1@hut' });
+  setBeaconPart(store, when, { map: null });
+  assert.deepEqual((store.value as { tasks: { when: unknown }[] }).tasks[0]!.when, { flag: 'beacon:2,1' });
+  assert.throws(() => setBeaconPart(store, when, { x: 'left' }), /whole number/);
+  assert.throws(() => setBeaconPart(store, when, { y: -1 }), /whole number/);
+  // A comparison that reads no beacon is refused, and a new beacon condition is a beacon.
+  const events = createEvent(store, 'Gate');
+  const eventWhen = { path: [...eventLoc(store, events).path, 'when'] } as Loc;
+  addCondition(store, eventWhen, beaconLeaf('hut'));
+  assert.deepEqual((store.value as { events: { id: string; when?: unknown }[] }).events.find(e => e.id === events)!.when, { flag: 'beacon:0,0@hut' });
+  setLeaf(store, eventWhen, { flag: 'fernreach-awake' });
+  assert.throws(() => setBeaconPart(store, eventWhen, { map: 'hut' }), /does not read a beacon/);
+});
+
+test('a map that does not exist is reported for a task, a deed step and a beacon condition, by name', () => {
+  const store = open();
+  assert.deepEqual(mapWarnings(store.value, store.maps), []);
+  const id = readTasks(store.value)[0]!.id;
+  setTaskField(store, id, 'map', 'cellar');
+  setStepField(store, { path: ['tasks', 0, 'done'] } as Loc, 1, 'map', 'attic');
+  setBeaconPart(store, { path: ['tasks', 0, 'when'] } as Loc, { map: 'loft' });
+  const found = mapWarnings(store.value, store.maps);
+  assert.deepEqual(found.map(w => w.path), ['tasks[0].map', 'tasks[0].when.flag', 'tasks[0].done[1].map']);
+  assert.match(found[0]!.message, /Task 'light-fernreach' names the map 'cellar', which this project does not list in world\.maps/);
+  assert.match(found[1]!.message, /reads a beacon and names the map 'loft'/);
+  assert.match(found[2]!.message, /step 2 names the map 'attic'/);
+  // They reach the workshop's warnings list, and the validator reports them as well.
+  assert.ok(storyWarnings(store.value, store.maps).some(w => w.path === 'tasks[0].map'));
+  assert.ok(store.problems.some(p => p.path === 'tasks[0].map'), 'validation agrees');
 });

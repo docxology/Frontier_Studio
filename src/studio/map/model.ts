@@ -5,7 +5,7 @@
 // A command on one map takes the file and returns the next file, touching only the rows it
 // changes, and keeps the rows it replaced so undo restores them exactly, run strings and all.
 
-import { type LayerName, LAYER_NAMES, type MapFile, type MapRegion, NO_OBJECT, encodeRow, parseRow } from '../../content/map.ts';
+import { HEIGHT_LIMITS, type LayerName, LAYER_NAMES, type MapFile, type MapHeights, type MapRegion, NO_OBJECT, encodeRow, parseRow } from '../../content/map.ts';
 import type { TileKindDef } from '../../content/project.ts';
 import { type Command, type CommandStack, insertItemCommand, removeItemCommand, setValueCommand } from '../commands.ts';
 import type { ProjectStore } from '../store.ts';
@@ -25,6 +25,21 @@ export const TOOLS: readonly Tool[] = ['brush', 'fill', 'rect', 'pick'];
 /** What a cell's collision value means, in the order of `COLLISION`. */
 export const COLLISION_LABELS = ['The tile decides', 'Blocked', 'Open'] as const;
 
+/**
+ * The two height modes the workshop paints besides the five layers: how tall a wall stands (quarter tiles, 0 to
+ * `HEIGHT_LIMITS.maxWall`) and the level the ground stands at (0 to `HEIGHT_LIMITS.maxLevel`). The file keeps them as
+ * `heights.walls` and `heights.ground` (docs/PROJECT_FORMAT.md, Heights).
+ */
+export const HEIGHT_MODES = ['walls', 'levels'] as const;
+export type HeightMode = (typeof HEIGHT_MODES)[number];
+/** Anything the workshop paints: a layer of the file or a height mode. */
+export type PaintLayer = LayerName | HeightMode;
+export const isHeightMode = (layer: PaintLayer): layer is HeightMode => (HEIGHT_MODES as readonly string[]).includes(layer);
+/** The part of `heights` in the file a mode is written to. */
+export const HEIGHT_PART: Readonly<Record<HeightMode, keyof MapHeights>> = { walls: 'walls', levels: 'ground' };
+/** The largest value of each mode. */
+export const HEIGHT_MAX: Readonly<Record<HeightMode, number>> = { walls: HEIGHT_LIMITS.maxWall, levels: HEIGHT_LIMITS.maxLevel };
+
 export interface Cell {
   readonly x: number;
   readonly y: number;
@@ -42,6 +57,24 @@ export function readLayer(file: MapFile, layer: LayerName): Uint8Array {
   });
   return out;
 }
+
+/** A height mode as one byte per cell, row-major; all 0 when the file has no such part. */
+export function readHeights(file: MapFile, mode: HeightMode): Uint8Array {
+  const out = new Uint8Array(file.width * file.height);
+  const part = HEIGHT_PART[mode];
+  const rows = file.heights?.[part];
+  if (rows === undefined) return out;
+  if (rows.length !== file.height) throw new Error(`Map '${file.name}', heights.${part}: ${rows.length} rows, expected ${file.height}.`);
+  rows.forEach((row, y) => {
+    const cells = parseRow(row, file.width);
+    if (typeof cells === 'string') throw new Error(`Map '${file.name}', heights.${part}, row ${y + 1}: ${cells}.`);
+    out.set(cells, y * file.width);
+  });
+  return out;
+}
+
+/** One layer or height mode as one byte per cell. */
+export const readPaintLayer = (file: MapFile, layer: PaintLayer): Uint8Array => (isHeightMode(layer) ? readHeights(file, layer) : readLayer(file, layer));
 
 export const cellIndex = (file: Pick<MapFile, 'width'>, x: number, y: number): number => y * file.width + x;
 export const inFile = (file: Pick<MapFile, 'width' | 'height'>, x: number, y: number): boolean => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < file.width && y < file.height;
@@ -71,9 +104,13 @@ export function blockedAt(file: MapFile, kinds: readonly KindInfo[], x: number, 
 }
 
 /** The value range a layer accepts, as a sentence-ready check; null when `value` is acceptable. */
-export function valueProblem(layer: LayerName, value: number, limits: { readonly kinds: number; readonly regions: number }): string | null {
+export function valueProblem(layer: PaintLayer, value: number, limits: { readonly kinds: number; readonly regions: number }): string | null {
   if (!Number.isInteger(value) || value < 0 || value > 255) return `${value} is not a whole number from 0 to 255.`;
   switch (layer) {
+    case 'walls':
+      return value <= HEIGHT_LIMITS.maxWall ? null : `A wall is 0 to ${HEIGHT_LIMITS.maxWall} quarter tiles tall; there is no ${value}.`;
+    case 'levels':
+      return value <= HEIGHT_LIMITS.maxLevel ? null : `The ground level is 0 to ${HEIGHT_LIMITS.maxLevel}; there is no ${value}.`;
     case 'ground':
       return value < limits.kinds ? null : `The tileset has ${limits.kinds} tile kinds, numbered from 0; there is no ${value}.`;
     case 'objects':
@@ -219,12 +256,53 @@ export interface PaintResult {
   readonly changed: number;
 }
 
+const HEIGHT_NAMES: Readonly<Record<HeightMode, string>> = { walls: 'wall height', levels: 'ground level' };
+
+/**
+ * Set the cells of one height mode. The part of `heights` is made (all 0) when the file has none, and undo puts back the
+ * `heights` the file had, or none at all.
+ */
+export function paintHeightsCommand(map: string, mode: HeightMode, cells: readonly number[], value: number, label: string): Command {
+  const part = HEIGHT_PART[mode];
+  let before: MapHeights | undefined;
+  return {
+    label,
+    target: { map },
+    apply(current) {
+      const file = current as MapFile;
+      before = file.heights;
+      const rows = (before?.[part] ?? Array.from({ length: file.height }, () => encodeRow(new Array<number>(file.width).fill(0)))).slice();
+      const byRow = new Map<number, number[]>();
+      for (const i of cells) {
+        if (!Number.isInteger(i) || i < 0 || i >= file.width * file.height) throw new Error(`Cell ${i} is outside the map '${file.name}'.`);
+        const y = Math.floor(i / file.width);
+        const list = byRow.get(y);
+        if (list) list.push(i % file.width);
+        else byRow.set(y, [i % file.width]);
+      }
+      for (const [y, xs] of byRow) {
+        const parsed = parseRow(rows[y], file.width);
+        if (typeof parsed === 'string') throw new Error(`Map '${file.name}', heights.${part}, row ${y + 1}: ${parsed}.`);
+        for (const x of xs) parsed[x] = value;
+        rows[y] = encodeRow(parsed);
+      }
+      return { ...file, heights: { ...before, [part]: rows } };
+    },
+    revert(current) {
+      const { heights: _now, ...rest } = current as MapFile;
+      return before === undefined ? rest : { ...rest, heights: before };
+    },
+  };
+}
+
 /** Paint `cells` as one undo step, skipping cells that already hold the value. */
-export function paintCells(stack: CommandStack, file: MapFile, layer: LayerName, cells: readonly number[], value: number, verb = 'Paint'): PaintResult {
-  const changed = changedCells(readLayer(file, layer), cells, value);
+export function paintCells(stack: CommandStack, file: MapFile, layer: PaintLayer, cells: readonly number[], value: number, verb = 'Paint'): PaintResult {
+  const changed = changedCells(readPaintLayer(file, layer), cells, value);
   if (changed.length === 0) return { changed: 0 };
-  const label = changed.length === 1 ? `${verb} 1 ${layer} cell` : `${verb} ${changed.length} ${layer} cells`;
-  stack.group(label, () => stack.run(paintCommand(file.name, layer, changed, value, label)));
+  const what = isHeightMode(layer) ? HEIGHT_NAMES[layer] : layer;
+  const label = changed.length === 1 ? `${verb} 1 ${what} cell` : `${verb} ${changed.length} ${what} cells`;
+  const command = isHeightMode(layer) ? paintHeightsCommand(file.name, layer, changed, value, label) : paintCommand(file.name, layer, changed, value, label);
+  stack.group(label, () => stack.run(command));
   return { changed: changed.length };
 }
 
@@ -253,7 +331,25 @@ export function resizeFile(file: MapFile, width: number, height: number, pad: nu
     }
     layers[layer] = rows;
   }
-  return { ...file, width, height, layers };
+  // The heights keep their place the same way: what is there stays, new cells stand at 0.
+  let heights: MapHeights | undefined;
+  if (file.heights) {
+    const parts: { walls?: string[]; ground?: string[] } = {};
+    for (const mode of HEIGHT_MODES) {
+      if (file.heights[HEIGHT_PART[mode]] === undefined) continue;
+      const cells = readHeights(file, mode);
+      const rows: string[] = [];
+      for (let y = 0; y < height; y++) {
+        const row = new Array<number>(width).fill(0);
+        if (y < file.height) for (let x = 0; x < Math.min(width, file.width); x++) row[x] = cells[y * file.width + x]!;
+        rows.push(encodeRow(row));
+      }
+      parts[HEIGHT_PART[mode] as 'walls' | 'ground'] = rows;
+    }
+    heights = parts;
+  }
+  const { heights: _old, ...rest } = file;
+  return { ...rest, width, height, layers, ...(heights ? { heights } : {}) };
 }
 
 /** A sentence saying why the map cannot be resized as asked (its size is out of range, or an entity or the start would fall outside), or null. */

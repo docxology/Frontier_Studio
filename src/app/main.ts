@@ -14,6 +14,8 @@ import { createDiagnostics, installGlobalHandlers, mountDiagnosticsPanel } from 
 import { type GameIndex, type GameLink, chooseGame, gameHref, gameLabel } from './games.ts';
 import { createSettingsStore } from '../settings/store.ts';
 import { mountSettingsPanel } from './settingsPanel.ts';
+import { NEW_GAME_VALUE } from './newGame.ts';
+import { mountNewGame } from './newGamePanel.ts';
 
 const diagnostics = createDiagnostics();
 installGlobalHandlers(window, diagnostics, (entry) => showFailure(entry.message));
@@ -49,8 +51,18 @@ function mountGamePicker(index: GameIndex, current: string | null): void {
     option.textContent = gameLabel(game);
     select.append(option);
   }
+  // The last entry makes a game instead of opening one; the list goes back to the game that is open.
+  select.append(new Option('New game…', NEW_GAME_VALUE));
   select.value = current ?? '';
+  const panel = document.getElementById('new-game-panel');
+  if (!panel) throw new Error("index.html has no element with the id 'new-game-panel'");
+  const wizard = mountNewGame(panel);
   select.addEventListener('change', () => {
+    if (select.value === NEW_GAME_VALUE) {
+      select.value = current ?? '';
+      wizard.open();
+      return;
+    }
     window.location.href = gameHref(select.value);
   });
 }

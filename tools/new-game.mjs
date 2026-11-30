@@ -1,19 +1,22 @@
 // Makes a new game folder under games/: from a skeleton under templates/, or as a fork of any existing game.
 //
-//   node tools/new-game.mjs <template> <id> [--name "Name"] [--out games/]
-//   node tools/new-game.mjs --from <game folder or id> <id> [--name "Name"] [--out games/]
+//   node tools/new-game.mjs <template> <id> [--name "Name"] [--languages es,fr] [--hue 200] [--out games/]
+//   node tools/new-game.mjs --from <game folder or id> <id> [--name "Name"] [--languages es,fr] [--hue 200] [--out games/]
 //   npm run new -- blank my-game --name "My Game"
 //
 // The copy gets the new id and name, is validated with its map files, and is written only when it is
-// valid. What belongs to the game it came from is not copied: its recordings (their digests are of
+// valid. --languages lists the other languages the game offers (each gets a table, empty unless the source has one) and
+// --hue sets the signature hue, the hue of the first region of the start map; the studio's new-game wizard asks for both
+// through tools/studio-api.mjs. What belongs to the game it came from is not copied: its recordings (their digests are of
 // that game), its build/ folder and playthrough.mjs (they rewrite that game's files), its checks.mjs and
 // its README.md. The fork gets a fresh README.md with the commands for its own id. Every problem is
 // printed and the exit status is 1.
 
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { formatMap } from '../src/content/map.ts';
 import { validateProject } from '../src/content/project.ts';
-import { checkStrings, languageNames } from '../src/content/strings.ts';
+import { LANGUAGE_CODE, checkStrings, languageNames } from '../src/content/strings.ts';
 import { checkInterfaceStrings, interfaceKeys } from '../src/ui/strings.ts';
 import { mapNames } from '../src/runtime/boot.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
@@ -59,12 +62,19 @@ export function gameReadme({ id, name, source }) {
   ].join('\n');
 }
 
-/** Problems, as sentences, with a project given as parsed JSON and the folder holding its maps/. */
-export function checkProject(stored, dir) {
+/**
+ * Problems, as sentences, with a project given as parsed JSON and the folder holding its maps/. `over` holds map files
+ * (`maps`) and string tables (`strings`) that stand in for the folder's own: what a new game changes before it is written.
+ */
+export function checkProject(stored, dir, over = {}) {
   const maps = {};
   const problems = [];
   for (const name of mapNames(stored)) {
     const file = join(dir, 'maps', `${name}.json`);
+    if (over.maps && Object.hasOwn(over.maps, name)) {
+      maps[name] = over.maps[name];
+      continue;
+    }
     try {
       maps[name] = JSON.parse(readFileSync(file, 'utf8'));
     } catch (error) {
@@ -76,6 +86,10 @@ export function checkProject(stored, dir) {
   // String tables (docs/PROJECT_FORMAT.md): a listed language with no table, and a key that matches nothing, are problems.
   const strings = {};
   for (const language of languageNames(stored)) {
+    if (over.strings && Object.hasOwn(over.strings, language)) {
+      strings[language] = over.strings[language];
+      continue;
+    }
     try {
       strings[language] = JSON.parse(readFileSync(join(dir, 'strings', `${language}.json`), 'utf8'));
     } catch (error) {
@@ -118,10 +132,63 @@ function rewriteGeneratorNotes(to, sourceName) {
 }
 
 /**
+ * The changes a new game asks for besides its id and name, as the project they make and the files they replace or add.
+ * `languages` is the list of other languages the game offers (the default stays what the source says, English for a skeleton):
+ * each takes the source's table when it has one and an empty table otherwise, and a table of a language no longer listed is
+ * not copied. `hue` is the signature hue: the hue of the first region of the start map. Returns { made, maps, strings, skip }
+ * or { problems }.
+ */
+function customise(made, source, { languages, hue }) {
+  const maps = {};
+  const strings = {};
+  const skip = new Set();
+  const problems = [];
+  if (languages !== undefined) {
+    const bad = languages.filter(code => typeof code !== 'string' || !LANGUAGE_CODE.test(code));
+    if (bad.length > 0) problems.push(`${bad.map(c => `'${c}'`).join(', ')} ${bad.length === 1 ? 'is not a language code' : 'are not language codes'}: use two or three lowercase letters, with a region if you like, such as es or pt-br.`);
+    if (new Set(languages).size !== languages.length) problems.push('a language is listed twice.');
+    const main = made.languages?.default ?? 'en';
+    if (languages.includes(main)) problems.push(`'${main}' is the default language, whose text is written in the project itself.`);
+    if (problems.length === 0) {
+      const { languages: _old, ...rest } = made;
+      if (languages.length === 0) {
+        made = rest;
+        skip.add('strings');
+      } else {
+        made = { ...rest, languages: { default: main, others: languages } };
+        for (const code of languageNames(readStored(source))) if (!languages.includes(code)) skip.add(`strings/${code}.json`);
+        for (const code of languages) {
+          const file = join(source, 'strings', `${code}.json`);
+          if (!existsSync(file)) strings[code] = {};
+        }
+      }
+    }
+  }
+  if (hue !== undefined) {
+    if (typeof hue !== 'number' || !Number.isFinite(hue) || hue < 0 || hue >= 360) problems.push('the signature hue is a number of degrees from 0 up to, not including, 360.');
+    else if (made.world?.regions) made = { ...made, world: { ...made.world, regions: made.world.regions.map((r, i) => (i === 0 ? { ...r, hue } : r)) } };
+    else {
+      const start = made.world?.start?.map ?? mapNames(made)[0];
+      let file;
+      try {
+        file = JSON.parse(readFileSync(join(source, 'maps', `${start}.json`), 'utf8'));
+      } catch (error) {
+        problems.push(`maps/${start}.json cannot be read, so its first region cannot take the signature hue: ${error.message}`);
+      }
+      if (file) maps[start] = { ...file, regions: file.regions.map((r, i) => (i === 0 ? { ...r, hue } : r)) };
+    }
+  }
+  return problems.length > 0 ? { problems } : { made, maps, strings, skip };
+}
+
+const readStored = dir => JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8'));
+
+/**
  * Makes games/<id> (or <out>/<id>) from a skeleton (`template`) or as a fork of a game (`from`, a folder or an id).
+ * `languages` (the other languages the game offers) and `hue` (its signature hue) are optional; see `customise`.
  * Returns { dir } on success, or { problems } and writes nothing.
  */
-export function newGame({ template, from, id, name, out, root = ROOT }) {
+export function newGame({ template, from, id, name, out, root = ROOT, languages, hue }) {
   if (typeof id !== 'string' || !ID_PATTERN.test(id)) return { problems: [`'${id}' is not a valid id: use lowercase letters, digits and hyphens.`] };
   if ((template === undefined) === (from === undefined)) return { problems: ['name exactly one of a skeleton (a template) and --from <game>.'] };
   let source;
@@ -147,12 +214,21 @@ export function newGame({ template, from, id, name, out, root = ROOT }) {
   } catch (error) {
     return { problems: [`the source's project.json cannot be read: ${error.message}`] };
   }
-  const made = { ...stored, id, name: name ?? id };
-  const problems = checkProject(made, source);
+  const changes = customise({ ...stored, id, name: name ?? id }, source, { languages, hue });
+  if (changes.problems) return { problems: changes.problems };
+  const { made } = changes;
+  const problems = checkProject(made, source, { maps: changes.maps, strings: changes.strings });
   if (problems.length) return { problems: [`the new game would not be valid:`, ...problems.map(p => `  ${p}`)] };
   mkdirSync(to, { recursive: true });
-  cpSync(source, to, { recursive: true, filter: src => !SKIPPED.has(src.slice(source.length + 1).split('/')[0]) });
+  const left = src => {
+    const rel = src.slice(source.length + 1);
+    return !SKIPPED.has(rel.split('/')[0]) && !changes.skip.has(rel) && !changes.skip.has(rel.split('/')[0]);
+  };
+  cpSync(source, to, { recursive: true, filter: src => src === source || left(src) });
   writeFileSync(join(to, 'project.json'), JSON.stringify(made, null, 2) + '\n');
+  for (const [map, file] of Object.entries(changes.maps)) writeFileSync(join(to, 'maps', `${map}.json`), formatMap(file));
+  if (Object.keys(changes.strings).length > 0) mkdirSync(join(to, 'strings'), { recursive: true });
+  for (const [code, table] of Object.entries(changes.strings)) writeFileSync(join(to, 'strings', `${code}.json`), JSON.stringify(table, null, 2) + '\n');
   rewriteGeneratorNotes(to, basename(source));
   writeFileSync(join(to, 'README.md'), gameReadme({ id, name: made.name, source: label }));
   return { dir: to };
@@ -162,17 +238,20 @@ function parseArgs(argv) {
   const positional = [];
   const o = {};
   for (let i = 0; i < argv.length; i++) {
-    if (['--name', '--out', '--from'].includes(argv[i])) {
+    if (['--name', '--out', '--from', '--languages', '--hue'].includes(argv[i])) {
       if (argv[i + 1] === undefined) throw new Error(`${argv[i]} needs a value`);
       o[argv[i].slice(2)] = argv[++i];
     } else if (argv[i].startsWith('--')) throw new Error(`unknown option '${argv[i]}'`);
     else positional.push(argv[i]);
   }
-  const usage = 'usage: node tools/new-game.mjs <template> <id> [--name "Name"] [--out games/]  or  --from <game> <id>';
+  const usage = 'usage: node tools/new-game.mjs <template> <id> [--name "Name"] [--languages es,fr] [--hue 200] [--out games/]  or  --from <game> <id>';
   if (o.from === undefined && positional.length !== 2) throw new Error(usage);
   if (o.from !== undefined && positional.length !== 1) throw new Error(usage);
   const [template, id] = o.from === undefined ? positional : [undefined, positional[0]];
-  return { template, from: o.from, id, name: o.name, out: o.out ? resolve(o.out) : undefined };
+  const languages = o.languages === undefined ? undefined : o.languages.split(',').map(l => l.trim()).filter(l => l !== '');
+  const hue = o.hue === undefined ? undefined : Number(o.hue);
+  if (hue !== undefined && Number.isNaN(hue)) throw new Error(`--hue is a number of degrees, not '${o.hue}'`);
+  return { template, from: o.from, id, name: o.name, out: o.out ? resolve(o.out) : undefined, languages, hue };
 }
 
 if (isMain(import.meta.url)) {

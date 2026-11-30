@@ -58,23 +58,25 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `knowledge.test.ts` | A sprite from gray to one hue to full colour with knowledge. |
 | `layers.test.ts` | The one import reader shared by the layer gate and the export walk: imports and re-exports split over lines, words that only look like imports, agreement with the TypeScript compiler on every file, and a forbidden multi-line import that fails the gate. |
 | `manuscripts.test.ts` | The manuscripts' tools (`tools/manuscripts/`): every token holds what its source gives, the check passes on both manuscripts and fails on a fixture that breaks each rule, the figures come out the same bytes twice, hydration leaves no token behind. The render itself is not run here. |
-| `map-model.test.ts` | The map editor's model: every action is a command and undoes exactly. |
-| `map-view.test.ts` | Where the map sits on the canvas and what the editor draws. |
-| `map-workshop.test.ts` | The map workshop's page code driven through a stand-in page, including Generate terrain with its seed and Redo. |
-| `map.test.ts` | The map file: run-length rows, decode and encode, validation. |
+| `map-model.test.ts` | The map editor's model: every action is a command and undoes exactly, the two height modes included. |
+| `map-view.test.ts` | Where the map sits on the canvas and what the editor draws, heights included. |
+| `map-workshop.test.ts` | The map workshop's page code driven through a stand-in page, including Generate terrain with its seed and Redo, and the two height modes. |
+| `map.test.ts` | The map file: run-length rows, decode and encode, validation; baking over a file keeps its heights. |
+| `export-workshop.test.ts` | The Export workshop: its model against the real routes, and its page on a stand-in page; what it shows, the validator's sentences, a write that is the command line's export. |
 | `meetable.test.ts` | The warning for species no one can meet. |
 | `menu.test.ts` | The menu stack, cursor, held keys and overlay on top-down and first person. |
 | `metal.test.ts` | The metallic stage: sheen by kind, highlights only add light. |
 | `mist.test.ts` | Drifting mist: none where clear, deterministic, bounded. |
 | `moments.test.ts` | Stage-change pulses: earned by crossings, rate-limited, drawn only over their own pixels. |
 | `moves-workshop.test.ts` | The Moves workshop's model: edits as commands, the hue chart, boot. |
+| `new-game-wizard.test.ts` | The new-game wizard: the form and its sentences, the request, the calls to the real routes, and the page on a stand-in page; four choices make a valid game. |
 | `new-game.test.ts` | `tools/new-game.mjs`: a game made from each skeleton and forked by id and by folder, what a fork leaves behind, its README, refusals. |
 | `opponent.test.ts` | The opponent policy: never illegal, every skill pairing finishes, each skill's habits. |
 | `package.test.ts` | The desktop folder: the bundler and the single-file game run in Node against a stand-in for the browser. |
 | `parity.test.ts` | The three views show one world: sight set, reveal stages, pixels, collision, targeting, digest, over seeded random states. |
 | `party.test.ts` | Party, storage, species knowledge, their screens, saving, the starting party. |
 | `player-page.test.ts` | The exported player on a phone and a desktop, run against stand-ins for the browser: the page decisions (start, pause, pointer lock, whole-pixel fit), a first frame behind "tap to start", nothing moving until the start, pause by key, Menu button and a hidden page, touch controls on a touch screen, the canvas after a turn of the phone. |
-| `player-settings.test.ts` | The exported player's per-game settings, its Settings screen and pause menu, and what it starts in. |
+| `player-settings.test.ts` | The exported player's per-game settings, its Settings screen and pause menu, and what it starts in; the Playtest's pause menu opening the same screen over the studio's store. |
 | `player-saves.test.ts` | Saved games in the exported player (X-11): the save under its own prefix, what the start card offers (Continue, New game, a refused save with its sentence), the autosave on a timer and when the page is hidden, the Save screen, and a page closed and opened again resuming place, party and progress; two games on one origin keep two saves. |
 | `player-screens.test.ts` | The heads-up display, prompt and screens of the exported player (T-08): the prompt and the ground display each behind a Settings row, in the terms of the device in use; Party, Bag and Index opened from the pause menu with keys, a pad and touch, and an item used outside a battle. |
 | `player-hints.test.ts` | The first minute's four hints (Q-15): when each comes, that each shows once and is remembered, that a returning player sees none, the words for a keyboard, a pad and touch in English and Spanish, and the Settings row that shows them again. |
@@ -106,8 +108,9 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `site.test.ts` | The public site: the output folder's refusals, a one-game build (static, relative, deterministic, with the licence, a picture and the back link), the landing page listing every game, the check finding each kind of fault, and the publishing commands. |
 | `starter.test.ts` | What the starter is made of: the files on disk are what `games/starter/build/build.mjs` writes, the hand-made core is kept, every place can be walked to. |
 | `storage.test.ts` | Saved games in storage: slots, autosave, export and import, migration, every failure. |
-| `story-workshop.test.ts` | The Dialogue and events workshop's model, cross-references and step forms. |
+| `story-workshop.test.ts` | The Dialogue and events workshop's model, cross-references and step forms, and the map of a task, a deed step and a beacon condition. |
 | `strings.test.ts` | Languages: keys, tables, stale and missing keys, interface words, accented letters, a Spanish game. |
+| `studio-api.test.ts` | The studio's local routes: loopback only, games by id under `games/`, the check, and an export, desktop folder and site byte for byte the command line's; making a game. |
 | `studio.test.ts` | The project store, its file round trip and the workshop registry. |
 | `text.test.ts` | The font (every letter of five languages, the oe and ae ligatures), word wrapping and the dialogue box without a browser. |
 | `toolchain.test.ts` | The Node version and toolchain pins, the clean-export runtime check, and the test index. |

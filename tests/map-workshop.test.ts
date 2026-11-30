@@ -8,7 +8,7 @@ import { coreStarter, readProject } from './support/project.ts';
 import { type MapFile, validateMap } from '../src/content/map.ts';
 import { commandsFor } from '../src/studio/commands.ts';
 import { mapWorkshop } from '../src/studio/map/index.ts';
-import { authoredWorld, createMap, generateTerrain, readLayer, tilesetOf } from '../src/studio/map/model.ts';
+import { authoredWorld, createMap, generateTerrain, readHeights, readLayer, tilesetOf } from '../src/studio/map/model.ts';
 import { fitView } from '../src/studio/map/view.ts';
 import { createProjectStore, serialiseProject } from '../src/studio/store.ts';
 import type { WorkshopContext } from '../src/studio/workshop.ts';
@@ -291,6 +291,53 @@ test('Generate terrain: the form offers every generator with a seed field, Gener
     assert.equal(JSON.stringify(t.store.maps[name]), first, 'Redo is one undo step');
     t.history.undo();
     assert.equal(JSON.stringify(t.store.maps[name]), original);
+  } finally {
+    t.done();
+  }
+});
+
+test('wall height and ground level are paint modes: the workshop paints them, shows them, saves them and undoes them', () => {
+  const t = setup();
+  try {
+    assert.ok(t.side.find(e => e.tag === 'button' && e.textContent === 'Wall height').length === 1);
+    assert.ok(t.side.find(e => e.tag === 'button' && e.textContent === 'Ground level').length === 1);
+    t.side.byText('Wall height').click();
+    t.side.byText('8').click();
+    t.canvas.dispatch('pointerdown', t.at(12, 12));
+    t.canvas.dispatch('pointermove', t.at(14, 12));
+    t.canvas.dispatch('pointerup', t.at(14, 12));
+    assert.match(t.history.undoLabel!, /^Paint \d+ wall height cells$/);
+    const file = t.store.maps.meadow as MapFile;
+    const walls = readHeights(file, 'walls');
+    for (const x of [12, 13, 14]) assert.equal(walls[12 * file.width + x], 8);
+    assert.equal(file.heights!.ground, undefined);
+    assert.ok(t.store.valid && t.store.dirty, JSON.stringify(t.store.problems));
+    // Choosing a height mode turns its view on: the overlay the workshop keeps is that mode's.
+    const overlays = () => (t.kept.get('map-workshop') as { overlays: { heights: string | null } }).overlays.heights;
+    assert.equal(overlays(), 'walls');
+    // The view of heights is a choice beside the other overlays, and choosing it redraws without a failure.
+    const shown = () => t.side.find(e => e.tag === 'select' && e.attributes.get('aria-label') === 'Heights shown over the map')[0]!;
+    assert.deepEqual(shown().children.map(c => (typeof c === 'string' ? c : c.textContent)), ['No heights', 'Wall heights', 'Ground levels']);
+    shown().value = 'levels';
+    shown().dispatch('change');
+    assert.equal(overlays(), 'levels');
+    shown().value = '';
+    shown().dispatch('change');
+    assert.equal(overlays(), null);
+    // Ground level: painting it makes the other part of the heights; the picker takes a value back.
+    t.side.byText('Ground level').click();
+    assert.equal(overlays(), 'levels', 'choosing Ground level shows the ground levels');
+    t.side.byText('3').click();
+    t.canvas.dispatch('pointerdown', t.at(20, 20));
+    t.canvas.dispatch('pointerup', t.at(20, 20));
+    assert.deepEqual(Object.keys((t.store.maps.meadow as MapFile).heights!).sort(), ['ground', 'walls']);
+    t.side.byText('Picker').click();
+    t.canvas.dispatch('pointerdown', t.at(20, 20));
+    t.canvas.dispatch('pointerup', t.at(20, 20));
+    assert.match(t.message(), /Took ground level value 3/);
+    t.history.undo();
+    t.history.undo();
+    assert.equal((t.store.maps.meadow as MapFile).heights, undefined, 'undo leaves the map as it was');
     assert.deepEqual(t.failures, []);
   } finally {
     t.done();

@@ -41,7 +41,7 @@ entries.
 | The exported player | `player-page`, `player-saves`, `player-screens`, `player-hints`, `player-access` |
 | Sound | `audio`, `audio.reveal`, `region-music` |
 | Languages | `strings`, `interface-strings`, `completions` |
-| The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics` |
+| The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics`, `export-workshop`, `studio-api`, `new-game-wizard` |
 | Projects and the format | `project`, `new-game`, `handbook`, `manuscripts` |
 | Games and composing | `games`, `starter`, `playthrough`, `playthrough-views`, `playthrough-driver`, `coverage`, `composing`, `engine` |
 | Export and the command line | `export`, `package`, `site`, `cli`, `toolchain`, `layers`, `gate` |
@@ -54,7 +54,7 @@ Each workshop has a model, a pure module whose every edit is a command that undo
 
 ### Tests that run a process or use a folder
 
-`cli`, `composing`, `engine`, `gate`, `manuscripts`, `new-game`, `package`, `problems`, `site` and `toolchain` start `node` as a child process on the tools. `cli` asks the studio's and the player's request handlers (`tools/serve.mjs`) for pages with stand-in requests, so no test opens a port. `cli`, `coverage`, `engine`, `export`, `games`, `handbook`, `manuscripts`, `new-game`, `package`, `player-page`, `player-saves`, `player-screens`, `player-hints`, `player-access`, `playthrough-views`, `site`, `strings` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
+`cli`, `composing`, `engine`, `gate`, `manuscripts`, `map`, `new-game`, `package`, `problems`, `site`, `studio-api` and `toolchain` start `node` as a child process on the tools. `cli` asks the studio's and the player's request handlers (`tools/serve.mjs`) for pages with stand-in requests, so no test opens a port. `cli`, `coverage`, `engine`, `export`, `export-workshop`, `games`, `handbook`, `manuscripts`, `map`, `new-game`, `new-game-wizard`, `package`, `player-page`, `player-saves`, `player-screens`, `player-hints`, `player-access`, `playthrough-views`, `site`, `strings`, `studio-api` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
 
 ### Tests that read the documents
 

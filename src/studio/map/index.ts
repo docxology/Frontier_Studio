@@ -5,22 +5,27 @@
 // be loaded in Node. State that should survive switching workshops (the chosen map, layer, tool and
 // view) is kept with context.keep.
 
-import { type LayerName, LAYER_NAMES, type MapFile, MapError, NO_OBJECT } from '../../content/map.ts';
+import { HEIGHT_LIMITS, type LayerName, LAYER_NAMES, type MapFile, MapError, NO_OBJECT } from '../../content/map.ts';
 import type { TilesetDef } from '../../content/project.ts';
 import { createFrame } from '../../render/frame.ts';
 import { pageAtlasImages } from '../../runtime/boot.ts';
 import { commandsFor } from '../commands.ts';
 import { getArtNote } from '../folder.ts';
 import type { Workshop, WorkshopContext } from '../workshop.ts';
-import { type Overlays, type Scene, buildScene, drawScene, patchCells, regionTint } from './draw.ts';
+import { type Overlays, type Scene, buildScene, drawScene, levelTint, patchCells, regionTint, wallTint } from './draw.ts';
 import {
-  type Cell, COLLISION_LABELS, MAX_SIZE, MIN_SIZE, type Tool, authoredWorld, blockedAt, brushCells, cellValue, createMap, deleteMap, fillCells, paintCells, parseFocus,
-  generateProblem, generateTerrain, generatorChoices, readLayer, rectCells, resizeCommand, resizeProblem, setStart, tilesetOf, valueProblem,
+  type Cell, COLLISION_LABELS, HEIGHT_MAX, HEIGHT_MODES, MAX_SIZE, MIN_SIZE, type PaintLayer, type Tool, authoredWorld, blockedAt, brushCells, cellValue, createMap, deleteMap, fillCells, isHeightMode, paintCells, parseFocus,
+  generateProblem, generateTerrain, generatorChoices, readHeights, readLayer, readPaintLayer, rectCells, resizeCommand, resizeProblem, setStart, tilesetOf, valueProblem,
 } from './model.ts';
 import { type Viewport, canvasPoint, centreOn, fitView, nearestTile, panBy, tileAt, zoomAt } from './view.ts';
 
 const CANVAS = { width: 640, height: 448 } as const;
-const LAYER_TITLES: Record<LayerName, string> = { ground: 'Ground', objects: 'Objects', collision: 'Collision', regions: 'Regions', encounters: 'Encounters' };
+const LAYER_TITLES: Record<PaintLayer, string> = { ground: 'Ground', objects: 'Objects', collision: 'Collision', regions: 'Regions', encounters: 'Encounters', walls: 'Wall height', levels: 'Ground level' };
+/** What each height mode is, for the palette and the hint under it. */
+const HEIGHT_HINTS: Record<(typeof HEIGHT_MODES)[number], string> = {
+  walls: `How tall a wall stands, in quarter tiles, 0 to ${HEIGHT_LIMITS.maxWall}. 0 follows the tile kind: a wall kind is one tile tall, anything else has no wall.`,
+  levels: `The level the ground stands at, 0 to ${HEIGHT_LIMITS.maxLevel}, in steps of half a tile.`,
+};
 const TOOL_TITLES: Record<Tool | 'start' | 'playtest', string> = { brush: 'Brush', fill: 'Fill', rect: 'Rectangle', pick: 'Picker', start: 'Set start', playtest: 'Playtest here' };
 const TOOL_HINTS: Record<Tool | 'start' | 'playtest', string> = {
   brush: 'Drag to paint.', fill: 'Click to fill the joined cells that hold the same value.', rect: 'Drag a rectangle.', pick: 'Click a cell to take its value.',
@@ -32,10 +37,10 @@ type ToolName = Tool | 'start' | 'playtest';
 /** What survives switching to another workshop and back. */
 interface Kept {
   map: string | null;
-  layer: LayerName;
+  layer: PaintLayer;
   tool: ToolName;
   brush: number;
-  value: Record<LayerName, number>;
+  value: Record<PaintLayer, number>;
   views: Record<string, Viewport>;
   preview: boolean;
   exploration: number;
@@ -50,11 +55,11 @@ const freshState = (): Kept => ({
   layer: 'ground',
   tool: 'brush',
   brush: 1,
-  value: { ground: 0, objects: NO_OBJECT, collision: 1, regions: 0, encounters: 1 },
+  value: { ground: 0, objects: NO_OBJECT, collision: 1, regions: 0, encounters: 1, walls: 4, levels: 1 },
   views: {},
   preview: false,
   exploration: 0.5,
-  overlays: { collision: false, regions: false, encounters: false, entities: true, grid: true },
+  overlays: { collision: false, regions: false, encounters: false, entities: true, grid: true, heights: null },
   generator: 'islands',
   seed: 1,
 });
@@ -80,7 +85,7 @@ const cssRgb = (c: readonly number[]): string => `rgb(${Math.round(c[0]! * 255)}
 
 interface Stroke {
   readonly tool: Tool;
-  readonly layer: LayerName;
+  readonly layer: PaintLayer;
   readonly value: number;
   readonly anchor: Cell;
   last: Cell;
@@ -389,11 +394,14 @@ function mountMap(host: HTMLElement, context: WorkshopContext): () => void {
     // Layer and tool
     side.append(el('h2', { text: 'Layer' }));
     const layers = el('div', { className: 'map-row wrap' });
-    for (const layer of LAYER_NAMES) {
+    for (const layer of [...LAYER_NAMES, ...HEIGHT_MODES] as PaintLayer[]) {
       const b = button(LAYER_TITLES[layer], () => {
         state.layer = layer;
+        // Painting heights shows them: the view of that mode goes over the map.
+        if (isHeightMode(layer)) state.overlays = { ...state.overlays, heights: layer };
         refreshSide();
-      });
+        later();
+      }, isHeightMode(layer) ? HEIGHT_HINTS[layer] : undefined);
       b.setAttribute('aria-pressed', String(state.layer === layer));
       layers.append(b);
     }
@@ -434,6 +442,14 @@ function mountMap(host: HTMLElement, context: WorkshopContext): () => void {
       }));
     }
     side.append(shown);
+    const heightsSel = el('select');
+    heightsSel.setAttribute('aria-label', 'Heights shown over the map');
+    for (const [value, text] of [['', 'No heights'], ['walls', 'Wall heights'], ['levels', 'Ground levels']] as const) heightsSel.append(new Option(text, value, false, (state.overlays.heights ?? '') === value));
+    heightsSel.addEventListener('change', () => {
+      state.overlays = { ...state.overlays, heights: heightsSel.value === '' ? null : (heightsSel.value as 'walls' | 'levels') };
+      later();
+    });
+    side.append(labelled('Heights', heightsSel));
     const range = el('input');
     range.type = 'range';
     range.min = '0';
@@ -490,6 +506,21 @@ function mountMap(host: HTMLElement, context: WorkshopContext): () => void {
       case 'regions':
         file?.regions.forEach((r, i) => swatch(`${i} ${r.name}`, i, cssRgb(regionTint(r.hue))));
         break;
+      case 'walls':
+      case 'levels': {
+        const mode = state.layer;
+        const max = HEIGHT_MAX[mode];
+        const tint = mode === 'walls' ? wallTint : levelTint;
+        const presets = mode === 'walls' ? [0, 2, 4, 8, 16, HEIGHT_LIMITS.maxWall] : Array.from({ length: max + 1 }, (_, n) => n);
+        for (const n of presets) swatch(String(n), n, cssRgb(tint(n)), n === 0 ? 'Clear: the tile kind decides' : undefined);
+        const n = numberInput(state.value[mode], mode === 'walls' ? 'Wall height' : 'Ground level', 0, max);
+        n.addEventListener('change', () => {
+          state.value[mode] = Math.min(max, Math.max(0, Math.round(Number(n.value))));
+          refreshSide();
+        });
+        box.append(labelled('Value', n), el('p', { className: 'dim', text: HEIGHT_HINTS[mode] }));
+        break;
+      }
       case 'encounters': {
         swatch('None', 0, 'transparent', 'No encounter zone');
         const n = numberInput(state.value.encounters, 'Encounter zone number', 0, 255);
@@ -513,7 +544,7 @@ function mountMap(host: HTMLElement, context: WorkshopContext): () => void {
     const name = (i: number) => (i === NO_OBJECT ? 'none' : (kinds[i]?.key ?? `kind ${i}`));
     try {
       const col = cellValue(file, 'collision', c.x, c.y);
-      return `(${c.x}, ${c.y})  ground ${name(cellValue(file, 'ground', c.x, c.y))}  object ${name(cellValue(file, 'objects', c.x, c.y))}  collision ${COLLISION_LABELS[col]?.toLowerCase() ?? col}  region ${file.regions[cellValue(file, 'regions', c.x, c.y)]?.name ?? '?'}  zone ${cellValue(file, 'encounters', c.x, c.y)}`;
+      return `(${c.x}, ${c.y})  ground ${name(cellValue(file, 'ground', c.x, c.y))}  object ${name(cellValue(file, 'objects', c.x, c.y))}  collision ${COLLISION_LABELS[col]?.toLowerCase() ?? col}  region ${file.regions[cellValue(file, 'regions', c.x, c.y)]?.name ?? '?'}  zone ${cellValue(file, 'encounters', c.x, c.y)}  wall height ${readHeights(file, 'walls')[c.y * file.width + c.x]}  ground level ${readHeights(file, 'levels')[c.y * file.width + c.x]}`;
     } catch (error) {
       return error instanceof Error ? error.message : String(error);
     }
@@ -584,7 +615,7 @@ function mountMap(host: HTMLElement, context: WorkshopContext): () => void {
     highlight = {};
     const file = scene.file;
     if (state.tool === 'pick') {
-      state.value[state.layer] = cellValue(file, state.layer, c.x, c.y);
+      state.value[state.layer] = readPaintLayer(file, state.layer)[c.y * file.width + c.x]!;
       state.tool = 'brush';
       say(`Took ${LAYER_TITLES[state.layer].toLowerCase()} value ${state.value[state.layer]}.`);
       refreshSide();
@@ -599,7 +630,7 @@ function mountMap(host: HTMLElement, context: WorkshopContext): () => void {
       attempt(() => {
         const bad = valueProblem(state.layer, state.value[state.layer], { kinds: tilesetOf(store.value, file)?.kinds.length ?? 0, regions: file.regions.length });
         if (bad) throw new Error(bad);
-        const done = paintCells(history, file, state.layer, fillCells(file, readLayer(file, state.layer), c.x, c.y), state.value[state.layer], 'Fill');
+        const done = paintCells(history, file, state.layer, fillCells(file, readPaintLayer(file, state.layer), c.x, c.y), state.value[state.layer], 'Fill');
         say(done.changed === 0 ? 'Nothing changed.' : `Filled ${done.changed} cell${done.changed === 1 ? '' : 's'}.`);
       });
     } else {
@@ -624,7 +655,7 @@ function mountMap(host: HTMLElement, context: WorkshopContext): () => void {
     for (const i of cells) stroke.touched.add(i);
     drawCells(cells);
   };
-  const layerArray = (s: Scene, layer: LayerName): Uint8Array => (layer === 'ground' ? s.decoded.ground : layer === 'objects' ? s.decoded.objects : layer === 'collision' ? s.decoded.collision : layer === 'regions' ? s.decoded.regionIds : s.decoded.encounters);
+  const layerArray = (s: Scene, layer: PaintLayer): Uint8Array => (layer === 'walls' ? s.world.heights! : layer === 'levels' ? s.world.levels! : layer === 'ground' ? s.decoded.ground : layer === 'objects' ? s.decoded.objects : layer === 'collision' ? s.decoded.collision : layer === 'regions' ? s.decoded.regionIds : s.decoded.encounters);
 
   overlayCanvas.addEventListener('pointermove', (e) => {
     if (!scene) return;

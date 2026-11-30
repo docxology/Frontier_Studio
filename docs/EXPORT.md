@@ -2,7 +2,7 @@
 
 This page covers turning a project into a standalone game (`tools/export.mjs`), what the exported game contains and does, the provenance and credits it carries, turning an export into a desktop folder (`tools/package/`), and putting every game on a public static site (`tools/site.mjs`). It does not cover the format of a project ([PROJECT_FORMAT.md](PROJECT_FORMAT.md)), the options of the other tools ([CLI.md](CLI.md)), the rule that every asset is original ([ORIGINALITY.md](ORIGINALITY.md)), or how the exporter is tested ([TESTING.md](TESTING.md)).
 
-The studio has an Export workshop, but it is a placeholder: it names the backlog entry that will build it and edits nothing. Exporting is done from the command line.
+The studio's Export workshop does the same from the page: it checks the saved game, shows what an export holds and weighs and the credits it will write, and writes a standalone game, a desktop folder or a site, by calling the commands below through the studio's local server ("The studio's Export workshop", below). Exporting is also done from the command line.
 
 ## Exporting
 
@@ -15,6 +15,14 @@ node tools/frontier.mjs export <game> [outDir]
 The output is plain files any web server can host, with no studio. The tool empties `<outDir>` before it writes, so never name a folder that holds anything else. On success it prints `exported N files into <outDir>`. With a missing argument it prints its usage line and exits 1; with a name that is neither a game id nor a folder holding a `project.json` it exits 1 with an error that says so and lists the games there are. `<game>` is an id (`starter` means `games/starter`) or a folder; `frontier export` without `outDir` writes `out/<id>`.
 
 To play an export, point a static server at the output folder and open its address. `node tools/serve.mjs` serves the repository (the studio), not an export folder; `node tools/frontier.mjs serve <game>` exports the game into a temporary folder and serves that on a local port. To open an export without a server, package it (below).
+
+## The studio's Export workshop
+
+The workshop ([handbook/export.md](handbook/export.md)) asks the studio's local server for three things, and the server answers with the tools on this page, not with copies of them (`tools/studio-api.mjs`):
+
+- **Check.** `GET /_studio/export/check?game=<id>` validates the game's folder as `frontier validate` does (and holds its string tables to the check the gate runs on every game) and, when it validates and every shipped asset has its record, exports it into a temporary folder and answers with every file and its size, the total and the text of `CREDITS.md` (`creditsMarkdown` of `credits`), so what the creator reads is what is written. A game that does not validate gets the validator's own sentences, the same ones the command line prints, and no export.
+- **Write.** `POST /_studio/export/write` with `{ "game": "<id>", "kind": "standalone" | "desktop" | "site" }` writes into the repository's `out/` folder, which is the command line's default: `out/<id>` (`exportGame`, as `frontier export`), `out/<id>-desktop` (`exportGame` into a temporary folder, then `packageGame`, as `frontier package`) and `out/<id>-site` (`buildSite` for this game alone, without the studio, the manuscripts or a link to the source). The folder is emptied first, as the command line empties it. The page names no folder; the server picks it. `tests/studio-api.test.ts` holds that the standalone export and the desktop folder are byte for byte the command line's.
+- **Where it listens.** The routes belong to the studio server (`node tools/serve.mjs`, `frontier studio`), which listens on 127.0.0.1 only. A game is named by its id and must be a folder directly under `games/`; a path, a name with a slash or `..`, and a folder elsewhere are refused with the list of games there are. A request from another address, one whose `Host` is not 127.0.0.1 or localhost, one whose `Origin` is another site, and a write that is not JSON are refused. A static copy of the studio (the site build) has no such server, and the workshop says so in the page.
 
 ## What is written
 

@@ -44,7 +44,8 @@ It does not cover how the tests are organised or what the golden frames and reco
 | `api-docs.mjs` | Write `docs/API.md` from `src/engine/index.ts`, or with `--check` say whether it is current. | `docs/API.md`. |
 | `site.mjs` | The public site: every game, the studio, the licence. | `dist/site/` (emptied first), or the folder named. |
 | `build.mjs` | Static build of the studio. | `dist/` (emptied first). |
-| `serve.mjs` | The studio's development server, and the server for an exported game. | Nothing. |
+| `serve.mjs` | The studio's development server, and the server for an exported game. | Nothing; through `studio-api.mjs` the studio writes `out/<id>`, `out/<id>-desktop`, `out/<id>-site` and `games/<id>/` when asked. |
+| `studio-api.mjs` | The studio's local routes: the Export workshop and the new-game wizard. | Not run directly; see the server's section. |
 | `check.mjs` | The gate: every check, the slow ones in worker processes, with the time of each. `--list` names the checks, `--only <id>...` runs some. | Nothing in the repository. |
 | `ci.mjs` | The gate on a clean copy of one commit. | Optionally a receipt, outside the checkout. |
 | `golden.mjs` | Compare or re-record the golden frames. | With `--record`: `tests/golden/`. |
@@ -105,7 +106,7 @@ Every command takes `--json`: stdout is then one JSON object and nothing else, w
 
 ### new and fork
 
-`new` copies a skeleton or a game to `<out>/<id>`, which defaults to `games/<id>`. A skeleton is a folder under `templates/`; `--from` takes a game's id or folder. The id is lowercase letters, digits and hyphens. The copy gets the new `id` and `name`, is validated with its map files and string tables, and is written only when it is valid. What belongs to the source game alone is not copied: `recordings/` (a recording's digest is of the game it was made in), `build/`, `playthrough.mjs`, `checks.mjs` and its `README.md`; the copy gets a README written for its own id, stating the commands that operate it. It refuses an existing target, an unknown skeleton (naming the skeletons there are), an unknown game and an invalid id, lists every problem and exits 1. On success it prints `created <dir>`. `node tools/new-game.mjs` takes the same arguments directly (`<template> <id>` or `--from <game> <id>`, with `--name` and `--out`). [PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Skeletons and new games", says what the skeletons are for.
+`new` copies a skeleton or a game to `<out>/<id>`, which defaults to `games/<id>`. A skeleton is a folder under `templates/`; `--from` takes a game's id or folder. The id is lowercase letters, digits and hyphens. The copy gets the new `id` and `name`, is validated with its map files and string tables, and is written only when it is valid. What belongs to the source game alone is not copied: `recordings/` (a recording's digest is of the game it was made in), `build/`, `playthrough.mjs`, `checks.mjs` and its `README.md`; the copy gets a README written for its own id, stating the commands that operate it. It refuses an existing target, an unknown skeleton (naming the skeletons there are), an unknown game and an invalid id, lists every problem and exits 1. On success it prints `created <dir>`. `node tools/new-game.mjs` takes the same arguments directly (`<template> <id>` or `--from <game> <id>`, with `--name` and `--out`), and two more that `frontier new` does not: `--languages es,fr` lists the other languages the game offers (each gets a string table, copied from the source when it has one and empty otherwise, and a table of a language no longer listed is not copied; an empty list drops the languages) and `--hue <degrees>` sets the signature hue, the hue of the first region of the start map. The studio's new-game wizard asks for the same through the server, so what it makes is what this tool makes. [PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Skeletons and new games", says what the skeletons are for.
 
 ### coverage
 
@@ -194,6 +195,8 @@ Exploration level 0 is the veiled world and 1 is the world at full colour and sh
 ## serve
 
 `node tools/serve.mjs [port]` serves the repository for development: the studio at `http://127.0.0.1:<port>/`. The port is the argument, else the `PORT` environment variable, else 5173. It listens on 127.0.0.1 only, serves every file under the repository root with `cache-control: no-store`, strips the types of `.ts` files on the way out, answers 404 for a missing file and 403 for a path outside the repository. It also answers `games/index.json`, which is not a file on disk, with the index of games that `tools/games.mjs` makes from the folders at that moment, so the development server and the static build agree. The page opens the game named by `?game=<id>`, or the index's default.
+
+It also answers a few routes under `/_studio/`, which the Export workshop and the new-game wizard call and which are `tools/studio-api.mjs` (the routes, what they accept and what they refuse are in [EXPORT.md](EXPORT.md), "The studio's Export workshop"): `GET /_studio/status`, `GET /_studio/export/check?game=<id>`, `POST /_studio/export/write`, `GET /_studio/new-game/options` and `POST /_studio/new-game`. They name a game by its id under `games/` only, write only into `out/` (exports) and `games/<id>` (a new game), answer only a request from this machine and refuse a write that is not JSON or comes from another site. A new game is made by `new-game.mjs`, so it is the game `frontier new` makes.
 
 The same module serves an exported game for `frontier serve` and the studio for `frontier studio`. It serves the repository, not an export folder, when run directly; to try an export, use `frontier serve <game>`, point any static server at the export folder, or package it ([EXPORT.md](EXPORT.md)).
 
@@ -292,7 +295,7 @@ node tools/bake-map.mjs --from <project.json> --name <map> [--out <file>]
 
 `--from` takes the generator, seed, size and regions from a project whose world is generated (older formats are migrated first; a project whose world is authored is refused), and any flag given besides wins. `--tileset` names the tileset the map uses (default `frontier`, the built-in kinds). The map goes to `<game>/maps/<name>.json` (`--game` is an id or a folder, and defaults to the default game of `studio.json`) unless `--out` names a file. A missing or bad option stops it naming the option. It prints the path and the start tile, as the `world.start` entry the project should carry.
 
-Everything an author adds by hand survives a bake. When the file being written exists, its entities, its warps, the objects placed on top of the generated ones (found by comparing the file with a fresh bake) and its encounter layer (when the size is unchanged) are carried into the new file.
+Everything an author adds by hand survives a bake. When the file being written exists, its entities, its warps, the objects placed on top of the generated ones (found by comparing the file with a fresh bake) and its encounter layer and heights (the wall heights and ground levels painted in the Maps workshop), both when the size is unchanged, are carried into the new file. The tool says what it kept; at another size it says the heights were dropped, since their cells no longer line up.
 
 ## paint-encounters
 
