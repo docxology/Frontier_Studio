@@ -2,6 +2,8 @@
 // behind a Settings row; and Party, Bag and Index in the pause menu, opened with keys, a pad and touch. The page is the
 // real player run in a stand-in; a game "being at a sign" is a real save written into its storage and continued.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { HINTS } from '../src/ui/notices.ts';
 import { HANDS, exportPlayer, goTo, holdPad, said, tapKey, type ExportedPlayer } from './support/player-drive.ts';
@@ -166,10 +168,11 @@ describe('Party, Bag and Index in the exported pause menu', () => {
 });
 
 describe('every game and skeleton, played from a link, opens the screens of its pause menu', () => {
-  const folders = [...gameIds().map(id => [`game ${id}`, projectDir(id)] as const), ...['blank', 'first-route'].map(name => [`skeleton ${name}`, skeletonDir(name)] as const)];
+  const folders = [...gameIds().map(id => [`game ${id}`, projectDir(id)] as const), ...['blank', 'first-route', 'no-battles'].map(name => [`skeleton ${name}`, skeletonDir(name)] as const)];
   for (const [what, dir] of folders) {
     it(`${what}: Party, Bag, Index, Save and the key list open, a hidden page is saved, and the game continues`, async () => {
       const player = exportPlayer(undefined, dir);
+      const species = (JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8')) as { species: unknown[] }).species.length;
       try {
         const storage = new Map<string, string>();
         const hands = HANDS[0]!;
@@ -184,7 +187,9 @@ describe('every game and skeleton, played from a link, opens the screens of its 
           for (const title of ['Party', 'Bag', 'Index', 'Save']) {
             goTo(page, hands, new RegExp(`^Paused\\. ${title}, `));
             hands.accept(page);
-            assert.match(page.liveLines().at(-1)!, new RegExp(`^${title}\\. `), `${what}: ${title} opens`);
+            // A project with no species has nothing to list in the Index, which then announces only its title (the Party screen has a line for none).
+            const empty = title === 'Index' && species === 0;
+            assert.match(page.liveLines().at(-1)!, new RegExp(`^${title}\\.${empty ? '' : ' '}`), `${what}: ${title} opens`);
             hands.back(page);
           }
           goTo(page, hands, /^Paused\. Settings, /);

@@ -435,6 +435,7 @@ Each other language has a string table, `games/<id>/strings/<code>.json`: an obj
 
 
 - `blank` is the smallest valid version-2 project with an authored map: a 24 by 16 field walled in by trees, a path along its middle row leading to a beacon, one region, the built-in tileset, one achromatic species and one move. Its map `maps/field.json` is written by hand as run-length rows.
+- `no-battles` is the same field with no species, no moves, no encounters and no party: a sign that sets a flag, a beacon at the end of the path and a task that asks for both. The format requires the `species` and `moves` lists and accepts them empty ([cairnpost](../games/cairnpost/README.md) is a whole game of this kind).
 - `first-route` is a field of the same size whose path bends up to a beacon and which has a patch of tall grass painted as encounter zone 1, with three species, three moves, an encounter table and a starting party.
 
 `node tools/bake-map.mjs` makes a larger map from a generator when you want one instead.

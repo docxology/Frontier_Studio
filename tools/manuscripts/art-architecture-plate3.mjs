@@ -23,6 +23,7 @@ const SPOTS = {
   starter: { x: 22.5, y: 18.5, angle: 0 },
   saltwrack: { x: 8.5, y: 10.5, angle: 0 },
   tickwood: { x: 26.5, y: 24.5, angle: 0 },
+  cairnpost: { x: 8.5, y: 11.5, angle: 0 },
 };
 
 /** Exploration falls off with the distance from the player, in tiles: all five stages lie within the radius. */

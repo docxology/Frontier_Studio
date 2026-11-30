@@ -128,7 +128,7 @@ test('every export carries the repository\'s LICENSE and NOTICE and names the li
 });
 
 test('the art records of the repository name the licence, not "the repository"', () => {
-  const records = ['assets/PROVENANCE.json', ...['starter', 'tickwood'].map(id => `games/${id}/art/PROVENANCE.json`)];
+  const records = ['assets/PROVENANCE.json', ...['starter', 'tickwood', 'cairnpost'].map(id => `games/${id}/art/PROVENANCE.json`)];
   for (const rel of records) {
     const files = JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8')).files as Record<string, { terms: string }>;
     for (const [file, record] of Object.entries(files)) assert.equal(record.terms, 'Apache License 2.0', `${rel} ${file}`);

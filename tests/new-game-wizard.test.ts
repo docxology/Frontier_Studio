@@ -97,7 +97,7 @@ test('the client asks the real routes: what to start from, then the game, which 
   const root = miniRoot('client-root');
   const client = createNewGameClient(fetchTo(studioHandler(root)));
   const options = await client.options();
-  assert.deepEqual(options.templates, ['blank', 'first-route']);
+  assert.deepEqual(options.templates, ['blank', 'first-route', 'no-battles']);
   assert.deepEqual(options.games.map(g => g.id), ['starter']);
   const form: WizardForm = { name: 'Moss Hollow', id: '', start: 'template:blank', languages: 'es', hue: 150 };
   assert.deepEqual(formProblems(form, options), []);
