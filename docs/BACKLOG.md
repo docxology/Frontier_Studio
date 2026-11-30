@@ -15,6 +15,7 @@ Entries are listed so that anything an entry is blocked by comes before it. Each
 - **M6 Studio**: The workshops that edit a project, and the command line that does the same.
 - **M7 Format and export**: The project format, saved games, and standalone export.
 - **M8 Polish and first game**: Sound, settings, touch, performance, the handbook, and a complete starter game.
+- **M9 A studio others build on**: Stronger seams, a fuller player, rules and look as data, more ways to create, and a clearer way in.
 
 ## Labels
 
@@ -1921,3 +1922,604 @@ Entries are listed so that anything an entry is blocked by comes before it. Each
 **Done when.**
 - The recorded playthrough in each view loses at most a few battles.
 - `node tools/frontier.mjs test starter` passes.
+
+### F-13: The layer gate reads imports that span lines
+
+- milestone: M9
+- labels: type:infra, area:tooling, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tools/boundaries.mjs`, `tools/check.mjs`, `tools/export.mjs`, `tests/toolchain.test.ts`
+
+**Why.** The gate and the export walk match an import only when its `from` clause is on the line of the keyword. A few imports span lines, so the gate does not see them, and only a convention keeps a layer violation out.
+
+**Do.**
+- Parse import and re-export statements across lines (a small tokenizer over the stripped source, not a line pattern), in one function that the gate and the export walk share.
+- Either accept multi-line imports everywhere or refuse them with a sentence naming the file; pick one and hold it with a test.
+- Add a negative control: a fixture file with a forbidden import split over lines must fail the gate.
+
+**Done when.**
+- The count of imports the gate cannot see is zero, and the fixture fails the gate.
+- The export walk and the gate use the same parser.
+
+### F-14: Hold the single-writer rule with a frozen state
+
+- milestone: M9
+- labels: type:infra, area:sim, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tests/single-writer.test.ts`, `tests/support/freeze.ts`, `src/render/`, `src/ui/`
+
+**Why.** Only the simulation may write the game state, but nothing enforces it: a view could assign a field and no test would notice unless a digest happened to move.
+
+**Do.**
+- Add a test helper that deep-freezes a game state (typed arrays through a read-only proxy) and draw every view, overlay, menu and heads-up display with it, for each shipped game, in each view.
+- Fix whatever throws: move any write a view makes into the step or into presentation state the view owns.
+- List the named exceptions (the playtest tools, the start-view choice) in `docs/ARCHITECTURE.md`.
+
+**Done when.**
+- Drawing any view of any game from a frozen state throws nothing.
+- A fixture view that writes the state makes the test fail.
+
+### F-15: A digest that covers the whole state
+
+- milestone: M9
+- labels: type:infra, area:sim, size:M, ready
+- blocked-by: none
+- parallel-safe: no
+- owns: `src/sim/replay.ts`, `src/sim/save.ts`, `tools/rerecord.mjs`, `games/*/recordings/`
+
+**Why.** The state digest leaves out the party, storage, knowledge and the rest point, so two games that differ only there replay to the same digest and a regression in battles or growth can pass.
+
+**Do.**
+- Add the missing components to the digest under a new recording format number; older formats keep their old digest so stored recordings still replay.
+- Re-record every game's recordings in the new format with `node tools/frontier.mjs playthrough <game>` and re-stamp the rest.
+- State in `docs/TESTING.md` exactly what the digest covers.
+
+**Done when.**
+- A change to a party member's level, a stored creature, a knowledge value or the rest point changes the digest.
+- Every stored recording replays, old and new.
+
+### F-16: The same game on every JavaScript engine
+
+- milestone: M9
+- labels: type:infra, area:sim, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/core/`, `src/sim/walk.ts`, `src/render/chase.ts`, `tests/determinism.test.ts`
+
+**Why.** The step uses `Math.sin`, `Math.cos` and `Math.hypot`, which the language does not fix to the last bit, so determinism is established for one engine only and a recording may not replay in another browser.
+
+**Do.**
+- Give `src/core` its own sine, cosine and length (a table or a polynomial with stated error) and use them wherever the step computes with angles or distances; views may keep the built-ins.
+- Add a test that replays a whole-game recording with the built-ins swapped for slightly different ones and still reaches the stored digest.
+- Record the decision in `docs/DECISIONS.md`.
+
+**Done when.**
+- No file under `src/sim`, `src/world` or `src/rules` calls a transcendental `Math` function, held by a gate check.
+- Recordings replay to their digests with perturbed built-ins.
+
+### X-07: A registry for views
+
+- milestone: M9
+- labels: type:feature, type:design, area:sim, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/sim/view.ts`, `src/render/`, `src/player/main.ts`, `src/studio/playtest/`, `docs/COMPOSING.md`
+
+**Why.** Adding a fourth view means editing the view list in the simulation, the player, the playtest, the recorder and the figures. A view should be one module that registers itself.
+
+**Do.**
+- Define a view descriptor (name, frame size, draw function, how it steers: by tile or freely, its key) and one registry the simulation, the player, the playtest and the tools read.
+- Move the three shipped views onto it with no change to any golden frame or recording.
+- Add a fourth view as a proof in a test fixture only (for example a side-on view), registered without editing any shipped file.
+
+**Done when.**
+- The words topdown, chase and firstperson appear in one registry file and in tests, not in the player or the playtest.
+- The fixture view draws, switches and records without a change outside its own file.
+
+### X-08: The engine as one file other programs import
+
+- milestone: M9
+- labels: type:feature, area:content, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tools/engine-bundle.mjs`, `src/engine/index.ts`, `tools/frontier.mjs`, `docs/COMPOSING.md`
+
+**Why.** The engine can be used without the studio only from inside this repository. A program elsewhere needs one file it can import and a statement of which names are stable.
+
+**Do.**
+- Add `node tools/frontier.mjs engine [outDir]`: the modules reachable from `src/engine/index.ts`, type-stripped and joined into one ES module with a generated `.d.ts`, deterministic.
+- Mark each export stable or experimental in `docs/COMPOSING.md`, and fail the gate when a stable export disappears.
+- Ship the bundle on the public site beside the studio.
+
+**Done when.**
+- A script outside the repository boots a game folder, steps it and draws a frame from the one file.
+- Two builds are byte for byte the same.
+
+### X-09: Rules a game can tune without code
+
+- milestone: M9
+- labels: type:feature, type:design, area:rules, size:M, ready
+- blocked-by: none
+- parallel-safe: no
+- owns: `src/content/project.ts`, `src/content/schema.ts`, `src/rules/`, `src/world/sight.ts`, `src/world/deeds.ts`, `docs/PROJECT_FORMAT.md`
+
+**Why.** Sight radius, beacon radius, capture weights, the level cap, party size and the experience curve are constants in source. A game that wants a harder or gentler country must fork the engine.
+
+**Do.**
+- Add an optional `rules` block to the project with validated ranges and the present values as defaults; thread it through the game state as the reveal tuning is.
+- Every constant that moves keeps its name as the default and its test.
+- Bump the project format and add the migration.
+
+**Done when.**
+- A game that sets no `rules` plays exactly as before: every recording replays.
+- A fixture game with a different sight radius and capture floor behaves accordingly, in a test.
+
+### X-10: Frame sizes and interface look from the project
+
+- milestone: M9
+- labels: type:feature, area:content, size:M
+- blocked-by: X-07
+- parallel-safe: yes
+- owns: `src/content/project.ts`, `src/player/main.ts`, `src/ui/`, `src/studio/playtest/`
+
+**Why.** The frame sizes of the three views and the colours of menus and dialogue are fixed in the player and the interface layer, so every game looks the same around its world.
+
+**Do.**
+- Add an optional `presentation` block: frame size for each view (within validated bounds), interface palette (panel, ink, accent) and the starting view.
+- Read it in the player and the playtest; keep the present values as defaults.
+- Check contrast of a chosen palette in the validator and warn below a stated ratio.
+
+**Done when.**
+- A game with its own frame size and palette shows them in the player and the playtest.
+- A game that sets nothing draws byte for byte as before.
+
+### S-16: A Rules and Look workshop
+
+- milestone: M9
+- labels: type:feature, area:studio, size:M
+- blocked-by: X-09, X-10
+- parallel-safe: yes
+- owns: `src/studio/rules/`, `src/studio/workshops.ts`, `docs/handbook/`
+
+**Why.** The tunable rules and the look of a game are editable only as JSON once they exist.
+
+**Do.**
+- Add a workshop with sliders for each rule and presentation value, the validated range shown, a reset to default, and a live preview in the Playtest.
+- Add a handbook page and its entry in the page-list test.
+
+**Done when.**
+- Every field of `rules` and `presentation` can be set, undone and saved from the studio.
+
+### Q-13: Difficulty a player can choose
+
+- milestone: M9
+- labels: type:feature, area:rules, size:S
+- blocked-by: X-09
+- parallel-safe: yes
+- owns: `src/settings/store.ts`, `src/ui/screens/settings.ts`, `src/rules/`
+
+**Why.** A player who finds the battles too hard or too easy has no recourse.
+
+**Do.**
+- Let a project declare named difficulty presets as overrides of its `rules`, and add a Difficulty row to Settings when it declares any.
+- Difficulty is part of the game state and of a recording, because it changes outcomes.
+
+**Done when.**
+- Choosing a preset changes battle outcomes and is stored in recordings and saves.
+
+### X-11: Saved games in a game played from a link
+
+- milestone: M9
+- labels: type:feature, area:content, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/player/main.ts`, `src/player/page.ts`, `src/sim/save.ts`, `player.html`
+
+**Why.** A game played from a link forgets everything when the page closes, so the long game cannot be finished in more than one sitting.
+
+**Do.**
+- Autosave to the browser's storage under a key of the game's own, on a timer and when the page is hidden, with the same save format the Playtest uses.
+- On the start card offer Continue and New game when a save exists; refuse a save from an incompatible version with a sentence.
+- Add Save and a way to clear the save to the pause menu.
+
+**Done when.**
+- Closing and reopening the page resumes at the same place, party and progress, in a test against the stand-in page.
+- Two games on one origin keep separate saves.
+
+### T-08: The heads-up display, prompt and screens in the exported player
+
+- milestone: M9
+- labels: type:feature, area:topdown, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/player/main.ts`, `src/player/pause.ts`, `src/ui/screens/`, `src/render/hud.ts`
+
+**Why.** A game played from a link shows no interact prompt, no region name, no compass, and its pause menu has no party, bag or index, so a player cannot see their creatures or use an item outside a battle.
+
+**Do.**
+- Wire the prompt and the ground-view display into the player, each behind a Settings row.
+- Add the party, bag and index screens to the player's pause menu.
+- Keep the export small: measure the added modules and state the size in `docs/EXPORT.md`.
+
+**Done when.**
+- In an exported game the prompt appears at a sign, and Party, Bag and Index open from the pause menu with touch, pad and keys.
+
+### C-12: Choosing a move to forget and fetching from storage
+
+- milestone: M9
+- labels: type:feature, area:rules, size:M
+- blocked-by: F-10
+- parallel-safe: yes
+- owns: `src/ui/screens/`, `src/sim/battles.ts`, `src/rules/party.ts`
+
+**Why.** When a creature could learn a move and already knows the limit, it keeps what it had with no choice, and no screen brings a stored creature back to the party.
+
+**Do.**
+- Add a learn-a-move screen that offers each known move to replace, or to skip.
+- Add a storage screen: list, withdraw, deposit, with the rule that the party never becomes unable to fight.
+- Record both choices in recordings.
+
+**Done when.**
+- Both screens work in the Playtest and the exported player, and a recording that uses them replays.
+
+### C-13: A journal of tasks
+
+- milestone: M9
+- labels: type:feature, area:topdown, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/ui/screens/journal.ts`, `src/ui/screens/pause.ts`, `src/content/strings.ts`
+
+**Why.** No screen lists the tasks a player has taken up or finished, so a player who returns after a day does not know what to do next.
+
+**Do.**
+- Add a Journal entry to the pause menu: open tasks with their one-line description, finished ones below.
+- Let a task carry an optional hint line in the project, translated like other text.
+
+**Done when.**
+- The journal lists every started task of each shipped game, in each of its languages.
+
+### Q-14: Choosing a view directly on a pad and on touch
+
+- milestone: M9
+- labels: type:feature, area:topdown, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/input/gamepad.ts`, `src/input/touch.ts`, `src/input/interface.ts`
+
+**Why.** A gamepad and a touch screen can only step through the views; the keys that choose one belong to the keyboard.
+
+**Do.**
+- Give the pad a direct choice (for example the shoulder buttons with the view button held) and the Switch view button a long press that opens three choices.
+- State both in the controls page of the handbook manuscript and the site's how-to-play table, which read the engine's tables.
+
+**Done when.**
+- Each view can be chosen in one gesture on each device, in a Node test of the input layer.
+
+### Q-15: A first minute that teaches itself
+
+- milestone: M9
+- labels: type:feature, type:design, area:topdown, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/ui/notices.ts`, `src/player/main.ts`, `src/ui/strings.ts`
+
+**Why.** A first-time player from a link is told nothing after the start card: not how to walk, how to switch view, or that standing still wakes the ground.
+
+**Do.**
+- Show at most four short hints, each once, when its moment comes (walk, switch view, interact, the pause menu), in the device's own terms.
+- Remember dismissed hints in the game's settings; add a Settings row to show them again.
+
+**Done when.**
+- A new player on keyboard, pad and touch sees the right four hints once each; a returning player sees none.
+
+### Q-16: The site installs and plays offline
+
+- milestone: M9
+- labels: type:feature, area:content, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tools/site.mjs`, `player.html`, `docs/EXPORT.md`
+
+**Why.** The public site needs a connection for every visit, and a phone cannot keep a game on its home screen.
+
+**Do.**
+- Write a web manifest and a small service worker for each game on the site that caches exactly the files the build lists, versioned by the build's digest.
+- Add a share picture and description to each game page so a pasted link shows the game.
+- Keep the site free of outside requests; the check proves it.
+
+**Done when.**
+- After one visit a game starts with the network off.
+- `site --check` verifies the cached list equals the built files.
+
+### Q-17: A player's page a screen reader can follow
+
+- milestone: M9
+- labels: type:feature, area:content, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/player/main.ts`, `player.html`, `src/ui/`, `src/settings/store.ts`
+
+**Why.** Everything the game says is drawn as pixels, so a screen reader hears nothing, and the exported player has no high-contrast choice or key rebinding.
+
+**Do.**
+- Mirror dialogue, menu rows, battle messages and notices into a live text region of the page.
+- Add High contrast and the key list to the player's Settings.
+- Write what was checked and how in `docs/EXPORT.md`.
+
+**Done when.**
+- With the picture hidden, the live region alone lets a player read a sign, choose a battle action and change a setting, in a test.
+
+### S-17: The Export workshop
+
+- milestone: M9
+- labels: type:feature, area:studio, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/studio/export/`, `src/studio/workshops.ts`, `tools/serve.mjs`, `docs/handbook/`
+
+**Why.** Export is a placeholder in the studio, so a creator must leave it for the command line to ship a game.
+
+**Do.**
+- Add a workshop that validates, shows the export's contents and size, and writes a standalone game, a desktop folder or a site through the local server's own tools.
+- Show the credits it will write and refuse with the validator's sentences.
+
+**Done when.**
+- A creator exports a playable folder without leaving the studio, and the bytes equal the command line's.
+
+### S-18: A new-game wizard
+
+- milestone: M9
+- labels: type:feature, area:studio, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/app/`, `src/studio/shell.ts`, `tools/new-game.mjs`, `tools/serve.mjs`
+
+**Why.** A new game starts on the command line; the studio can only open what exists.
+
+**Do.**
+- Add New game to the game picker: a name, a skeleton or a game to fork, its languages and a signature hue, then open it.
+- Use `tools/new-game.mjs` through the local server so the result is the same.
+
+**Done when.**
+- A valid new game folder exists and is open in the studio after four choices.
+
+### S-19: A creature art workshop
+
+- milestone: M9
+- labels: type:feature, area:studio, size:M
+- blocked-by: C-11
+- parallel-safe: yes
+- owns: `src/studio/creatures/`, `src/studio/art/`
+
+**Why.** Once a species can carry a sprite, drawing one should not need another program.
+
+**Do.**
+- Extend the creature workshop with a pixel editor for the sprite slot: front and back, two frames, the reveal previewed at each level of knowledge.
+- Write a provenance record for each sprite saved.
+
+**Done when.**
+- A creature drawn in the studio appears in the index, the party, a battle and the three views.
+
+### S-20: A sound workshop
+
+- milestone: M9
+- labels: type:feature, area:studio, size:M
+- blocked-by: Q-10
+- parallel-safe: yes
+- owns: `src/studio/sound/`, `src/audio/`
+
+**Why.** When a region can carry music, a creator needs to hear and shape it in the studio.
+
+**Do.**
+- Add a workshop that plays a region's music at any exploration value, edits its voices as data, and previews each cue.
+- Offer an offline render to a file for checking without speakers.
+
+**Done when.**
+- A region's music can be authored, heard and saved without editing JSON.
+
+### W-11: More kinds of generated world
+
+- milestone: M9
+- labels: type:feature, type:design, area:world, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/world/generate/`, `src/studio/map/`, `docs/PROJECT_FORMAT.md`
+
+**Why.** One generator exists. A creator who wants caves, islands or a walled town must paint every tile.
+
+**Do.**
+- Add at least three seeded generators (islands, cave, town) behind the generator name the format already has, each guaranteed connected and each placing regions, a beacon for each and a start.
+- Offer them in the map workshop with a seed field and a redo.
+
+**Done when.**
+- Each generator gives the same map for the same seed, passes validation, and every beacon is reachable, over a thousand seeds in a test.
+
+### X-12: Staged moments in a script
+
+- milestone: M9
+- labels: type:feature, area:sim, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/content/script.ts`, `src/sim/script.ts`, `src/render/`, `docs/SCRIPTS.md`
+
+**Why.** A script can speak, give and warp, but cannot stage a moment: turn a person, walk them, hold a beat, fade, or point the camera.
+
+**Do.**
+- Add steps: face, walk-to, wait, fade, look-at (a presentation hint the views honour), each deterministic and recorded.
+- Show each in the Story workshop's step list.
+
+**Done when.**
+- A fixture scene with each new step replays to its digest in the three views, and coverage lists the steps.
+
+### F-17: Prove a game can be finished
+
+- milestone: M9
+- labels: type:infra, area:tooling, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tools/playthrough/`, `tools/frontier.mjs`, `src/studio/problems.ts`
+
+**Why.** A creator learns that a task is unreachable or a door needs a key nobody gives only by playing. The scripted player already knows how to walk, talk and fight.
+
+**Do.**
+- Add `node tools/frontier.mjs doctor <game>`: without a hand-written plan, search for an order of goals that lights every beacon and finishes every task, and report what cannot be reached and why.
+- Show the same findings as warnings in the studio's validation panel.
+
+**Done when.**
+- On each shipped game the doctor finds a full order; on a fixture with a locked-in key it names the task and the missing item.
+
+### S-21: See the story as a graph
+
+- milestone: M9
+- labels: type:feature, area:studio, size:M
+- blocked-by: F-17
+- parallel-safe: yes
+- owns: `src/studio/story/`
+
+**Why.** Flags, tasks and events refer to each other by name in lists, so the shape of a story is invisible.
+
+**Do.**
+- Draw flags, tasks, events and the things that set them as a graph in the Story workshop, with what the doctor found unreachable marked.
+- Selecting a node opens its editor.
+
+**Done when.**
+- Every flag, task and event of each shipped game appears once, with its edges, and an unreachable one is marked.
+
+### Q-18: A game with no battles
+
+- milestone: M9
+- labels: type:feature, type:design, area:content, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `games/`, `templates/`, `docs/handbook/`
+
+**Why.** All three games are creature-collecting adventures, so nothing shows that the reveal and the three views carry a different kind of game.
+
+**Do.**
+- Write a fourth small game that is exploration and puzzles only: no species, no encounters, an ending reached by lighting places in an order the views reveal.
+- Fix whatever the engine wrongly assumes (a starting party, a battle table) and add a matching skeleton under `templates/`.
+
+**Done when.**
+- The game validates, has a whole-game recording in each view, and `coverage` shows the battle features unused without a warning.
+
+### P-11: Film a recording
+
+- milestone: M9
+- labels: type:feature, area:tooling, size:M, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tools/film.mjs`, `tools/frontier.mjs`, `tools/png.mjs`
+
+**Why.** A recording replays only in the engine. A creator who wants to show their game has no moving picture to share.
+
+**Do.**
+- Add `node tools/frontier.mjs film <game> <recording> [--view] [--from --to]`: replay and write an animated PNG (and a strip of stills), deterministic, with the repository's own encoder.
+- Use it for the site's game cards.
+
+**Done when.**
+- The same recording gives the same file twice, and each game card on the site moves.
+
+### F-18: A generated reference for the engine
+
+- milestone: M9
+- labels: type:infra, area:docs, size:S
+- blocked-by: X-08
+- parallel-safe: yes
+- owns: `tools/api-docs.mjs`, `docs/API.md`, `tools/check.mjs`
+
+**Why.** What the engine exports is described by hand in one table; signatures and stability live nowhere a reader can find them.
+
+**Do.**
+- Generate `docs/API.md` from `src/engine/index.ts`: each export, its signature, its one-line comment, stable or experimental.
+- Add a gate check that the file matches the source.
+
+**Done when.**
+- `docs/API.md` lists every export and the gate fails when it is stale.
+
+### Q-19: Every problem says how to fix it
+
+- milestone: M9
+- labels: type:feature, area:content, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `src/content/project.ts`, `src/studio/problems.ts`, `docs/PROJECT_FORMAT.md`
+
+**Why.** The validator reports what is wrong and where, but not what to do, and the studio's panel does not lead to the place to fix it.
+
+**Do.**
+- Give each kind of problem a code, a one-sentence remedy and a link into the format document; print them in the command line and the panel.
+- Make a problem in the panel open the workshop and the field it names.
+
+**Done when.**
+- Every problem kind has a remedy, held by a test that enumerates them, and clicking one in the studio lands on its field.
+
+### Q-20: A guided first game inside the studio
+
+- milestone: M9
+- labels: type:feature, area:studio, size:M
+- blocked-by: S-18
+- parallel-safe: yes
+- owns: `src/studio/guide/`, `docs/handbook/tutorial.md`
+
+**Why.** The tutorial is a page to read beside the studio. A newcomer should be walked through it in place.
+
+**Do.**
+- Add a guide panel that follows the tutorial step by step, checks each step against the project (a map painted, a creature added, a task finished in the Playtest) and points at the control to use.
+- Keep the handbook page as the same text.
+
+**Done when.**
+- A newcomer finishes the first-route tutorial without leaving the studio, and each step's check is a tested function.
+
+### F-19: A faster gate
+
+- milestone: M9
+- labels: type:infra, area:tooling, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tools/check.mjs`, `tests/manuscripts.test.ts`, `tools/manuscripts/figures.mjs`
+
+**Why.** The gate takes several minutes, much of it drawing the manuscripts' figures more than once and replaying whole games one at a time.
+
+**Do.**
+- Draw the figures once per run and share them between the tests that need them; run independent checks in parallel worker processes.
+- Print the time of each check and keep the total in `docs/TESTING.md` as a budget.
+
+**Done when.**
+- The gate reports per-check times and its total falls by at least half on the same machine.
+
+### Q-21: Polish the handbook's pictures
+
+- milestone: M9
+- labels: type:design, area:docs, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `tools/manuscripts/art-handbook*.mjs`, `docs/manuscript/Frontier_Studio_Handbook/`
+
+**Why.** The three-ways plate is the plainest opening page, several chapter vignettes are lightly detailed, and the cast's faces read only as silhouettes.
+
+**Do.**
+- Rework the three-ways plate and the vignettes for the stair, the ferry deck, the wall of maps and the card; give each creature a second pose.
+- Look at every page of the rendered book at full size and note what was changed.
+
+**Done when.**
+- Each named picture has been redrawn and the book re-rendered, with no page overflowing.
+
+### Q-22: A contributor's way in
+
+- milestone: M9
+- labels: type:infra, area:docs, size:S, ready
+- blocked-by: none
+- parallel-safe: yes
+- owns: `docs/CONTRIBUTING.md`, `AGENTS.md`, `docs/README.md`
+
+**Why.** The rules for working here are written for an agent that already knows the repository. A person arriving has no short path from clone to first merged change.
+
+**Do.**
+- Write `docs/CONTRIBUTING.md`: clone to gate in five commands, how to pick an issue, the shape of a change, how to record golden frames and recordings, how to render the manuscripts.
+- Link it from the README and keep `AGENTS.md` as the owner of the rules.
+
+**Done when.**
+- A fresh clone reaches a green gate by following the page alone, tried on a clean checkout.
