@@ -477,6 +477,8 @@ export function configProblems(name, dir = sourceDir(name)) {
   if (pub.release_status === 'released') {
     if (pub.last_published_version !== version) out.push(`${label}: release_status is released, but last_published_version is ${pub.last_published_version || '(empty)'} and package.json is ${version}`);
     for (const key of ['doi', 'version_doi']) if (!DOI.test(pub[key])) out.push(`${label}: release_status is released, so ${key} must be a DOI; it is ${pub[key] || '(empty)'}`);
+    const preamble = join(dir, 'preamble.md');
+    if (DOI.test(pub.doi) && existsSync(preamble) && !readFileSync(preamble, 'utf8').includes(`doi:${pub.doi}`)) out.push(`${label}: the cover in preamble.md must show doi:${pub.doi}`);
     if (!/^https:\/\/\S+$/.test(pub.version_record)) out.push(`${label}: release_status is released, so version_record must be the record's address`);
   } else if (pub.release_status === 'unreleased') {
     for (const key of ['last_published_version', 'doi', 'version_doi', 'version_record']) if (pub[key] !== '') out.push(`${label}: release_status is unreleased, so ${key} must be empty; a release has a record`);
