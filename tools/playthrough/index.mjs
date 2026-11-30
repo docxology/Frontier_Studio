@@ -18,18 +18,19 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isBusy } from '../../src/sim/script.ts';
+import { VIEW_ORDER, startView } from '../../src/sim/view.ts';
 import { readProjectDir } from '../project.mjs';
 import { Driver } from './driver.mjs';
 import * as builders from './goals.mjs';
 
-export const VIEWS = ['topdown', 'chase', 'firstperson'];
+export const VIEWS = VIEW_ORDER;
 export const PLAN_FILE = 'playthrough.mjs';
 
 /**
  * Play a game from its start to its ending. `project` is the stored project, `maps` its map files, `plan` the game's
  * plan module (see below). Returns the recording, the final state and what happened.
  */
-export function playGame(project, maps, plan, { view = 'topdown', log = () => {} } = {}) {
+export function playGame(project, maps, plan, { view = startView(), log = () => {} } = {}) {
   const goals = plan.goals({ project, maps, ...builders });
   const rest = plan.rest ?? {};
   let at = 0;

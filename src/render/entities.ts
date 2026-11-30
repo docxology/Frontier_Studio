@@ -55,7 +55,9 @@ export function drawEntitiesTopDown(state: GameState, frame: Frame, tilePx = 16)
         const x = cx + dx;
         const y = cy + dy;
         if (x < 0 || y < 0 || x >= frame.width || y >= frame.height) continue;
-        put(frame, x, y, Math.max(Math.abs(dx), Math.abs(dy)) === half ? edge : fill);
+        const rim = Math.max(Math.abs(dx), Math.abs(dy)) === half;
+        if (!rim && e.open === true) continue; // a door standing open is a frame with the doorway clear
+        put(frame, x, y, rim ? edge : fill);
       }
     }
     const tx = Math.round(cx + Math.cos(e.facing) * (half - 1));

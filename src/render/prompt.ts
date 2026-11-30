@@ -33,6 +33,7 @@ export function setVerbText(text: ((key: string) => string) | null): void {
 
 /** The action named for a target: by its kind, "Use" for a kind of the author's own. */
 export const verbFor = (t: Target): string => {
+  if (t.entity?.opens === true && t.entity.open === true) return verbText === null ? 'Close' : verbText('doorShut'); // an open door is closed by the same key
   const english = Object.hasOwn(VERBS, t.kind) ? VERBS[t.kind]! : 'Use';
   return verbText === null ? english : verbText(Object.hasOwn(VERBS, t.kind) ? t.kind : 'use');
 };

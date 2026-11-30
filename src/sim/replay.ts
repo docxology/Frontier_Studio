@@ -12,7 +12,8 @@ import { resetOthers, rewind } from './maps.ts';
 import { resetRest } from './rest.ts';
 import { storyDigest } from './script.ts';
 import { applyStart } from './start.ts';
-import { VIEW_ORDER, type GameState, type Intent, type ViewMode } from './state.ts';
+import type { GameState, Intent, ViewMode } from './state.ts';
+import { legacyMate, viewInfo, viewOfCode } from './view.ts';
 import { createGame, step } from './step.ts';
 import { worldDigest } from './worldsave.ts';
 
@@ -25,7 +26,7 @@ export const RECORDING_FORMAT = 3;
 
 /**
  * The oldest format that still replays. Format 1 was made when there were two views, and its `toggleView` flips between
- * top-down and first person; replaying it keeps that meaning (`legacyView`), so a recording that toggles still reaches
+ * top-down and first person; replaying it keeps that meaning (`legacyMate`), so a recording that toggles still reaches
  * the digest it stored. Format 2 has `toggleView` cycle the three views. Formats 1 and 2 were made with the engine's own
  * `Math.sin`, `Math.cos`, `Math.atan2` and `Math.hypot` and with the shorter digest, and replay with both as they were
  * (`withBuiltinMath`), so they reach their stored digests on the engine that made them and no promise is made for another.
@@ -58,11 +59,8 @@ export const CHECKPOINT_EVERY = 100;
 /** One stretch of equal intents; entries six and seven are present only with mouse look or sprint, eight and nine only with interact or confirm, ten only with a battle choice, eleven only with a direct choice of view, twelve only with a change from the pause menu. */
 export type Run = readonly [count: number, axisX: number, axisY: number, turn: number, toggleView: number, look?: number, sprint?: number, interact?: number, confirm?: number, battle?: number, view?: number, menu?: number];
 
-/** The number a run's eleventh entry holds for each view, and 0 for none. */
-export const VIEW_CODE: Readonly<Record<ViewMode, number>> = { topdown: 1, chase: 2, firstperson: 3 };
-
-/** The view a run's eleventh entry names, or undefined for 0 or a number that is no view. */
-const viewOfCode = (code: number | undefined): ViewMode | undefined => VIEW_ORDER.find(v => VIEW_CODE[v] === code);
+/** The number a run's eleventh entry holds for a view (its registry code, src/sim/view.ts), and 0 for none. */
+export const viewCode = (view: ViewMode): number => viewInfo(view).code;
 
 export interface Recording {
   readonly format: number;
@@ -134,10 +132,8 @@ function fnv(bytes: Uint8Array): string {
 }
 
 /** The number the digest holds for the view showing: top-down 0 and first person 1 as they always were, chase 2 (a new value, so no old digest moves). */
-export const viewBit = (view: ViewMode): number => (view === 'topdown' ? 0 : view === 'firstperson' ? 1 : 2);
+export const viewBit = (view: ViewMode): number => viewInfo(view).bit;
 
-/** Where a format-1 toggle goes from `view`: the old flip between top-down and first person (a recording made then was never in chase). */
-const legacyView = (view: ViewMode): ViewMode => (view === 'topdown' ? 'firstperson' : 'topdown');
 
 /** JSON with the keys of every object in order, so two equal values always write the same text. */
 const canonical = (value: unknown): string =>
@@ -208,7 +204,7 @@ export function record(project: Project, state: GameState): Recorder {
       const act = i.interact ? 1 : 0;
       const ok = i.confirm ? 1 : 0;
       const fight = i.battle === undefined ? 0 : encodeBattleAction(i.battle);
-      const choice = i.setView === undefined ? 0 : VIEW_CODE[i.setView];
+      const choice = i.setView === undefined ? 0 : viewCode(i.setView);
       const menu = i.menu === undefined ? 0 : encodeMenuAction(i.menu);
       const same = last && last[1] === i.axisX && last[2] === i.axisY && last[3] === i.turn && last[4] === toggle && (last[5] ?? 0) === look && (last[6] ?? 0) === sprint && (last[7] ?? 0) === act && (last[8] ?? 0) === ok && (last[9] ?? 0) === fight && (last[10] ?? 0) === choice && (last[11] ?? 0) === menu;
       if (same) last[0]++;
@@ -298,7 +294,7 @@ export function replay(project: Project, recording: Recording, maps: MapFiles = 
       const intent: Intent = { axisX, axisY, turn, toggleView: toggle === 1, look: run[5] ?? 0, sprint: run[6] === 1, interact: run[7] === 1, confirm: run[8] === 1, ...(choice === undefined ? {} : { battle: choice }), ...(view === undefined ? {} : { setView: view }), ...(menu === undefined ? {} : { menu }) };
       for (let k = 0; k < count; k++) {
         // A format-1 toggle is the old two-view flip, whichever view is showing: chase is never reached.
-        step(state, legacy && intent.toggleView ? { ...intent, toggleView: false, setView: legacyView(state.view) } : intent, REPLAY_DT);
+        step(state, legacy && intent.toggleView ? { ...intent, toggleView: false, setView: legacyMate(state.view) } : intent, REPLAY_DT);
         if (++n % CHECKPOINT_EVERY === 0) checkpoints.push(digest(state, recording.format));
       }
     }

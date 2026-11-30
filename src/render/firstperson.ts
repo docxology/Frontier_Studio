@@ -219,7 +219,7 @@ export function drawFromEye(state: GameState, frame: Frame, options: ViewOptions
         data[o + 3] = 255;
       }
     }
-    if (heights && heights.lowCount > 0) drawLowStrips(state, frame, x, rayX, rayY, heights, revealAt, options, eye, own ? undefined : horizon, lowDepth);
+    if (heights && heights.lowCount > 0) drawLowStrips(state, frame, x, rayX, rayY, heights, revealAt, options, eye, horizon, lowDepth); // the horizon is where bob, pitch or the chase tilt put it
   }
   drawBoards(state, frame, wallDepth, { ...options, eye, figures, lowDepth });
 }

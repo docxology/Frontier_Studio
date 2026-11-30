@@ -5,6 +5,7 @@
 import { decodeMap, validateMap } from '../content/map.ts';
 import { type Problem, type Project, isGenerated } from '../content/project.ts';
 import { explain } from '../content/remedies.ts';
+import { contrastWarnings } from '../content/presentation.ts';
 import { reachableMaps } from '../content/warp-targets.ts';
 import { adjacentHueClashes, clashMessage } from '../reveal/access.ts';
 import { missingStrings, languagesOf, type StringTables } from '../content/strings.ts';
@@ -189,6 +190,7 @@ export function warnings(project: Project, maps: Readonly<Record<string, unknown
   });
   // A map no warp leads to is said above; the doctor adds the maps whose way in is shut, and everything that depends on a thing the player cannot reach.
   for (const f of diagnose(project, maps).findings) if (f.kind !== 'map' || reachable.has(f.id)) warn(f.path, f.message);
+  for (const p of contrastWarnings(project.presentation)) warn(p.path, p.message); // X-10
   return out;
 }
 

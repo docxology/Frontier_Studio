@@ -7,6 +7,7 @@ import { decodeMap, validateMap, NO_OBJECT } from './map.ts';
 import { type EventDef, type FlagDef, type TaskDef, checkStory } from './script.ts';
 import { type Node, projectSchema } from './schema.ts';
 import { checkWarpTargets } from './warp-targets.ts';
+import { type PresentationDef, presentationProblems } from './presentation.ts';
 import { checkMoves } from '../rules/battle.ts';
 import { checkForms, type Becomes } from '../rules/growth.ts';
 import { checkItems, type ItemData } from '../rules/items.ts';
@@ -152,6 +153,8 @@ export interface Project {
   readonly world: WorldDef;
   /** Optional reveal curves; absent means the defaults. */
   readonly reveal?: RevealDef;
+  /** Optional frame sizes, interface palette and starting view (src/content/presentation.ts); absent means the engine's own. */
+  readonly presentation?: PresentationDef;
   readonly tilesets: readonly TilesetDef[];
   /** How the player is drawn. Optional; absent means the dot. */
   readonly player?: { readonly sprite: string };
@@ -267,7 +270,7 @@ export function validateProject(value: unknown, generators: readonly string[] = 
 
   check(schema, value, '');
   if (isObject(value) && Array.isArray(value.moves)) problems.push(...checkMoves(value.moves));
-  if (isObject(value)) problems.push(...checkForms(value.species), ...checkItems(value.items), ...checkSpeciesSprites(value));
+  if (isObject(value)) problems.push(...checkForms(value.species), ...checkItems(value.items), ...checkSpeciesSprites(value), ...presentationProblems(value.presentation));
   if (isObject(value)) {
     checkStory(value, maps, bad);
     const tilesets = Array.isArray(value.tilesets) ? value.tilesets : [];

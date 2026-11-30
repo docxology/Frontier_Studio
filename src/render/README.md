@@ -7,6 +7,7 @@ Frames and everything drawn into them: the three views (top-down, chase and firs
 | File | What it holds |
 |------|---------------|
 | `frame.ts` | `Frame` (width, height, RGBA bytes), `createFrame`, `put`, and the `View` and `ViewOptions` types. |
+| `views.ts` | The drawing half of the view registry (the facts half is `src/sim/view.ts`): `registerView` adds a view's facts and its drawing in one call, `drawingOf` finds the drawing, and `createViewSet(frames)` makes the frame of each view at the registered size or the one a game sets (`presentation.frames`). The player, the Playtest, the transition and the tools ask it; none names a view. |
 | `topdown.ts` | The top-down view, `TILE_PX` pixels to a tile. |
 | `firstperson.ts` | The first-person view: a CPU grid raycaster, the reference any faster renderer must match. `drawFromEye` draws from any `Eye`; `drawFirstPerson` passes the player's own. |
 | `eye.ts` | `Eye`: where a ground view looks from (position, facing, height above the ground), and `eyeAt`, the eye of someone standing at a point. |
@@ -23,8 +24,8 @@ Frames and everything drawn into them: the three views (top-down, chase and firs
 | `lowwall.ts` | The ground views (first person and chase) on maps with heights: every wall the eye sees over (a low fence) on a ray drawn as a strip, the farthest first, in front of what lies beyond. |
 | `relief.ts` | Top-down on maps with heights: the lip on a step up, the shadow below it, the shadow south of a tall wall. |
 | `visible.ts` | What each of the three views should show for a state (`visibleTopDown`, `visibleFirstPerson`, `visibleChase`), worked out without drawing; `tests/parity.test.ts` holds the real frames to it. |
-| `transition.ts` | The switch between any two of the three views drawn as one move; presentation time only, never touches the simulation. |
-| `comfort.ts` | Comfort for the ground views (first person and chase): field of view, turn speed, a fixed horizon, and head bob (first person only). |
+| `transition.ts` | The switch between any two registered views drawn as one move (a cross-fade for a view of the `other` family); presentation time only, never touches the simulation. |
+| `comfort.ts` | Comfort for the ground views (first person and chase): field of view, turn speed, a fixed horizon, head bob (first person only) and, in first person, the horizon shift of looking up or down (`pitchShift`). |
 | `hud.ts` | The heads-up display of the ground views: in first person the held tool, reticle, compass, corner map and region name with its attunement; the chase view (`drawChaseHud`) has the same without the tool and reticle. |
 | `prompt.ts` | The interaction prompt (key and verb) for the target `sim/interact.ts` names. |
 | `moments.ts` | The overlay that shows a stage change: a ring from above, a band on the ground in first person and, from the chase camera, in the chase view, a soft lift. |

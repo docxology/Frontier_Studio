@@ -6,12 +6,12 @@ The one simulation. It holds the game state as plain data and advances it in fix
 
 | File | What it holds |
 |------|---------------|
-| `state.ts` | `GameState`, `Intent` and `IDLE`, `SimEvent` (every kind of event), `Watch`, `Player`, `ViewMode` (`topdown`, `chase`, `firstperson`) with `VIEW_ORDER` and `nextView`. |
-| `view.ts` | Switching views in one place (`requestedView`, `switchView`), used by the step and the battle step: a direct choice (`setView`, keys 1 to 3) wins over the cycle (`toggleView`: top-down, chase, first person); choosing the view already showing changes nothing. |
-| `step.ts` | `createGame` and `step(state, intent, dt)`, with the walk, sight and beacon constants in `TUNING`. |
+| `state.ts` | `GameState`, `Intent` and `IDLE`, `SimEvent` (every kind of event), `Watch`, `Player` (with `pitch`, view state), `PITCH_LIMIT`, and `ViewMode`, a view's name, with `VIEW_ORDER`, `nextView`, `viewNamed` and `walksOnGround` re-exported from `view.ts`. |
+| `view.ts` | The registry of views and the switch between them. `ViewFacts` is what the simulation and the inputs need to know of a view (name, label, steering, family, nearness, the recording code and digest number, the pad button); the shipped three are the first entries and the only place their names are written; `defineView`, `removeView`, `viewInfo`, `viewNamed`, `nextView`, `walksOnGround`, `tileView`, `legacyMate`. `requestedView` and `switchView` are used by the step and the battle step: a direct choice (`setView`, the number keys) wins over the cycle (`toggleView`, in registry order, wrapping); choosing the view already showing changes nothing and raises no event. The drawing half is `src/render/views.ts`. |
+| `step.ts` | `createGame` and `step(state, intent, dt)`, with the walk, sight and beacon constants in `TUNING`, and `DOOR_SECONDS`, how long a door takes to swing. |
 | `walk.ts` | Tile-to-tile walking from above: a turn press faces without moving, a held press steps to the next tile centre. |
 | `events.ts` | The typed event bus, the `Watch` bookkeeping that detects crossings (`trackCrossings`), `describeEvent`. |
-| `interact.ts` | `target(state)`, the one definition of what the player is pointing at, and `interact`. |
+| `interact.ts` | `target(state)`, the one definition of what the player is pointing at, `interact`, and `toggleDoor`, which opens and shuts a door that opens (`Entity.opens`). |
 | `deeds.ts` | `requestDeed` and `applyDeeds`: deeds asked for during a step are applied in one place. |
 | `encounters.ts` | Rolling the zone's table on each tile entered, with the game's own generator; queues an `encounter` event. |
 | `flags.ts` | Story progress as plain data: flags, counters, inventory, finished tasks, hidden entities, the running script. |

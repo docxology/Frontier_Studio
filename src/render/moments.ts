@@ -16,6 +16,7 @@ import { activePulses, advanceMoments, carriesColour, createMoments, noteCrossin
 import { stageOf } from '../reveal/reveal.ts';
 import type { EventBus } from '../sim/events.ts';
 import type { GameState } from '../sim/state.ts';
+import { viewInfo } from '../sim/view.ts';
 import { valueAt } from '../world/exploration.ts';
 import { eyeZ, groundZ, stopsSight } from '../world/heights.ts';
 import { hueAt } from '../world/regions.ts';
@@ -170,8 +171,9 @@ export function drawMoments(state: GameState, frame: Frame, moments: Moments, op
   const pulses = activePulses(moments);
   if (pulses.length === 0) return;
   const reduced = options.reducedMotion === true;
-  if (state.view === 'topdown') drawTopDownMoments(state, frame, pulses, moments.now, reduced);
-  else drawFirstPersonMoments(state, frame, pulses, moments.now, reduced, options, state.view === 'chase' ? chaseCamera(state, { reducedMotion: reduced, fixedHorizon: options.fixedHorizon }, frame.height) : undefined);
+  const family = viewInfo(state.view).family;
+  if (family === 'map') drawTopDownMoments(state, frame, pulses, moments.now, reduced);
+  else if (family !== 'other') drawFirstPersonMoments(state, frame, pulses, moments.now, reduced, options, family === 'behind' ? chaseCamera(state, { reducedMotion: reduced, fixedHorizon: options.fixedHorizon }, frame.height) : undefined);
 }
 
 export interface MomentsOverlay {

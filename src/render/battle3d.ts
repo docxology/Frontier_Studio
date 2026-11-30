@@ -18,6 +18,7 @@ import type { Entity } from '../world/entities.ts';
 import { HEIGHTS } from '../world/heights.ts';
 import { kindAt } from '../world/map.ts';
 import type { GameState } from '../sim/state.ts';
+import { viewInfo } from '../sim/view.ts';
 
 /** Where the two boards stand, in the world, and how far in front of the camera. */
 export interface Stage {
@@ -122,7 +123,7 @@ export function staging(state: GameState, width: number, height: number, options
   let best: { state: GameState; camera: ChaseCamera | undefined; stage: Stage; cost: number } | undefined;
   for (const turn of TURNS) {
     const looking = turn === 0 ? state : { ...state, player: { ...state.player, angle: state.player.angle + turn } };
-    const camera = state.view === 'chase' ? chaseCamera(looking, options, height) : undefined;
+    const camera = viewInfo(state.view).family === 'behind' ? chaseCamera(looking, options, height) : undefined;
     const stage = stageOf(looking, width, height, camera);
     const feet = ownFeet(stage, height, camera);
     const eye = camera?.eye ?? looking.player;

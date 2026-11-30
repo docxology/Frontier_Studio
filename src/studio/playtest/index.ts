@@ -14,15 +14,13 @@ import { mergeIntents } from '../../input/merge.ts';
 import { createPointerLook } from '../../input/pointer.ts';
 import { createTouchControls } from '../../input/touch.ts';
 import { mergeUi, routeUi, type MenuLevels } from '../../input/interface.ts';
-import { drawChase } from '../../render/chase.ts';
-import { drawFirstPerson } from '../../render/firstperson.ts';
-import { createFrame, type Frame, type View } from '../../render/frame.ts';
+import { createFrame } from '../../render/frame.ts';
+import { createViewSet } from '../../render/views.ts';
+import { setLook } from '../../ui/look.ts';
+import { startView } from '../../sim/view.ts';
 import { fitCanvas } from './fit.ts';
-import { drawChaseHud, drawHud } from '../../render/hud.ts';
 import { createMomentsOverlay } from '../../render/moments.ts';
-import { drawPrompt } from '../../render/prompt.ts';
 import { setMissingGlyphHandler } from '../../render/text.ts';
-import { drawTopDown } from '../../render/topdown.ts';
 import { createTransitionController, drawTransition } from '../../render/transition.ts'; // P-05
 import { drawWorldMap } from '../../render/worldmap.ts';
 import { REVEAL_STAGES, reveal } from '../../reveal/reveal.ts';
@@ -52,11 +50,6 @@ import { comfortViewOptions, scaleTurn } from '../../render/comfort.ts'; // P-07
 import { accessOptions } from '../../reveal/access.ts';
 
 const STEP = 1 / 60;
-const VIEWS: Record<ViewMode, { draw: View; frame: Frame; label: string; keys: string }> = {
-  topdown: { draw: drawTopDown, frame: createFrame(240, 160), label: 'Top-down', keys: 'WASD or arrows to walk' },
-  chase: { draw: drawChase, frame: createFrame(320, 200), label: 'Chase', keys: 'W S to walk, A D to strafe, arrows or Q E to turn, the camera follows behind you' },
-  firstperson: { draw: drawFirstPerson, frame: createFrame(320, 200), label: 'First person', keys: 'W S to walk, A D to strafe, arrows or Q E to turn' },
-};
 
 const INSPECTOR_ROWS: ReadonlyArray<readonly [string, string]> = [
   ['Region', 'region'], ['Exploration', 'exploration'], ['Resolution', 'texels'], ['Mist', 'mist'],
@@ -140,6 +133,7 @@ function createSession(ctx: WorkshopContext): Session {
 
   // The game, booted from whatever valid project the store holds.
   let game: { project: Project; state: GameState } | null = null;
+  let views = createViewSet(); // the frame and drawing of each view, rebuilt for each game's own frame sizes (X-10)
   let booted: unknown = Symbol('nothing booted yet');
   let bootedMaps: unknown = null; // S-09: the map files the running game was booted from
   let held: { project: Project; state: GameState } | null = null; // S-09: the last game, kept through a stretch of invalid edits
@@ -160,13 +154,13 @@ function createSession(ctx: WorkshopContext): Session {
   let confirmNext = false;
   bus.on('dialogue-requested', e => {
     if (!game) return;
-    remake = () => { const s = localizeSpeech(e); return openSpeech(s.pages, VIEWS[need().state.view].frame.width, s.speaker); };
+    remake = () => { const s = localizeSpeech(e); return openSpeech(s.pages, views.slot(need().state.view).frame.width, s.speaker); };
     dialogue = remake();
     scripted = true;
   });
 
   // A lost battle brought the player back to the rest point (src/sim/rest.ts): one line in the box, no confirm owed.
-  bus.on('party-recovered', () => { if (!game) return; remake = () => openDialogue(words('rest.recovered'), VIEWS[need().state.view].frame.width); dialogue = remake(); });
+  bus.on('party-recovered', () => { if (!game) return; remake = () => openDialogue(words('rest.recovered'), views.slot(need().state.view).frame.width); dialogue = remake(); });
 
   // A creature changed form (src/sim/growth.ts): what it became, said once nothing else is being said (src/ui/notices.ts), so it never covers a script's page.
   const notices = createNotices(bus, () => need().state);
@@ -179,7 +173,7 @@ function createSession(ctx: WorkshopContext): Session {
     if (t >= lastStir && t - lastStir < 8) return;
     lastStir = t;
     const written = game.project.species.find(s => s.id === e.species)?.name ?? e.species;
-    remake = () => openDialogue(words('playtest.stirs', { name: e.known ? tr(speciesNameKey(e.species), written) : words('playtest.unknownShape') }), VIEWS[need().state.view].frame.width);
+    remake = () => openDialogue(words('playtest.stirs', { name: e.known ? tr(speciesNameKey(e.species), written) : words('playtest.unknownShape') }), views.slot(need().state.view).frame.width);
     dialogue = remake();
   });
 
@@ -199,7 +193,7 @@ function createSession(ctx: WorkshopContext): Session {
     game: () => game, maps: () => store.maps, redraw: () => draw(), recording: () => recorder !== null,
     startRecording: () => hooks.startRecording(), stopRecording: () => hooks.stopRecording(),
     replaceState: (state) => { need().state = state; recorder = null; }, canvas,
-    view: (mode) => VIEWS[mode], reducedMotion: () => settings.get().reducedMotion,
+    view: (mode) => views.slot(mode), reducedMotion: () => settings.get().reducedMotion,
   });
   inspector.append(tools.element);
   tools.wrapCanvas(canvas);
@@ -270,7 +264,7 @@ function createSession(ctx: WorkshopContext): Session {
   const draw = () => {
     if (!game) return;
     const { state } = game;
-    const v = VIEWS[state.view];
+    const v = views.slot(state.view);
     if (canvas.width !== v.frame.width || canvas.height !== v.frame.height) {
       canvas.width = v.frame.width;
       canvas.height = v.frame.height;
@@ -280,9 +274,7 @@ function createSession(ctx: WorkshopContext): Session {
     v.draw(state, v.frame, { ...comfortViewOptions(settings.get(), state, v.frame), access: accessOptions(settings.get()) }); // P-07, R-09
     moments.draw(state, v.frame, comfortViewOptions(settings.get(), state, v.frame)); // R-10, P-07
     const hudOptions = { reducedMotion: settings.get().reducedMotion, regionName: (id: number, name: string) => tr(regionKey(state.story.map, id), name) };
-    if (state.view === 'firstperson') drawHud(v.frame, state, hudOptions);
-    if (state.view === 'chase') drawChaseHud(v.frame, state, hudOptions);
-    if (state.view === 'topdown') drawPrompt(v.frame, state);
+    v.hud?.(v.frame, state, hudOptions);
     battle.draw(v.frame, { reducedMotion: settings.get().reducedMotion, fixedHorizon: settings.get().fixedHorizon });
     tools.paint(v.frame, state); // S-09: overlays, never part of a golden frame
     if (dialogue) drawDialogue(v.frame, dialogue);
@@ -294,9 +286,9 @@ function createSession(ctx: WorkshopContext): Session {
     const ty = Math.floor(state.player.y);
     const e = valueAt(state.field, tx, ty);
     const p = reveal(e, state.tuning);
-    toggle.textContent = `Switch to ${VIEWS[nextView(state.view)].label.toLowerCase()} (V)`;
-    viewName.textContent = v.label;
-    keysText.textContent = v.keys;
+    toggle.textContent = `Switch to ${views.slot(nextView(state.view)).facts.label.toLowerCase()} (V)`;
+    viewName.textContent = v.facts.label;
+    keysText.textContent = v.facts.keys;
     out('region', regionAt(state.map, tx, ty).name);
     out('exploration', e.toFixed(2));
     out('texels', `${p.texels} per tile`);
@@ -342,7 +334,13 @@ function createSession(ctx: WorkshopContext): Session {
         // S-09: an edit of the same project keeps the player where they stand when it can; another project resumes its autosave.
         game = bootCarrying(store, previous, g => autosave.resume(g));
         // A game that has not begun starts in the view the player chose in settings; a resumed or carried one keeps its own.
-        if (game.state.time === 0) game.state.view = settings.get().defaultView ?? 'topdown';
+        // The game's own look and frame sizes (X-10); a game that sets none gets the engine's.
+        views = createViewSet(game.project.presentation?.frames);
+        setLook(game.project.presentation?.palette);
+        if (game.state.time === 0) {
+          const chosen = settings.get().defaultView;
+          game.state.view = chosen !== startView() ? chosen : game.project.presentation?.startView ?? chosen; // a view the player picked wins over the game's starting view
+        }
         held = null;
         notice.textContent = '';
       } catch (error) {
@@ -375,7 +373,7 @@ function createSession(ctx: WorkshopContext): Session {
     moments.advance((now - last) / 1000); // R-10
     last = now;
     while (owed >= STEP) {
-      const view = game?.state.view ?? 'topdown';
+      const view = game?.state.view ?? startView();
       // Always read, so a toggle or tap made while hidden is not replayed later.
       const ui = routeUi(mergeUi(gamepad.readUi(STEP), touch.readUi(STEP)), { battle: battle.active, menu: menu !== null, dialogue: dialogue !== null });
       if (ui.openMenu && attached && game) openPause();
@@ -383,11 +381,11 @@ function createSession(ctx: WorkshopContext): Session {
       const intent = scaleTurn(mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), touch.read(view), { ...IDLE, interact: ui.interact }), settings.get()); // P-07
       if (menuTick(STEP, ui.menu)) { owed -= STEP; continue; }
       if (game) {
-        if (view === 'topdown' || !attached) pointer.release();
+        if (!walksOnGround(view) || !attached) pointer.release();
         advance(battle.shape(attached ? intent : IDLE, STEP));
         if (attached) autosave.tick(game, STEP);
         stepBox(attached && (advanceHeld || ui.advance), STEP);
-        notices.release(attached && !dialogue && !menu && !isBusy(game.state) && game.state.battle === null, lines => { remake = () => openDialogue(lines, VIEWS[need().state.view].frame.width); dialogue = remake(); });
+        notices.release(attached && !dialogue && !menu && !isBusy(game.state) && game.state.battle === null, lines => { remake = () => openDialogue(lines, views.slot(need().state.view).frame.width); dialogue = remake(); });
       }
       owed -= STEP;
     }
@@ -428,7 +426,7 @@ function createSession(ctx: WorkshopContext): Session {
       else step(need().state, { ...IDLE, toggleView: true }, 0);
       draw();
     },
-    /** Triple View: go straight to a view by name, `__frontier.setView('chase')`: `topdown`, `chase` or `firstperson`. One recorded step while recording. Returns the view. */
+    /** Triple View: go straight to a view by name, `__frontier.setView('chase')`: one of the registered views (`VIEW_ORDER`). One recorded step while recording. Returns the view. */
     setView(name: string): ViewMode {
       const view = viewNamed(name);
       if (view === null) throw new Error(`'${name}' is not a view; use ${VIEW_ORDER.join(', ')}.`);
@@ -507,7 +505,7 @@ function createSession(ctx: WorkshopContext): Session {
     },
     say(text: string | string[]) {
       remake = null;
-      dialogue = openDialogue(text, VIEWS[need().state.view].frame.width);
+      dialogue = openDialogue(text, views.slot(need().state.view).frame.width);
       draw();
     },
     advance() {

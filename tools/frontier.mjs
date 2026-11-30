@@ -124,14 +124,16 @@ async function validate({ positional }) {
   return { ok: true, project: project.id, name: project.name, format: project.format, game: project.id, text: `${positional[0]} is a valid project (${project.id}).` };
 }
 
-const DEFAULT_SIZE = { topdown: [240, 160], firstperson: [160, 100], chase: [160, 100] };
+/** The size of a still when `--size` is not given: the first-person and chase stills are small, so a still is quick to look at; any other view uses its registered size. */
+const stillSize = registered => (registered.family === 'behind' || registered.family === 'eyes' ? [160, 100] : [registered.size.width, registered.size.height]);
 
 async function render({ positional, flags }) {
   const { dir } = game(positional);
+  const { VIEW_ORDER, viewNamed, viewInfo } = await import('../src/sim/view.ts');
   const view = flags.view;
-  if (view !== 'topdown' && view !== 'firstperson' && view !== 'chase') throw new CliError('--view must be topdown, firstperson or chase');
+  if (viewNamed(view) === null) throw new CliError(`--view must be ${VIEW_ORDER.slice(0, -1).join(', ')} or ${VIEW_ORDER.at(-1)}`);
   if (!flags.out) throw new CliError('--out <file.png> is needed');
-  let [width, height] = DEFAULT_SIZE[view];
+  let [width, height] = stillSize(viewInfo(view));
   if (flags.size !== undefined) {
     const m = /^(\d+)x(\d+)$/.exec(flags.size);
     if (!m || Number(m[1]) < 1 || Number(m[2]) < 1) throw new CliError(`--size must look like 240x160, not '${flags.size}'`);
@@ -164,9 +166,7 @@ async function render({ positional, flags }) {
     if (v !== undefined && !(v >= 0 && v < size)) throw new CliError({ path: name, message: `--${name} ${v} is outside the map '${state.world.current}', which is ${here.width} by ${here.height} tiles` });
   }
   const { createFrame } = await import('../src/render/frame.ts');
-  const { drawTopDown } = await import('../src/render/topdown.ts');
-  const { drawFirstPerson } = await import('../src/render/firstperson.ts');
-  const { drawChase } = await import('../src/render/chase.ts');
+  const { drawingOf } = await import('../src/render/views.ts');
   const { step } = await import('../src/sim/step.ts');
   const { REPLAY_DT } = await import('../src/sim/replay.ts');
   const { encodePng } = await import('./png.mjs');
@@ -179,7 +179,7 @@ async function render({ positional, flags }) {
   if (time !== undefined) state.time = time;
   state.view = view;
   const frame = createFrame(width, height);
-  (view === 'topdown' ? drawTopDown : view === 'chase' ? drawChase : drawFirstPerson)(state, frame);
+  drawingOf(view).draw(state, frame);
   const out = resolve(flags.out);
   const png = encodePng(frame);
   try {

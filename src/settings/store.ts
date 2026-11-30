@@ -6,6 +6,7 @@
 import { DEFAULT_BINDINGS, type ActionId, type Bindings, type ControlScheme, parseBindings, rebind } from '../input/bindings.ts';
 import { LANGUAGE_CODE } from '../content/strings.ts';
 import { viewNamed, type ViewMode } from '../sim/state.ts';
+import { startView } from '../sim/view.ts';
 import { clampFov, clampTurnSpeed, DEFAULT_FOV, FOV_MAX, FOV_MIN, TURN_MAX, TURN_MIN } from '../render/comfort.ts';
 
 export interface Settings {
@@ -89,7 +90,7 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
     volume: 1,
     muted: false,
     language: null,
-    defaultView: 'topdown',
+    defaultView: startView(),
     fov: DEFAULT_FOV,
     turnSpeed: 1,
     headBob: false,

@@ -98,7 +98,7 @@ function pathBand(f, y0) {
   must('src/render/frame.ts', /export const createFrame/);
   must('src/input/interface.ts', '');
   must('src/ui/menu.ts', '');
-  must('src/player/main.ts', /VIEWS: Record<ViewMode/);
+  must('src/player/main.ts', /createViewSet\(/);
   const nodes = [
     ['input', 'devices', 120, 'input', 'ink'],
     ['intent', 'per step', 124, 'sim', 'ink'],

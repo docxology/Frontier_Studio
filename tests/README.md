@@ -55,6 +55,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `growth.test.ts` | Levelling across levels, change of form, items, the bag screen. |
 | `guide.test.ts` | Q-20: the guide that follows the first-route tutorial: the seven steps, the handbook page holding the same words, each step's check turning from missing to done as the tutorial is walked with the studio's own commands, the button that gives the player a first creature, and the page driven through the stand-in page. |
 | `handbook.test.ts` | The handbook against the code: the tutorial project, its steps, the pages it promises. |
+| `door.test.ts` | Doors that open: an entity with `opens` is opened and shut by the interact key, blocks only while shut, swings in the views, is saved open, and a door without `opens` is as it was. |
 | `heights.test.ts` | Wall heights and ground levels: sight over fences, ledges and cliffs, walking, relief from above. |
 | `hud.test.ts` | The first-person heads-up display: gray in unknown ground, read-only. |
 | `input.test.ts` | Dead zones, merging devices, mouse look, the gamepad, sprint. |
@@ -99,6 +100,8 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `regions.test.ts` | Soft region borders on the hue wheel. |
 | `render-fast.test.ts` | Fast render paths equal slow reference copies, byte for byte, on random input. |
 | `recording-state.test.ts` | What a recording carries and its digest covers: a session that uses a bag item from the pause menu replays to its digest, the menu codes, and the digest moving with the party, storage, knowledge and rest point while an older format keeps its digest. |
+| `pitch.test.ts` | Looking up and down in first person: pitch moves the horizon within its limit, shows more of a tall wall, carries the low strips with it, comes from the mouse and the right stick, and is never recorded, saved or digested. |
+| `presentation.test.ts` | A project's `presentation` (frame sizes, interface palette, starting view): validation with every problem, contrast warnings, the boot's check of the names, a game that sets nothing as it was, and the player showing a game's own frame and palette. |
 | `replay.test.ts` | Committed recordings replay to their stored digests. |
 | `rest.test.ts` | The rest point, the `rest` step, recovery after a lost battle, saves carrying it. |
 | `reveal-order.test.ts` | The order in which a region's hues open and the mist tint. |
@@ -124,6 +127,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `text.test.ts` | The font (every letter of five languages, the oe and ae ligatures), word wrapping and the dialogue box without a browser. |
 | `toolchain.test.ts` | The Node version and toolchain pins, the clean-export runtime check, and the test index. |
 | `touch.test.ts` | Touch zones, floating pad, look drag. |
+| `view-registry.test.ts` | The view registry: the shipped words live in one file, a fourth view registered from a test joins the cycle, keys, recorder and transition without a shipped file changing, and no shipped digest or recording code moves. |
 | `transition.test.ts` | The switch between views: deterministic, presentation only, never invents a pixel. |
 | `triple-view.test.ts` | Everything around the chase view that is not its picture: the switch steps top-down, chase, first person; number keys pick a view; recordings, saves and digests carry the third view; the staged battle from the chase camera; input, settings, comfort, the heads-up display, the stage pulse and the transition know it. |
 | `views.test.ts` | Top-down and first person, drawn without a browser, held to the same promises. |

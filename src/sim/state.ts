@@ -15,29 +15,25 @@ import type { ExplorationField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
 
 /**
- * The three ways of looking at the one world (Triple View, docs/TRIPLE_VIEW.md): from above, from a camera behind and
- * above the player (`chase`), and from the player's own eyes. Switching changes nothing in the simulation but how the
- * player is steered: from above by tile steps, in the other two by turning and walking.
+ * A way of looking at the one world, by name (Triple View, docs/TRIPLE_VIEW.md): the three shipped views are from above,
+ * from a camera behind and above the player (`chase`), and from the player's own eyes, and the registry in
+ * src/sim/view.ts holds them and any a game or test adds. Switching changes nothing in the simulation but how the
+ * player is steered: by tile steps in a `tile` view, by turning and walking in a `free` one.
  */
-export type ViewMode = 'topdown' | 'chase' | 'firstperson';
+export type ViewMode = string;
 
-/** The views from far to near: one press of the switch moves one step along this list and wraps from the end to the start. */
-export const VIEW_ORDER: readonly ViewMode[] = ['topdown', 'chase', 'firstperson'];
+export { VIEW_ORDER, nextView, viewNamed, walksOnGround } from './view.ts';
 
-/** The view after `view` in the cycle: top-down, chase, first person, top-down. */
-export const nextView = (view: ViewMode): ViewMode => VIEW_ORDER[(VIEW_ORDER.indexOf(view) + 1) % VIEW_ORDER.length]!;
-
-/** True when the view is steered like first person (turn and walk forward, strafe): chase and first person. Top-down is steered by tile steps. */
-export const walksOnGround = (view: ViewMode): boolean => view !== 'topdown';
-
-/** The view a name stands for (`topdown`, `chase`, `firstperson`), or null for any other text. */
-export const viewNamed = (name: unknown): ViewMode | null => VIEW_ORDER.find(v => v === name) ?? null;
+/** The most the player can look up or down, in radians (about 26 degrees). */
+export const PITCH_LIMIT = 0.45;
 
 export interface Player {
   x: number;
   y: number;
   /** Facing in radians: 0 is east, a quarter turn is south (y grows downward). */
   angle: number;
+  /** Looking up (positive) or down (negative), in radians, within `PITCH_LIMIT`: first person only. View state like `walk`: not recorded, not saved and not part of the replay digest, and the simulation never reads it. Absent means level. */
+  pitch?: number;
   /** Distance walked so far, in tiles, summed over every step. It sets the walk frame a view draws and is not part of the replay digest. Absent means 0. */
   walk?: number;
   /** Top-down only: the tile centre the player is walking to (src/sim/walk.ts). Absent or null means at rest. Not part of the replay digest. */
@@ -72,6 +68,8 @@ export interface Intent {
   readonly setView?: ViewMode;
   /** Radians added to the facing this step (mouse look), chase and first person only. Absent means 0. */
   readonly look?: number;
+  /** Radians the player looks up (positive) or down this step, first person only; the step adds it to `Player.pitch` within `PITCH_LIMIT`. Never recorded: pitch is view state. Absent means 0. */
+  readonly pitch?: number;
   /** Move faster this step. Absent means false. */
   readonly sprint?: boolean;
   /** Interact with the entity faced this step. Absent means false. */

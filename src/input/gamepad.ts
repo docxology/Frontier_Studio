@@ -1,7 +1,8 @@
 // A standard-mapping gamepad as an intent. The list of pads comes in as a
 // function, so tests can pass fakes and the app passes navigator.getGamepads.
 
-import { IDLE, walksOnGround, type Intent, type ViewMode } from '../sim/state.ts';
+import { IDLE, type Intent, type ViewMode } from '../sim/state.ts';
+import { VIEW_ORDER, viewInfo, walksOnGround } from '../sim/view.ts';
 import { applyDeadZone, applyStickDeadZone } from './merge.ts';
 import { NO_DIRECTIONS, NO_UI, createUiPulses, padLevels, type UiHeld } from './interface.ts';
 
@@ -19,13 +20,17 @@ export const PAD_NAMES: Readonly<Record<number, string>> = {
 
 /**
  * Choosing a view directly: with the view button (`PAD.toggle`) held, a press of one of these buttons goes to that
- * view: the left bumper to top-down, the right bumper to chase, the right trigger to first person. The view button
- * alone still steps through the views, on its release.
+ * view: the registry gives each view its button (the left bumper for the first shipped view, the right bumper for the
+ * second, the right trigger for the third). The view button alone still steps through the views, on its release.
  */
-export const PAD_VIEW_CHOICE: Readonly<Record<number, ViewMode>> = { 4: 'topdown', 5: 'chase', 7: 'firstperson' };
+export const padViewChoice = (): Readonly<Record<number, ViewMode>> =>
+  Object.fromEntries(VIEW_ORDER.flatMap(v => { const pad = viewInfo(v).pad; return pad === undefined ? [] : [[pad, v] as const]; }));
+
+/** Radians of pitch one step of a fully pushed right stick adds (the step runs at 60 a second). */
+export const PAD_PITCH_STEP = 0.02;
 
 export interface GamepadInput {
-  /** The intent from the first connected pad. A tap of the view button steps to the next view, reported once when it is let go; with it held, a press of a button in `PAD_VIEW_CHOICE` asks for that view (`setView`), once per press, and the release then steps nothing. */
+  /** The intent from the first connected pad. A tap of the view button steps to the next view, reported once when it is let go; with it held, a press of a button in `padViewChoice()` asks for that view (`setView`), once per press, and the release then steps nothing. */
   read(view: ViewMode): Intent;
   /** The interface actions of the first connected pad for one step of `dt` seconds, as pulses (src/input/interface.ts): A accepts, B goes back, Start opens the menu, the d-pad and the left stick move. */
   readUi(dt: number): UiHeld;
@@ -72,7 +77,7 @@ export function createGamepad(getPads: () => ArrayLike<PadLike | null>, deadZone
       const dpadY = (btn(PAD.down) ? 1 : 0) - (btn(PAD.up) ? 1 : 0);
       const pressed = btn(PAD.toggle);
       let chosen: ViewMode | undefined;
-      for (const [index, view] of Object.entries(PAD_VIEW_CHOICE)) {
+      for (const [index, view] of Object.entries(padViewChoice())) {
         const down = btn(Number(index));
         if (down && !choiceHeld.has(Number(index)) && pressed) {
           chosen = view;
@@ -88,7 +93,8 @@ export function createGamepad(getPads: () => ArrayLike<PadLike | null>, deadZone
       const axisX = Math.max(-1, Math.min(1, sx + dpadX));
       const axisY = Math.max(-1, Math.min(1, sy + dpadY));
       const turn = walksOnGround(view) ? applyDeadZone(pad.axes[2] ?? 0, self.deadZone) : 0;
-      return { ...IDLE, axisX, axisY, turn, toggleView, ...(chosen === undefined ? {} : { setView: chosen }), sprint };
+      const pitch = walksOnGround(view) ? -applyDeadZone(pad.axes[3] ?? 0, self.deadZone) * PAD_PITCH_STEP : 0; // the right stick pushed up looks up
+      return { ...IDLE, axisX, axisY, turn, ...(pitch === 0 ? {} : { pitch }), toggleView, ...(chosen === undefined ? {} : { setView: chosen }), sprint };
     },
   };
   return self;

@@ -13,6 +13,7 @@ import { drawChase } from '../../src/render/chase.ts';
 import { drawFirstPerson } from '../../src/render/firstperson.ts';
 import { drawTopDown } from '../../src/render/topdown.ts';
 import { lineWidth, wrapText } from '../../src/render/text.ts';
+import { viewInfo } from '../../src/sim/view.ts';
 import { text } from './draw.mjs';
 
 export { LAYERS, HEADLESS };
@@ -195,12 +196,10 @@ export function fade(f, x, y, w, h, c, a0, a1) {
 
 const DRAW = { topdown: drawTopDown, chase: drawChase, firstperson: drawFirstPerson };
 
-/** The sizes the views are shipped at: the VIEWS table of src/player/main.ts, read from it. */
+/** The sizes the views are shipped at: the registry's own (src/sim/view.ts), which the player's frames start from. */
 export function shippedSizes() {
-  const src = readFileSync(join(ROOT, 'src/player/main.ts'), 'utf8');
   const sizes = {};
-  for (const m of src.matchAll(/(topdown|chase|firstperson): \{ draw: \w+, frame: createFrame\((\d+), (\d+)\) \}/g)) sizes[m[1]] = [Number(m[2]), Number(m[3])];
-  for (const v of Object.keys(DRAW)) if (!sizes[v]) throw new Error(`src/player/main.ts: no shipped size for ${v}`);
+  for (const v of Object.keys(DRAW)) sizes[v] = [viewInfo(v).size.width, viewInfo(v).size.height];
   return sizes;
 }
 export const VIEW_NAMES = { topdown: 'top-down', chase: 'chase', firstperson: 'first person' };

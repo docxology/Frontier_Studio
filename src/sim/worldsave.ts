@@ -19,7 +19,7 @@ export interface SavedMap {
   /** As the save's top-level `litBeacons`. */
   readonly litBeacons: readonly number[];
   /** As the save's top-level `entities`, hidden ones included (`hidden: true`). */
-  readonly entities: readonly { readonly id: string; readonly x: number; readonly y: number; readonly facing: number; readonly hidden?: boolean }[];
+  readonly entities: readonly { readonly id: string; readonly x: number; readonly y: number; readonly facing: number; readonly hidden?: boolean; readonly open?: true }[];
   /** As the save's top-level `field`: one byte per tile, base64. */
   readonly field: string;
 }
@@ -54,7 +54,8 @@ const pack = (values: Float64Array | Float32Array): Uint8Array => {
 
 // ---- A slot against a fresh one ------------------------------------------------------
 
-const pose = (e: { x: number; y: number; facing: number }): string => `${e.x},${e.y},${e.facing}`;
+/** Where an entity stands and faces, and whether a door that opens is open (written only then, so a map without open doors reads as it always did). */
+const pose = (e: { x: number; y: number; facing: number; open?: boolean }): string => `${e.x},${e.y},${e.facing}${e.open === true ? ',open' : ''}`;
 
 /** Whether a map's state is what a game that never went there has. */
 function untouched(slot: MapSlot, hidden: readonly { x: number; y: number; facing: number }[]): boolean {
@@ -80,7 +81,7 @@ export function saveWorld(state: GameState): SavedWorld {
       width: slot.map.width,
       height: slot.map.height,
       litBeacons: [...slot.litBeacons].sort((a, b) => a - b),
-      entities: [...slot.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing })), ...slot.hidden.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, hidden: true }))],
+      entities: [...slot.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, ...(e.open === true ? { open: true as const } : {}) })), ...slot.hidden.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, hidden: true }))],
       field: toBase64(pack(slot.field.values)),
     };
   }
@@ -168,6 +169,7 @@ export function loadOtherMaps(data: Record<string, unknown>, current: WorldMap, 
         if (index < 0) return void why.push(`${at}.entities[${i}] names '${s.id}', which map '${name}' does not have`);
         if (s.x < 0 || s.y < 0 || s.x >= map.width || s.y >= map.height) return void why.push(`${at}.entities[${i}] is outside the map`);
         Object.assign(slot.entities[index]!, { x: s.x, y: s.y, facing: s.facing });
+        if (s.open === true && slot.entities[index]!.opens === true) Object.assign(slot.entities[index]!, { open: true, swing: 1 });
         if (s.hidden === true) slot.hidden.push(...slot.entities.splice(index, 1));
       });
     }

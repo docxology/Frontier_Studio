@@ -13,8 +13,8 @@ import { withPlayerPage, type PlayerPage, type PlayerPageOptions } from './suppo
 import { projectDir } from './support/project.ts';
 import { holdPad, pad, tapTouch } from './support/player-drive.ts';
 import { seedSave } from './support/seed-save.ts';
-import { PAD, PAD_VIEW_CHOICE } from '../src/input/gamepad.ts';
-import { TOUCH_VIEW_CHOICES, LONG_PRESS_SECONDS } from '../src/input/touch.ts';
+import { PAD, padViewChoice } from '../src/input/gamepad.ts';
+import { touchViewChoices, LONG_PRESS_SECONDS } from '../src/input/touch.ts';
 import { VIEW_ORDER, type ViewMode } from '../src/sim/state.ts';
 import { SAVE_PREFIX } from '../src/player/saves.ts';
 import { KEY_PREFIX } from '../src/runtime/storage.ts';
@@ -270,7 +270,7 @@ describe('the exported player in a page', () => {
 
     it('on a pad, the view button held with a bumper or the right trigger goes to top-down, chase or first person', async () => {
       for (const from of VIEW_ORDER) {
-        for (const [button, want] of Object.entries(PAD_VIEW_CHOICE)) {
+        for (const [button, want] of Object.entries(padViewChoice())) {
           const got = await viewAfter(from, {}, page => {
             page.setPads([pad([PAD.toggle])]);
             page.run(2);
@@ -300,14 +300,14 @@ describe('the exported player in a page', () => {
 
     it('on touch, holding Switch view opens three choices, and sliding onto one and lifting goes there', async () => {
       for (const from of VIEW_ORDER) {
-        for (const { view, label } of TOUCH_VIEW_CHOICES) {
+        for (const { view, label } of touchViewChoices()) {
           const got = await viewAfter(from, { coarse: true }, page => {
             const button = page.stage.find(e => e.className === 'touch-switch')[0]!;
             assert.equal(page.stage.find(e => e.className.startsWith('touch-view ')).length, 0, 'no choices exist before they are asked for');
             button.dispatch('pointerdown', { pointerType: 'touch', pointerId: 5 });
             page.run(Math.ceil(LONG_PRESS_SECONDS * 60) + 3);
             const choices = page.stage.find(e => e.className.startsWith('touch-view '));
-            assert.deepEqual(choices.map(c => c.textContent), TOUCH_VIEW_CHOICES.map(c => c.label), 'one button for each view, in order');
+            assert.deepEqual(choices.map(c => c.textContent), touchViewChoices().map(c => c.label), 'one button for each view, in order');
             assert.ok(choices.every(c => !c.hidden));
             const target = choices.find(c => c.textContent === label)!;
             page.setUnderFinger(target);

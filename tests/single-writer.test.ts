@@ -37,7 +37,7 @@ import { gameIds } from '../tools/games.mjs';
 import { FrozenWriteError, frozen } from './support/freeze.ts';
 import { gameFile, readProject } from './support/project.ts';
 
-const VIEWS: Readonly<Record<ViewMode, { draw: View; width: number; height: number }>> = {
+const VIEWS: Readonly<Partial<Record<ViewMode, { draw: View; width: number; height: number }>>> = {
   topdown: { draw: drawTopDown, width: 128, height: 80 },
   chase: { draw: drawChase, width: 160, height: 100 },
   firstperson: { draw: drawFirstPerson, width: 160, height: 100 },
@@ -88,7 +88,9 @@ function drawEverything(state: GameState, project: Project): string[] {
   const drawn: string[] = [];
   const mark = (what: string): void => { drawn.push(what); };
   const view = state.view;
-  const { draw, width, height } = VIEWS[view];
+  const spec = VIEWS[view];
+  if (!spec) throw new Error(`The test has no frame for the view '${view}'.`);
+  const { draw, width, height } = spec;
   const options = [{}, { reducedMotion: true, fixedHorizon: true, plane: 0.5, horizonShift: 2 }];
 
   for (const opts of options) {

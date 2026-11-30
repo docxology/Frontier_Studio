@@ -5,6 +5,7 @@
 // digest or a save; the view reads them through its options, and the defaults leave the picture as it was.
 
 import type { Intent } from '../sim/state.ts';
+import { viewInfo } from '../sim/view.ts';
 import type { ViewOptions } from './frame.ts';
 
 /** Half the horizontal field of view as a camera plane length. Keep equal to PLANE in firstperson.ts (a test checks it). */
@@ -48,6 +49,9 @@ export function headBobShift(walk: number, height: number): number {
   return Math.sin(walk * BOB_RATE) * BOB_HEIGHT * height;
 }
 
+/** Rows the horizon moves down when the player looks up by `pitch` radians (negative: up when looking down), in a frame `height` rows tall: the picture is `height` rows to a tile at a distance of one tile. */
+export const pitchShift = (pitch: number | undefined, height: number): number => (pitch === undefined || pitch === 0 ? 0 : Math.tan(pitch) * height);
+
 /** What a first-person view must be told for these settings: nothing at the defaults. */
 export function comfortPlane(c: Comfort): number | undefined {
   const plane = planeForFov(c.fov);
@@ -63,17 +67,19 @@ export function comfortShift(c: Comfort, walk: number | undefined, height: numbe
  * differ from the defaults. First person gets the field of view and the head bob; chase gets the field of view and the
  * fixed horizon (as `fixedHorizon`, only when set), and never a bob.
  */
-export function comfortViewOptions(given: Partial<Comfort> & { readonly reducedMotion: boolean }, state: { readonly view: string; readonly player: { readonly walk?: number } }, frame: { readonly height: number }): ViewOptions {
+export function comfortViewOptions(given: Partial<Comfort> & { readonly reducedMotion: boolean }, state: { readonly view: string; readonly player: { readonly walk?: number; readonly pitch?: number } }, frame: { readonly height: number }): ViewOptions {
   const c: Comfort = { ...DEFAULT_COMFORT, ...given };
   const options: { reducedMotion: boolean; plane?: number; horizonShift?: number; fixedHorizon?: boolean } = { reducedMotion: given.reducedMotion };
-  if (state.view !== 'firstperson' && state.view !== 'chase') return options;
+  const family = viewInfo(state.view).family;
+  if (family !== 'eyes' && family !== 'behind') return options;
   const plane = comfortPlane(c);
   if (plane !== undefined) options.plane = plane;
-  if (state.view === 'chase') {
+  if (family === 'behind') {
     if (c.fixedHorizon) options.fixedHorizon = true;
     return options;
   }
-  const shift = comfortShift(c, state.player.walk, frame.height);
+  // Looking up or down moves the horizon too (P-03); the fixed-horizon setting holds it still.
+  const shift = comfortShift(c, state.player.walk, frame.height) + (c.fixedHorizon ? 0 : pitchShift(state.player.pitch, frame.height));
   if (shift !== 0) options.horizonShift = shift;
   return options;
 }
@@ -82,5 +88,5 @@ export function comfortViewOptions(given: Partial<Comfort> & { readonly reducedM
 export function scaleTurn(intent: Intent, c: Partial<Pick<Comfort, 'turnSpeed'>>): Intent {
   const k = clampTurnSpeed(c.turnSpeed ?? 1);
   if (k === 1) return intent;
-  return { ...intent, turn: intent.turn * k, look: (intent.look ?? 0) * k };
+  return { ...intent, turn: intent.turn * k, look: (intent.look ?? 0) * k, ...(intent.pitch === undefined ? {} : { pitch: intent.pitch * k }) };
 }

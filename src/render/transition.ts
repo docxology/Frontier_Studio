@@ -18,9 +18,9 @@
 import { clamp } from '../core/math.ts';
 import type { GameState, SimEvent, ViewMode } from '../sim/state.ts';
 import { createFrame, type Frame, type ViewOptions } from './frame.ts';
-import { chaseCamera, drawChase } from './chase.ts';
-import { drawFirstPerson } from './firstperson.ts';
-import { drawTopDown } from './topdown.ts';
+import { chaseCamera } from './chase.ts';
+import { drawingOf } from './views.ts';
+import { legacyMate, viewInfo } from '../sim/view.ts';
 
 /** How long the move takes, in presentation seconds. */
 export const TRANSITION_SECONDS = 0.6;
@@ -28,17 +28,13 @@ export const TRANSITION_SECONDS = 0.6;
 export const REDUCED_SECONDS = 0.2;
 
 /**
- * The size each view draws at. The transition renders each view into its own scratch frame of this size,
- * so these must stay equal to the frames the hosts give the views (240x160 and 320x200).
+ * The size each view draws at is its registered size (`viewInfo(view).size`). The transition renders each view into its
+ * own scratch frame of that size and resamples into the host's frame, so a game that sets its own frame sizes
+ * (`presentation.frames`) is moved between views at the registered size and scaled to its own.
  */
-export const VIEW_SIZE: Readonly<Record<ViewMode, { readonly width: number; readonly height: number }>> = {
-  topdown: { width: 240, height: 160 },
-  chase: { width: 320, height: 200 },
-  firstperson: { width: 320, height: 200 },
-};
 
 /** How near each view is to the player: the blend runs from the farther picture (0) to the nearer (1). */
-const NEARNESS: Readonly<Record<ViewMode, number>> = { topdown: 0, chase: 1, firstperson: 2 };
+const nearness = (view: ViewMode): number => viewInfo(view).nearness;
 
 /** A move in progress: `t` runs from 0 (still the `from` view) to 1 (the `to` view). */
 export interface Transition {
@@ -50,7 +46,7 @@ export interface Transition {
 }
 
 /** The view a switch to `to` came from when the event does not say: the pair there were before there were three. */
-const assumedFrom = (to: ViewMode): ViewMode => (to === 'topdown' ? 'firstperson' : 'topdown');
+const assumedFrom = (to: ViewMode): ViewMode => legacyMate(to);
 const smooth = (x: number): number => {
   const c = clamp(x, 0, 1);
   return c * c * (3 - 2 * c);
@@ -109,7 +105,7 @@ export function createTransitionController(): TransitionController {
 /** The blend position: 0 is the farther view's picture, 1 the nearer's (top-down, chase, first person, far to near). Eased, and symmetric so a reversal is seamless. */
 export function blendOf(tr: Transition): number {
   const p = tr.reduced ? clamp(tr.t, 0, 1) : smooth(tr.t);
-  return NEARNESS[tr.to] > NEARNESS[tr.from] ? p : 1 - p;
+  return nearness(tr.to) > nearness(tr.from) ? p : 1 - p;
 }
 
 /** The three overlapping stages of the move at blend `s`: turn the picture, tilt it, fade into the other view. */
@@ -148,20 +144,19 @@ const columnsFor = (from: number, to: number): Int32Array => {
 
 // Scratch frames, one per view, made once.
 const scratch: Partial<Record<ViewMode, Frame>> = {};
-const scratchOf = (mode: ViewMode): Frame => (scratch[mode] ??= createFrame(VIEW_SIZE[mode].width, VIEW_SIZE[mode].height));
-const wallDepth = new Float32Array(VIEW_SIZE.firstperson.width);
+const scratchOf = (mode: ViewMode): Frame => (scratch[mode] ??= createFrame(viewInfo(mode).size.width, viewInfo(mode).size.height));
+const depths: Partial<Record<ViewMode, Float32Array>> = {};
 
 const drawScratch = (state: GameState, mode: ViewMode, options: ViewOptions): Frame => {
   const frame = scratchOf(mode);
-  const own: ViewOptions = { reducedMotion: options.reducedMotion, wallDepth: mode === 'firstperson' ? wallDepth : undefined, fixedHorizon: options.fixedHorizon };
-  if (mode === 'topdown') drawTopDown(state, frame, own);
-  else if (mode === 'chase') drawChase(state, frame, own);
-  else drawFirstPerson(state, frame, own);
+  const drawing = drawingOf(mode);
+  const wallDepth = drawing.standsUp === true ? (depths[mode] ??= new Float32Array(frame.width)) : undefined;
+  drawing.draw(state, frame, { reducedMotion: options.reducedMotion, wallDepth, fixedHorizon: options.fixedHorizon });
   return frame;
 };
 
 /** The two views a move runs between, the farther first. */
-const endsOf = (tr: Transition): readonly [far: ViewMode, near: ViewMode] => (NEARNESS[tr.from] < NEARNESS[tr.to] ? [tr.from, tr.to] : [tr.to, tr.from]);
+const endsOf = (tr: Transition): readonly [far: ViewMode, near: ViewMode] => (nearness(tr.from) < nearness(tr.to) ? [tr.from, tr.to] : [tr.to, tr.from]);
 
 /** Draw the move at `tr` into `frame`, which is the size of the destination view's frame. */
 export function drawTransition(state: GameState, frame: Frame, tr: Transition, options: ViewOptions = {}): void {
@@ -173,9 +168,13 @@ export function drawTransition(state: GameState, frame: Frame, tr: Transition, o
   }
   const a = drawScratch(state, far, options);
   const b = drawScratch(state, near, options);
+  const farFamily = viewInfo(far).family;
+  const nearFamily = viewInfo(near).family;
+  // A move has a geometry only between the families it knows (a map to a ground view, a chase to eyes); any other pair cross-fades.
   if (tr.reduced) crossFade(frame, a, b, s);
-  else if (far === 'topdown') tilt(frame, a, b, s, facingRotation(state.player.angle), near === 'chase' ? chaseHorizon(state, options, b.height) : 0.5);
-  else dolly(frame, a, b, s, chaseHorizon(state, options, a.height));
+  else if (farFamily === 'map' && (nearFamily === 'behind' || nearFamily === 'eyes')) tilt(frame, a, b, s, facingRotation(state.player.angle), nearFamily === 'behind' ? chaseHorizon(state, options, b.height) : 0.5);
+  else if (farFamily === 'behind' && nearFamily === 'eyes') dolly(frame, a, b, s, chaseHorizon(state, options, a.height));
+  else crossFade(frame, a, b, s);
 }
 
 /** Where the chase picture's horizon lies, as a fraction of its height. */

@@ -65,6 +65,7 @@ An id is a lowercase letter followed by lowercase letters, digits and hyphens (`
 | `encounters` | Optional. See [Encounters](#encounters). |
 | `start` | Optional. See [Starting party](#starting-party). |
 | `reveal` | Optional. See [Reveal tuning](#reveal-tuning). |
+| `presentation` | Optional. See [Presentation](#presentation). |
 | `flags`, `tasks`, `events` | Optional. Declared in [SCRIPTS.md](SCRIPTS.md). A task, an event and a `deed` step may each name the map they speak of, and a beacon name may say its map (`beacon:<x>,<y>@<map>`): [SCRIPTS.md](SCRIPTS.md#which-map-a-script-speaks-of). |
 | `languages` | Optional. See [Text in more than one language](#text-in-more-than-one-language). |
 
@@ -211,6 +212,18 @@ The rolls are seeded from the project id and carried in saves, so the same path 
 
 Every number is from 0 to 1. Absent means the defaults. A tuning that breaks an invariant of [REVEAL.md](REVEAL.md) is refused at boot with a sentence that names it, under the path `reveal`.
 
+### Presentation
+
+`presentation` is how a game looks around its world. It is optional, so is each part of it, and a game that sets none of it draws as the engine always has: no migration, the format number is the same.
+
+| Field | Rule |
+|---|---|
+| `frames` | Optional. The frame each view draws at, in pixels, by the view's name: `{ "chase": { "width": 288, "height": 180 } }`. A width is a whole number from 160 to 640 and a height from 100 to 400. A view the object does not name keeps the size it is registered with (240 by 160 from above, 320 by 200 for the other two). The names are those of the registered views (`topdown`, `chase`, `firstperson` and any a program adds, [COMPOSING.md](COMPOSING.md)); the boot refuses any other, naming the views there are. |
+| `palette` | Optional: `panel`, `ink` and `accent`, each three numbers from 0 to 1 (red, green, blue). The panel is the fill of the dialogue box, the menus and the hints; the ink is their writing; the accent is their edge and a menu's title. The dimmed writing and the cursor bar are mixed from the three. Interface colours are not passed through the reveal. |
+| `startView` | Optional. The view a new game begins in, by name. A view chosen by the player (`?view=` in the exported player, the Settings screen) wins. |
+
+The frame sizes and the palette are read by the exported player and by the Playtest. A palette is checked for contrast, as WCAG 2.1 measures it: the ink against the panel should reach 4.5 to 1 and the accent against the panel 3 to 1, and a palette below either is a warning (`presentation/warn-contrast`), not an error, so a deliberate low-contrast look is allowed and says so.
+
 ### Validation
 
 `validateProject(project, generators, maps)` checks the shape of everything above, then the rules a shape cannot say: references to moves, species, flags, tasks, entities and maps, duplicate ids, the solid wall kind of each tileset, one table for each zone, and the forms of species. When the map files are supplied it checks each of them too, with paths such as `maps/meadow.json#layers.ground[3]`: a listed map with no file, a file whose `name` differs, a tileset the project lacks, a start tile outside the map or blocked, and warps (below).
@@ -237,6 +250,7 @@ Every problem and every warning has a code, `<area>/<rule>`, and a one-sentence 
 | `encounters` | Encounters | [PROJECT_FORMAT.md#encounters](PROJECT_FORMAT.md#encounters) |
 | `start` | The starting party | [PROJECT_FORMAT.md#starting-party](PROJECT_FORMAT.md#starting-party) |
 | `reveal` | Reveal tuning | [PROJECT_FORMAT.md#reveal-tuning](PROJECT_FORMAT.md#reveal-tuning) |
+| `presentation` | Presentation | [PROJECT_FORMAT.md#presentation](PROJECT_FORMAT.md#presentation) |
 | `flags` | Flags and counters | [SCRIPTS.md#flags-and-counters](SCRIPTS.md#flags-and-counters) |
 | `tasks` | Tasks | [SCRIPTS.md#tasks](SCRIPTS.md#tasks) |
 | `events` | Events and steps | [SCRIPTS.md#steps](SCRIPTS.md#steps) |
@@ -279,8 +293,8 @@ Every problem and every warning has a code, `<area>/<rule>`, and a one-sentence 
 | `warn-event-stuck` | `events` | Make what the event waits for possible (the message says what is missing), or delete the event. |
 | `warn-beacon-stuck` | `map` | Open a way to the beacon: move or unlock the thing the message names that shuts it in, or paint a path; or paint the beacon somewhere the player can walk. |
 | `warn-map-sealed` | `world` | Open a way to the warp that leads to the map (see what the message says shuts it in), or add another warp or a warp step that does not depend on it. |
+| `warn-contrast` | `presentation` | Make the ink lighter or darker than the panel, or move the accent further from it, until the ratio the message names is reached. |
 | `warn-hue-clash` | `map-regions` | Move one of the two hues further round the wheel, as the message suggests. |
-
 ## The map file
 
 One authored map, plain JSON, at `games/<id>/maps/<name>.json`.
@@ -342,10 +356,13 @@ Each entity in `entities` is an object:
 | `blocks` | Optional: true or false. Default true for every kind except `item`. |
 | `sprite` | Optional. The picture's name. Default the kind's name. |
 | `interact` | Optional: `{ "text": "..." }`. |
+| `opens` | Optional: true or false. A door that opens (see below). Default false. |
 | `script` | Optional. A list of one to 32 cases of steps; see [SCRIPTS.md](SCRIPTS.md#where-a-script-lives). |
 | `challenger` | Optional. A person who battles on sight; see [Challengers](#challengers). |
 
-Only an entity with an `interact`, a `script` or a `challenger` can be interacted with. The player faces it, within 1.5 tiles and about half a tile off the facing line, with no wall or blocking entity between, and presses the interact key (F). An entity that does not block, such as an item on the path, can also be stood on: with nothing else faced, the press reaches the one on the player's own tile. That raises an `entity-interacted` event and queues what the entity says or does (a sign's text is a one-step `say`). Every view decides this the same way, in `src/sim/interact.ts`. What an interaction runs is in [SCRIPTS.md](SCRIPTS.md#where-a-script-lives).
+Only an entity with an `interact`, a `script`, a `challenger` or `opens` can be interacted with. The player faces it, within 1.5 tiles and about half a tile off the facing line, with no wall or blocking entity between, and presses the interact key (F). An entity that does not block, such as an item on the path, can also be stood on: with nothing else faced, the press reaches the one on the player's own tile. That raises an `entity-interacted` event and queues what the entity says or does (a sign's text is a one-step `say`). Every view decides this the same way, in `src/sim/interact.ts`. What an interaction runs is in [SCRIPTS.md](SCRIPTS.md#where-a-script-lives).
+
+A door that opens (`opens: true`, usually with `kind` `door`) is opened by the interact key and shut by it again. While it stands open it does not block walking or a challenger's line of sight, and the prompt says Close in place of Open. It cannot be shut on someone standing in its doorway. Whether it is open is part of the game's state, so a recording that opens it replays and a save made with it open brings it back open; how far it has swung is only the views', which draw it as a leaf across its tile that narrows to a sliver at its hinge as it opens (from above, a filled marker that becomes a frame). A door without `opens`, which is every door the shipped games have, is as it was.
 
 `tools/bake-map.mjs` carries over the `entities` of an existing map file, its encounter layer when the size is unchanged, its `warps`, and the objects an author placed by hand over a baked map, and its `heights` when the size is unchanged (a changed size drops them and says so).
 

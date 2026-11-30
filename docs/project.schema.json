@@ -1044,6 +1044,78 @@
         "sightCapOffset"
       ]
     },
+    "presentation": {
+      "type": "object",
+      "properties": {
+        "frames": {
+          "type": "object",
+          "description": "the frame of each view by view name, in pixels",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "width": {
+                "type": "integer",
+                "minimum": 160,
+                "maximum": 640
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 400
+              }
+            },
+            "required": [
+              "width",
+              "height"
+            ]
+          }
+        },
+        "palette": {
+          "type": "object",
+          "properties": {
+            "panel": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "ink": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "accent": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "required": [
+            "panel",
+            "ink",
+            "accent"
+          ]
+        },
+        "startView": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        }
+      }
+    },
     "start": {
       "type": "object",
       "properties": {

@@ -6,7 +6,7 @@
 // buttons as they are held and turns them into presses itself: a held button
 // counts once, and the four directions repeat after a delay.
 
-import type { Rgb } from '../core/color.ts';
+import { look } from './look.ts';
 import { GLYPH_H, LINE_HEIGHT } from '../render/font.ts';
 import type { Frame } from '../render/frame.ts';
 import { columnsFor, drawLines, fillRect, wrapText, type TextBounds } from '../render/text.ts';
@@ -221,12 +221,6 @@ export function stepMenu(stack: MenuStack, input: MenuInput, dt: number): void {
 const MARGIN = 4;
 const PADDING = 4;
 const MAX_WIDTH = 150;
-const PANEL: Rgb = [0.07, 0.08, 0.12];
-const EDGE: Rgb = [0.85, 0.87, 0.92];
-const INK: Rgb = [0.96, 0.96, 0.92];
-const DIM: Rgb = [0.45, 0.47, 0.54];
-const BAR: Rgb = [0.2, 0.26, 0.42];
-const TITLE: Rgb = [0.98, 0.84, 0.45];
 
 /** The panel's rectangle for a screen in a frame of the given size. */
 export function menuRect(frameWidth: number, frameHeight: number, screen: MenuScreen): { x: number; y: number; width: number; height: number } {
@@ -249,6 +243,7 @@ export function drawMenu(frame: Frame, stack: MenuStack): TextBounds | null {
   const screen = topScreen(stack);
   if (!screen) return null;
   const r = menuRect(frame.width, frame.height, screen);
+  const { edge: EDGE, panel: PANEL, ink: INK, dim: DIM, bar: BAR, title: TITLE } = look();
   fillRect(frame, r.x, r.y, r.width, r.height, EDGE);
   fillRect(frame, r.x + 1, r.y + 1, r.width - 2, r.height - 2, PANEL);
   const inner = r.width - 2 * PADDING;

@@ -5,7 +5,7 @@
 // Input is its own tiny type rather than `Intent`: the player pressing a
 // confirm key is `{ advance: true }`. Holding the key counts once.
 
-import type { Rgb } from '../core/color.ts';
+import { look } from './look.ts';
 import { GLYPH_H, LINE_HEIGHT } from '../render/font.ts';
 import type { Frame } from '../render/frame.ts';
 import { drawLines, fillRect, measureLines, wrapText, type TextBounds } from '../render/text.ts';
@@ -22,9 +22,6 @@ export const TYPE_RATE = 40;
 export const PAGE_LINES = 3;
 const MARGIN = 4;
 const PADDING = 4;
-const PANEL: Rgb = [0.07, 0.08, 0.12];
-const EDGE: Rgb = [0.85, 0.87, 0.92];
-const INK: Rgb = [0.96, 0.96, 0.92];
 
 export interface Dialogue {
   /** Each page is its wrapped lines. */
@@ -99,6 +96,7 @@ export function dialogueRect(frameWidth: number, frameHeight: number): { x: numb
 export function drawDialogue(frame: Frame, d: Dialogue): TextBounds | null {
   if (d.closed) return null;
   const r = dialogueRect(frame.width, frame.height);
+  const { edge: EDGE, panel: PANEL, ink: INK } = look();
   fillRect(frame, r.x, r.y, r.width, r.height, EDGE);
   fillRect(frame, r.x + 1, r.y + 1, r.width - 2, r.height - 2, PANEL);
   const lines = d.pages[d.page]!;

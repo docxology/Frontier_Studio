@@ -1,17 +1,17 @@
 // Keys to intent. The only place that knows which key does what.
 
 import type { Intent, ViewMode } from '../sim/state.ts';
-import { VIEW_ORDER } from '../sim/state.ts';
+import { VIEW_ORDER } from '../sim/view.ts';
 import { axesFor, interactIn, DEFAULT_BINDINGS, type Bindings } from './bindings.ts';
 
-/** The keys that choose a view directly, in the order of VIEW_ORDER: 1 top-down, 2 chase, 3 first person (the number row and the keypad). */
-export const VIEW_KEYS: Readonly<Record<string, ViewMode>> = Object.fromEntries(VIEW_ORDER.flatMap((view, n) => [[`Digit${n + 1}`, view], [`Numpad${n + 1}`, view]]));
+/** The keys that choose a view directly, in the order of the registry: 1 for the first view, 2 for the next, and so on up to 9 (the number row and the keypad). Read when used, so a view registered later has its key. */
+export const viewKeys = (): Readonly<Record<string, ViewMode>> => Object.fromEntries(VIEW_ORDER.slice(0, 9).flatMap((view, n) => [[`Digit${n + 1}`, view], [`Numpad${n + 1}`, view]]));
 
 export interface Keyboard {
   /** The intent for the next simulation step. A requested view switch is reported once. */
   read(view: ViewMode): Intent;
   requestToggle(): void;
-  /** Ask for a view directly (the number keys 1 to 3 do this); reported once, as `setView`. */
+  /** Ask for a view directly (the number keys do this); reported once, as `setView`. */
   requestView(view: ViewMode): void;
   dispose(): void;
 }
@@ -27,7 +27,7 @@ export function createKeyboard(target: Window, bindings: () => Bindings = () => 
   const onDown = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.code === 'KeyV' && !e.repeat) toggle = true;
-    const choice = VIEW_KEYS[e.code];
+    const choice = viewKeys()[e.code];
     if (choice !== undefined && !e.repeat) wanted = choice;
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     if (!e.repeat) pressed.add(e.code);

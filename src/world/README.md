@@ -16,7 +16,7 @@ The world as data and pure queries: tiles, maps, regions, the exploration field,
 | `heights.ts` | Optional wall heights and ground levels: low fences the eye sees over, ledges, cliffs; `canStepTo`, `stopsSight`, `createRayHeights`. |
 | `deeds.ts` | Deeds (a beacon, a first capture, a finished task) and `applyDeed`, the only code that raises exploration past the sight cap. |
 | `attunement.ts` | How much of each region has reached each reveal stage (`attunement`, `attunementAll`). |
-| `entities.ts` | Signs, people, items, creatures in the open and doors: `EntityDef` (stored), `Entity` (live), facings, challenger blocks, blocking and interaction reach. |
+| `entities.ts` | Signs, people, items, creatures in the open and doors: `EntityDef` (stored), `Entity` (live), facings, challenger blocks, blocking (an open door does not block) and interaction reach, and the `opens`, `open` and `swing` of a door that opens. |
 | `encounters.ts` | Encounter tables and `rollEncounter`: a table and generator state in, an outcome and next state out; zone lookup and odds. |
 | `warps.ts` | `Warp` and `warpAt`: the tile that leads to a tile of another (or the same) map; `isWalkStep`. |
 | `generate.ts` | The seeded `sample` world: noise-built regions and beacons; `valueNoise`, which the other generators share. |
