@@ -12,15 +12,14 @@
   Stair, the ferryman Ambrose and the sound, the drover at the crossing, the sedge. None of them is
   data of any game; the book never names a region, creature or item of a game.
 - **Covers:** the fog and the reveal as a player meets it; the three views (from above, the chase view
-  and first person), the key that steps through them and the keys that choose one; the five stages and
+  and first person), the key that steps through them, the keys, the pad chord and the held touch button that choose one, and looking up and down; the five stages and
   the deeds that raise a place (sight, beacons, a first attunement, a region's task, which may belong to
   one map); creatures, the hue chart, knowledge, the index and a creature changing form in play; a
   battle turn by turn (fight, switch, run, attune, bag), the order of a turn and the opponents;
   challengers, interacting (including an item underfoot), resting and what a lost battle costs; items
-  and tasks; the heads-up displays of the two ground views, the prompt and the pause menus; the
+  and tasks, with the journal; the heads-up displays of the two ground views, the prompt and the pause menu with its party, bag, index, journal, storage, save and settings; the
   controls on keyboard, gamepad and touch in one table, with the touch buttons and what answers a
-  finger, a pen or a mouse; comfort, accessibility, the view at start and language; saving, and what a
-  game played from a link keeps and does not; the three games to begin with, each played from its
+  finger, a pen or a mouse; comfort, accessibility, the first-minute hints, difficulty, the view at start and language; saving, the start card's Continue and New game, and the Save screen; the games to begin with, each played from its
   first picture to its ending in all three views; and making a game by forking one, under the licence
   the repository names.
 - **Read from the code before writing:** `src/input` (bindings, keyboard, gamepad, touch, interface,
@@ -31,19 +30,16 @@
   buttons of the public site), `docs/TRIPLE_VIEW.md`, `docs/EXPORT.md` and the README of each game
   under `games/`.
 - **Where the book is honest about gaps** (a reader of the code will find each): in the Playtest the
-  pause menu's World map, Save and Settings entries are placeholders; no screen brings a creature back
-  from storage or chooses a move to forget; no screen lists tasks; a game played from a link has no
-  heads-up display, prompt, party, bag or index screens and no saved games (it keeps only the player's
-  settings, for each game), and its pause menu holds Settings and Resume; neither a pad nor touch can
-  choose a view directly; the interact prompt prints the default key whatever is bound. Each is said
-  once, in the chapter where a reader would look: creatures, things you carry, reading the screen,
-  controls (the table says "none") and saving. When any of these is built, the matching passage
+  pause menu's World map and Save entries are placeholders, the Playtest always draws the prompt and the
+  ground display and has no hints (so those rows of its Settings change nothing), and its prompt prints
+  the default interact key whatever is bound. Each is said once, in the chapter where a reader would
+  look: reading the screen and playing comfortably. When any of these is built, the matching passage
   changes with it.
 - **Numbers:** every number is a token computed by `tools/manuscripts/facts.mjs`. This manuscript added
   the tokens `SIGHT_RADIUS`, `BEACON_RADIUS`, `SPRINT_FACTOR`, `INTERACT_REACH`, `MAX_LENS_SHIFT`,
   `SCRAMBLE_RECOIL`, `AUTOSAVE_SECONDS`, `FOV_MIN`, `FOV_MAX`, `TURN_MIN`, `TURN_MAX`, `THIN_MIST`,
-  `MENU_ROWS`, `PAUSE_ENTRIES`, `STIR_SECONDS`, `WALK_PULSE_INTERVAL`, `TOUCH_BUTTONS` and
-  `GAMES_PLAYED_THROUGH`, and uses the game counts, the licence name and `HUE_REACH` that the shared
+  `MENU_ROWS`, `PAUSE_ENTRIES`, `STIR_SECONDS`, `WALK_PULSE_INTERVAL`, `TOUCH_BUTTONS`,
+  `GAMES_PLAYED_THROUGH`, `HINT_COUNT` and `DIFFICULTY_MAX`, and uses the game counts, the license name and `HUE_REACH` that the shared
   facts file computes. The address of the public site is an address, which the check does not count.
 - **Figures and tables:** thirty-four pictures are placed in the chapters, and all of them are drawn by code
   from the games on disk (`tools/manuscripts/art-handbook-chapters*.mjs`; nothing is a hand-made image).

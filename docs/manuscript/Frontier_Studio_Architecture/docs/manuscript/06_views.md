@@ -20,25 +20,37 @@ listens to events or collects input does not assign to the state.
 \end{property}
 
 The property is a property of the whole tree and not of one function, and the types do not enforce it: the render layer may import
-the simulation, and the state's fields are not read-only. It is held by structure and tested by consequence. **Held in** the layer
-rule of [@sec:layers], which makes the render, interface, audio, input and settings layers import the simulation and never the other way,
-and in the convention that the step is the one caller of the operations that change the state. **Checked by** a search for
-assignments to the state's components in the layers that draw, listen or read input, which finds none, and by the tests that drawing does not change the game
-(`tests/views.test.ts` compares the player, the view, the clock and the leading values of the field before and after a draw, in each
-view; `tests/chase.test.ts` adds the event queue and that the exploration field's sight cache is untouched). **Not shown:** the search
-is ours and is not a gate, so a new assignment would not fail anything, and the tests compare part of the state, not all of it. The
-exceptions are named and are not violations of the property as stated: the exported player sets the starting view once after
-boot; the studio's playtest tools can set a tile or place the player, and are refused while a recording is made; and the
-presentation empties the event queue once a frame. The views keep derived caches of their own, a memo of the player's sight set for the chase
-view and a memo of the attunement the heads-up display shows, outside the state and keyed by the map or the field.
+the simulation, and the state's fields are not read-only. It is held by structure and tested by a state that cannot be written.
+**Held in** the layer rule of [@sec:layers], which makes the render, interface, audio, input and settings layers import the
+simulation and never the other way, and in the convention that the step is the one caller of the operations that change the
+state. **Checked by** `tests/single-writer.test.ts`, which draws everything that is drawn from a state (each view, the
+prompt, every overlay, the heads-up display, the pulses, the moves between views, the world map, the battle flat and staged, the
+pause menu with each of its screens opened and walked, the dialogue box and the pictures of the reveal workshop) from a read-only
+view of the state, built from proxies, that throws on a write at any depth, whether to a field, a typed-array element, a set, an
+array or a delete. It does so for every shipped game, in each of the three views, in three states: just begun, played for a while
+and scattered with exploration, and in a battle. A fixture view that writes in each of six ways makes the helper throw, so a
+silent helper cannot pass. The tests that drawing does not change the game (`tests/views.test.ts`, `tests/chase.test.ts`) remain
+and compare values before and after. **Not shown:** that the test draws what it lists and no more, in those three states; a
+write that only a state it does not build would reach would not be seen. The exceptions are named and are not violations of the
+property as stated: the pause menu's changes to the party, the bag and the difficulty are menu actions that the simulation
+applies, and a recording carries them; the studio's playtest tools can set a tile or place the player, and are refused while a
+recording is made; a new game begins in the view the settings name, set once on the state before the first step; a restart, a
+load and a boot replace the whole state; and the presentation empties the event queue once a frame. The views keep derived
+caches of their own, a memo of the player's sight set for the chase view and a memo of the attunement the heads-up display
+shows, outside the state and keyed by the map or the field, and they keep what they need to remember (a pulse list, a menu
+stack, a transition) in presentation state of their own.
 
 The consequence is the first promise of the paper: a tree to the north from above is the wall ahead on the ground, and no fact of
 the world depends on which view is showing ([@fig:triple]).
 
 ![One scene in the three views, drawn by the real renderers from the same game state at one exploration value. Each frame is drawn at its shipped size and all are enlarged by the same factor. Note that the road and the signpost appear in all three: only the camera differs.](../../output/figures/fig_triple.png){#fig:triple width=100%}
 
-The three are named `topdown`, `chase` and `firstperson`, and one list, `VIEW_ORDER`, orders them from far to near
-({{VIEW_COUNT}} in all). Nothing in the simulation depends on which is showing except how the player is steered: from above
+The three are named `topdown`, `chase` and `firstperson`, and they are the first entries of a registry whose list, `VIEW_ORDER`,
+orders them from far to near ({{VIEW_COUNT}} in all). An entry has two halves: the facts that the simulation and the devices need (a name, a
+label, how it is steered, its family and nearness, the number a recording stores for it, the number its digest holds, and the pad button that chooses it), in `src/sim/view.ts`, and the drawing and the frame
+size, in `src/render/views.ts`, where one call registers both. The player, the playtest, the transition between views, the recorder and the tools
+ask the registry and name no view, so a fourth view is one registration, which `tests/view-registry.test.ts` makes from a test
+file and finds in the cycle, the number keys, the recorder and the transition without a change to a shipped file. Nothing in the simulation depends on which is showing except how the player is steered: from above
 a press walks to the next tile, and in the other two the axes are strafe and forward and the turn is free. All three are
 reached through the same intent, so no view has behaviour of its own ([@tbl:views]).
 
@@ -53,10 +65,11 @@ reached through the same intent, so no view has behaviour of its own ([@tbl:view
 
 : What each view draws and how it is steered. {#tbl:views}
 
-**Switching.** One step along the order moves one view closer in and wraps from first person to top-down; the key `V`, the
-gamepad's toggle button and the touch Switch view button all do it. The keys one, two and three choose a view directly,
-and the exported player starts in the view its address names. Choosing the view already showing does nothing and raises
-no event. Those keys and `V` are reserved, so none can be bound to an action, and every switch raises one view-changed event
+**Switching.** One step along the order moves one view closer in and wraps from first person to top-down; the key `V`, a tap of
+the gamepad's view button and a tap of the touch Switch view button all do it. The keys one, two and three choose a view directly;
+so does the view button of a pad held with the button the registry gives that view, and so does a hold of the touch button, which
+opens a button for each view that a sliding finger can pick. The exported player starts in the view its address names. Choosing
+the view already showing does nothing and raises no event. Those keys and `V` are reserved, so none can be bound to an action, and every switch raises one view-changed event
 that carries the view it came from as well as the one it went to.
 
 ## What the views share {#sec:shared}
@@ -78,8 +91,12 @@ The first-person view is a grid raycaster. One ray for each screen column finds 
 half-length of {{PLANE_LENGTH}}, which comfort settings may widen or narrow between {{FOV_MIN}} and {{FOV_MAX}} degrees
 of horizontal field of view. Walls stand at their height, every low fence a ray crosses is drawn as a strip, the farthest first, and above the horizon a pixel is
 the region's sky or a ceiling over a roofed tile. Entities are boards stood on the ground, clipped against each column's
-wall depth. A shipped frame is {{FIRSTPERSON_WIDTH}} by {{FIRSTPERSON_HEIGHT}} pixels. The camera
-turns but does not tilt, which keeps the geometry a grid. The walk of one ray over that grid is drawn in [@fig:ar_raycast].
+wall depth and, behind a low fence, against the depth of the strips, so that a fence covers the feet of a person and not the head. A door that opens is one such entity: a leaf across its tile that narrows to a sliver at its hinge as it swings, with whether it is open held in the state and how far it has swung held by the views alone. A shipped frame is {{FIRSTPERSON_WIDTH}} by {{FIRSTPERSON_HEIGHT}} pixels, and a game may set the frame of each view in its
+presentation block. The camera turns, and looks up and down without tilting: the rays stay level, so the geometry is a grid, and
+looking moves the horizon by the tangent of the angle times the frame's height, within a limit, with everything drawn from the horizon (the ground, the walls at their heights,
+the strips of the low fences, the boards and the stage pulse) moving with it. What blocks the view is the same at any angle, and the angle is
+view state, as the walk cycle is: the step adds the intent's pitch to the player's and nothing in the simulation reads it, so no recording, save or digest holds it.
+A fixed horizon keeps the horizon still. The walk of one ray over that grid is drawn in [@fig:ar_raycast].
 
 ![The raycaster's grid traversal. Left, in plan: a ray leaves the eye and crosses cells, each step going to the nearer of the next vertical and horizontal cell edge; it passes two low fences, which it records, and ends at a wall. Right, in elevation along the ray: the low fences are drawn as strips from the farthest to the nearest over the wall behind them, because the eye is above them. Note that the search stops at the step limit even if it meets no wall.](../../output/figures/fig_ar_raycast.png){#fig:ar_raycast width=100%}
 

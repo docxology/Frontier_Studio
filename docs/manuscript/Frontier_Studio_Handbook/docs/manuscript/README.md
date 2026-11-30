@@ -7,7 +7,7 @@ paradigm and its games, written as a storybook and rendered to
 
 | File | What it holds |
 |------|---------------|
-| `00_preface.md` | what the book is, the address of the published games, a first five minutes, how a chapter works, where a game is played (from a link, or in the studio's Playtest window) and the three games to begin with |
+| `00_preface.md` | what the book is, the address of the published games, a first five minutes, how a chapter works, where a game is played (from a link, or in the studio's Playtest window) and the games to begin with |
 | `01_the_fog.md` ... `12_your_own_frontier.md` | the chapters, in order: the fog; three ways of seeing (above, the chase view and first person); how places wake; creatures of the hue wheel; a battle; people on the road; things you carry and tasks; reading the screen; controls; playing comfortably; saving and returning; making your own frontier from a fork |
 | `13_glossary.md` | the terms, in alphabetical order, unnumbered |
 | `99_references.md` | the References heading; BibTeX fills it from `references.bib` |

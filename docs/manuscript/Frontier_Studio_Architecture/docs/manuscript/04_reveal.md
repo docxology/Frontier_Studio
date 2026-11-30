@@ -335,7 +335,8 @@ how explored its tile is ([@eq:knowledge]),
 
 $$ e^{*} = \min(k,\, e) $$ {#eq:knowledge}
 
-so a mastered creature in unseen ground is still a gray shape, and an unmet one stays gray on mastered ground.
+so a mastered creature in unseen ground is still a gray shape, and an unmet one stays gray on mastered ground. A sprite and a figure are drawn through the
+same blend between two levels of detail and in the color order and tinted mist of the region they stand in, so a thing opens as the ground does and not in steps. A species may carry its own sprite, a front and a back; one that has none is drawn as a shape grown from its identifier.
 
 **Moments.** When a place changes stage, a short pulse spreads from it. It is a glow of white, so gray ground stays
 gray, and it takes the region's hue only over tiles that are themselves in the Mono stage or later. A pulse lasts
@@ -355,7 +356,7 @@ Mono start $\theta_{2}$ ([@eq:cutoff]),
 
 $$ \nu(e) = \nu_{\text{fog}}\Big(\frac{\nu_{\text{open}}}{\nu_{\text{fog}}}\Big)^{\psi(e;\,0,\,\theta_{2})} $$ {#eq:cutoff}
 
-so fog is muffled ($\nu_{\text{fog}}$ and $\nu_{\text{open}}$ are the two cutoffs). Music voices grow with the stage to {{ALL_VOICES}} from Spectrum, and a shimmer joins at Metallic.
+so fog is muffled ($\nu_{\text{fog}}$ and $\nu_{\text{open}}$ are the two cutoffs). Music voices grow with the stage to {{ALL_VOICES}} from Spectrum, and a shimmer joins at Metallic. A region may carry a tune of its own as data, voices of notes in beats with a tempo and a scale, which a validator checks; a region without one plays the built-in tune, and both pass through the same cutoff and the same voices.
 
 ## Invariants {#sec:invariants}
 

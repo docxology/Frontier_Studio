@@ -207,7 +207,7 @@ export function fiveChoices() {
     paragraph(out, k.words, x + 22, y + 376, cw - 44, 2);
     tag(out, k.foot, x + cw / 2, y + 548, 2, { center: true, fill: C.paper });
   });
-  ribbon(out, 'four rows fit at once: Bag is one scroll below', 750, 790, 3, C.moss);
+  ribbon(out, 'all five fit at once: nothing to scroll to', 750, 790, 3, C.moss);
   return out;
 }
 
@@ -298,7 +298,7 @@ export function hands() {
     paragraph(out, label, lx, 634, 124, 2, C.ink, 18);
   });
   ribbon(out, 'hand, hand and thumb', 750, 770, 3, C.moss);
-  paragraph(out, 'A pad and a phone can only step through the views; the number keys that choose one belong to the keyboard.', 100, 836, 1300, 2, C.inkSoft);
+  paragraph(out, 'Tap the view button to step through the views. Hold it and press a bumper or the trigger on a pad, or slide to a view on a phone, to choose one.', 100, 836, 1300, 2, C.inkSoft);
   return out;
 }
 
@@ -337,8 +337,8 @@ export function kept() {
   browserWindow(out, 100, 210, 280, 200, hex('#7ab05a'));
   stamp(out, creature('puddlekin'), 200, 300, 4);
   footsteps(out, 240, 560, 240, 440, 7, C.inkSoft);
-  // The walk fades out when the tab is closed.
-  footsteps(out, 440, 500, 640, 600, 9, C.inkSoft, true);
+  // The walk stays when the tab is closed: the game saves itself.
+  footsteps(out, 440, 500, 640, 600, 9, C.ember);
   text(out, 'close the tab', 430, 450, C.inkSoft, 2);
   line(out, 420, 440, 400, 400, C.inkSoft, 3);
   // The jar of settings stays on the shelf.
@@ -348,8 +348,8 @@ export function kept() {
   frameRect(out, 510, 196, 150, 28, C.ink, 4);
   centered(out, 'settings', 585, 244, C.ink, 2);
   stamp(out, creature('bellwren'), 561, 290, 2);
-  paragraph(out, 'Kept, for each game: the view you like to start in, comfort choices, stage marks, your language and the volume.', 80, 650, 620, 2, C.ink);
-  paragraph(out, 'Not kept: where you stand. Close the page and the walk begins again from the first picture. Switching tabs or locking the phone only pauses it.', 80, 726, 620, 2, C.inkSoft);
+  paragraph(out, 'Kept, for each game: the view you like to start in, comfort choices, stage marks, the keys, your language and the volume, and the walk itself.', 80, 650, 620, 2, C.ink);
+  paragraph(out, 'The walk saves itself. Come back to the same link and the card offers Continue or New game. Switching tabs or locking the phone only pauses it.', 80, 726, 620, 2, C.inkSoft);
   // Right: the studio's Playtest.
   card(out, 760, 110, colW, 700, C.paper2);
   ribbon(out, 'the Playtest', 760 + colW / 2, 128, 3, C.moss);

@@ -10,6 +10,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import ts from 'typescript';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { BUDGET_MS, FAIL_FACTOR } from '../tools/bench.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
@@ -24,7 +25,8 @@ import { TILE_PX } from '../src/render/topdown.ts';
 import { MAX_LEVEL, MAX_KNOWN_MOVES } from '../src/rules/creature.ts';
 import { PARTY_SIZE, STORAGE_SIZE } from '../src/rules/party.ts';
 import { WORKSHOPS } from '../src/studio/workshops.ts';
-import { scenes } from './golden/scenes.ts';
+import { EXTRA_CHASE, FIXTURE_SCENES, VIEWS, scenes } from './golden/scenes.ts';
+import { HINTS } from '../src/ui/notices.ts';
 import { bootFromDisk } from './support/project.ts';
 
 const ROOT = new URL('../', import.meta.url).pathname;
@@ -84,7 +86,27 @@ test('the tokens equal what their sources give', () => {
   assert.equal(T.WORKSHOP_COUNT, String(WORKSHOPS.length));
   assert.equal(T.WORKSHOPS_LIVE, String(WORKSHOPS.filter(w => w.status !== 'planned').length));
   assert.equal(T.STARTER_SPECIES, String(bootFromDisk('starter').project.species.length));
+  assert.equal(T.GOLDEN_CHASE_EXTRAS, String(EXTRA_CHASE.length), 'the chase view keeps scenes of its own');
+  assert.equal(T.GOLDEN_FIXTURE_WORLDS, String(FIXTURE_SCENES.length));
+  assert.equal(T.GOLDEN_FIXTURE_SCENES, String(FIXTURE_SCENES.length * VIEWS.length), 'each fixed world is drawn in every view');
+  assert.equal(Number(T.GOLDEN_CHASE_EXTRAS) + Number(T.GOLDEN_FIXTURE_SCENES), Number(T.GOLDEN_EXTRA_SCENES), 'the extras are the chase scenes and the fixed worlds');
+  const gateIds = spawnSync(process.execPath, ['tools/check.mjs', '--list'], { cwd: ROOT, encoding: 'utf8' }).stdout.split('\n').filter(l => l.trim() !== '');
+  assert.equal(T.GATE_CHECKS, String(gateIds.length), 'the gate prints one line for each check it lists');
+  assert.equal(T.HINT_COUNT, String(HINTS.length));
+  // The imports, counted by TypeScript's own pre-processor and not by the tokenizer the gate uses (tests/layers.test.ts holds the two together).
+  let imports = 0;
+  const walkSrc = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) walkSrc(join(dir, entry.name));
+      else if (entry.name.endsWith('.ts')) imports += ts.preProcessFile(readFileSync(join(dir, entry.name), 'utf8'), true, true).importedFiles.length;
+    }
+  };
+  walkSrc(join(ROOT, 'src'));
+  assert.equal(T.IMPORT_STATEMENTS, String(imports));
   const schema = JSON.parse(read('docs/project.schema.json'));
+  assert.equal(T.RULE_COUNT, String(Object.keys(schema.properties.rules.properties).length), 'the schema lists each rule a project may tune');
+  assert.equal(T.DIFFICULTY_MAX, String(schema.properties.difficulties.maxItems));
+  assert.equal(T.GENERATOR_COUNT, String(schema.properties.world.oneOf[1].properties.generator.enum.length), 'the schema names each world generator');
   assert.equal(T.STEP_TYPE_COUNT, String(schema.$defs.step.oneOf.length), 'the schema and the tokens agree on the step kinds');
   assert.equal(Number(T.EFFECTIVENESS_MAX) + Number(T.EFFECTIVENESS_MIN), 2, 'the two directions of a pairing sum to two');
 });

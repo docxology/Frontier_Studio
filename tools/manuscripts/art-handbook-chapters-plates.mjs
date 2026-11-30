@@ -14,6 +14,8 @@ import { wrapText } from '../../src/render/text.ts';
 import { seesTile } from '../../src/sim/challengers.ts';
 import { NO_MENU_INPUT, drawMenu, openMenu, stepMenu } from '../../src/ui/menu.ts';
 import { createPauseMenu } from '../../src/ui/screens/pause.ts';
+import { pauseEnv } from '../../src/runtime/pause-env.ts';
+import { bootFromDisk } from '../../tests/support/project.ts';
 import { C, badge, blend, callout, canvas, centered, disc, ellipse, frameBox, glow, hex, line, mixc, paperCanvas, rect, ribbon, stamp, tag, text } from './art-handbook-chapters-kit.mjs';
 import { LANTERN, SIGNPOST, SPECIES, TEASEL, creature } from './art-handbook-chapters-cast.mjs';
 import { frameBlit, setUp, shoot } from './art-handbook-chapters-real.mjs';
@@ -110,7 +112,7 @@ export function battleTurn() {
     foe: { name: '?????', level: 7, vigor: 31, maxVigor: 31, numbers: false, sprite: gameSprite(foe.sprite(), Math.floor(layout.spriteSize / 24)), value: 0, hue: 0 },
     own: { name: own.name, level: 9, vigor: 36, maxVigor: 47, numbers: true, sprite: gameSprite(own.sprite(), Math.floor(layout.spriteSize / 24)), value: 0.5, hue: own.hue },
     message: { lines: wrapText('Try to attune the lens to it.', layout.message.width - 8), limit: Infinity, prompt: false },
-    menu: { rows: [{ label: 'Fight', enabled: true }, { label: 'Switch', enabled: true }, { label: 'Run', enabled: true }, { label: 'Attune', enabled: true }], cursor: 3, moreAbove: false, moreBelow: true },
+    menu: { rows: [{ label: 'Fight', enabled: true }, { label: 'Switch', enabled: true }, { label: 'Run', enabled: true }, { label: 'Attune', enabled: true }, { label: 'Bag', enabled: true }], cursor: 3, moreAbove: false, moreBelow: false },
   };
   drawBattle(frame, scene, layout);
   const out = page('a battle, turn by turn');
@@ -124,7 +126,7 @@ export function battleTurn() {
     [1, at(layout.foe.plate, 0.85, 0.5), 'The foe\'s plate. A creature you have not met shows question marks for a name, and is drawn as a gray shape.'],
     [2, at(layout.own.plate, 0.85, 0.5), 'Your creature\'s plate: its name, its level and its bar of vigor, which is green while it is well, amber when low and red when nearly gone.'],
     [3, at(layout.message, 0.5, 0.45), 'The message box. The game tells you what happens one line at a time, and while you choose it helps with the row under the cursor.'],
-    [4, at(layout.menu, 0.5, 0.5), 'The menu shows four rows at a time: Fight, Switch, Run and Attune, with Bag one scroll below.'],
+    [4, at(layout.menu, 0.5, 0.5), 'The menu shows all five of your choices at once: Fight, Switch, Run, Attune and Bag.'],
   ];
   marks.forEach(([n, [x, y]]) => badge(out, n, x, y));
   marks.forEach(([n, , words], i) => {
@@ -224,7 +226,7 @@ export function screenTour() {
     text(out, name, 1070, by, C.ember, 3);
     wrapText(words, 380, 2).forEach((l, k) => text(out, l, 1070, by + 28 + k * 20, C.ink, 2));
   });
-  ribbon(out, 'a game played from a link draws none of this', 750, 810, 3, C.moss);
+  ribbon(out, 'a game played from a link draws all of this too', 750, 810, 3, C.moss);
   return out;
 }
 
@@ -245,8 +247,11 @@ export function pauseSettings() {
     stepMenu(stack, { ...NO_MENU_INPUT, [key]: true }, 0.02);
     stepMenu(stack, NO_MENU_INPUT, 0.02);
   };
-  const stack = openMenu(createPauseMenu({ onlyReal: true, settings: env }));
+  const { project } = bootFromDisk('starter');
+  const save = { save: () => 'Game saved.', clear: () => 'The saved game is cleared.', hasSave: () => true };
+  const stack = openMenu(createPauseMenu({ ...pauseEnv(project, () => world, (_key, fallback) => fallback), onlyReal: true, save, settings: env }));
   const first = shot(stack);
+  for (let i = 0; i < 6; i++) press(stack, 'down'); // past Party, Bag, Index, Journal, Storage and Save: to Settings
   press(stack, 'confirm');
   const second = shot(stack);
   for (let i = 0; i < 14; i++) press(stack, 'down'); // to the last row: Back

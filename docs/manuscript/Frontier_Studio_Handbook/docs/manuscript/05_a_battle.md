@@ -4,19 +4,19 @@
 
 *The gray shape in the sedge turns toward you at last, and the whole meadow seems to hold still. You hear your own companion take one step forward. Teasel does not move to help. "You have a lens," she says. "A lens is for looking closely. But looking closely at a thing that is afraid of you takes some patience." The reeds part. Something unknown appears.*
 
-A battle is part of the game itself, and the same in all three views. While a battle is on, the world stands still around it. You cannot walk, no script advances, and no time passes outside it. You can still press V, or `1`, `2` or `3`, to change how you are looking at it: a flat screen from above, and staged in the world in front of you, seen from the chase camera or from your own eyes.
+A battle is part of the game itself, and the same in all three views. While a battle is on, the world stands still around it. You cannot walk, no script advances, and no time passes outside it. You can still press V, or `1`, `2` or `3`, to change how you are looking at it: a flat screen from above, and staged in the world in front of you, seen from the chase camera or from your own eyes. When a wall stands close ahead, the staged picture turns a little, as little as it can, to the nearest way with room for both creatures to stand, with open ground between them and neither hidden behind the message box. It turns the picture only; you are still facing the way you were when the battle ends.
 
 ## What is on the screen
 
-Two **plates**, one for the foe at the upper left and one for your own creature on the right, each with a name, a level and a bar of vigor. Your own plate also shows the vigor as numbers. A foe you have never met shows question marks for its name and is drawn as a gray shape. Along the bottom, on the left, is the **message box**, where the game tells you what happens one line at a time, typed out as it goes. Press confirm to finish a line at once and again to move on, or just wait. While you are choosing, the box holds a line of help for whichever row the cursor is on. To the right of the box is the menu, which shows {{MENU_ROWS}} rows at a time.
+Two **plates**, one for the foe at the upper left and one for your own creature on the right, each with a name, a level and a bar of vigor. Your own plate also shows the vigor as numbers. A foe you have never met shows question marks for its name and is drawn as a gray shape. Along the bottom, on the left, is the **message box**, where the game tells you what happens one line at a time, typed out as it goes. Press confirm to finish a line at once and again to move on, or just wait. While you are choosing, the box holds a line of help for whichever row the cursor is on. To the right of the box is the menu, which shows {{MENU_ROWS}} rows at a time, and so all of your choices at once.
 
 Every part of the screen in [@fig:hb_battle_turn] is drawn by the game itself.
 
-![The real battle screen, numbered. Notice the two plates, the message box that helps with whichever row is under the cursor, and the menu that shows four rows at once.](../../output/figures/fig_hb_battle_turn.png){#fig:hb_battle_turn width=100%}
+![The real battle screen, numbered. Notice the two plates, the message box that helps with whichever row is under the cursor, and the menu that shows all its rows at once.](../../output/figures/fig_hb_battle_turn.png){#fig:hb_battle_turn width=100%}
 
 ## Your five choices
 
-The menu holds **Fight**, **Switch**, **Run**, **Attune** and **Bag**. Because only {{MENU_ROWS}} rows fit, the last of them, Bag, is reached by scrolling down. A choice that cannot be made now is greyed out and the cursor skips it.
+The menu holds **Fight**, **Switch**, **Run**, **Attune** and **Bag**, all in view without scrolling. A choice that cannot be made now is grayed out and the cursor skips it. A list opened from a choice can be longer than the menu is tall, a full party or a heavy bag, and that list scrolls as you move down it.
 
 **Fight** opens a list of your creature's moves. Each row shows the move's name and, at the right edge, how many uses it has left; the help line shows its power, its accuracy and its uses. A move with no uses left is greyed. If a creature has no uses left in any move, the only move it has is the **Scramble**, a last strike that costs no use and that hurts your creature too, by {{SCRAMBLE_RECOIL}} percent of the damage it does. It is there so that a battle can never stall, and a spent creature wants resting.
 
