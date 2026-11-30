@@ -54,6 +54,7 @@ Each folder of `src/` is a layer. A layer may import only from the layers listed
 | `content` | The project and map formats and their validation | core, rules | yes |
 | `sim` | Game state, intents, events, the fixed step, battles, scripts, saves, replay | core, reveal, world, rules, content | yes |
 | `render` | Frames, textures, the views (three shipped, more by registration), overlays drawn into a frame, the battle pictures | core, reveal, world, sim | yes |
+| `gl` | An opt-in WebGL2 drawing of the top-down ground, the reveal as a shader generated from the reference's own numbers, with the reference as its fallback and its measure ([GL.md](GL.md)) | core, reveal, world, sim, render | yes |
 | `ui` | Interface drawn over a finished frame, the same in every view: dialogue, menus, the battle screen, interface text | core, reveal, sim, render | yes |
 | `input` | Keyboard, pointer, gamepad and touch turned into intents and interface actions | sim | no |
 | `settings` | The settings store: key bindings, reduced motion, contrast, stage marks, volume, language, the view a new game starts in and comfort, kept in storage the page passes in; one store for the studio page and for an exported game | core, content, sim, render, input | yes |
@@ -61,9 +62,9 @@ Each folder of `src/` is a layer. A layer may import only from the layers listed
 | `runtime` | Booting a project into a game, the starting party, saved games in storage, the environments the pause menu's party, bag and index screens are handed | core, reveal, world, rules, content, sim | yes |
 | `engine` | The supported surface for using the engine without the studio: one module that re-exports boot, step, draw, record and replay ([COMPOSING.md](COMPOSING.md)) | core, reveal, world, rules, content, sim, render, runtime | yes |
 | `web` | Loading and codecs that only a browser can do | core, world, content, runtime | no |
-| `player` | The page an exported game runs | core, reveal, world, rules, content, sim, render, ui, input, settings, audio, runtime, web | no |
+| `player` | The page an exported game runs | core, reveal, world, rules, content, sim, render, gl, ui, input, settings, audio, runtime, web | no |
 | `studio` | The workshops that edit a project | the same as `player` | no |
-| `app` | The page that wires the studio together | core, reveal, world, rules, content, sim, render, ui, input, settings, audio, runtime, web, studio | no |
+| `app` | The page that wires the studio together | core, reveal, world, rules, content, sim, render, gl, ui, input, settings, audio, runtime, web, studio | no |
 
 Headless layers run in Node with no browser. That is what lets the tests draw all three views and compare them, and what lets the command line tools build, render and replay games.
 
@@ -80,6 +81,7 @@ Each layer folder has its own guide, indexed in [../src/README.md](../src/README
 | `content` | `project`, `schema`, `map`, `script`, `strings`, `challenger`, `warps`, `warp-targets`, `migrate` |
 | `sim` | `state`, `step`, `view`, `walk`, `events`, `interact`, `maps`, `load`, `start`, `battles`, `battle-bag`, `capture`, `challengers`, `challenge-scripts`, `encounters`, `deeds`, `flags`, `script`, `rest`, `growth`, `menu-actions` (the pause menu's changes to the party, the bag, storage, the moves to learn and the difficulty), `staging` (a script's fade and look-at), `save`, `worldsave`, `replay` |
 | `render` | Views: `topdown`, `chase`, `firstperson`, `views` (the registry's drawing half: a view is one entry that names its facts in `sim/view.ts` and its drawing here), `frame`, `camera`, `eye` (where a ground view looks from), `staging` (a script's fade and look-at, as the views honour them). Tile pictures: `textures`, `atlas`, `sample`. First person parts: `atmosphere`, `billboard`, `lowwall`. Pictures of things: `sprite`, `figures`, `entities`. Top-down relief: `relief`. Overlays: `hud`, `prompt`, `moments`, `transition`, `worldmap`. Settings: `comfort`. Battle: `battle`, `battle3d`. Text: `text`, `font`. Checking: `visible` |
+| `gl` | `shader` (the GLSL text, generated), `data` (what one frame hands the shader, and what it refuses), `topdown` (the view and its fallback), `webgl` (the WebGL2 calls), `compare` (the scenes and D-02's measure) |
 | `ui` | `dialogue`, `speech`, `menu`, `screens/` (`pause`, `party`, `bag`, `index`, `journal`, `storage`, `settings`, `save`, `blob`), `battle`, `battle-session`, `growth`, `notices` (and the first minute's hints), `announce` (the text a screen reader is given), `look` (the colours of dialogue, menus and hints), `strings` |
 | `input` | `bindings`, `keyboard`, `gamepad`, `pointer`, `touch`, `merge`, `interface` |
 | `settings` | `store` |
@@ -130,7 +132,7 @@ A view is `(state, frame, options?) => void`, where a frame is a width, a height
 - blend between neighbouring levels of detail (`src/reveal/detail.ts`) instead of snapping, either mixed or, with the tuning's `detail` set to `dither`, by an ordered dither;
 - apply the region's colour order and mist tint (`withPalette` in `src/reveal/order.ts`), soft hue borders (`hueAt` in `src/world/regions.ts`), drifting mist (`src/reveal/mist.ts`) and, from the Metallic stage, the view's own highlight (`src/reveal/metal.ts`);
 - take presentation options and never change the state: `reducedMotion`, `access` (stage marks and thinner mist, `src/reveal/access.ts`), and on the ground the field of view, with head bob in first person only (`src/render/comfort.ts`);
-- are plain CPU code. They are the reference: a faster renderer must produce the same picture within a stated tolerance (D-02).
+- are plain CPU code. They are the reference: a faster renderer must produce the same picture within a stated tolerance (D-02). The opt-in WebGL2 drawing of the top-down ground is [GL.md](GL.md)'s.
 
 **Top-down** (`src/render/topdown.ts`) draws sixteen pixels per tile. The camera (`src/render/camera.ts`) follows the player but stops at the map edges, centres a map smaller than the frame on that axis, and keeps its origin on a whole pixel so the world does not shimmer. A window shows the frame at the largest whole-number scale that fits (`fitFrame`). Figures for people and the player come from the atlas's sprites with a facing and a walk frame (`src/render/figures.ts`); maps with heights add a lip and shadow where the ground steps (`src/render/relief.ts`).
 

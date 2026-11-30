@@ -200,6 +200,14 @@ export function applyReveal(source: Rgb, p: RevealParams, signatureHue: number, 
 const HSL = new Float64Array(3);
 
 /**
+ * The fixed numbers of `applyRevealInto` that are not in a tuning, named for the GPU's shader (src/gl), which is generated from them:
+ * the weight of the tuning's mist, the floor of the tint that lets a single colour read on grays, the contrast the sheen adds and
+ * the light it adds. The function below keeps its literals, which tools/manuscripts read from the source text, so these four are a
+ * second spelling of them and `tests/gl.test.ts` holds each to the literal it names.
+ */
+export const APPLY = { mistWeight: 0.82, tintFloor: 0.3, metalContrast: 0.35, metalLight: 0.22 } as const;
+
+/**
  * `applyReveal` without allocation: the source is three numbers, the result goes into `out`
  * (which may be a Float64Array, so the views write it straight into the frame). `applyReveal`
  * is a wrapper around this function; the arithmetic is one copy and must stay in this order

@@ -50,6 +50,9 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `games.test.ts` | Where games live and the default in `studio.json`, how a game is named, the index of games the studio lists and the static build writes, every game folder complete with a README, and that nothing under `src/` or in `tools/` names a game. |
 | `gate.test.ts` | The gate: its list of checks, per-check times and total against the budget in `docs/TESTING.md`, its fixed order of lines, the figures drawn once per process; and `docs/CONTRIBUTING.md`: five commands to a green gate, real commands and links. |
 | `generators.test.ts` | The generator registry and its validation; `islands`, `cave` and `town` over a thousand seeds each: the same map twice, an open start, a beacon in each region, every beacon reachable. |
+| `gl-compare.test.ts` | R-08: the scenes of `src/gl/compare.ts` (the ones `tools/gl-compare.html` runs on a real GPU) each meet D-02 on the shader's text run in Node, or fall back to the reference with a reason; D-02's measure refuses what it should. |
+| `gl.test.ts` | R-08: the GPU top-down renderer. The shader's text, run through a GLSL interpreter on the data the renderer builds, draws the fifteen golden top-down scenes (the largest channel difference is printed), a ragged edge, the map's corners, other frame sizes, dithered detail, thin mist, reduced motion, a project's own tuning and the procedural tiles within D-02; what the shader does not draw falls back to the reference byte for byte and says why; no WebGL2 or a lost context is told, a bug is not hidden; the software view stays the registered one and no state changes; the shader's hash, dither rank, mist and glint equal the reference's. |
+| `glsl.test.ts` | The GLSL interpreter that stands in for a GPU: 32-bit floats, wrap-around integers, `texelFetch`, and the mistakes a driver would refuse (implicit conversions, reserved words, a read outside a texture, an unset uniform). |
 | `golden.test.ts` | Stored frames and digests in `tests/golden/` against fresh renders. |
 | `growth-play.test.ts` | Change of form in play: when it happens, that it is told, deterministic and saved. |
 | `growth.test.ts` | Levelling across levels, change of form, items, the bag screen. |
@@ -144,6 +147,8 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `reveal.golden.json` | Stored `reveal(e)` at fixed points and `applyReveal` on fixed colours; `node tools/reveal-golden.mjs --record` rewrites it. |
 | `golden/digests.json`, `golden/*.png` | The digests and PNGs of the fixed golden frames of the three views. |
 | `golden/scenes.ts`, `golden/reveal-table.ts` | The fixed scenes and how a frame becomes a digest and PNG; the table behind `reveal.golden.json`. |
+| `support/glsl.ts` | A small GLSL ES 3.00 interpreter (32-bit floats, int and uint, vectors, `texelFetch`) that runs the shader text of `src/gl` in Node. |
+| `support/gl-node.ts` | The shader run in Node: the compiled program of a tuning, `runGround` (every pixel, or every `stride`th), and the painter the GPU view takes in tests. |
 | `support/project.ts` | Where games live, for the tests: reading and booting a game from disk, and the fixture game the studio's own tests use. |
 | `support/png.ts` | Shared PNG reader and reproducible writer. [Testing guide](../docs/TESTING.md) |
 | `support/player-page.ts` | A page for the exported player: stand-ins for the browser calls it makes, serving a folder at a sub-path address, with storage a second page can reopen, pads, a live region and window events. |
