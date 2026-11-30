@@ -3,6 +3,7 @@
 // line's own tools (tools/studio-api.mjs), so what is written is what `frontier export`, `package` and `site` write; this page asks
 // and shows. It edits nothing in the project. The logic is in model.ts.
 
+import { seenFor } from '../seen.ts';
 import type { Workshop, WorkshopContext } from '../workshop.ts';
 import { EXPORT_KINDS, KIND_INFO, type Check, type ExportKind, createExportClient, formatBytes, gameOfAddress, groupFiles, summary, writtenText } from './model.ts';
 
@@ -122,6 +123,7 @@ function mountExport(host: HTMLElement, ctx: WorkshopContext): () => void {
     draw();
     try {
       written = writtenText(await client.write(game, kind));
+      seenFor(store).exportWritten(kind); // Q-20: the guide reads it
     } catch (error) {
       failure = error instanceof Error ? error.message : String(error);
     }

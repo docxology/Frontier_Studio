@@ -79,6 +79,7 @@ export function createIndexScreen(env: IndexEnv): MenuScreen {
       onConfirm: () => (level === 'unmet' ? STAY : push(detailScreen(card, level, value))),
     };
   });
+  if (items.length === 0) items.push({ label: t('index.none'), enabled: false, onConfirm: () => STAY });
   return createScreen({
     title: t('index.title'),
     items,

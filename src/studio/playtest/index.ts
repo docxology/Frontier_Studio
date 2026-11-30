@@ -3,6 +3,7 @@
 // detaches its page but leaves the game running (it ignores the keyboard while hidden),
 // and switching back shows the same game.
 
+import { seenFor } from '../seen.ts';
 import { createLoopGuard } from './guard.ts';
 import { createToolsPanel } from './panel.ts'; // S-09
 import { bootCarrying, needsReboot } from './tools.ts'; // S-09
@@ -194,6 +195,7 @@ function createSession(ctx: WorkshopContext): Session {
     startRecording: () => hooks.startRecording(), stopRecording: () => hooks.stopRecording(),
     replaceState: (state) => { need().state = state; recorder = null; }, canvas,
     view: (mode) => views.slot(mode), reducedMotion: () => settings.get().reducedMotion,
+    recorded: (walk) => seenFor(store).recorded(walk), // Q-20: the guide reads it
   });
   inspector.append(tools.element);
   tools.wrapCanvas(canvas);

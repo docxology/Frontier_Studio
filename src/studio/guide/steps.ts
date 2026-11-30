@@ -1,16 +1,16 @@
-// The studio's guide (Q-20): the first-route tutorial (docs/handbook/tutorial.md, part one, steps 1 to 7) as steps the studio can
-// follow with the person. Each step names the workshop and the control to use, and has a check that reads the open project (and, for
+// The studio's guide (Q-20): the tutorial (docs/handbook/tutorial.md, steps 1 to 15) as steps the studio can follow with the person. Each step names the workshop and the control to use, and has a check that reads the open project (and, for
 // the walk, what the Playtest has seen) and says whether the step is done or what is still missing. Pure and headless: the checks
 // are plain functions of a `GuideContext`, tested in Node; the page that shows them is index.ts.
 //
 // The words of each step are also in the handbook page, word for word (a test holds the two together), so the tutorial a person
 // reads beside the studio and the guide in it say the same.
 
-import { decodeMap, validateMap, NO_OBJECT, type DecodedMap } from '../../content/map.ts';
 import type { Project } from '../../content/project.ts';
 import { commandsFor, setValueCommand } from '../commands.ts';
 import { diagnose } from '../doctor.ts';
+import { type Seen, seenFor } from '../seen.ts';
 import type { ProjectStore } from '../store.ts';
+import { countOf, firstSpecies, isRecord, list, partyOf, result, startMap, tiles } from './read.ts';
 
 /** What the Playtest knows: how many beacons are lit on the maps of the running game, and which tasks are done. Null when no game is running. */
 export interface Played {
@@ -29,6 +29,10 @@ export interface GuideContext {
   /** Unsaved changes. */
   readonly dirty: boolean;
   readonly played: Played | null;
+  /** The string tables the project holds, by language code. */
+  readonly strings: Readonly<Record<string, unknown>>;
+  /** What the workshops have seen in this page: a recording replayed, the exports written. */
+  readonly seen: Seen;
 }
 
 /** The answer of a check: done, or what is still missing, as sentences a person can act on. */
@@ -60,34 +64,9 @@ export interface GuideStep {
   readonly control: string;
   check(context: GuideContext): GuideResult;
   readonly action?: GuideAction;
+  /** True when later work can undo this step's check (an unsaved change after the export check): it counts while it holds, but never holds the guide back once a later step is done. */
+  readonly revisit?: true;
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const result = (missing: readonly string[]): GuideResult => ({ done: missing.length === 0, missing });
-
-/** The start map decoded, with the index of the tile kind each key names; null when the project has no readable start map. */
-function startMap(c: GuideContext): { readonly map: DecodedMap; readonly kind: (key: string) => number; readonly start: { x: number; y: number } } | null {
-  const v = c.value;
-  if (!isRecord(v) || !isRecord(v.world) || !isRecord(v.world.start) || typeof v.world.start.map !== 'string') return null;
-  const file = c.maps[v.world.start.map];
-  const tileset = list(v.tilesets).find(t => isRecord(t) && isRecord(file) && t.id === file.tileset);
-  if (!isRecord(tileset) || !Array.isArray(tileset.kinds)) return null;
-  if (validateMap(file, { kinds: tileset.kinds.length }).length > 0) return null;
-  const map = decodeMap(file, { kinds: tileset.kinds.length });
-  const keys = tileset.kinds.map(k => (isRecord(k) ? k.key : undefined));
-  return { map, kind: key => keys.indexOf(key), start: { x: Number(v.world.start.x), y: Number(v.world.start.y) } };
-}
-
-/** The kind at a tile: what stands on it, else the ground. */
-const kindAt = (m: DecodedMap, x: number, y: number): number => (m.objects[y * m.width + x] !== NO_OBJECT ? m.objects[y * m.width + x]! : m.ground[y * m.width + x]!);
-
-const tiles = (m: DecodedMap, kind: number): { x: number; y: number }[] => {
-  const out: { x: number; y: number }[] = [];
-  if (kind < 0) return out;
-  for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(m, x, y) === kind) out.push({ x, y });
-  return out;
-};
 
 /** Whether the route has a bend: path on more than one row, and some path tile with path directly above or below it. */
 export function routeTurns(c: GuideContext): boolean {
@@ -99,8 +78,6 @@ export function routeTurns(c: GuideContext): boolean {
   return rows.size > 1 && path.some(p => here.has(`${p.x},${p.y + 1}`));
 }
 
-const countOf = (v: unknown, key: string): number => (isRecord(v) ? list(v[key]).length : 0);
-
 /** The zone numbers painted over tall grass in the start map. */
 function grassZones(c: GuideContext): number[] {
   const at = startMap(c);
@@ -110,15 +87,6 @@ function grassZones(c: GuideContext): number[] {
   for (let i = 0; i < at.map.width * at.map.height; i++) if (grass >= 0 && at.map.ground[i] === grass && at.map.encounters[i]! > 0) zones.add(at.map.encounters[i]!);
   return [...zones].sort((a, b) => a - b);
 }
-
-/** The creature the guide gives the player to begin with: the first species of the game. */
-const firstSpecies = (v: unknown): string | null => {
-  const species = isRecord(v) ? list(v.species).filter(isRecord) : [];
-  const id = species[0]?.id;
-  return typeof id === 'string' ? id : null;
-};
-
-const partyOf = (v: unknown): unknown[] => (isRecord(v) && isRecord(v.start) ? list(v.start.party) : []);
 
 export const FIRST_ROUTE_STEPS: readonly GuideStep[] = [
   {
@@ -156,8 +124,8 @@ export const FIRST_ROUTE_STEPS: readonly GuideStep[] = [
       const missing: string[] = [];
       if (!beacons.some(near)) missing.push('No beacon stands on or beside the path. Move one to the end of the route.');
       else if (!beacons.some(p => near(p) && p.y !== at.start.y)) missing.push('The beacon is still on the first straight, in the row you start in. Move it past the bend, to the end of the route.');
-      const d = diagnose(c.project, c.maps);
-      if (d.findings.length > 0) missing.push(`The story doctor finds a problem: ${d.findings[0]!.message}`);
+      const blocked = diagnose(c.project, c.maps).findings.filter(f => f.kind === 'beacon');
+      if (blocked.length > 0) missing.push(`The story doctor finds a problem: ${blocked[0]!.message}`);
       return result(missing);
     },
   },
@@ -221,6 +189,7 @@ export const FIRST_ROUTE_STEPS: readonly GuideStep[] = [
     text: 'Export the game. Save the project, then open Export and press Check. The guide goes on when the project is saved, valid and the story doctor finds nothing that can never happen.',
     workshop: 'export',
     control: 'Save in the header, then Check in Export',
+    revisit: true,
     check: c => {
       if (!c.valid || !c.project) return result(['The project has problems; open the validation list and fix them.']);
       const unfinished = FIRST_ROUTE_STEPS.slice(0, 5).filter(s => !s.check(c).done);
@@ -235,11 +204,11 @@ export const FIRST_ROUTE_STEPS: readonly GuideStep[] = [
 ];
 
 /** A context from the open store and what the Playtest says. */
-export const contextOf = (store: ProjectStore, played: Played | null): GuideContext => ({ value: store.value, project: store.project(), maps: store.maps, valid: store.valid, dirty: store.dirty, played });
+export const contextOf = (store: ProjectStore, played: Played | null): GuideContext => ({ value: store.value, project: store.project(), maps: store.maps, valid: store.valid, dirty: store.dirty, played, strings: store.strings, seen: seenFor(store).snapshot() });
 
 /** The state of every step: its check, and which one the person is on (the first not done; null when all are). */
 export function progress(steps: readonly GuideStep[], c: GuideContext): { readonly results: readonly GuideResult[]; readonly current: number | null } {
   const results = steps.map(s => s.check(c));
-  const at = results.findIndex(r => !r.done);
+  const at = results.findIndex((r, i) => !r.done && !(steps[i]!.revisit && results.slice(i + 1).some(later => later.done)));
   return { results, current: at < 0 ? null : at };
 }

@@ -30,6 +30,8 @@ export interface PlaytestPort {
   canvas: HTMLCanvasElement;
   view(mode: ViewMode): ViewSlot;
   reducedMotion(): boolean;
+  /** Tell the guide a recording was replayed (the Stop button replays what it just recorded; so does loading a file). */
+  recorded?(walk: { readonly steps: number; readonly matched: boolean }): void;
 }
 
 export type ClickMode = 'none' | 'teleport' | 'brush' | 'light' | 'clear';
@@ -203,7 +205,7 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
   // Recording
   const recording = section('Recording');
   const recordButton = button('Record', () => { try { port.startRecording(); say('Recording from the start of the game. Walk, then stop.'); } catch (e) { say(e instanceof Error ? e.message : String(e)); } port.redraw(); });
-  const stopButton = button('Stop', () => { try { lastRecording = port.stopRecording(); say('Recording stopped; download it below.'); } catch (e) { say(e instanceof Error ? e.message : String(e)); } port.redraw(); });
+  const stopButton = button('Stop', () => { try { lastRecording = port.stopRecording(); const check = checkRecordingText(need().project, port.maps(), lastRecording); port.recorded?.({ steps: check.steps, matched: check.matched }); say(`Recording stopped. ${check.message} Download it below.`); } catch (e) { say(e instanceof Error ? e.message : String(e)); } port.redraw(); });
   const downloadButton = button('Download recording', () => {
     if (lastRecording === null) return;
     const url = URL.createObjectURL(new Blob([lastRecording], { type: 'application/json' }));
@@ -226,6 +228,7 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
       if (port.recording()) return say('Stop the recording before loading another.');
       const result = checkRecordingText(g.project, port.maps(), text);
       say(result.message);
+      if (result.ran) port.recorded?.({ steps: result.steps, matched: result.matched });
       if (result.state) { port.replaceState(result.state); port.redraw(); }
     }).catch(error => say(error instanceof Error ? error.message : String(error)));
   });

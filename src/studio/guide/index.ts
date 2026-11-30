@@ -1,10 +1,11 @@
-// The guide's page (Q-20): a card in the rail that follows the first-route tutorial step by step. It shows every step with whether
+// The guide's page (Q-20): a card in the rail that follows the tutorial step by step. It shows every step with whether
 // its check passes, the step the person is on with the words of the tutorial, a button that opens the workshop to use and says which
 // control, and what is still missing. It checks again whenever the project changes and, while the Playtest might be lit, every second.
 // The checks are steps.ts; this file only draws them.
 
 import type { ProjectStore } from '../store.ts';
-import { FIRST_ROUTE_STEPS, type GuideContext, type GuideStep, type Played, contextOf, progress } from './steps.ts';
+import { GUIDE_STEPS } from './all.ts';
+import { type GuideContext, type GuideStep, type Played, contextOf, progress } from './steps.ts';
 
 export interface GuideOptions {
   readonly store: ProjectStore;
@@ -34,7 +35,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?
 
 /** Fill `host` with the guide and keep it up to date. */
 export function mountGuide(host: HTMLElement, options: GuideOptions): Guide {
-  const steps = options.steps ?? FIRST_ROUTE_STEPS;
+  const steps = options.steps ?? GUIDE_STEPS;
   const title = options.title ?? ((id: string): string => id);
   let shown = '';
   let stopped = false;
@@ -52,10 +53,10 @@ export function mountGuide(host: HTMLElement, options: GuideOptions): Guide {
     shown = signature;
 
     const box = el('section', 'guide');
-    box.setAttribute('aria-label', 'Guide: your first route');
+    box.setAttribute('aria-label', 'Guide: the tutorial');
     box.append(el('h2', '', 'Guide'));
     const done = results.filter(r => r.done).length;
-    box.append(el('p', 'guide-count dim', current === null ? `All ${steps.length} steps are done. The first route is yours; the tutorial goes on with a bigger game.` : `Your first route: ${done} of ${steps.length} steps done.`));
+    box.append(el('p', 'guide-count dim', current === null ? `All ${steps.length} steps are done. The tutorial is finished and the game is yours.` : `The tutorial: ${done} of ${steps.length} steps done.`));
     const ol = el('ol', 'guide-steps');
     steps.forEach((s, i) => {
       const li = el('li', `guide-step${results[i]!.done ? ' guide-done' : ''}${i === current ? ' guide-now' : ''}`);
