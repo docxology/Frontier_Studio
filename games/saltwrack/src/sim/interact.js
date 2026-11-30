@@ -28,6 +28,7 @@ import { INTERACT_REACH, INTERACT_WIDTH, blockedByEntity, isInteractable,       
 import { inBounds, kindAt, solidAt } from '../world/map.js';
 import { interactWith } from './script.js';
                                             
+import * as trig from '../core/trig.js';
 
 /** How far ahead a target can be, in tiles from the player to the target's middle. */
 export const TARGET_REACH = INTERACT_REACH;
@@ -54,7 +55,7 @@ const STEP = 0.05;
 function clearTo(state           , px        , py        , tx        , ty        )          {
   const mx = tx + 0.5;
   const my = ty + 0.5;
-  const length = Math.hypot(mx - px, my - py);
+  const length = trig.length(mx - px, my - py);
   const fromX = Math.floor(px);
   const fromY = Math.floor(py);
   for (let d = 0; d < length; d += STEP) {
@@ -69,15 +70,15 @@ function clearTo(state           , px        , py        , tx        , ty       
 /** The thing the player is pointing at, or null. See the header for the rule. */
 export function target(state           , reach = TARGET_REACH)                {
   const { player, map, entities, litBeacons } = state;
-  const fx = Math.cos(player.angle);
-  const fy = Math.sin(player.angle);
+  const fx = trig.cos(player.angle);
+  const fy = trig.sin(player.angle);
   const found           = [];
   const consider = (mx        , my        )                => {
     const dx = mx - player.x;
     const dy = my - player.y;
     const ahead = dx * fx + dy * fy;
     const aside = Math.abs(dx * fy - dy * fx);
-    const distance = Math.hypot(dx, dy);
+    const distance = trig.length(dx, dy);
     return ahead > 0 && aside <= INTERACT_WIDTH && distance <= reach ? distance : null;
   };
   for (const e of entities) {
@@ -106,7 +107,7 @@ function underfoot(state           )                {
   let best                = null;
   for (const e of entities) {
     if (e.blocks || !isInteractable(e) || Math.floor(e.x) !== tx || Math.floor(e.y) !== ty) continue;
-    const distance = Math.hypot(e.x - player.x, e.y - player.y);
+    const distance = trig.length(e.x - player.x, e.y - player.y);
     if (best === null || distance < best.distance) best = { type: 'entity', x: tx, y: ty, distance, lit: false, entity: e, kind: e.kind };
   }
   return best;
@@ -115,10 +116,23 @@ function underfoot(state           )                {
 /** The entity the player would interact with now, or null. Views use this to mark it. */
 export const facedEntity = (state           )                => target(state)?.entity ?? null;
 
-/** Interact with the target: for an entity, queue an `entity-interacted` event and return it; null when the target is not an entity with something to say. */
+/**
+ * Open a door that opens, or close it. A door is never shut on someone standing in its doorway: the press that would
+ * has no effect. True when the door is open afterwards.
+ */
+export function toggleDoor(state           , door        )          {
+  if (door.opens !== true) throw new Error(`The entity '${door.id}' is not a door that opens.`);
+  const inDoorway = Math.floor(state.player.x) === Math.floor(door.x) && Math.floor(state.player.y) === Math.floor(door.y);
+  if (door.open === true && !inDoorway) door.open = false;
+  else if (door.open !== true) door.open = true;
+  return door.open === true;
+}
+
+/** Interact with the target: for an entity, queue an `entity-interacted` event and return it; null when the target is not an entity with something to say. A door that opens is opened (or closed) first. */
 export function interact(state           )                {
   const entity = target(state)?.entity;
   if (!entity) return null;
+  if (entity.opens === true) toggleDoor(state, entity);
   state.events.push({ type: 'entity-interacted', id: entity.id, kind: entity.kind, x: Math.floor(entity.x), y: Math.floor(entity.y), text: entity.interact?.text ?? '' });
   interactWith(state, entity);
   return entity;

@@ -1,96 +1,74 @@
-// Connects the pause menu's party and index screens to the rules and the open project.
-// The ui layer may not import rules or content, so the studio hands it these.
+// The party, bag and index screens of the pause menu are wired to the rules in src/runtime/pause-env.ts, which the
+// exported player uses too; the Playtest binds its words (`tr`) here and imports them through this file. Its Settings
+// screen is wired to the studio's own settings store.
 
                                                         
-import { itemDescriptionKey, itemNameKey, moveNameKey, speciesNameKey } from '../../core/textkeys.js';
-import { moveDetails, statsOf,               } from '../../rules/creature.js';
-import { useItem, usableInField,               } from '../../rules/items.js';
-import { changeItem } from '../../sim/flags.js';
-import { noteFlag } from '../../sim/script.js';
-import {              moveToStorage, release, reorder,             } from '../../rules/party.js';
+import { allLanguages, resolveLanguage } from '../../content/strings.js';
+import { bagEntries, difficultyChoices, pauseEnv as build } from '../../runtime/pause-env.js';
+import { applyMenuAction,                                } from '../../sim/menu-actions.js';
                                                     
-import { tr } from '../../ui/strings.js';
+import { openMenu,                                 } from '../../ui/menu.js';
                                                           
-                                                        
-                                                              
+                                                                                
+import { getLanguage, setLanguage, t, tr } from '../../ui/strings.js';
+                                                     
 
-/** The party and index screens for a game. `state` is read on every use, because loading a save replaces it. */
-export function pauseEnv(project         , state                 )           {
-  const moves                           = Object.fromEntries(project.moves.map(m => [m.id, m]));
-  const speciesOf = (id        ) => {
-    const found = project.species.find(s => s.id === id);
-    if (!found) throw new Error(`the party holds a creature of '${id}', which this project does not have`);
-    return found;
-  };
-  const moveName = (id        )         => {
-    const found = project.moves.find(m => m.id === id);
-    return found ? tr(moveNameKey(id), found.name) : id;
-  };
-  const card = (c                            )               => {
-    const species = speciesOf(c.species);
-    const stats = statsOf(c, species);
+export { bagEntries };
+
+/**
+ * The Settings screen of the pause menu, wired to the studio's settings store: the same store the header's drawer shows,
+ * so a change made in either is the one the other shows. A choice of language is kept in the store and shown at once.
+ */
+export function studioSettingsEnv(settings                , project                                             , state                  , act                                   , gpuStatus                      )              {
+  const values = ()                 => {
+    const s = settings.get();
     return {
-      name: tr(speciesNameKey(species.id), species.name),
-      hue: species.hue,
-      level: c.level,
-      vigor: c.vigor,
-      maxVigor: stats.vigor,
-      stats,
-      moves: c.moves.map(m => ({ name: moveName(m.id), uses: m.uses, maxUses: moveDetails(moves[m.id] ?? { id: m.id, hue: null, power: 0 }).uses })),
+      defaultView: s.defaultView, reducedMotion: s.reducedMotion, stageCues: s.stageCues, volume: s.volume, muted: s.muted, fov: s.fov, turnSpeed: s.turnSpeed,
+      headBob: s.headBob, fixedHorizon: s.fixedHorizon, highContrast: s.highContrast, prompt: s.prompt, groundDisplay: s.groundDisplay, gpuGround: s.gpuGround, hintsSeen: s.hintsSeen,
     };
   };
-  const apply = (change                       )                => {
-    const s = state();
-    const result = change({ party: s.party, storage: s.storage });
-    if (!result.ok) return result.reason;
-    s.party = result.roster.party;
-    s.storage = result.roster.storage;
-    return null;
-  };
   return {
-    party: {
-      state,
-      card,
-      ops: {
-        moveUp: at => apply(r => reorder(r, at, at - 1)),
-        moveDown: at => apply(r => reorder(r, at, at + 1)),
-        toStorage: at => apply(r => moveToStorage(r, at)),
-        release: at => apply(r => release(r, 'party', at)),
-      },
+    values,
+    change: patch => settings.update(patch),
+    languages: allLanguages(project),
+    language: getLanguage,
+    chooseLanguage: code => {
+      settings.update({ language: code });
+      setLanguage(resolveLanguage(code, project));
     },
-    bag: {
-      state,
-      card,
-      entries: () => bagEntries((project.items ?? []).map(i => ({ ...i, name: tr(itemNameKey(i.id), i.name), ...(i.description === undefined ? {} : { description: tr(itemDescriptionKey(i.id), i.description) }) })), state().progress.inventory),
-      use: (id, at) => {
-        const s = state();
-        const item = project.items?.find(i => i.id === id);
-        const target = s.party[at];
-        if (!item || !target || (s.progress.inventory[id] ?? 0) < 1) return { ok: false, message: 'There is nothing to use.' };
-        const result = useItem(item, target, { where: 'field', species: speciesOf(target.species), name: speciesOf(target.species).name });
-        if (!result.ok) return { ok: false, message: result.reason + '.' };
-        s.party = s.party.map((c, i) => (i === at ? result.creature : c));
-        if (changeItem(s, id, -1)) noteFlag(s, `item:${id}`);
-        return { ok: true, message: result.message };
-      },
-    },
-    index: {
-      state,
-      species: project.species.map(s => ({
-        id: s.id,
-        name: tr(speciesNameKey(s.id), s.name),
-        hue: s.hue,
-        stats: s.stats,
-        moves: s.moves.map(moveName),
-      })),
-    },
+    notes: () => settings.notes(),
+    ...(gpuStatus === undefined ? {} : { gpuStatus }),
+    ...(state && act ? difficultyChoices(project, state, tr, () => t('settings.difficultyStandard'), act, id => settings.update({ difficulty: id })) ?? {} : {}),
   };
 }
 
-/** What the bag lists: the declared items held, in the project's order, then any held item the project does not declare, by id. */
-export function bagEntries(declared                     , inventory                                  )             {
-  const held = (id        )         => inventory[id] ?? 0;
-  const known = declared.filter(i => held(i.id) > 0).map(i => ({ id: i.id, name: i.name, description: i.description ?? '', count: held(i.id), usable: usableInField(i) }));
-  const rest = Object.keys(inventory).filter(id => held(id) > 0 && !declared.some(i => i.id === id)).sort().map(id => ({ id, name: id, description: '', count: held(id), usable: false }));
-  return [...known, ...rest];
+/**
+ * The party, bag, index and (given the studio's settings) settings screens for a game. `state` is read on every use, because
+ * loading a save replaces it. Every change the screens make is a `MenuAction` handed to `act` (by default done to the state);
+ * the Playtest, while recording, hands in one that also records it.
+ */
+export function pauseEnv(project         , state                 , act                                   , settings                 , gpuStatus                      )           {
+  return { ...build(project, state, tr, act), ...(settings ? { settings: studioSettingsEnv(settings, project, state, act ?? (action => applyMenuAction(state(), action)), gpuStatus) } : {}) };
+}
+
+/**
+ * The pause menu made again in the words of now (the language changed): build the root and open the same destination as
+ * before (Party, Bag, Index or Settings) with each cursor where it was. Only the root's entry is followed. A deeper screen is
+ * not rebuilt, because opening it means confirming a row, and a row of the bag's item page uses the item: replaying it would
+ * use it again. So a change of language made on a screen below a destination shows that destination. (The exported player's
+ * `rebuild` in src/player/pause.ts has only Settings to follow, which has nothing below it.)
+ */
+export function rebuildPauseMenu(menu           , build                  )            {
+  const was = menu.screens.slice(0, 2).map(s => ({ cursor: s.cursor, scroll: s.scroll }));
+  const fresh = openMenu(build());
+  for (let depth = 0; depth < was.length; depth++) {
+    const screen = fresh.screens[depth] ;
+    screen.cursor = was[depth] .cursor;
+    screen.scroll = was[depth] .scroll;
+    if (depth === was.length - 1) break;
+    const action = screen.items[screen.cursor]?.onConfirm();
+    if (action?.kind !== 'push') break;
+    fresh.screens.push(action.screen);
+  }
+  return fresh;
 }

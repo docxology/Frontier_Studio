@@ -1,12 +1,15 @@
                                                                                            
                                                      
                                                        
+                                                           
                                                                      
                                               
                                               
                                                              
                                            
+                                                    
                                            
+                                            
                                        
                                          
                                                    
@@ -14,29 +17,25 @@
                                                 
 
 /**
- * The three ways of looking at the one world (Triple View, docs/TRIPLE_VIEW.md): from above, from a camera behind and
- * above the player (`chase`), and from the player's own eyes. Switching changes nothing in the simulation but how the
- * player is steered: from above by tile steps, in the other two by turning and walking.
+ * A way of looking at the one world, by name (Triple View, docs/TRIPLE_VIEW.md): the three shipped views are from above,
+ * from a camera behind and above the player (`chase`), and from the player's own eyes, and the registry in
+ * src/sim/view.ts holds them and any a game or test adds. Switching changes nothing in the simulation but how the
+ * player is steered: by tile steps in a `tile` view, by turning and walking in a `free` one.
  */
-                                                           
+                              
 
-/** The views from far to near: one press of the switch moves one step along this list and wraps from the end to the start. */
-export const VIEW_ORDER                      = ['topdown', 'chase', 'firstperson'];
+export { VIEW_ORDER, nextView, viewNamed, walksOnGround } from './view.js';
 
-/** The view after `view` in the cycle: top-down, chase, first person, top-down. */
-export const nextView = (view          )           => VIEW_ORDER[(VIEW_ORDER.indexOf(view) + 1) % VIEW_ORDER.length] ;
-
-/** True when the view is steered like first person (turn and walk forward, strafe): chase and first person. Top-down is steered by tile steps. */
-export const walksOnGround = (view          )          => view !== 'topdown';
-
-/** The view a name stands for (`topdown`, `chase`, `firstperson`), or null for any other text. */
-export const viewNamed = (name         )                  => VIEW_ORDER.find(v => v === name) ?? null;
+/** The most the player can look up or down, in radians (about 26 degrees). */
+export const PITCH_LIMIT = 0.45;
 
                          
             
             
                                                                                   
                 
+                                                                                                                                                                                                                                                 
+                 
                                                                                                                                                             
                 
                                                                                                                                                 
@@ -71,6 +70,8 @@ export const viewNamed = (name         )                  => VIEW_ORDER.find(v =
                               
                                                                                                          
                          
+                                                                                                                                                                                                   
+                          
                                                    
                             
                                                                       
@@ -79,6 +80,8 @@ export const viewNamed = (name         )                  => VIEW_ORDER.find(v =
                              
                                                                                                                               
                                  
+                                                                                                                                                                         
+                             
  
 
 export const IDLE         = { axisX: 0, axisY: 0, turn: 0, toggleView: false, look: 0, sprint: false, interact: false, confirm: false };
@@ -162,6 +165,12 @@ export const IDLE         = { axisX: 0, axisY: 0, turn: 0, toggleView: false, lo
                         
                                                                                                        
                                 
+                                                                                                                                                                                               
+               
+                                                                                                 
+                              
+                                                                                                                                                       
+                      
                                       
                                                                                                                                          
                              
@@ -181,4 +190,6 @@ export const IDLE         = { axisX: 0, axisY: 0, turn: 0, toggleView: false, lo
                                
                                                                                                 
                    
+                                                                                                                                                                                
+                    
  

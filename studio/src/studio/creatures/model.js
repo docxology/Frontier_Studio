@@ -28,6 +28,8 @@ const isInt = (v         , lo        , hi        )              => typeof v === 
                                                                               
                                
                              
+                                                                                        
+                                 
  
 
 const statOf = (stats         , key          )         => (isObject(stats) && typeof stats[key] === 'number' ? (stats[key]          ) : 1);
@@ -50,6 +52,7 @@ export function readRoster(value         )                {
       learnset,
       yieldWeight: typeof s.yield === 'number' ? s.yield : DEFAULT_YIELD,
       hasYield: typeof s.yield === 'number',
+      sprite: typeof s.sprite === 'string' ? s.sprite : null,
     };
   });
 }

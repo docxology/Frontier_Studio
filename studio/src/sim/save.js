@@ -12,8 +12,10 @@ import {                        createField } from '../world/exploration.js';
 import { battleKitOf, battleProblems } from './battles.js';
 import { encounterSetup } from './encounters.js';
 import { createWatch } from './events.js';
+import { rulebookOf, rulesFor } from '../rules/ruleset.js';
 import { createWorld, mapsOf } from './maps.js';
 import { restOf, restProblems } from './rest.js';
+import { loadStaging } from './staging.js';
 import {                  loadStory, reannounce, saveStory, storyOf } from './script.js';
 import { applyStart } from './start.js';
 import { viewNamed,                                            } from './state.js';
@@ -34,7 +36,7 @@ export const SAVE_FORMAT = 1;
                                                                                             
                                    
                                                                                                                    
-                                                                                                                                                     
+                                                                                                                                                                           
                                                                                                                   
                                  
                                                                                                                                    
@@ -43,6 +45,10 @@ export const SAVE_FORMAT = 1;
                                               
                                                                                                                                
                                         
+                                                                                                                           
+                                                                                                            
+                                                                                                                                          
+                               
                                                                                                                                                                   
                                                                                    
                                                                                                                                        
@@ -116,11 +122,13 @@ export function saveGame(state           , project                     )        
     litBeacons: [...state.litBeacons].sort((a, b) => a - b),
     ...(state.deeds.length > 0 ? { deeds: state.deeds.map(d => ({ ...d })) } : {}),
     entities: [
-      ...state.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing })),
+      ...state.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, ...(e.open === true ? { open: true          } : {}) })),
       ...state.progress.hidden.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, hidden: true })),
     ],
     ...(state.encounters.tables.length > 0 || state.encounters.rng !== state.encounters.seed ? { encounterRng: state.encounters.rng } : {}),
     ...(state.battle === null ? {} : { battle: structuredClone(state.battle) }),
+    ...(state.staging === undefined ? {} : { staging: structuredClone(state.staging) }),
+    ...(state.difficulty === undefined ? {} : { difficulty: state.difficulty }),
     ...(state.rest === undefined ? {} : { rest: restOf(state.rest) }),
     party: state.party,
     storage: state.storage,
@@ -139,7 +147,7 @@ const isNum = (v         )              => typeof v === 'number' && Number.isFin
  * save never carries the map, only what the player changed. Throws a SaveError
  * naming every reason the save does not fit.
  */
-export function loadGame(data         , project                                    , given          , tuning               = DEFAULT_TUNING)            {
+export function loadGame(data         , project                                                               , given          , tuning               = DEFAULT_TUNING)            {
   if (!isObject(data)) throw new SaveError(['the save is not an object']);
   const why           = [];
   // The save's own fields describe the map it was made on; `given` is any map of the game.
@@ -185,15 +193,24 @@ export function loadGame(data         , project                                 
         if (!live) return void why.push(`entities[${i}] names '${s.id}', which this world does not have`);
         if (s.x < 0 || s.y < 0 || s.x >= map.width || s.y >= map.height) return void why.push(`entities[${i}] is outside the world`);
         Object.assign(live, { x: s.x, y: s.y, facing: s.facing });
+        if (s.open === true && live.opens === true) Object.assign(live, { open: true, swing: 1 }); // a door left open stands open
         if (s.hidden === true) hiding.push(s.id);
       });
     }
   }
   if (data.encounterRng !== undefined && !(isNum(data.encounterRng) && Number.isInteger(data.encounterRng) && data.encounterRng >= 0 && data.encounterRng < 2 ** 32)) why.push('encounterRng must be a whole number from 0 to 4294967295');
-  why.push(...rosterProblems(data));
+  const staging = loadStaging(data.staging, map.width, map.height, why);
+  const rulebook = rulebookOf(project);
+  let difficulty                    ;
+  if (data.difficulty !== undefined) {
+    if (typeof data.difficulty === 'string' && rulebook.presets.some(p => p.id === data.difficulty)) difficulty = data.difficulty;
+    else why.push(`difficulty '${String(data.difficulty)}' is not one of this game's difficulties`);
+  }
+  const rules = rulesFor(rulebook, difficulty);
+  why.push(...rosterProblems(data, rules.partySize));
   if (data.rest !== undefined) why.push(...restProblems(data.rest, Object.fromEntries(mapsOf(map).map(m => [m.name, m.map]))));
   const whole = project                    ;
-  const kit = whole.species !== undefined && whole.moves !== undefined ? battleKitOf(whole           ) : null;
+  const kit = whole.species !== undefined && whole.moves !== undefined ? battleKitOf(whole           , rules) : null;
   if (data.battle !== undefined) why.push(...battleProblems(data.battle, kit));
   const story = mergedStory(map, storyOf(map));
   const progress = loadStory(data.story, story, why);
@@ -223,6 +240,10 @@ export function loadGame(data         , project                                 
     events: [],
     watch,
     tuning,
+    rules,
+    rulebook,
+    ...(difficulty === undefined ? {} : { difficulty }),
+    ...(staging === undefined ? {} : { staging }),
     encounters: { ...setup, rng: typeof data.encounterRng === 'number' ? data.encounterRng : setup.seed },
     party: (data.party ?? [])                      ,
     storage: (data.storage ?? [])                        ,

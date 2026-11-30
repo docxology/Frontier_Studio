@@ -3,6 +3,11 @@
   "default": "starter",
   "games": [
     {
+      "id": "cairnpost",
+      "name": "Cairnpost",
+      "path": "games/cairnpost/"
+    },
+    {
       "id": "saltwrack",
       "name": "Saltwrack",
       "path": "games/saltwrack/"

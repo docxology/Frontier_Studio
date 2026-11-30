@@ -162,6 +162,12 @@ export function snapHue(plan             , h        , sig        , span        )
   return wrap360(target);
 }
 
+/** What a thing needs of its region to take the region's palette: the optional `order` and `mist` of a region record. */
+                                
+                               
+                             
+ 
+
 const DERIVED = new WeakMap                                                  ();
 
 /**
@@ -170,7 +176,7 @@ const DERIVED = new WeakMap                                                  ();
  * otherwise a copy carrying the plan, memoized so a view asking per tile allocates nothing
  * after the first time.
  */
-export function withPalette(p              , region                                                              )               {
+export function withPalette(p              , region               )               {
   if (region.order === undefined && region.mist === undefined) return p;
   const plan = planFor(region);
   if (plan === null) return p;

@@ -15,7 +15,7 @@ import { requestDeed } from './deeds.js';
 
 /** Keeps `creature`. Changes nothing and says why when the party and storage are both full. */
 export function applyCapture(state           , creature          , at                                            )                {
-  const placed = addCreature({ party: state.party, storage: state.storage }, creature);
+  const placed = addCreature({ party: state.party, storage: state.storage }, creature, state.rules.partySize);
   if (!placed.ok) return { ok: false, reason: placed.reason };
   const first = knowledgeOf(state.knowledge, creature.species).level !== 'captured' && knowledgeOf(state.knowledge, creature.species).level !== 'mastered';
   state.party = placed.roster.party;

@@ -3,11 +3,13 @@
 // settings, keep the music scheduled, and offer an offline check of any cue. Everything the
 // page supplies comes in through `env`, so a Node test can drive it.
 
+                                                    
                                                         
                                                  
-import { renderCue,                                          } from './check.js';
+import { renderCue, renderTune,                                                            } from './check.js';
 import { soundFor } from './reveal.js';
 import { createAudioEngine,                                         } from './engine.js';
+import { tuneForRegionMusic } from './score.js';
 
                            
                          
@@ -15,6 +17,8 @@ import { createAudioEngine,                                         } from './en
                                                                               
                                                                         
                                        
+                                                                                                                                                                                                                    
+                                                                     
                                                                                                                                    
                                                                                                  
                                                   
@@ -30,6 +34,8 @@ import { createAudioEngine,                                         } from './en
                                
                                                               
                                                
+                                                                                                                                                        
+                                                         
                                                                                                           
                                                                                          
  
@@ -58,7 +64,7 @@ export function installAudio(env          )            {
   };
   const wake = () => {
     if (engine) return engine.unlock();
-    engine = createAudioEngine(env.createContext());
+    engine = createAudioEngine(env.createContext(), { tuneFor: region => tuneForRegionMusic(region, env.regionMusic?.(region)) });
     engine.unlock();
     apply();
     engine.subscribe(env.bus);
@@ -77,5 +83,6 @@ export function installAudio(env          )            {
     engine: () => engine,
     state: () => engine?.soundState() ?? null,
     audioCheck: cue => renderCue(cue, env.createOffline),
+    audioCheckRegion: region => renderTune(tuneForRegionMusic(region, env.regionMusic?.(region)), env.createOffline),
   };
 }

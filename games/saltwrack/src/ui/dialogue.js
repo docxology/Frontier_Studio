@@ -5,7 +5,7 @@
 // Input is its own tiny type rather than `Intent`: the player pressing a
 // confirm key is `{ advance: true }`. Holding the key counts once.
 
-                                            
+import { look } from './look.js';
 import { GLYPH_H, LINE_HEIGHT } from '../render/font.js';
                                                 
 import { drawLines, fillRect, measureLines, wrapText,                 } from '../render/text.js';
@@ -22,9 +22,6 @@ export const TYPE_RATE = 40;
 export const PAGE_LINES = 3;
 const MARGIN = 4;
 const PADDING = 4;
-const PANEL      = [0.07, 0.08, 0.12];
-const EDGE      = [0.85, 0.87, 0.92];
-const INK      = [0.96, 0.96, 0.92];
 
                            
                                         
@@ -99,6 +96,7 @@ export function dialogueRect(frameWidth        , frameHeight        )           
 export function drawDialogue(frame       , d          )                    {
   if (d.closed) return null;
   const r = dialogueRect(frame.width, frame.height);
+  const { edge: EDGE, panel: PANEL, ink: INK } = look();
   fillRect(frame, r.x, r.y, r.width, r.height, EDGE);
   fillRect(frame, r.x + 1, r.y + 1, r.width - 2, r.height - 2, PANEL);
   const lines = d.pages[d.page] ;

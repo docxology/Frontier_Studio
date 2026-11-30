@@ -60,6 +60,8 @@ import { SHIMMER, cueByName, expandCue, expandTunePass, tuneForRegion,          
                               
                                                                                              
                          
+                                                                                                                                                                                                           
+                                              
  
 
                               
@@ -91,9 +93,11 @@ import { SHIMMER, cueByName, expandCue, expandTunePass, tuneForRegion,          
                     
  
 
-const SFX_LEVEL = 0.8;
-const MUSIC_LEVEL = 0.5;
-const SHIMMER_LEVEL = 0.6;
+export const SFX_LEVEL = 0.8;
+export const MUSIC_LEVEL = 0.5;
+export const SHIMMER_LEVEL = 0.6;
+/** The seed of the one second of white noise every noise voice reads, so every run (and every render to a file) sounds the same. */
+export const NOISE_SEED = 0x2545f491;
 
 /** A parameter that moves in straight lines to its targets, and knows where it is on the way. */
                                                                                            
@@ -111,6 +115,7 @@ export function createAudioEngine(ctx                  , options                
   const leadIn = options.leadIn ?? 0.02;
   const lookahead = options.lookahead ?? 1.5;
   const fade = options.fade ?? 1;
+  const tuneFor = options.tuneFor ?? tuneForRegion;
   const limiter = createRateLimiter();
 
   const master = ctx.createGain();
@@ -148,7 +153,7 @@ export function createAudioEngine(ctx                  , options                
     // One second of white noise from a fixed generator, so every run sounds the same.
     const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = buffer.getChannelData(0);
-    let seed = 0x2545f491;
+    let seed = NOISE_SEED;
     for (let i = 0; i < data.length; i++) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       data[i] = seed / 0x80000000 - 1;
@@ -271,7 +276,7 @@ export function createAudioEngine(ctx                  , options                
       if (m) {
         if (music) fadeOut(music);
         music = null;
-      } else if (region !== null) startMusic(tuneForRegion(region));
+      } else if (region !== null) startMusic(tuneFor(region));
     },
     cue(name) {
       const cue = cueByName(name);
@@ -282,7 +287,7 @@ export function createAudioEngine(ctx                  , options                
     enterRegion(next) {
       region = next;
       if (muted) return;
-      const tune = tuneForRegion(next);
+      const tune = tuneFor(next);
       if (music?.tune === tune) return;
       if (music) fadeOut(music);
       startMusic(tune);

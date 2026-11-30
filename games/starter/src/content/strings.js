@@ -10,7 +10,7 @@
 // invent no ids. Missing keys are information (`missingStrings`); keys that match nothing
 // are problems (`checkStrings`), because they are translations of text that is gone.
 
-import { challengerLineKey, entityTextKey, itemDescriptionKey, itemNameKey, lookup, moveNameKey, regionKey, speciesNameKey,                   taskNameKey } from '../core/textkeys.js';
+import { challengerLineKey, difficultyNameKey, entityTextKey, isInterfaceKey, itemDescriptionKey, itemNameKey, lookup, moveNameKey, regionKey, speciesNameKey,                   taskHintKey, taskNameKey } from '../core/textkeys.js';
                                                      
 
                                                        
@@ -91,8 +91,10 @@ export function stringKeys(project         , maps                               
     out.push({ key: itemNameKey(i.id), text: i.name });
     if (typeof i.description === 'string' && i.description !== '') out.push({ key: itemDescriptionKey(i.id), text: i.description });
   }
+  for (const d of project.difficulties ?? []) out.push({ key: difficultyNameKey(d.id), text: d.name });
   for (const t of project.tasks ?? []) {
     out.push({ key: taskNameKey(t.id), text: t.name });
+    if (typeof t.hint === 'string' && t.hint !== '') out.push({ key: taskHintKey(t.id), text: t.hint });
     sayEntries(t.done, `tasks.${t.id}.done`, out);
   }
   for (const e of project.events ?? []) sayEntries(e.steps, `events.${e.id}.steps`, out);
@@ -145,13 +147,20 @@ export function missingStrings(project         , maps                           
   });
 }
 
-/** The keys in each supplied table that match no text in the project: stale translations. */
-export function staleStrings(project         , maps                                   , tables              )                                                        {
+/**
+ * The keys in each supplied table that match no text in the project and are not words of the engine's
+ * interface: stale translations. A table may hold interface keys (Q-08); with `interfaceKeys` (the exact
+ * list, `interfaceKeys()` of src/ui/strings.ts) a misspelt one is stale, and without it any key in an
+ * interface namespace (`isInterfaceKey`) is let through.
+ */
+export function staleStrings(project         , maps                                   , tables              , interfaceKeys                      )                                                        {
   const known = new Set(stringKeys(project, maps).map(e => e.key));
   const out                                      = [];
-  for (const [language, table] of Object.entries(tables)) for (const key of Object.keys(table)) if (!known.has(key)) out.push({ language, key });
+  for (const [language, table] of Object.entries(tables)) for (const key of Object.keys(table)) if (!known.has(key) && !isInterface(key, interfaceKeys)) out.push({ language, key });
   return out;
 }
+
+const isInterface = (key        , exact                                 )          => (exact === undefined ? isInterfaceKey(key) : exact.has(key));
 
 /** Problems with the `languages` field that the schema's shape check cannot see. */
 export function languageProblems(project                                    )            {
@@ -167,10 +176,11 @@ export function languageProblems(project                                    )   
 /**
  * Problems with the string tables a caller supplies, each with a path such as `strings/es.json#species.x.name`:
  * a listed language with no table, a table for a language the project does not list (or for its default),
- * a value that is not text, and every key that matches nothing (a stale translation). Missing keys are not
- * problems; see `missingStrings`.
+ * a value that is not text, and every key that matches nothing (a stale translation). A table may also hold
+ * words of the engine's interface (`pause.title`; see `interfaceKeys`). Missing keys are not problems; see
+ * `missingStrings` and `missingInterfaceStrings` (src/ui/strings.ts).
  */
-export function checkStrings(project         , maps                                   , tables                                   )            {
+export function checkStrings(project         , maps                                   , tables                                   , interfaceKeys                      )            {
   const problems            = [...languageProblems(project)];
   const { default: main, others } = languagesOf(project);
   for (const language of others) if (!isObject(tables[language])) problems.push({ path: `strings/${language}.json`, message: `the project lists the language '${language}' but supplies no table for it` });
@@ -186,7 +196,7 @@ export function checkStrings(project         , maps                             
     }
     for (const [key, value] of Object.entries(table)) {
       if (typeof value !== 'string') problems.push({ path: `${file}#${key}`, message: 'a translation is text' });
-      if (!known.has(key)) problems.push({ path: `${file}#${key}`, message: 'stale translation: no text in the project has this key' });
+      if (!known.has(key) && !isInterface(key, interfaceKeys)) problems.push({ path: `${file}#${key}`, message: 'stale translation: no text in the project, and no word of the interface, has this key' });
     }
   }
   return problems;

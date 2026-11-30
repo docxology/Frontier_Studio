@@ -47,6 +47,8 @@ export function projectName(value         )         {
                                                       
                                                                                                         
                                                   
+                                                                                                                                                                                         
+                                                                                                             
                                                                                                                                                   
                                                                                                           
                                                                                               
@@ -115,12 +117,14 @@ export function createProjectStore(initial         , generators                 
   // Map files count as part of what is saved, so painting a tile marks the project unsaved.
   const mapsText = () => serialiseProject(maps);
   let savedMaps = mapsText();
+  const stringsText = () => serialiseProject(strings);
+  let savedStrings = stringsText();
 
   return {
     get value() { return value; },
     get problems() { return problems; },
     get valid() { return problems.length === 0; },
-    get dirty() { return serialiseProject(value) !== saved || mapsText() !== savedMaps || changedArtFiles(art, provenance, artBaseline.art, artBaseline.provenance).length > 0; },
+    get dirty() { return serialiseProject(value) !== saved || mapsText() !== savedMaps || stringsText() !== savedStrings || changedArtFiles(art, provenance, artBaseline.art, artBaseline.provenance).length > 0; },
     get name() { return projectName(value); },
     project: () => (problems.length === 0 ? (value           ) : null),
     get maps() { return maps; },
@@ -134,10 +138,15 @@ export function createProjectStore(initial         , generators                 
       open(next);
       saved = serialiseProject(value);
       savedMaps = mapsText();
+      savedStrings = stringsText();
       notify();
     },
     update(fn) {
       set(fn(value));
+      notify();
+    },
+    updateStrings(fn) {
+      strings = fn(strings);
       notify();
     },
     updateMaps(fn) {
@@ -168,6 +177,7 @@ export function createProjectStore(initial         , generators                 
       artBaseline = { art, provenance };
       saved = serialiseProject(value);
       savedMaps = mapsText();
+      savedStrings = stringsText();
       notify();
     },
     serialise: () => serialiseProject(value),

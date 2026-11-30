@@ -9,6 +9,7 @@ import { effectiveness } from './elements.js';
 import { attemptCapture } from './capture.js';
 import { itemRefusal, useBattleItem } from './battle-items.js';
                                            
+                                          
 // One line: the export tool follows single-line imports only.
 import { gainExperience, experienceAward, DEFAULT_YIELD, moveDetails, statsOf,                                                                  } from './creature.js';
 
@@ -40,6 +41,8 @@ export const RUN_BONUS = 15;
                                    
                                                                                                                                            
                                        
+                                                                                                                                                                                
+                                                                                                       
  
 
                              
@@ -302,13 +305,14 @@ function settle(w      , actor        )       {
 
 /** Experience for a fallen opponent's creature, split evenly (at least 1 each) among the standing creatures that faced it. */
 function award(w      , fallen          )       {
-  const total = experienceAward(speciesOf(w.data, fallen.species).yield ?? DEFAULT_YIELD, fallen.level);
+  const base = experienceAward(speciesOf(w.data, fallen.species).yield ?? DEFAULT_YIELD, fallen.level);
+  const total = Math.floor((base * (w.data.rules?.experienceGain ?? 100)) / 100);
   const sharers = w.fought.filter(i => isAlive(w.parties[0] [i] ));
   if (sharers.length === 0) return;
   const each = Math.max(1, Math.floor(total / sharers.length));
   for (const i of sharers) {
     const c = w.parties[0] [i] ;
-    const gain = gainExperience(c, speciesOf(w.data, c.species), each, w.data.moves);
+    const gain = gainExperience(c, speciesOf(w.data, c.species), each, w.data.moves, w.data.rules);
     w.parties[0] [i] = gain.creature;
     w.events.push({
       type: 'experience', index: i, amount: each, experience: gain.creature.experience, level: gain.creature.level,
@@ -334,7 +338,7 @@ function tryCapture(w      )       {
   const species = speciesOf(w.data, foe.species);
   const a = attemptCapture({
     vigor: foe.vigor, maxVigor: maxVigor(w, 1), creatureHue: species.hue, lensHue: w.data.lensHue ?? null, familiarity: w.data.knowledge?.[foe.species] ?? 0, shift: w.lensShift,
-  }, () => roll(w));
+  }, () => roll(w), w.data.rules?.capture);
   w.lensShift = 0;
   w.events.push({ type: 'capture-attempt', species: foe.species, odds: a.odds, roll: a.roll, success: a.success });
   if (a.success) {
@@ -386,7 +390,9 @@ function useMove(w      , side        , action        )       {
     const defence = stagedStat(defender.guard, w.stages[foe].guard);
     const multiplier100 = Math.round(effectiveness(move.hue, speciesOf(w.data, target.species).hue) * 100);
     const spread = 90 + Math.floor(roll(w) * 11);
-    const raw = Math.max(1, Math.floor((baseDamage(move.power, user.level, attack, defence) * spread * multiplier100) / 10000));
+    const plain = Math.max(1, Math.floor((baseDamage(move.power, user.level, attack, defence) * spread * multiplier100) / 10000));
+    // The opposing side's hits are scaled by the game's rule (100 percent leaves them as they are).
+    const raw = side === 1 && w.data.rules !== undefined ? Math.max(1, Math.floor((plain * w.data.rules.foeDamage) / 100)) : plain;
     dealt = Math.min(raw, target.vigor);
     setCreature(w, foe, { ...target, vigor: target.vigor - dealt });
     w.events.push({

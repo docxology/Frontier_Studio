@@ -3,10 +3,11 @@
 // or overlays.ts. The playtest page (index.ts) hands in a port and hooks four calls into its loop.
 
                                                         
-import { createFrame,                       } from '../../render/frame.js';
-import { drawChaseHud, drawHud } from '../../render/hud.js';
+import { createFrame,            } from '../../render/frame.js';
+                                                      
 import { REPLAY_DT } from '../../sim/replay.js';
-import { VIEW_ORDER, nextView, viewNamed,                               } from '../../sim/state.js';
+                                                              
+import { VIEW_ORDER, nextView, tileView, viewInfo, viewNamed } from '../../sim/view.js';
 import { drawOverlays, isOverlayName, OVERLAY_LABELS, OVERLAY_NAMES,                  } from './overlays.js';
 import {
   brushTiles, checkRecordingText, checkTimeScale, clientToFrame, fillExploration, framePixelToTile, lineTiles, orThrow,
@@ -27,12 +28,11 @@ import { MAX_LEVEL } from '../../rules/creature.js';
                                                                                     
                                        
                             
-                                                                       
+                                 
                            
+                                                                                                                         
+                                                                               
  
-
-/** What the picker calls each view. */
-const VIEW_NAMES                                     = { topdown: 'Top-down', chase: 'Chase', firstperson: 'First person' };
 
                                                                           
 
@@ -179,7 +179,7 @@ export function createToolsPanel(port              )             {
   let sideChoice                    = 'next';
   const sidePick = el('select');
   sidePick.setAttribute('aria-label', 'The second view');
-  for (const [value, text] of [['next', 'Next in the cycle'], ...VIEW_ORDER.map(v => [v, VIEW_NAMES[v]]         )]         ) {
+  for (const [value, text] of [['next', 'Next in the cycle'], ...VIEW_ORDER.map(v => [v, viewInfo(v).label]         )]         ) {
     const option = el('option');
     option.value = value;
     option.textContent = text;
@@ -205,7 +205,7 @@ export function createToolsPanel(port              )             {
   // Recording
   const recording = section('Recording');
   const recordButton = button('Record', () => { try { port.startRecording(); say('Recording from the start of the game. Walk, then stop.'); } catch (e) { say(e instanceof Error ? e.message : String(e)); } port.redraw(); });
-  const stopButton = button('Stop', () => { try { lastRecording = port.stopRecording(); say('Recording stopped; download it below.'); } catch (e) { say(e instanceof Error ? e.message : String(e)); } port.redraw(); });
+  const stopButton = button('Stop', () => { try { lastRecording = port.stopRecording(); const check = checkRecordingText(need().project, port.maps(), lastRecording); port.recorded?.({ steps: check.steps, matched: check.matched }); say(`Recording stopped. ${check.message} Download it below.`); } catch (e) { say(e instanceof Error ? e.message : String(e)); } port.redraw(); });
   const downloadButton = button('Download recording', () => {
     if (lastRecording === null) return;
     const url = URL.createObjectURL(new Blob([lastRecording], { type: 'application/json' }));
@@ -228,6 +228,7 @@ export function createToolsPanel(port              )             {
       if (port.recording()) return say('Stop the recording before loading another.');
       const result = checkRecordingText(g.project, port.maps(), text);
       say(result.message);
+      if (result.ran) port.recorded?.({ steps: result.steps, matched: result.matched });
       if (result.state) { port.replaceState(result.state); port.redraw(); }
     }).catch(error => say(error instanceof Error ? error.message : String(error)));
   });
@@ -339,8 +340,9 @@ export function createToolsPanel(port              )             {
   // Clicks on the main canvas. Mouse and pen only: touch is the walking pad's.
   const tileAt = (e              )                                  => {
     const g = port.game();
-    if (!g || g.state.view !== 'topdown') return null;
-    const frame = port.view('topdown').frame;
+    const tiles = tileView();
+    if (!g || tiles === null || g.state.view !== tiles) return null;
+    const frame = port.view(tiles).frame;
     const p = clientToFrame(port.canvas.getBoundingClientRect(), frame, e.clientX, e.clientY);
     return p && framePixelToTile(g.state, frame, p.x, p.y);
   };
@@ -482,9 +484,8 @@ export function createToolsPanel(port              )             {
       if (!sideFrame || sideFrame.width !== v.frame.width || sideFrame.height !== v.frame.height) sideFrame = createFrame(v.frame.width, v.frame.height);
       const options = { reducedMotion: port.reducedMotion() };
       v.draw(state, sideFrame, options);
-      if (other === 'firstperson') drawHud(sideFrame, state, options);
-      else if (other === 'chase') drawChaseHud(sideFrame, state, options);
-      else drawOverlays(sideFrame, state, overlays, { view: 'topdown' });
+      if (viewInfo(other).family === 'map') drawOverlays(sideFrame, state, overlays, { view: other });
+      else v.hud?.(sideFrame, state, options);
       if (sideCanvas.width !== sideFrame.width || sideCanvas.height !== sideFrame.height) {
         sideCanvas.width = sideFrame.width;
         sideCanvas.height = sideFrame.height;

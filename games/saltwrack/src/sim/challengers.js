@@ -12,6 +12,7 @@
 // one on the event (or from `challengeOf`). Everything here is driven by the step and the state.
 
 import { blockedByEntity,                                                 } from '../world/entities.js';
+import { eyeZ, stopsSight } from '../world/heights.js';
 import { inBounds, solidAt } from '../world/map.js';
 import { getFlag, setFlag } from './flags.js';
 import { isBusy, noteFlag } from './script.js';
@@ -67,17 +68,22 @@ function facingTile(facing        )                            {
   return DIRECTIONS[quarter] ;
 }
 
-/** True when the entity sees tile (px, py): in a straight line along its facing, within `sight` tiles, nothing solid between. */
+/**
+ * True when the entity sees tile (px, py): in a straight line along its facing, within `sight` tiles, nothing solid between
+ * and nothing that would stop the view of an eye on the entity's own ground (`stopsSight`, src/world/heights.ts, the rule the
+ * player's sight uses), so a wall taller than the eye and a cliff hide the player from it. A map without heights is as it was.
+ */
 export function seesTile(state           , entity        , sight        , px        , py        )          {
   const [dx, dy] = facingTile(entity.facing);
   const ex = Math.floor(entity.x);
   const ey = Math.floor(entity.y);
+  const eye = eyeZ(state.map, ex, ey);
   for (let d = 1; d <= sight; d++) {
     const x = ex + dx * d;
     const y = ey + dy * d;
     if (!inBounds(state.map, x, y)) return false;
     if (x === px && y === py) return true;
-    if (solidAt(state.map, x, y) || blockedByEntity(state.entities, x, y)) return false;
+    if (solidAt(state.map, x, y) || stopsSight(state.map, x, y, eye) || blockedByEntity(state.entities, x, y)) return false;
   }
   return false;
 }

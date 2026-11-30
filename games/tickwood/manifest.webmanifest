@@ -1,0 +1,30 @@
+{
+  "name": "Tickwood",
+  "short_name": "Tickwood",
+  "description": "Tickwood is a creature-collecting adventure in a forest that grew over a machine: its trees are pylons and geartrees, its moss is the only living thing, and a great wheel in the east, the Escapement, has stopped. You are a winder's apprentice with a tuning lens, and you wake the machine by bringing colour back to seven regions on five maps and winning three seals from three shrines, each of which keeps its answer in a different view. It is the showcase game of Frontier Studio, with twelve creatures, Spanish and French translations, its own tile art and a recording of the whole game in each of the three views.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

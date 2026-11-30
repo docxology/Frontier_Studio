@@ -5,6 +5,8 @@
 // `EntityDef` is the stored form (a tile, a compass word); `Entity` is the live form the
 // game state holds (a world position, a facing in radians). The map file stores defs.
 
+import * as trig from '../core/trig.js';
+
                                                          
 
 /** Facing in radians for each compass word: 0 is east and a quarter turn is south (y grows downward), as for the player. */
@@ -56,6 +58,8 @@ export const ENTITY_KINDS = ['sign', 'person', 'item', 'creature', 'door']      
                            
                                                                         
                                         
+                                                                                                                                                       
+                           
                                                                                                                                
                             
                                                           
@@ -75,6 +79,12 @@ export const ENTITY_KINDS = ['sign', 'person', 'item', 'creature', 'door']      
                                               
                                                                                              
                               
+                                                                                                  
+                        
+                                                                                                                                               
+                 
+                                                                                                                                                                     
+                 
  
 
 /** Kinds that do not block walking unless the map says they do. */
@@ -94,6 +104,7 @@ export function createEntity(def           )         {
     sprite: def.sprite ?? def.kind,
     interact: def.interact ? { text: def.interact.text } : null,
     ...(def.script !== undefined || def.challenger !== undefined ? { scripted: true } : {}),
+    ...(def.opens === true ? { opens: true          } : {}),
   };
 }
 
@@ -101,7 +112,7 @@ export const createEntities = (defs                       = [])           => def
 
 /** True when a blocking entity stands on the tile (tx, ty). */
 export const blockedByEntity = (entities                   , tx        , ty        )          =>
-  entities.some(e => e.blocks && Math.floor(e.x) === tx && Math.floor(e.y) === ty);
+  entities.some(e => e.blocks && e.open !== true && Math.floor(e.x) === tx && Math.floor(e.y) === ty);
 
 /** True when a body of radius r centred on (x, y) overlaps a blocking entity's tile. The same corner test the walls use. */
 export const entityBlocks = (entities                   , x        , y        , r        )          =>
@@ -111,7 +122,7 @@ export const entityBlocks = (entities                   , x        , y        , 
   blockedByEntity(entities, Math.floor(x + r), Math.floor(y + r));
 
 /** Whether the player can interact with an entity. The one place later fields (scripts, visibility) plug in. */
-export const isInteractable = (e        )          => e.interact !== null || e.scripted === true;
+export const isInteractable = (e        )          => e.interact !== null || e.scripted === true || e.opens === true;
 
 /** How far from the player's middle to an entity's middle an interaction reaches, in tiles. A player standing against a tile is 0.8 from its middle. */
 export const INTERACT_REACH = 1.5;
@@ -124,8 +135,8 @@ export const INTERACT_WIDTH = 0.5;
  * the facing line. Defined once here so all three views, the step and the markers agree.
  */
 export function interactionTarget(entities                   , player                                                                    , reach = INTERACT_REACH)                {
-  const fx = Math.cos(player.angle);
-  const fy = Math.sin(player.angle);
+  const fx = trig.cos(player.angle);
+  const fy = trig.sin(player.angle);
   let best                = null;
   let bestDistance = Infinity;
   for (const e of entities) {
@@ -135,7 +146,7 @@ export function interactionTarget(entities                   , player           
     const ahead = dx * fx + dy * fy;
     const aside = Math.abs(dx * fy - dy * fx);
     if (ahead <= 0 || aside > INTERACT_WIDTH) continue;
-    const distance = Math.hypot(dx, dy);
+    const distance = trig.length(dx, dy);
     if (distance <= reach && distance < bestDistance) {
       best = e;
       bestDistance = distance;

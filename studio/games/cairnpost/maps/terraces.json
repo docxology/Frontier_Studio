@@ -1,0 +1,382 @@
+{
+  "format": 1,
+  "name": "terraces",
+  "width": 22,
+  "height": 16,
+  "tileset": "cairnpost",
+  "regions": [
+    {
+      "name": "The Terraces",
+      "hue": 205,
+      "order": {
+        "mode": "clockwise"
+      },
+      "mist": {
+        "hue": 205,
+        "strength": 0.12
+      },
+      "sky": {
+        "top": [
+          0.3,
+          0.46,
+          0.7
+        ],
+        "horizon": [
+          0.74,
+          0.86,
+          0.92
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x19 1 0x2",
+      "0x4 3x13 0x2 1 0x2",
+      "0x4 3x13 0x2 1 0x2",
+      "0x4 3x13 0x2 1 0x2",
+      "1x4 3x13 1x4 0",
+      "0x4 3x13 0x3 1 0",
+      "0x20 1 0",
+      "0x20 1 0",
+      "0x6 4x3 0x10 1x3",
+      "0x6 4x4 0x12",
+      "0x22",
+      "0x22"
+    ],
+    "objects": [
+      "5x22",
+      "5 255x12 5 255x3 5 255x3 5",
+      "5 255x9 5 255x6 5 255x3 5",
+      "5 255x16 5 255x3 5",
+      "5 255x2 5x3 11 5x3 12 5x3 13 5x3 255 6 255 5",
+      "5 255x2 5 255x13 5 255x3 5",
+      "5 255x2 5 255x13 5 255x3 5",
+      "5 255x2 5 255x13 5 255x3 5",
+      "255x21 5",
+      "5 255x2 5 255x13 5 255x3 5",
+      "5 255x2 5x15 255x3 5",
+      "5 255x16 5 255x3 5",
+      "5 255x16 5 255x4",
+      "5 255x14 5 255 5 255x3 5",
+      "5 255x13 5 255x2 5 255x3 5",
+      "5x22"
+    ],
+    "collision": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ],
+    "regions": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ],
+    "encounters": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ]
+  },
+  "entities": [
+    {
+      "id": "hall-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 4,
+      "y": 6,
+      "facing": "east",
+      "interact": {
+        "text": "THE LISTENING HALL. Strike the plates in the old order: star, then bell, then leaf. Each plate answers to the picture painted on the wall behind it. A wrong note and the hall forgets what it has heard."
+      }
+    },
+    {
+      "id": "plate-star",
+      "kind": "plate",
+      "sprite": "plate",
+      "x": 10,
+      "y": 5,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "murals-done"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The plate is still warm from its note. The gate to the east stands open."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "seq",
+            "op": "==",
+            "value": 0
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "seq",
+              "value": 1
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A clear, high note. The hall remembers it."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "seq",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A sour note. The hall falls silent and forgets."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plate-bell",
+      "kind": "plate",
+      "sprite": "plate",
+      "x": 6,
+      "y": 5,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "murals-done"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The plate is still warm from its note. The gate to the east stands open."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "seq",
+            "op": "==",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "seq",
+              "value": 2
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A round, low note. The hall holds it with the first."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "seq",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A sour note. The hall falls silent and forgets."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plate-leaf",
+      "kind": "plate",
+      "sprite": "plate",
+      "x": 14,
+      "y": 5,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "murals-done"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The plate is still warm from its note. The gate to the east stands open."
+              ]
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "seq",
+            "op": "==",
+            "value": 2
+          },
+          "steps": [
+            {
+              "do": "set",
+              "flag": "seq",
+              "value": 3
+            },
+            {
+              "do": "set",
+              "flag": "murals-done"
+            },
+            {
+              "do": "hide",
+              "entity": "terrace-gate"
+            },
+            {
+              "do": "deed",
+              "kind": "glimpse",
+              "place": {
+                "x": 19,
+                "y": 4
+              },
+              "radius": 4,
+              "amount": 0.5
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A soft, green note, and the three sound together. Somewhere east a bar slides back, and the lamp at the terrace head shows through the gap."
+              ]
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "set",
+              "flag": "seq",
+              "value": 0
+            },
+            {
+              "do": "say",
+              "pages": [
+                "A sour note. The hall falls silent and forgets."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "terrace-gate",
+      "kind": "gate",
+      "sprite": "gate",
+      "x": 17,
+      "y": 8,
+      "facing": "east",
+      "interact": {
+        "text": "A gate of old planks across the hall's east gap. It will not move for a hand, only for a sound."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 0,
+      "y": 8,
+      "to": {
+        "map": "lowpost",
+        "x": 19,
+        "y": 8,
+        "facing": "west"
+      }
+    },
+    {
+      "x": 21,
+      "y": 12,
+      "to": {
+        "map": "stair",
+        "x": 1,
+        "y": 12,
+        "facing": "east"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ]
+  }
+}

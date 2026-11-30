@@ -6,17 +6,21 @@
 // in model.ts, tested in Node.
 
                                                                 
+import {                 graphCounts, storyGraph } from './graph.js';
+import { graphLegend, renderGraph } from './graphView.js';
 import {
   COMPARES, STEP_KINDS, STEP_ORDER, TRIGGER_KINDS, TRIGGER_ORDER,
                                                                                                               
   addCase, addCondition, addStep, baseOf, createEntityScript, createEvent, createFlag, createTask, crossReferences, deleteEntityScript, deleteEvent, deleteFlag, deleteTask,
   eventLoc, isLeaf, moveCase, moveStep, optionsFor, parseLoc, pathText, problemLines, readEntities, readEvents, readFlags, readTasks, removeCase, removeCondition,
-  removeStep, renameEvent, renameFlag, sameSelection, scriptLoc, selectionFor, setCondition, setEventMap, setFlagInitial, setFlagKind, setLeaf, setStepField,
+  removeStep, renameEvent, renameFlag, sameSelection, scriptLoc, selectionFor, setBeaconPart, beaconParts, beaconLeaf, setCondition, setEventMap, setFlagInitial, setFlagKind, setLeaf, setStepField,
   setStepKind, setTaskField, setTriggerField, setTriggerKind, startMapOf, storyContext, storyWarnings, taskLoc, unwrapCondition, wrapCondition,
 } from './model.js';
 
                    
                              
+                                                                                                       
+                            
                                                                                               
                
  
@@ -152,7 +156,7 @@ function mountStory(host             , ctx                 )             {
       case 'choice': return selectOf(spec.choices ?? [], current, commit, path, spec.optional ? '(none)' : undefined);
       case 'entity':
       case 'species':
-      case 'map': return selectOf(optionsFor(spec.type, c), current, commit, path, '');
+      case 'map': return selectOf(optionsFor(spec.type, c), current, commit, path, spec.optional ? (spec.type === 'map' ? '(the map being played)' : '(none)') : '', current !== '' && !c.maps.includes(current) ? { [current]: `${current} (no such map)` } : {});
       case 'integer':
       case 'number': {
         const input = el('input');
@@ -189,7 +193,7 @@ function mountStory(host             , ctx                 )             {
       const none = el('div', 'story-cond');
       none.dataset.path = at;
       none.tabIndex = -1;
-      none.append(el('span', 'dim', required ? 'No condition: this is required.' : 'No condition: it always holds.'), button('Add a condition', () => attempt(at, () => addCondition(store, loc)), 'story-small'));
+      none.append(el('span', 'dim', required ? 'No condition: this is required.' : 'No condition: it always holds.'), button('Add a condition', () => attempt(at, () => addCondition(store, loc)), 'story-small'), button('Add a beacon condition', () => attempt(at, () => addCondition(store, loc, beaconLeaf())), 'story-small', 'A condition that holds once a beacon is lit, on a map you choose'));
       box.append(none);
       return box;
     }
@@ -209,6 +213,20 @@ function mountStory(host             , ctx                 )             {
         const value = textInput(c.value === undefined ? '' : String(c.value), (v) => attempt(`${where}.value`, () => setLeaf(store, nodeLoc, { value: v })), `${where}.value`, 'true');
         value.size = 6;
         row.append(flag, op, value);
+        const beacon = beaconParts(c.flag);
+        if (beacon) {
+          // A beacon of a tile, on a map: its column, row and map as fields (they rewrite the name above).
+          const known = context(nodeLoc).maps;
+          const num = (key           , label        ) => {
+            const input = textInput(String(beacon[key]), (v) => attempt(`${where}.${key}`, () => setBeaconPart(store, nodeLoc, { [key]: v })), `${where}.${key}`, label);
+            input.size = 3;
+            return input;
+          };
+          const mapSelect = selectOf(known, beacon.map ?? '', (v) => attempt(`${where}.map`, () => setBeaconPart(store, nodeLoc, { map: v === '' ? null : v })), `${where}.map`, '(the map being played)', beacon.map !== null && !known.includes(beacon.map) ? { [beacon.map]: `${beacon.map} (no such map)` } : {});
+          const beaconRow = el('div', 'story-cond-row story-beacon');
+          beaconRow.append(el('span', 'dim', 'Beacon at'), field('Column', num('x', 'column')), field('Row', num('y', 'row')), field('Map', mapSelect));
+          row.append(beaconRow);
+        }
         tools.append(...wrapTools(['all', 'any', 'not']));
         if (removable) tools.append(button('Remove', remove, 'story-small', 'Remove this condition'));
       } else if (typeof c === 'object' && c !== null && 'not' in c) {
@@ -229,7 +247,7 @@ function mountStory(host             , ctx                 )             {
         wrap.append(row);
         const kids = el('div', 'story-cond-kids');
         children.forEach((child, i) => kids.append(node({ ...nodeLoc, path: [...nodeLoc.path, key, i] }, child, false)));
-        kids.append(button('Add a condition', () => attempt(where, () => addCondition(store, nodeLoc)), 'story-small'));
+        kids.append(button('Add a condition', () => attempt(where, () => addCondition(store, nodeLoc)), 'story-small'), button('Add a beacon condition', () => attempt(where, () => addCondition(store, nodeLoc, beaconLeaf())), 'story-small', 'A condition that holds once a beacon is lit, on a map you choose'));
         wrap.append(kids);
         return wrap;
       }
@@ -373,6 +391,7 @@ function mountStory(host             , ctx                 )             {
     const panel = el('div', 'story-panel');
     panel.append(el('h2', '', `Task: ${row.name || id}`), el('p', 'dim', `id ${id}. Done once, the first time its condition holds; then its steps run.`));
     panel.append(field('Name', textInput(row.name, (v) => attempt(`${base}.name`, () => setTaskField(store, id, 'name', v)), `${base}.name`)));
+    panel.append(field('Hint', textInput(row.hint ?? '', (v) => attempt(`${base}.hint`, () => setTaskField(store, id, 'hint', v)), `${base}.hint`, '(none)'), 'One line the journal shows while the task is open, to say what to do next.'));
     const listId = `story-regions-${listCounter++}`;
     const dl = el('datalist');
     dl.id = listId;
@@ -380,6 +399,8 @@ function mountStory(host             , ctx                 )             {
     const region = el('span', 'story-inline');
     region.append(textInput(row.region ?? '', (v) => attempt(`${base}.region`, () => setTaskField(store, id, 'region', v)), `${base}.region`, '(none)', listId), dl);
     panel.append(field('Region', region));
+    const known = context(loc).maps;
+    panel.append(field('Map', selectOf(known, row.map ?? '', (v) => attempt(`${base}.map`, () => setTaskField(store, id, 'map', v === '' ? null : v)), `${base}.map`, '(the map being played)', row.map !== null && !known.includes(row.map) ? { [row.map]: `${row.map} (no such map)` } : {}), 'The map a beacon in the condition belongs to and the steps act on, whichever map the player is on when the task is done.'));
     panel.append(conditionEditor({ path: [...loc.path, 'when'] }, task.when, true, 'Done when'));
     panel.append(stepsEditor({ path: [...loc.path, 'done'] }, Array.isArray(task.done) ? task.done : [], 'When done, run', store.problems));
     const actions = el('div', 'story-actions');
@@ -578,6 +599,51 @@ function mountStory(host             , ctx                 )             {
     side.replaceChildren(...kids);
   };
 
+  // ---- The graph ------------------------------------------------------------------------
+
+  /** Open the editor of what a node stands for; a node with no editor of its own (an item, a beacon) goes to the first place it is used. */
+  const chooseNode = (node           )       => {
+    ui.view = 'editor';
+    if (node.select) {
+      ui.selected = node.select;
+      render();
+    } else if (node.focus !== null) goTo(node.focus);
+    else render();
+  };
+
+  const viewTabs = ()              => {
+    const tabs = el('div', 'story-tabs');
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', 'What to show');
+    for (const [id, label] of [['editor', 'Editor'], ['graph', 'Graph']]         ) {
+      const b = button(label, () => { ui.view = id; render(); }, (ui.view ?? 'editor') === id ? 'active' : '');
+      b.setAttribute('aria-pressed', String((ui.view ?? 'editor') === id));
+      tabs.append(b);
+    }
+    return tabs;
+  };
+
+  const graphPanel = ()              => {
+    const panel = el('div', 'story-graph-panel');
+    const graph = storyGraph(store.value, store.maps);
+    const counts = graphCounts(graph);
+    const stuck = graph.nodes.filter(n => n.stuck).length;
+    panel.append(el('h2', '', 'The story as a graph'));
+    panel.append(el('p', 'story-blurb dim', `${counts.flag + counts.counter} flags and counters, ${counts.task} tasks, ${counts.event} events and ${counts.entity} people or things with scripts, joined by what sets and reads them. An arrow runs from what sets a name to the name, and from the name to what reads it. Choose a box to open its editor.`));
+    panel.append(el('p', stuck > 0 ? 'story-message' : 'dim', stuck > 0 ? `${stuck} ${stuck === 1 ? 'box is' : 'boxes are'} marked: the story doctor found ${stuck === 1 ? 'it' : 'them'} can never happen. \`node tools/frontier.mjs doctor\` says why.` : 'The story doctor found nothing that can never happen.'));
+    const legend = el('ul', 'story-legend');
+    for (const k of graphLegend()) {
+      const li = el('li');
+      li.append(el('span', `story-swatch story-swatch-${k.kind}`), ` ${k.text}`);
+      legend.append(li);
+    }
+    panel.append(legend);
+    const host = el('div', 'story-graph-host');
+    renderGraph(host, graph, { select: chooseNode, current: ui.selected === null ? null : ui.selected.kind === 'entity' ? `entity:${ui.selected.map}/${ui.selected.id}` : ui.selected.kind === 'flag' ? `flag:${ui.selected.id}` : `${ui.selected.kind}:${ui.selected.id}` });
+    panel.append(host);
+    return panel;
+  };
+
   // ---- Putting it together --------------------------------------------------------------
 
   /** Select what a focus path belongs to and bring the part it names into view. */
@@ -622,6 +688,7 @@ function mountStory(host             , ctx                 )             {
     if (reveal !== undefined) {
       const wanted = selectionFor(store.value, store.maps, reveal);
       if (wanted) ui.selected = wanted;
+      ui.view = 'editor';
     }
     if (ui.selected === null || !exists(ui.selected)) {
       const first = events[0] ? ({ kind: 'event', id: events[0].id }         ) : tasks[0] ? ({ kind: 'task', id: tasks[0].id }         ) : null;
@@ -641,7 +708,7 @@ function mountStory(host             , ctx                 )             {
       message.textContent = ui.note;
       ui.note = '';
     }
-    main.replaceChildren(panel, message);
+    main.replaceChildren(viewTabs(), ...(ui.view === 'graph' ? [graphPanel()] : [panel]), message);
     if (reveal !== undefined) {
       const focus = reveal;
       reveal = undefined;

@@ -1,6 +1,7 @@
 // A seeded sample map, so the skeleton has ground to walk on before the map
 // editor exists. Authored maps replace it; see docs/PROJECT_FORMAT.md.
 
+                                                    
                                                                   
 import { createRng, hash } from '../core/rng.js';
                                                  
@@ -10,11 +11,11 @@ import { TILE } from './tiles.js';
                         
                          
                           
-                                                                                                                                         
+                                                                                                                                                                       
  
 
 /** Smooth value noise in [0, 1) on a lattice `cell` tiles wide. */
-function valueNoise(x        , y        , cell        , seed        )         {
+export function valueNoise(x        , y        , cell        , seed        )         {
   const gx = x / cell;
   const gy = y / cell;
   const x0 = Math.floor(gx);

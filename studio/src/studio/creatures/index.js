@@ -2,8 +2,8 @@
 // one, its derived stats across levels, its place on the hue wheel against the rest of the
 // roster, and a placeholder picture at several levels of knowledge. Every change goes through
 // the command stack, so the shell's undo covers it; the Playtest reboots on its own when the
-// project value changes. The logic is in model.ts and placeholder.ts (tested in Node); this
-// file is the part that touches the page.
+// project value changes. The logic is in model.ts, sprite.ts and placeholder.ts (tested in Node);
+// this file and sprite-editor.ts are the parts that touch the page.
 
 import { STAT_NAMES,               } from '../../rules/creature.js';
 import { createFrame } from '../../render/frame.js';
@@ -16,7 +16,9 @@ import {
   addLearnsetRow, createSpecies, deleteSpecies, duplicateSpecies, nearestHue, parseFocus, readMoves, readRoster,
   removeLearnsetRow, renameSpecies, setHue, setLearnsetRow, setStartingMoves, setStat, setYield, statTable, wheelPlacements, wheelPoint,
 } from './model.js';
-import { PLACEHOLDER_SIZE, placeholderSprite } from './placeholder.js';
+import { placeholderSprite } from './placeholder.js';
+import {                newSpriteUi, spriteSection } from './sprite-editor.js';
+import { slotOf, slotPicture } from './sprite.js';
 
 /** The levels of knowledge the preview shows, from unseen gray to full colour. */
 export const PREVIEW_KNOWLEDGE                    = [0, 0.3, 0.5, 0.75, 1];
@@ -28,6 +30,8 @@ const STAT_COLOURS                           = { vigor: '#e07a6a', force: '#e6b8
                  
                                                                               
                   
+                                                               
+                   
  
 
 function el                                       (tag   , className = '', text         )                           {
@@ -86,7 +90,7 @@ export const creatures           = {
   mount(host             , context                 )             {
     const { store } = context;
     const stack = commandsFor(store);
-    const ui = context.keep    ('creatures', () => ({ selected: null, search: '', lastHue: 0 }));
+    const ui = context.keep    ('creatures', () => ({ selected: null, search: '', lastHue: 0, sprite: newSpriteUi() }));
     let pendingFocus                = null;
     let lightRender = false;
     let headingEl                     = null;
@@ -283,8 +287,8 @@ export const creatures           = {
         learn.append(r);
       }
 
-      const sprites = el('p', 'dim', 'Sprite slots arrive with the art workshop (S-08); until then the preview below is a generated placeholder.');
-      form.append(labelled('Name', name), idRow, labelled('Hue', hueBox), stats, starting, learn, sprites);
+      const sprite = spriteSection({ store, stack, ui: ui.sprite, edit: e => void apply(e, at('.sprite')), say: text => say(text), render }, s);
+      form.append(labelled('Name', name), idRow, labelled('Hue', hueBox), stats, starting, learn, sprite);
       return form;
     }
 
@@ -438,22 +442,28 @@ export const creatures           = {
       const box = el('figure', 'cr-preview');
       const project = store.project();
       const tuning = project?.reveal ?? DEFAULT_TUNING;
-      const sprite = placeholderSprite(s.id, s.hue);
+      // The species' own picture (the side and frame the editor is on) when it has one and its image is open, else the generated placeholder.
+      const slot = slotOf(store.value, s.id);
+      const own = slot ? slotPicture(store.value, store.art, slot, ui.sprite.side, ui.sprite.frame) : null;
+      const sprite = own ?? placeholderSprite(s.id, s.hue);
+      const side = sprite.width;
       const strip = el('div', 'cr-strip');
       for (const knowledge of PREVIEW_KNOWLEDGE) {
         const cell = el('div', 'cr-cell');
         const canvas = el('canvas');
-        canvas.width = PLACEHOLDER_SIZE;
-        canvas.height = PLACEHOLDER_SIZE;
+        canvas.width = side;
+        canvas.height = side;
         canvas.setAttribute('role', 'img');
         canvas.setAttribute('aria-label', `${s.name} at knowledge ${knowledge}`);
-        const frame = createFrame(PLACEHOLDER_SIZE, PLACEHOLDER_SIZE);
+        const frame = createFrame(side, side);
         drawSprite(frame, sprite, 0, 0, knowledge, s.hue ?? 0, tuning);
-        canvas.getContext('2d')?.putImageData(new ImageData(frame.data                                  , PLACEHOLDER_SIZE, PLACEHOLDER_SIZE), 0, 0);
+        canvas.getContext('2d')?.putImageData(new ImageData(frame.data                                  , side, side), 0, 0);
         cell.append(canvas, el('span', '', `knowledge ${knowledge}`), el('span', 'dim', stageOf(knowledge, tuning)));
         strip.append(cell);
       }
-      box.append(strip, el('figcaption', 'dim', 'A placeholder shape generated from the species id, standing in until the art workshop supplies sprites. The ramp is the real one: gray and coarse when little is known, the species hue and sharp when all is.'));
+      box.append(strip, el('figcaption', 'dim', own
+        ? `The ${ui.sprite.side}, frame ${ui.sprite.frame + 1}, of the sprite ${slot .id}. The ramp is the real one: gray and coarse when little is known, the species hue and sharp when all is.`
+        : 'A shape generated from the species id, standing in until the species has a sprite. The ramp is the real one: gray and coarse when little is known, the species hue and sharp when all is.'));
       return box;
     }
 

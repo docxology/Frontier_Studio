@@ -19,7 +19,7 @@ import { createWatch } from './events.js';
                                               
                                          
                                                                                    
-                                                                                                                                                    
+                                                                                                                                                                          
                                                                     
                          
  
@@ -54,7 +54,8 @@ const pack = (values                             )             => {
 
 // ---- A slot against a fresh one ------------------------------------------------------
 
-const pose = (e                                          )         => `${e.x},${e.y},${e.facing}`;
+/** Where an entity stands and faces, and whether a door that opens is open (written only then, so a map without open doors reads as it always did). */
+const pose = (e                                                          )         => `${e.x},${e.y},${e.facing}${e.open === true ? ',open' : ''}`;
 
 /** Whether a map's state is what a game that never went there has. */
 function untouched(slot         , hidden                                                     )          {
@@ -80,7 +81,7 @@ export function saveWorld(state           )             {
       width: slot.map.width,
       height: slot.map.height,
       litBeacons: [...slot.litBeacons].sort((a, b) => a - b),
-      entities: [...slot.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing })), ...slot.hidden.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, hidden: true }))],
+      entities: [...slot.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, ...(e.open === true ? { open: true          } : {}) })), ...slot.hidden.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, hidden: true }))],
       field: toBase64(pack(slot.field.values)),
     };
   }
@@ -168,6 +169,7 @@ export function loadOtherMaps(data                         , current          , 
         if (index < 0) return void why.push(`${at}.entities[${i}] names '${s.id}', which map '${name}' does not have`);
         if (s.x < 0 || s.y < 0 || s.x >= map.width || s.y >= map.height) return void why.push(`${at}.entities[${i}] is outside the map`);
         Object.assign(slot.entities[index] , { x: s.x, y: s.y, facing: s.facing });
+        if (s.open === true && slot.entities[index] .opens === true) Object.assign(slot.entities[index] , { open: true, swing: 1 });
         if (s.hidden === true) slot.hidden.push(...slot.entities.splice(index, 1));
       });
     }

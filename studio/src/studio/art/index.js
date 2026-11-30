@@ -9,10 +9,12 @@ import { regionHues } from '../identity.js';
 import { decodeImage } from '../../web/imageCodec.js';
 import { commandsFor } from '../commands.js';
                                                                 
+import { readRoster } from '../creatures/model.js';
+import { atlasSprites, cellUses, setSprite } from '../creatures/sprite.js';
 import { artFilesToSave, canSave } from './files.js';
 import {
   CELL,            CLEAR,                                         addCellCommand, assignCommand, atlasOf, blankImage, cellProblem, clearCommand, copyCellCommand,
-  extractPalette, fillCommand, fromHex, kindsUsing, mirrorCommand, newAtlasCommands, paintPixels, parseFocus, pixelAt, previewFrames, provenanceFieldCommand,
+  extractPalette, fillCommand, fromHex, kindsUsing, mirrorCommand, newAtlasCommands, paintPixels, parseFocus, pixelAt, previewFrames, provenanceFieldCommand, regionPalette,
   shiftCommand, strokeCommand, strokePoints, toHex,
 } from './model.js';
 
@@ -168,7 +170,10 @@ export const art           = {
       const list = el('section', { className: 'art-cells' }, el('h3', { text: 'Cells' }));
       const ul = el('ul');
       for (const c of atlas.cells) {
-        const used = kindsUsing(atlas, c.name).map(k => `${k.key}${k.slot === 'face' ? ' face' : ''}`).join(', ');
+        const kindsText = kindsUsing(atlas, c.name).map(k => `${k.key}${k.slot === 'face' ? ' face' : ''}`);
+        // A sprite that lists the cell (a person, or a species' own picture) is named with its facing, and the species that wear it.
+        const spritesText = cellUses(store.value, atlas.file, c.name).map(u => `sprite ${u.sprite} ${u.parts.join(', ')}${u.species.length > 0 ? ` (${u.species.join(', ')})` : ''}`);
+        const used = [...kindsText, ...spritesText].join(', ');
         const b = el('button', { text: c.name, title: `column ${c.col}, row ${c.row}` });
         b.type = 'button';
         b.setAttribute('aria-pressed', String(c.name === s.cell));
@@ -176,7 +181,7 @@ export const art           = {
         const li = el('li', {}, b, el('span', { className: 'dim', text: used }));
         ul.append(li);
       }
-      list.append(ul, addCellForm(atlas, image));
+      list.append(ul, addCellForm(atlas, image), spritesPanel(atlas));
       body.append(list);
 
       if (!cellDef) {
@@ -270,7 +275,7 @@ export const art           = {
         swatches.append(sw);
       }
       board.append(el('div', { className: 'art-colour' }, field('Colour', picker), swatches));
-      board.append(el('p', { className: 'dim', text: 'Sprite frames are planned: a sprite is a cell for now.' }));
+      board.append(el('p', { className: 'dim', text: 'A creature\u2019s sprite is started in the Creatures workshop; its cells are drawn here like any other.' }));
       body.append(board);
 
       // Kinds, the reveal strip and the record.
@@ -299,7 +304,7 @@ export const art           = {
       side.append(field(`Signature hue ${Math.round(hue)}`, hueInput));
       const strip = el('div', { className: 'art-strip' });
       const kindColor = ts.kinds.find(k => k.key === atlas.kinds.find(e => e.cell === cellDef.name)?.key)                                                    ;
-      for (const f of previewFrames(image, cell, hue, kindColor?.color ?? [0.5, 0.5, 0.5], size)) {
+      for (const f of previewFrames(image, cell, hue, kindColor?.color ?? [0.5, 0.5, 0.5], size, undefined, undefined, regionPalette(store.value, store.maps, hue))) {
         const cv = el('canvas');
         cv.width = f.width;
         cv.height = f.height;
@@ -338,6 +343,29 @@ export const art           = {
       for (const i of [name, col, row]) i.addEventListener('input', check);
       return el('form', { className: 'art-add' }, field('New cell', name), field('column', col), field('row', row),
         button('Add cell', () => run(() => { stack.run(addCellCommand(store.value, s.tileset, image, name.value, Number(col.value), Number(row.value))); s.cell = name.value; render(); })), note);
+    }
+
+    /** The sprites this atlas holds, which species wear each, and a way to give one to a species (the Creatures workshop draws and starts them). */
+    function spritesPanel(atlas            ) {
+      const box = el('section', { className: 'art-sprites' }, el('h3', { text: 'Sprites' }));
+      const mine = atlasSprites(store.value).filter(a => a.tileset === s.tileset);
+      const species = readRoster(store.value);
+      if (mine.length === 0) box.append(el('p', { className: 'dim', text: 'This atlas holds no sprites.' }));
+      for (const sprite of mine) {
+        const wearers = species.filter(r => r.sprite === sprite.id).map(r => r.name || r.id);
+        const who = select([['', '(choose a species)'], ...species.map(r => [r.id, r.name || r.id]                    )], '', () => undefined);
+        box.append(el('div', { className: 'art-sprite' },
+          el('strong', { text: sprite.id }),
+          el('span', { className: 'dim', text: ` front ${sprite.front.join(', ')}; back ${sprite.back.join(', ')}; ${wearers.length === 0 ? 'no species draws it' : `drawn for ${wearers.join(', ')}`}` }),
+          who,
+          button('Draw species with it', () => run(() => {
+            if (who.value === '') throw new Error('Choose a species to draw with this sprite.');
+            const edit = setSprite(store.value, who.value, sprite.id);
+            if (!edit.ok) throw new Error(edit.reason);
+            stack.run(edit.command);
+          }), `Gives the species this sprite as its picture in the ${atlas.file} atlas`)));
+      }
+      return box;
     }
 
     function newAtlasForms(open         ) {

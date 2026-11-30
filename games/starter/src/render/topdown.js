@@ -12,9 +12,11 @@ import { valueAt } from '../world/exploration.js';
 import { kindAt, regionAt } from '../world/map.js';
 import { hueAt, steadyHue } from '../world/regions.js';
 import { cameraOrigin } from './camera.js';
+import { fadeFrame } from './staging.js';
 import { hasHeights } from '../world/heights.js';
+                                                 
 import { drawFiguresTopDown } from './figures.js';
-import {            put } from './frame.js';
+import {                        put } from './frame.js';
 import { drawRelief } from './relief.js';
 import { tileColorInto } from './textures.js';
 
@@ -33,8 +35,8 @@ const PIXEL = new Float64Array(3);
  * rest is the same arithmetic as `applyReveal(tileColor(...), ...)`, written into scratch.
  * tests/reveal-fast.test.ts holds the allocating form and compares it with this one.
  */
-export const drawTopDown       = (state, frame, options = {}) => {
-  const { map, field, player, time, tuning } = state;
+const drawScene       = (state, frame, options = {}) => {
+  const { map, field, time, tuning } = state;
   const revealAt = accessReveal(revealCache(tuning), options.access); // R-09: the lookup itself unless mist is thinned
   const cues = options.access?.cues === true;
   const detail = createDetail();
@@ -78,6 +80,16 @@ export const drawTopDown       = (state, frame, options = {}) => {
       data[o + 3] = 255;
     }
   }
+  drawTopDownOverlay(state, frame);
+};
+
+/**
+ * What the top-down view draws over the ground: the lip and shadow of heights, the figures (or markers) and the player. It reads the
+ * ground already in `frame` only to cover it, so a renderer that draws the ground another way (src/gl) calls it for the rest.
+ */
+export function drawTopDownOverlay(state           , frame       )       {
+  const { map, player } = state;
+  const { left, top } = cameraOrigin(state, frame.width, frame.height, TILE_PX);
   if (hasHeights(map)) drawRelief(state, frame, TILE_PX);
   // Entities and, when art is bound, the player as figures; otherwise the markers and the dot below.
   if (drawFiguresTopDown(state, frame, TILE_PX)) return;
@@ -93,4 +105,10 @@ export const drawTopDown       = (state, frame, options = {}) => {
   const fx = Math.round(cx + Math.cos(player.angle) * 3);
   const fy = Math.round(cy + Math.sin(player.angle) * 3);
   for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 0; dx++) put(frame, fx + dx, fy + dy, INK);
+}
+
+/** The top-down view: the scene, then the fade a script may have set. */
+export const drawTopDown       = (state, frame, options = {}) => {
+  drawScene(state, frame, options);
+  fadeFrame(frame, state);
 };

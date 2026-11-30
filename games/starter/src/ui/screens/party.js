@@ -5,9 +5,11 @@
 
 import { hslToRgb,          } from '../../core/color.js';
 import { LINE_HEIGHT } from '../../render/font.js';
+import { creatureSprite } from '../../render/creature.js';
+import { drawSprite } from '../../render/sprite.js';
 import { fillRect } from '../../render/text.js';
                                                     
-import { createScreen, POP, push, STAY,                                                                 } from '../menu.js';
+import { createScreen, POP, popMany, push, STAY,                                                                 } from '../menu.js';
 import { t } from '../strings.js';
 
                                                   
@@ -22,6 +24,8 @@ import { t } from '../strings.js';
                             
                                                                                                                     
                                                                                                         
+                                                                                                     
+                                       
  
 
 /** Each returns null when done, or the reason it was refused. Positions are in the party. */
@@ -30,6 +34,8 @@ import { t } from '../strings.js';
                                       
                                        
                                      
+                                                                                                                                               
+                                                           
  
 
                            
@@ -46,6 +52,8 @@ const SWATCH_EDGE      = [0.85, 0.87, 0.92];
 export const swatchColor = (hue               )      => (hue === null ? GRAY : hslToRgb([hue, 0.7, 0.5]));
 
 const BAR_W = 28;
+/** The side of a species' own picture in a row of the list: what fits between the longest name and level and the swatch. */
+export const ROW_SPRITE = 6;
 const SWATCH = 6;
 
 /** The color of a vigor bar: green while healthy, amber when low, red when nearly gone. */
@@ -65,6 +73,9 @@ export function drawRowGauge(frame                                , panel       
   if (filled > 0) fillRect(frame, barX, y + 2, filled, 4, barColor(fraction));
 }
 
+/** The column where a row's small picture starts: just left of the swatch and its edge, in the gap the longest name and level leave. */
+export const rowPictureAt = (panel           )         => panel.x + panel.width - 12 - BAR_W - 3 - SWATCH - 1 - 1 - ROW_SPRITE;
+
 const short = (name        )         => (name.length > 9 ? name.slice(0, 8) + '.' : name);
 
 /** The text of a creature's page: level, stats and each move with its uses. */
@@ -83,6 +94,25 @@ const notice = (title        , text        )             => createScreen({ title
 export function createPartyScreen(env          )             {
   const items             = [];
 
+  /** Which move to forget for the one offered, or to let it go. The party list is stale once one is settled, so the page and this one are left together. */
+  const learnScreen = (at        , card              , offered        )             => {
+    const settle = (reason               , replace               )             => {
+      if (reason !== null) return push(notice(t('party.notPossible'), t('party.stays', { name: card.name, reason })));
+      refresh(at);
+      return popMany(2);
+    };
+    return createScreen({
+      title: t('learn.title', { name: card.name }),
+      body: t('learn.body', { name: card.name, move: offered }),
+      items: [
+        ...card.moves.map((m, slot) => ({ label: t('learn.forget', { move: m.name }), detail: t('learn.forgetDetail', { move: offered }), onConfirm: () => settle(env.ops.learn(at, slot), slot) })),
+        { label: t('learn.skip', { move: offered }), detail: t('learn.skipDetail', { move: offered }), onConfirm: () => settle(env.ops.learn(at, null), null) },
+        { label: t('common.back'), onConfirm: () => POP },
+      ],
+      rows: 6,
+    });
+  };
+
   const detailScreen = (at        )             => {
     const creature = env.state().party[at] ;
     const card = env.card(creature);
@@ -96,6 +126,8 @@ export function createPartyScreen(env          )             {
     const build = () => {
       rows.length = 0;
       const last = env.state().party.length - 1;
+      const offered = card.pending?.[0];
+      if (offered !== undefined) rows.push({ label: t('party.learn', { move: offered }), detail: t('party.learnDetail'), onConfirm: () => push(learnScreen(at, card, offered)) });
       rows.push(
         { label: t('party.moveUp'), detail: t('party.moveUpDetail'), enabled: at > 0, onConfirm: () => settle(env.ops.moveUp(at), at - 1) },
         { label: t('party.moveDown'), detail: t('party.moveDownDetail'), enabled: at < last, onConfirm: () => settle(env.ops.moveDown(at), at + 1) },
@@ -116,8 +148,8 @@ export function createPartyScreen(env          )             {
     state.party.forEach((creature, at) => {
       const card = env.card(creature);
       items.push({
-        label: `${short(card.name)} ${t('party.levelShort')}${card.level}`,
-        detail: t('party.rowDetail', { vigor: card.vigor, max: card.maxVigor, stored: state.storage.length }),
+        label: `${short(card.name)} ${t('party.levelShort')}${card.level}${card.pending?.length ? ' +' : ''}`,
+        detail: t('party.rowDetail', { vigor: card.vigor, max: card.maxVigor, stored: state.storage.length }) + (card.pending?.length ? ' ' + t('party.rowLearn', { move: card.pending[0]  }) : ''),
         onConfirm: () => push(detailScreen(at)),
       });
     });
@@ -133,7 +165,12 @@ export function createPartyScreen(env          )             {
       const state = env.state();
       for (let row = 0; row < s.rows; row++) {
         const creature = state.party[s.scroll + row];
-        if (creature) drawRowGauge(frame, panel, panel.listTop + row * LINE_HEIGHT, env.card(creature));
+        if (!creature) continue;
+        const y = panel.listTop + row * LINE_HEIGHT;
+        drawRowGauge(frame, panel, y, env.card(creature));
+        // A species with a sprite of its own shows it left of the swatch, at what the player knows of the species; one without shows none, as before.
+        const picture = creatureSprite(state.map, creature.species, 'front', ROW_SPRITE);
+        if (picture) drawSprite(frame, picture, rowPictureAt(panel), y, state.knowledge[creature.species]?.value ?? 1, env.card(creature).hue ?? 0);
       }
     },
   });

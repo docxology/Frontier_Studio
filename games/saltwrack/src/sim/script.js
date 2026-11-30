@@ -7,7 +7,7 @@
 // The dialogue box is presentation; the script's progress is simulation.
 
 import { stepKey } from '../core/textkeys.js';
-                                                                                                    
+import { WALK_SPEED,                                                                                       } from '../content/script.js';
 import {                 FACING_ANGLE,              createEntity } from '../world/entities.js';
 import { captureDeed, taskDeed } from '../world/deeds.js';
 import { regionAt,               } from '../world/map.js';
@@ -15,8 +15,10 @@ import { compileChallengers } from './challenge-scripts.js';
 import { requestDeed } from './deeds.js';
 import {                                             changeItem, getFlag, holds, idleRunner, setFlag } from './flags.js';
 import { switchMap } from './maps.js';
+import { fadeOf, setFade, setLook } from './staging.js';
 import { rest } from './rest.js';
                                                     
+import * as trig from '../core/trig.js';
 
 /** One script: steps, and the condition checked when a trigger would start it. */
                             
@@ -298,7 +300,7 @@ function exec(state           , step      )                          {
     }
     case 'face': {
       const e = entityNamed(state, stageOf(state), step.entity);
-      e.facing = step.facing === 'player' ? Math.atan2(state.player.y - e.y, state.player.x - e.x) : FACING[step.facing];
+      e.facing = step.facing === 'player' ? trig.atan2(state.player.y - e.y, state.player.x - e.x) : FACING[step.facing];
       return 'next';
     }
     case 'show':
@@ -353,9 +355,71 @@ function exec(state           , step      )                          {
       runner.waiting = 'time';
       runner.timer = step.seconds;
       return 'wait';
+    case 'walk-to': {
+      const e = entityNamed(state, stageOf(state), step.entity);
+      if (trig.length(step.x + 0.5 - e.x, step.y + 0.5 - e.y) === 0) return 'next';
+      runner.waiting = 'walk';
+      return 'wait';
+    }
+    case 'fade':
+      if (step.seconds <= 0) {
+        setFade(state, step.to === 'black' ? 1 : 0);
+        return 'next';
+      }
+      runner.waiting = 'fade';
+      runner.timer = step.seconds;
+      return 'wait';
+    case 'look-at': {
+      const at = step.entity !== undefined ? entityNamed(state, stageOf(state), step.entity) : step.x !== undefined && step.y !== undefined ? { x: step.x + 0.5, y: step.y + 0.5 } : null;
+      setLook(state, at === null ? null : { x: at.x, y: at.y });
+      return 'next';
+    }
     case 'end':
       return 'end';
   }
+}
+
+/** The step the running script is on, when it is a `walk-to` or a `fade` it waits for. */
+function waitedStep                              (state           , kind   )                           {
+  const { script, pc } = state.progress.runner;
+  const step = script === null ? undefined : state.story.scripts[script]?.steps[pc];
+  if (step?.do !== kind) return note(state, `waits for a '${kind}' step but is on`, `'${step?.do ?? 'no step'}'`);
+  return step                            ;
+}
+
+/** One step of a `walk-to`: the entity turns toward the tile and covers `speed * dt` of the way; arriving puts it exactly on the tile's middle. True when it has arrived. */
+function walkOn(state           , dt        )          {
+  const step = waitedStep(state, 'walk-to');
+  const e = entityNamed(state, stageOf(state), step.entity);
+  const dx = step.x + 0.5 - e.x;
+  const dy = step.y + 0.5 - e.y;
+  const left = trig.length(dx, dy);
+  const reach = (step.speed ?? WALK_SPEED.default) * dt;
+  if (left <= reach) {
+    e.x = step.x + 0.5;
+    e.y = step.y + 0.5;
+    return true;
+  }
+  e.facing = trig.atan2(dy, dx);
+  e.x += (dx / left) * reach;
+  e.y += (dy / left) * reach;
+  return false;
+}
+
+/** One step of a `fade`: the picture closes the share of the distance that `dt` is of the time left, so it is linear and lands exactly on its target. True when it is done. */
+function fadeOn(state           , dt        )          {
+  const step = waitedStep(state, 'fade');
+  const target = step.to === 'black' ? 1 : 0;
+  const runner = state.progress.runner;
+  const left = runner.timer - dt;
+  if (left <= 0) {
+    setFade(state, target);
+    return true;
+  }
+  const level = fadeOf(state);
+  setFade(state, level + (target - level) * (dt / runner.timer));
+  runner.timer = left;
+  return false;
 }
 
 /** Run queued scripts and the steps of the running one until something waits or nothing is left. */
@@ -410,6 +474,10 @@ export function runScripts(state           , intent                             
     else if (runner.waiting === 'time') {
       runner.timer -= dt;
       if (runner.timer <= 0) Object.assign(runner, { waiting: null, timer: 0, pc: runner.pc + 1 });
+    } else if (runner.waiting === 'walk') {
+      if (walkOn(state, dt)) Object.assign(runner, { waiting: null, pc: runner.pc + 1 });
+    } else if (runner.waiting === 'fade') {
+      if (fadeOn(state, dt)) Object.assign(runner, { waiting: null, timer: 0, pc: runner.pc + 1 });
     }
   }
   for (let round = 0; round < MAX_STARTS; round++) {
@@ -456,7 +524,7 @@ export function saveStory(progress          )             {
 
 const isObject = (v         )                               => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isInt = (v         )              => Number.isInteger(v);
-const WAITING                     = ['say', 'battle', 'time', null];
+const WAITING                     = ['say', 'battle', 'time', 'walk', 'fade', null];
 
 /** Rebuild progress from a saved story, adding a reason to `why` for everything that does not fit this story. A save without one is a game that has not begun. */
 export function loadStory(data         , story       , why          )           {
@@ -496,8 +564,13 @@ export function loadStory(data         , story       , why          )           
       else progress.runner.script = r.script          ;
       progress.runner.pc = isInt(r.pc) ? (r.pc          ) : 0;
     }
-    if (!WAITING.includes(r.waiting)) why.push("story.runner.waiting must be 'say', 'battle', 'time' or null");
-    else progress.runner.waiting = r.waiting                  ;
+    if (!WAITING.includes(r.waiting)) why.push("story.runner.waiting must be 'say', 'battle', 'time', 'walk', 'fade' or null");
+    else {
+      progress.runner.waiting = r.waiting                  ;
+      const staged = r.waiting === 'walk' ? 'walk-to' : r.waiting === 'fade' ? 'fade' : null;
+      const there = typeof r.script === 'string' && isInt(r.pc) ? story.scripts[r.script]?.steps[r.pc          ]?.do : undefined;
+      if (staged !== null && there !== staged) why.push(`story.runner waits on '${String(r.waiting)}' but is not on a '${staged}' step`);
+    }
     if (typeof r.timer !== 'number' || !Number.isFinite(r.timer) || r.timer < 0) why.push('story.runner.timer must be a number of seconds, zero or more');
     else progress.runner.timer = r.timer;
     if (!Array.isArray(r.queue) || !r.queue.every(known)) why.push('story.runner.queue must list scripts of this project');

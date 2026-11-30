@@ -13,6 +13,7 @@ import {                        createField } from '../world/exploration.js';
 import { isWalkStep, warpAt } from '../world/warps.js';
 import { createWatch } from './events.js';
                                          
+import { setLook } from './staging.js';
                                                    
 
 /** One map of the game with everything the player changes in it. */
@@ -145,7 +146,10 @@ export function switchMap(state           , name        , x        , y        , 
   }
   const from = world.current;
   state.events.push({ type: 'map-left', map: from, to: name });
-  if (name !== from) enter(state, name, true);
+  if (name !== from) {
+    enter(state, name, true);
+    setLook(state, null); // a place the camera was pointed at belongs to the map left
+  }
   state.player.x = x + 0.5;
   state.player.y = y + 0.5;
   if (facing) state.player.angle = FACING_ANGLE[facing];

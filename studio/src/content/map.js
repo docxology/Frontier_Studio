@@ -6,6 +6,7 @@
 import {                       checkChallenger } from './challenger.js';
 import { checkEntityScript } from './script.js';
 import {               checkWarpShapes } from './warps.js';
+import {                   regionMusicProblems } from '../core/music.js';
 import {                                    regionPaletteProblems } from '../core/palette.js';
 
 export const MAP_FORMAT = 1;
@@ -39,6 +40,8 @@ export const HEIGHT_LIMITS = { maxWall: 40, maxLevel: 8 }         ;
                                
                                                          
                              
+                                                                                                                  
+                               
  
 
 /** A thing standing on the map. Optional parts are described in docs/PROJECT_FORMAT.md. */
@@ -54,6 +57,8 @@ export const HEIGHT_LIMITS = { maxWall: 40, maxLevel: 8 }         ;
                             
                            
                                                 
+                                                                                                                     
+                           
                                                                                                                                                                                                                                          
                             
                                                                                                                                                                            
@@ -194,7 +199,7 @@ export function validateMap(value         , options                  = {})      
       if (typeof r.name !== 'string' || r.name === '') bad(`regions[${i}].name`, 'a non-empty string is required');
       if (typeof r.hue !== 'number' || !(r.hue >= 0 && r.hue < 360)) bad(`regions[${i}].hue`, 'a hue in [0, 360) is required');
       if (r.sky !== undefined) checkSky(r.sky, `regions[${i}].sky`, bad);
-      for (const p of regionPaletteProblems(r, `regions[${i}]`)) bad(p.path, p.message);
+      for (const p of [...regionPaletteProblems(r, `regions[${i}]`), ...regionMusicProblems(r, `regions[${i}]`)]) bad(p.path, p.message);
     });
   }
 
@@ -275,7 +280,7 @@ function checkEntities(list         , width        , height        , bad        
   list.forEach((e, i) => {
     const at = `entities[${i}]`;
     if (!isObject(e)) return bad(at, 'an object is required');
-    for (const key of Object.keys(e)) if (!['id', 'kind', 'x', 'y', 'facing', 'blocks', 'sprite', 'interact', 'script', 'challenger'].includes(key)) bad(`${at}.${key}`, 'not a field of an entity');
+    for (const key of Object.keys(e)) if (!['id', 'kind', 'x', 'y', 'facing', 'blocks', 'sprite', 'interact', 'opens', 'script', 'challenger'].includes(key)) bad(`${at}.${key}`, 'not a field of an entity');
     if (typeof e.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(e.id)) bad(`${at}.id`, 'a lowercase id is required');
     else if (seen.has(e.id)) bad(`${at}.id`, `'${e.id}' is used by another entity; ids are unique`);
     else seen.add(e.id);
@@ -289,6 +294,7 @@ function checkEntities(list         , width        , height        , bad        
       if (!isObject(e.interact) || typeof e.interact.text !== 'string' || e.interact.text === '') bad(`${at}.interact`, 'expected { "text": what is said }');
       else for (const key of Object.keys(e.interact)) if (key !== 'text') bad(`${at}.interact.${key}`, 'not a field of an interaction');
     }
+    if (e.opens !== undefined && typeof e.opens !== 'boolean') bad(`${at}.opens`, 'true or false');
     if (e.script !== undefined) checkEntityScript(e.script, `${at}.script`, bad);
     if (e.challenger !== undefined) checkChallenger(e.challenger, `${at}.challenger`, bad);
   });

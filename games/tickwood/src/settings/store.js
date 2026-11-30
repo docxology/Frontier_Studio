@@ -6,6 +6,7 @@
 import { DEFAULT_BINDINGS,                                                   parseBindings, rebind } from '../input/bindings.js';
 import { LANGUAGE_CODE } from '../content/strings.js';
 import { viewNamed,               } from '../sim/state.js';
+import { startView } from '../sim/view.js';
 import { clampFov, clampTurnSpeed, DEFAULT_FOV, FOV_MAX, FOV_MIN, TURN_MAX, TURN_MIN } from '../render/comfort.js';
 
                            
@@ -26,6 +27,16 @@ import { clampFov, clampTurnSpeed, DEFAULT_FOV, FOV_MAX, FOV_MIN, TURN_MAX, TURN
                              
                             
                                  
+                                                                                                                       
+                           
+                                                                                                                                                                                                       
+                                  
+                                                                                                                                                                  
+                              
+                                                                                                                                                                          
+                                        
+                                                                                                                                                                                                                    
+                                     
  
 
                                   
@@ -83,11 +94,16 @@ export function createSettingsStore(openStorage                       , prefers 
     volume: 1,
     muted: false,
     language: null,
-    defaultView: 'topdown',
+    defaultView: startView(),
     fov: DEFAULT_FOV,
     turnSpeed: 1,
     headBob: false,
     fixedHorizon: false,
+    prompt: true,
+    groundDisplay: true,
+    gpuGround: false,
+    hintsSeen: [],
+    difficulty: null,
   };
   settings = { ...settings, fixedHorizon: settings.reducedMotion };
 
@@ -122,7 +138,8 @@ export function createSettingsStore(openStorage                       , prefers 
       const volume = patch.volume === undefined ? settings.volume : clamp01(patch.volume);
       const fov = patch.fov === undefined ? settings.fov : clampFov(patch.fov);
       const turnSpeed = patch.turnSpeed === undefined ? settings.turnSpeed : clampTurnSpeed(patch.turnSpeed);
-      settings = { ...settings, ...patch, volume, fov, turnSpeed };
+      const hintsSeen = patch.hintsSeen === undefined ? settings.hintsSeen : [...new Set(patch.hintsSeen)];
+      settings = { ...settings, ...patch, volume, fov, turnSpeed, hintsSeen };
       changed();
     },
     rebind(view, action, code) {
@@ -164,7 +181,7 @@ function merge(base          , text        , notes          )           {
     return base;
   }
   const r = raw                           ;
-  const flag = (name                                                                                       , fallback         )          => {
+  const flag = (name                                                                                                                                  , fallback         )          => {
     if (r[name] === undefined) return fallback;
     if (typeof r[name] === 'boolean') return r[name]           ;
     notes.push(`Saved '${name}' was not true or false; using the default.`);
@@ -193,6 +210,16 @@ function merge(base          , text        , notes          )           {
     notes.push(`Saved '${name}' was not a number from ${lo} to ${hi}; using the default.`);
     return fallback;
   };
+  let hintsSeen = base.hintsSeen;
+  if (r.hintsSeen !== undefined) {
+    if (Array.isArray(r.hintsSeen) && r.hintsSeen.every(h => typeof h === 'string')) hintsSeen = [...new Set(r.hintsSeen            )];
+    else notes.push("Saved 'hintsSeen' was not a list of names; the hints will show again.");
+  }
+  let difficulty = base.difficulty;
+  if (r.difficulty !== undefined) {
+    if (r.difficulty === null || (typeof r.difficulty === 'string' && /^[a-z][a-z0-9-]*$/.test(r.difficulty))) difficulty = r.difficulty;
+    else notes.push("Saved 'difficulty' was not a difficulty id; using the standard.");
+  }
   const parsed = parseBindings(r.bindings);
   notes.push(...parsed.notes);
   return {
@@ -208,5 +235,10 @@ function merge(base          , text        , notes          )           {
     turnSpeed: ranged('turnSpeed', TURN_MIN, TURN_MAX, base.turnSpeed),
     headBob: flag('headBob', base.headBob),
     fixedHorizon: flag('fixedHorizon', base.fixedHorizon),
+    prompt: flag('prompt', base.prompt),
+    groundDisplay: flag('groundDisplay', base.groundDisplay),
+    gpuGround: flag('gpuGround', base.gpuGround),
+    hintsSeen,
+    difficulty,
   };
 }

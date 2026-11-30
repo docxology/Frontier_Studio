@@ -4,13 +4,15 @@ import { MigrationError, migrate } from '../content/migrate.js';
 import {                             isGenerated, validateProject } from '../content/project.js';
 import { checkStrings, languageProblems } from '../content/strings.js';
 import { checkTuning } from '../reveal/reveal.js';
+import { rulebookOf } from '../rules/ruleset.js';
 import { encounterSetup } from '../sim/encounters.js';
                                                  
+import { VIEW_ORDER, viewNamed } from '../sim/view.js';
 import {                loadWorld } from '../sim/load.js';
 import { mapsOf } from '../sim/maps.js';
 import { createGame } from '../sim/step.js';
 import { applyStart } from './start.js';
-import {                  bindArt } from '../world/art.js';
+import {                  bindArt, bindCreatureArt } from '../world/art.js';
 import { generatorNames } from '../world/generators/index.js';
 
 export class ProjectError extends Error {
@@ -59,6 +61,17 @@ export function mapNames(stored         )           {
   return Array.isArray(maps) ? maps.filter((m)              => typeof m === 'string') : [];
 }
 
+/** The names `presentation` gives that no registered view has (the content layer checks the shape and bounds, never the names). */
+export function viewProblems(project         )                                      {
+  const p = project.presentation;
+  if (!p) return [];
+  const known = `the views are ${VIEW_ORDER.join(', ')}`;
+  return [
+    ...Object.keys(p.frames ?? {}).filter(name => viewNamed(name) === null).map(name => ({ path: `presentation.frames.${name}`, message: `no view is named '${name}'; ${known}` })),
+    ...(p.startView !== undefined && viewNamed(p.startView) === null ? [{ path: 'presentation.startView', message: `no view is named '${p.startView}'; ${known}` }] : []),
+  ];
+}
+
 export function bootProject(stored         , files               = { maps: {} })                                         {
   let value         ;
   try {
@@ -76,6 +89,8 @@ export function bootProject(stored         , files               = { maps: {} })
     const broken = checkTuning(project.reveal);
     if (broken.length > 0) throw new ProjectError(broken.map(message => ({ path: 'reveal', message })));
   }
+  const unknownViews = viewProblems(project);
+  if (unknownViews.length > 0) throw new ProjectError(unknownViews);
   const map = loadWorld(project, files.maps);
   const images = files.atlases ?? pageAtlases;
   if (!isGenerated(project.world)) {
@@ -93,5 +108,17 @@ export function bootProject(stored         , files               = { maps: {} })
       }
     }
   }
-  return { project, state: applyStart(createGame(map, project.reveal, encounterSetup(project)), project) };
+  // Species with a sprite of their own: bound to every map, so a creature is drawn the same wherever the player stands.
+  const speciesSprites = Object.fromEntries(project.species.flatMap(s => (s.sprite === undefined ? [] : [[s.id, s.sprite]         ])));
+  if (Object.keys(speciesSprites).length > 0) {
+    const atlases = project.tilesets.flatMap(t => (t.atlas && images[t.atlas.file] ? [{ spec: t.atlas, image: images[t.atlas.file]  }] : []));
+    for (const { map: loaded } of mapsOf(map)) {
+      try {
+        bindCreatureArt(loaded, speciesSprites, atlases);
+      } catch (error) {
+        throw new ProjectError([{ path: 'species', message: error instanceof Error ? error.message : String(error) }]);
+      }
+    }
+  }
+  return { project, state: applyStart(createGame(map, project.reveal, encounterSetup(project), rulebookOf(project)), project) };
 }

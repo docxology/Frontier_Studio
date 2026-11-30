@@ -16,6 +16,7 @@ import { activePulses, advanceMoments, carriesColour, createMoments, noteCrossin
 import { stageOf } from '../reveal/reveal.js';
                                                  
                                                  
+import { viewInfo } from '../sim/view.js';
 import { valueAt } from '../world/exploration.js';
 import { eyeZ, groundZ, stopsSight } from '../world/heights.js';
 import { hueAt } from '../world/regions.js';
@@ -170,8 +171,9 @@ export function drawMoments(state           , frame       , moments         , op
   const pulses = activePulses(moments);
   if (pulses.length === 0) return;
   const reduced = options.reducedMotion === true;
-  if (state.view === 'topdown') drawTopDownMoments(state, frame, pulses, moments.now, reduced);
-  else drawFirstPersonMoments(state, frame, pulses, moments.now, reduced, options, state.view === 'chase' ? chaseCamera(state, { reducedMotion: reduced, fixedHorizon: options.fixedHorizon }, frame.height) : undefined);
+  const family = viewInfo(state.view).family;
+  if (family === 'map') drawTopDownMoments(state, frame, pulses, moments.now, reduced);
+  else if (family !== 'other') drawFirstPersonMoments(state, frame, pulses, moments.now, reduced, options, family === 'behind' ? chaseCamera(state, { reducedMotion: reduced, fixedHorizon: options.fixedHorizon }, frame.height) : undefined);
 }
 
                                  

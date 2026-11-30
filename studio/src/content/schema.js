@@ -4,7 +4,10 @@
 
 import { MAX_LEVEL } from '../rules/creature.js';
 import { PARTY_SIZE } from '../rules/party.js';
+import { MAX_DIFFICULTIES, RULE_RANGES as R } from '../rules/ruleset.js';
+import { MUSIC_JSON } from '../core/music.js';
 import { STORY_DEFS, STORY_FIELDS } from './script.js';
+import { PRESENTATION_JSON } from './presentation.js';
 
                   
                                                                                                     
@@ -40,6 +43,9 @@ const regionOrder       = object({
   bands: { kind: 'optional', of: { kind: 'array', min: 1, max: 12, message: 'between 1 and 12 hue bands are required', items: object({ from: hue(false), to: hue(false) }) } },
 });
 const regionMist       = object({ hue: hue(false), strength: { kind: 'number', min: 0, max: 0.3, message: 'a number from 0 to 0.3 is required' } });
+
+/** The optional music of a region (src/core/music.ts): a loop of voices of notes, checked by `regionMusicProblems`, so the schema carries only its shape for the JSON Schema. */
+const regionMusic       = { kind: 'custom', json: MUSIC_JSON, message: 'music is an object with a tempo, beats and voices' };
 
 const unit       = { kind: 'number', min: 0, max: 1, message: 'a number from 0 to 1 is required' };
 const ramp       = object({ from: unit, to: unit });
@@ -84,6 +90,46 @@ const atlas       = {
   }),
 };
 
+/** A number in an inclusive range, with the message every range of the rules block uses. */
+const inRange = (range                           , what        )       => number(range[0], range[1], `${what}: a number from ${range[0]} to ${range[1]} is required`);
+const whole = (range                           , what        )       => integer(range[0], range[1], `${what}: an integer from ${range[0]} to ${range[1]} is required`);
+
+/** The rules every preset may change: those that bear on play and leave a saved party as it is (src/rules/ruleset.ts `PresetRulesDef`). All fields optional. */
+const presetRuleFields = ()                       => ({
+  sightRadius: { kind: 'optional', of: inRange(R.sightRadius, 'the sight radius, in tiles') },
+  beaconRadius: { kind: 'optional', of: inRange(R.beaconRadius, 'the beacon radius, in tiles') },
+  capture: {
+    kind: 'optional',
+    of: object({
+      floor: { kind: 'optional', of: inRange(R.captureFloor, 'the capture floor') },
+      ceiling: { kind: 'optional', of: inRange(R.captureCeiling, 'the capture ceiling') },
+      weights: { kind: 'optional', of: object({ weakness: inRange(R.weight, 'the weakness weight'), accord: inRange(R.weight, 'the accord weight'), familiarity: inRange(R.weight, 'the familiarity weight') }) },
+    }),
+  },
+  foeDamage: { kind: 'optional', of: whole(R.foeDamage, 'the percent of damage the opposing side deals') },
+  experienceGain: { kind: 'optional', of: whole(R.experienceGain, 'the percent of experience a fight gives') },
+});
+
+/** The optional rules block (src/rules/ruleset.ts `RulesDef`): any of the numbers a game may tune, each defaulting to the engine's own value. */
+const rulesBlock       = {
+  kind: 'optional',
+  of: object({
+    ...presetRuleFields(),
+    levelCap: { kind: 'optional', of: whole(R.levelCap, 'the level cap') },
+    partySize: { kind: 'optional', of: whole(R.partySize, 'the party size') },
+    experience: { kind: 'optional', of: object({ quadratic: { kind: 'optional', of: whole(R.quadratic, 'the quadratic experience term') }, linear: { kind: 'optional', of: whole(R.linear, 'the linear experience term') } }) },
+  }),
+};
+
+/** Optional named difficulty presets: each overrides some of the rules that bear on play. */
+const difficultiesBlock       = {
+  kind: 'optional',
+  of: {
+    kind: 'array', min: 1, max: MAX_DIFFICULTIES, unique: 'id', message: `a list of one to ${MAX_DIFFICULTIES} difficulty presets is required`,
+    items: object({ id: idString, name: string(), rules: object(presetRuleFields()) }),
+  },
+};
+
 const stat = integer(1, 255, 'an integer from 1 to 255 is required');
 const size = integer(16, 255, 'an integer from 16 to 255 is required');
 
@@ -107,7 +153,7 @@ export function projectSchema(version        )       {
         height: size,
         regions: {
           kind: 'array', min: 1, max: 255, message: 'between 1 and 255 regions are required',
-          items: object({ name: string(), hue: hue(false), order: { kind: 'optional', of: regionOrder }, mist: { kind: 'optional', of: regionMist } }),
+          items: object({ name: string(), hue: hue(false), order: { kind: 'optional', of: regionOrder }, mist: { kind: 'optional', of: regionMist }, music: { kind: 'optional', of: regionMusic } }),
         },
       }),
     },
@@ -160,6 +206,8 @@ export function projectSchema(version        )       {
           of: { kind: 'array', min: 0, max: 32, message: 'a list of up to 32 level and move pairs is required', items: object({ level: integer(2, 50, 'an integer from 2 to 50 is required'), move: { kind: 'ref', to: 'moves', message: 'a move id' } }) },
         },
         yield: { kind: 'optional', of: integer(1, 255, 'an integer from 1 to 255 is required') },
+        // Optional; absent means the generated placeholder. The id of a sprite of a tileset's atlas: its south cells draw the species from the front, its north cells from the back (docs/PROJECT_FORMAT.md, Species).
+        sprite: { kind: 'optional', of: idString },
         // Optional; absent means the species keeps its form. Changes when the player is attuned to a region of its hue (docs/RULES.md, Change of form).
         becomes: {
           kind: 'optional',
@@ -209,6 +257,12 @@ export function projectSchema(version        )       {
       },
     },
     reveal: revealTuning,
+    // Optional frame sizes, interface palette and starting view; checked by `presentationProblems` in presentation.ts.
+    presentation: { kind: 'optional', of: { kind: 'custom', json: PRESENTATION_JSON, message: 'a presentation is an object' } },
+    // Optional; absent means every rule has the engine's own value (docs/RULES.md, "Rules a game can tune"). Cross-checked by `rulesProblems`.
+    rules: rulesBlock,
+    // Optional named presets over `rules`; a game that has any shows a Difficulty row in Settings.
+    difficulties: difficultiesBlock,
     // Optional; absent means the player begins with no creatures (docs/RULES.md, Party).
     start: {
       kind: 'optional',

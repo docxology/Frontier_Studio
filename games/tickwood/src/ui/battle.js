@@ -15,7 +15,7 @@ import { viewBattle,                                    } from '../sim/battles.j
 import { TYPE_RATE } from './dialogue.js';
 import { t } from './strings.js';
 import { CLOSE, createScreen, menuOpen, MENU_BUTTONS, openMenu, topScreen, push, stepMenu,                                                                } from './menu.js';
-import { placeholderBlob } from './screens/blob.js';
+import { speciesPicture } from './screens/blob.js';
 
 /** Seconds a finished line stays before the next one comes on its own; a confirm moves on sooner. */
 export const LINE_HOLD = 0.7;
@@ -179,7 +179,7 @@ function tell(screen              , state           , event          )          
       }
       const nameOf = (id        )         => c.moves.find(m => m.id === id)?.name ?? state.battleData?.moveNames[id] ?? id;
       for (const id of event.learned) lines.push(`${c.name} learned ${nameOf(id)}.`);
-      for (const id of event.pending) lines.push(`${c.name} could learn ${nameOf(id)}, but knows four moves.`);
+      for (const id of event.pending) lines.push(`${c.name} could learn ${nameOf(id)}, but knows four moves. Choose in the Party page.`);
       return lines;
     }
     case 'item': {
@@ -374,11 +374,12 @@ export function stepBattleScreen(screen              , state           , input  
 
 // ---- The scene ---------------------------------------------------------------------
 
-function spriteFor(screen              , species        , hue               , size        )         {
-  const key = `${species}:${hue ?? 'gray'}:${size}`;
+/** The picture of a creature: its species' own sprite (the front for a foe, the back for the player's creature) or the placeholder. */
+function spriteFor(screen              , state           , species        , hue               , size        , met         , side       )         {
+  const key = `${species}:${hue ?? 'gray'}:${size}:${met}:${side}`;
   let sprite = screen.sprites.get(key);
   if (!sprite) {
-    sprite = placeholderBlob(species, hue, size);
+    sprite = speciesPicture(state.map, species, hue, size, met, side === 0 ? 'back' : 'front');
     screen.sprites.set(key, sprite);
   }
   return sprite;
@@ -397,7 +398,7 @@ function plateOf(screen              , state           , side       , layout    
     vigor: c.vigor,
     maxVigor: c.maxVigor,
     numbers: side === 0,
-    sprite: spriteFor(screen, c.species, met ? c.hue : null, layout.spriteSize),
+    sprite: spriteFor(screen, state, c.species, c.hue, layout.spriteSize, met, side),
     value: met ? Math.max(SIGHT_FLOOR, k.value) : SIGHT_FLOOR,
     hue: met ? (c.hue ?? 0) : 0,
   };

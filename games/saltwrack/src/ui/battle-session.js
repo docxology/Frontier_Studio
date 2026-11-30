@@ -8,6 +8,7 @@ import { drawBattle } from '../render/battle.js';
 import { drawStagedBattle } from '../render/battle3d.js';
                                                 
 import { IDLE,                             } from '../sim/state.js';
+import { viewInfo } from '../sim/view.js';
 import { battleScene, feedBattle, openBattleScreen, stepBattleScreen,                   } from './battle.js';
 import { MENU_BUTTONS, MENU_KEYS, NO_MENU_INPUT,                                 } from './menu.js';
 
@@ -94,7 +95,7 @@ export function createBattleSession(state                        )              
       const open = ensure(s);
       if (!open || !s) return;
       const scene = battleScene(open, s, frame.width, frame.height);
-      if (s.view !== 'topdown') drawStagedBattle(frame, scene, s, options);
+      if (viewInfo(s.view).family === 'eyes' || viewInfo(s.view).family === 'behind') drawStagedBattle(frame, scene, s, options);
       else drawBattle(frame, scene);
     },
   };

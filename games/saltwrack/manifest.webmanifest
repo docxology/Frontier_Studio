@@ -1,0 +1,30 @@
+{
+  "name": "Saltwrack",
+  "short_name": "Saltwrack",
+  "description": "Saltwrack is a small creature-collecting game on a tidal coast: three places, six creatures, two people who will battle you, and a bell that rings once colour has come back to all of them. You wake on a dull strand, score three tally marks for the tide-clerk, earn the key to the sluice, and follow the coast east through the saltpans to a headland. It is written entirely by hand, and each place has a small puzzle that reads best in a different view.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

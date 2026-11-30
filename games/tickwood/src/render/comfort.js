@@ -5,6 +5,7 @@
 // digest or a save; the view reads them through its options, and the defaults leave the picture as it was.
 
                                               
+import { viewInfo } from '../sim/view.js';
                                               
 
 /** Half the horizontal field of view as a camera plane length. Keep equal to PLANE in firstperson.ts (a test checks it). */
@@ -48,6 +49,9 @@ export function headBobShift(walk        , height        )         {
   return Math.sin(walk * BOB_RATE) * BOB_HEIGHT * height;
 }
 
+/** Rows the horizon moves down when the player looks up by `pitch` radians (negative: up when looking down), in a frame `height` rows tall: the picture is `height` rows to a tile at a distance of one tile. */
+export const pitchShift = (pitch                    , height        )         => (pitch === undefined || pitch === 0 ? 0 : Math.tan(pitch) * height);
+
 /** What a first-person view must be told for these settings: nothing at the defaults. */
 export function comfortPlane(c         )                     {
   const plane = planeForFov(c.fov);
@@ -63,17 +67,19 @@ export function comfortShift(c         , walk                    , height       
  * differ from the defaults. First person gets the field of view and the head bob; chase gets the field of view and the
  * fixed horizon (as `fixedHorizon`, only when set), and never a bob.
  */
-export function comfortViewOptions(given                                                        , state                                                                        , frame                             )              {
+export function comfortViewOptions(given                                                        , state                                                                                                 , frame                             )              {
   const c          = { ...DEFAULT_COMFORT, ...given };
   const options                                                                                            = { reducedMotion: given.reducedMotion };
-  if (state.view !== 'firstperson' && state.view !== 'chase') return options;
+  const family = viewInfo(state.view).family;
+  if (family !== 'eyes' && family !== 'behind') return options;
   const plane = comfortPlane(c);
   if (plane !== undefined) options.plane = plane;
-  if (state.view === 'chase') {
+  if (family === 'behind') {
     if (c.fixedHorizon) options.fixedHorizon = true;
     return options;
   }
-  const shift = comfortShift(c, state.player.walk, frame.height);
+  // Looking up or down moves the horizon too (P-03); the fixed-horizon setting holds it still.
+  const shift = comfortShift(c, state.player.walk, frame.height) + (c.fixedHorizon ? 0 : pitchShift(state.player.pitch, frame.height));
   if (shift !== 0) options.horizonShift = shift;
   return options;
 }
@@ -82,5 +88,5 @@ export function comfortViewOptions(given                                        
 export function scaleTurn(intent        , c                                     )         {
   const k = clampTurnSpeed(c.turnSpeed ?? 1);
   if (k === 1) return intent;
-  return { ...intent, turn: intent.turn * k, look: (intent.look ?? 0) * k };
+  return { ...intent, turn: intent.turn * k, look: (intent.look ?? 0) * k, ...(intent.pitch === undefined ? {} : { pitch: intent.pitch * k }) };
 }

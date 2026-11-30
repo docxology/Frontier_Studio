@@ -7,6 +7,7 @@
 // Frames for sprites are planned (a sprite is a cell for now) and not modelled here.
 
 import {           hueDelta, rgbToHsl } from '../../core/color.js';
+import {                     withPalette } from '../../reveal/order.js';
 import { DEFAULT_TUNING,                    applyReveal, quantize, reveal } from '../../reveal/reveal.js';
                                                      
 import {               insertItemCommand, setValueCommand } from '../commands.js';
@@ -407,12 +408,14 @@ const byte = (v        ) => Math.round(Math.max(0, Math.min(1, v)) * 255);
 /**
  * The cell tiled 3 by 3 as the game would draw it at each exploration value, through the same
  * `reveal` and `applyReveal` the views use, with the region's signature hue `hue`. See-through
- * pixels show `backdrop`, as a tile kind's colour shows behind drawn art.
+ * pixels show `backdrop`, as a tile kind's colour shows behind drawn art. With `region` (the order and mist of a region, see
+ * `regionPalette`) the cell is drawn with that region's colour order and tinted mist, as the views draw the ground there.
  */
-export function previewFrames(img       , cell      , hue        , backdrop      = [0.5, 0.5, 0.5], size = CELL, tuning               = DEFAULT_TUNING, explorations                    = PREVIEW_EXPLORATIONS)                 {
+export function previewFrames(img       , cell      , hue        , backdrop      = [0.5, 0.5, 0.5], size = CELL, tuning               = DEFAULT_TUNING, explorations                    = PREVIEW_EXPLORATIONS, region                )                 {
   const o = cellOrigin(img, cell, size);
   return explorations.map(exploration => {
-    const params = reveal(exploration, tuning);
+    const seen = reveal(exploration, tuning);
+    const params = region === undefined ? seen : withPalette(seen, region);
     const side = size * 3;
     const data = new Uint8ClampedArray(side * side * 4);
     for (let py = 0; py < side; py++) for (let px = 0; px < side; px++) {
@@ -431,6 +434,24 @@ export function previewFrames(img       , cell      , hue        , backdrop     
     }
     return { exploration, stage: params.stage, width: side, height: side, data };
   });
+}
+
+/**
+ * The colour order and tinted mist of the first region whose signature hue is `hue`, among those a generated world lists in
+ * `project.world.regions` and those in the map files, as a `previewFrames` region; undefined when none has one.
+ */
+export function regionPalette(project         , maps                                   , hue        )                            {
+  const listed = (holder         )            => {
+    const regions = typeof holder === 'object' && holder !== null ? (holder                         ).regions : undefined;
+    return Array.isArray(regions) ? regions : [];
+  };
+  const world = typeof project === 'object' && project !== null ? (project                       ).world : undefined;
+  for (const r of [...listed(world), ...Object.values(maps).flatMap(listed)]) {
+    if (typeof r !== 'object' || r === null || (r                     ).hue !== hue) continue;
+    const { order, mist } = r                 ;
+    if (order !== undefined || mist !== undefined) return { ...(order !== undefined ? { order } : {}), ...(mist !== undefined ? { mist } : {}) };
+  }
+  return undefined;
 }
 
 /** True when every non-gray pixel of a preview frame sits within `tolerance` degrees of `hue`. */

@@ -39,7 +39,7 @@ export const DEFAULT_GAIN = 0.3;
 export const materialGain = (kind           )         => MATERIAL_GAIN[kind.key] ?? DEFAULT_GAIN;
 
 /** Polished ground always holds a little light; the glint adds the rest. */
-const BASE = 0.15;
+export const BASE = 0.15;
 
 // A one-entry memo of the kind's gain: a view asks for the same kind thousands of times in a row.
 let lastKind                       ;
@@ -55,9 +55,9 @@ function gainOf(kind           )         {
 /** Seconds a glint takes to sweep once across the ground from above. */
 export const SWEEP_SECONDS = 8;
 /** Tiles per sweep wavelength is 1 / SWEEP_TILE_FREQ along the diagonal. */
-const SWEEP_TILE_FREQ = 0.12;
+export const SWEEP_TILE_FREQ = 0.12;
 /** Half the band's width, as a fraction of the wavelength. */
-const SWEEP_HALF_WIDTH = 0.14;
+export const SWEEP_HALF_WIDTH = 0.14;
 
 // A one-entry memo of the sweep band for the last tile: the whole tile glints together.
 let topKey = Number.NaN;

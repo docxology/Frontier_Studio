@@ -4,8 +4,13 @@
 
 import { decodeMap, validateMap } from '../content/map.js';
 import {                             isGenerated } from '../content/project.js';
+import { explain } from '../content/remedies.js';
+import { contrastWarnings } from '../content/presentation.js';
 import { reachableMaps } from '../content/warp-targets.js';
 import { adjacentHueClashes, clashMessage } from '../reveal/access.js';
+import { missingStrings, languagesOf,                   } from '../content/strings.js';
+import { missingInterfaceStrings } from '../ui/strings.js';
+import { diagnose } from './doctor.js';
 
 /** Where a problem lives: the workshop that owns it (null when none does) and a name a person can read. */
                             
@@ -21,6 +26,10 @@ import { adjacentHueClashes, clashMessage } from '../reveal/access.js';
                               
                         
                            
+                                                                                                                                                              
+                        
+                          
+                       
  
 
                         
@@ -58,7 +67,7 @@ export function classify(problem         )            {
     case 'world':
       if (t[1] === 'start') return { workshop: 'map', label: t[2] ? `Start position: ${t[2]}` : 'Start position' };
       if (t[1] === 'maps') return { workshop: 'map', label: t[2] ? `World: map ${num(t[2])}` : 'World: map list' };
-      if (t[1] === 'regions') return { workshop: 'palette', label: t[2] ? `World region ${num(t[2])}${t[3] ? `: ${t[3]}` : ''}` : 'World regions' };
+      if (t[1] === 'regions') return { workshop: t[3] === 'music' ? 'sound' : 'palette', label: t[2] ? `World region ${num(t[2])}${t[3] ? `: ${t[3]}` : ''}` : 'World regions' };
       return { workshop: 'map', label: t.length > 1 ? `World: ${t.slice(1).join('.')}` : 'World' };
     case 'flags':
       return { workshop: 'story', label: t.length < 2 ? 'Flags' : t.length < 3 ? `Flag ${num(t[1])}` : `Flag ${num(t[1])}: ${rest.join('.')}` };
@@ -66,6 +75,18 @@ export function classify(problem         )            {
       return { workshop: 'story', label: t.length < 2 ? 'Tasks' : t.length < 3 ? `Task ${num(t[1])}` : `Task ${num(t[1])}: ${rest.join('.')}` };
     case 'events':
       return { workshop: 'story', label: t.length < 2 ? 'Events' : t.length < 3 ? `Event ${num(t[1])}` : `Event ${num(t[1])}: ${rest.join('.')}` };
+    case 'encounters': {
+      const table = `Encounter table ${num(t[1])}`;
+      if (t.length < 2) return { workshop: 'encounters', label: 'Encounters' };
+      if (rest[0] === 'entries' && rest[1] !== undefined) return { workshop: 'encounters', label: `${table}, entry ${num(rest[1])}${rest.length > 2 ? `: ${rest.slice(2).join('.')}` : ''}` };
+      return { workshop: 'encounters', label: rest.length > 0 ? `${table}: ${rest.join('.')}` : table };
+    }
+    case 'rules':
+      return { workshop: 'rules', label: t.length > 1 ? `Rules: ${t.slice(1).join('.')}` : 'Rules' };
+    case 'difficulties':
+      return { workshop: 'rules', label: t.length < 2 ? 'Difficulties' : t.length < 3 ? `Difficulty ${num(t[1])}` : `Difficulty ${num(t[1])}: ${rest.join('.')}` };
+    case 'presentation':
+      return { workshop: 'rules', label: t.length > 1 ? `Presentation: ${t.slice(1).join('.')}` : 'Presentation' };
     case 'reveal':
       return { workshop: 'palette', label: t.length > 1 ? `Reveal: ${t.slice(1).join('.')}` : 'Reveal' };
     default:
@@ -77,7 +98,7 @@ function classifyMapFile(file        , t          )            {
   const name = /^maps\/(.*)\.json$/.exec(file)?.[1] ?? file;
   const head = `Map ${name}`;
   if (t[0] === 'layers') return { workshop: 'map', label: t[2] === undefined ? `${head}: ${t[1] ?? 'layers'}` : `${head}: ${t[1]} row ${num(t[2])}` };
-  if (t[0] === 'regions') return { workshop: 'palette', label: t[1] === undefined ? `${head}: regions` : `${head}, region ${num(t[1])}${t[2] ? `: ${t[2]}` : ''}` };
+  if (t[0] === 'regions') return { workshop: t[2] === 'music' ? 'sound' : 'palette', label: t[1] === undefined ? `${head}: regions` : `${head}, region ${num(t[1])}${t[2] ? `: ${t.slice(2).join('.')}` : ''}` };
   return { workshop: 'map', label: t.length > 0 ? `${head}: ${t.join('.')}` : head };
 }
 
@@ -118,11 +139,25 @@ export function meetableSpecies(project         , maps                          
  * Things that are legal but probably not meant. Only what the current format can show:
  * moves no species knows or learns, species with no move of their own hue, species no one can meet, maps no one can reach
  * (no warp or warp step leads to them from the start map), tilesets no map uses, and
- * regions no tile belongs to. Paths follow the same rules as problems.
+ * regions no tile belongs to, what the story doctor finds can never happen (a task, an event, a beacon or a map the player can have no
+ * route to, F-17: src/studio/doctor.ts), and, for each language the project declares, the project text and the interface
+ * words that language has no translation for (they show in the default language, or in English, Q-08). `strings`
+ * are the project's string tables by language code; left out, the languages are not checked. Paths follow the same rules as problems.
  */
-export function warnings(project         , maps                                    = {})            {
+export function warnings(project         , maps                                    = {}, strings               )            {
   const out            = [];
   const warn = (path        , message        )       => void out.push({ path, message });
+  const some = (keys                   )         => `${keys.slice(0, 4).join(', ')}${keys.length > 4 ? `, and ${keys.length - 4} more` : ''}`;
+
+  // Words and text a declared language lacks: information, not an error, because the game still plays.
+  if (strings !== undefined) {
+    for (const { language, missing } of missingInterfaceStrings(languagesOf(project), strings)) {
+      if (missing.length > 0) warn(`strings/${language}.json`, `The interface has no words in '${language}' for ${missing.length} ${missing.length === 1 ? 'key' : 'keys'}, so the menus show English for ${missing.join(', ')}.`);
+    }
+    for (const { language, missing } of missingStrings(project, maps, strings)) {
+      if (missing.length > 0) warn(`strings/${language}.json`, `${missing.length} ${missing.length === 1 ? 'piece of text has' : 'pieces of text have'} no '${language}' translation and show in the default language: ${some(missing.map(m => m.key))}.`);
+    }
+  }
 
   // A move counts as known when a species starts with it or learns it at some level.
   const known = new Set(project.species.flatMap(s => [...s.moves, ...(s.learnset ?? []).map(l => l.move)]));
@@ -159,12 +194,15 @@ export function warnings(project         , maps                                 
   project.tilesets.forEach((t, i) => {
     if (!usedTilesets.has(t.id)) warn(`tilesets[${i}]`, `No map uses the tileset '${t.id}'.`);
   });
+  // A map no warp leads to is said above; the doctor adds the maps whose way in is shut, and everything that depends on a thing the player cannot reach.
+  for (const f of diagnose(project, maps).findings) if (f.kind !== 'map' || reachable.has(f.id)) warn(f.path, f.message);
+  for (const p of contrastWarnings(project.presentation)) warn(p.path, p.message); // X-10
   return out;
 }
 
 /** Problems and warnings as panel rows, placed. Errors come first. */
 export function rows(problems                    , warns                     = [])        {
-  const placed = (list                    , severity          )        => list.map(p => ({ ...classify(p), severity, path: p.path, message: p.message }));
+  const placed = (list                    , severity          )        => list.map(p => { const k = explain(p); return { ...classify(p), severity, path: p.path, message: p.message, code: k.code, remedy: k.remedy, doc: k.doc }; });
   return [...placed(problems, 'error'), ...placed(warns, 'warning')];
 }
 
@@ -212,17 +250,25 @@ export function renderProblems(host             , options              )       {
       const li = el('li');
       const path = el('code', row.path || '(root)');
       const text = [`${row.severity === 'error' ? 'Problem' : 'Warning'}: ${row.label}. `, path, ` ${row.message}`];
+      const fix = el('div');
+      fix.style.cssText = 'font-size: 12px; opacity: 0.85; margin: 2px 0 6px;';
+      fix.setAttribute('data-code', row.code);
+      fix.append(`Fix: ${row.remedy} `, el('code', row.code), ' ', el('code', `docs/${row.doc}`));
       if (row.workshop === null) li.append(...text);
       else {
         const workshop = row.workshop;
         const b = el('button')                     ;
         b.type = 'button';
         b.style.cssText = 'all: inherit; cursor: pointer; text-align: left; text-decoration: underline;';
-        b.dataset.severity = row.severity;
+        b.setAttribute('data-severity', row.severity);
+        b.setAttribute('data-workshop', workshop);
+        b.setAttribute('data-focus', row.path);
+        b.title = `Open ${options.titles.get(workshop) ?? workshop}, at ${row.label}`;
         b.append(...text);
         b.addEventListener('click', () => options.open(workshop, row.path));
         li.append(b);
       }
+      li.append(fix);
       list.append(li);
     }
     host.append(title, list);

@@ -29,6 +29,10 @@ import { drawText, fillRect, lineWidth } from './text.js';
                                 
                                                                                                                                                      
                                                                    
+                                                                                                      
+                            
+                                                                                                                                                                  
+                             
  
 
 // ---- Pure helpers, shared with tests and later with the interaction code ----
@@ -336,11 +340,13 @@ export function drawHud(frame       , state           , options             = {}
   const sparse = p.stage === 'unseen';
   const phase = options.walkPhase ?? phaseAt(state.player.x, state.player.y);
 
-  drawMinimap(frame, state, p, hue, base.minimap, u);
-  drawCompass(frame, state, p, hue, base.compass, u, sparse);
-  drawRegion(frame, state, p, hue, base.region, u, options.regionName);
+  if (options.display !== false) {
+    drawMinimap(frame, state, p, hue, base.minimap, u);
+    drawCompass(frame, state, p, hue, base.compass, u, sparse);
+    drawRegion(frame, state, p, hue, base.region, u, options.regionName);
+  }
   const reticle = drawReticle(frame, p, hue, u, target);
-  drawPrompt(frame, state, { key: options.interactKey, at: { x: reticle.x, y: reticle.y + 8 * u }, unit: u });
+  if (options.prompt !== false) drawPrompt(frame, state, { key: options.interactKey, at: { x: reticle.x, y: reticle.y + 8 * u }, unit: u });
   const tool = drawTool(frame, state, p, hue, base.tool, u, phase, options.reducedMotion === true, target !== null);
   return { ...base, tool, reticle: { ...reticle, target } };
 }
@@ -359,9 +365,11 @@ export function drawChaseHud(frame       , state           , options            
   const u = base.unit;
   const { p, hue } = hudParams(state);
   const sparse = p.stage === 'unseen';
-  drawMinimap(frame, state, p, hue, base.minimap, u);
-  drawCompass(frame, state, p, hue, base.compass, u, sparse);
-  drawRegion(frame, state, p, hue, base.region, u, options.regionName);
-  drawPrompt(frame, state, { key: options.interactKey, unit: u });
+  if (options.display !== false) {
+    drawMinimap(frame, state, p, hue, base.minimap, u);
+    drawCompass(frame, state, p, hue, base.compass, u, sparse);
+    drawRegion(frame, state, p, hue, base.region, u, options.regionName);
+  }
+  if (options.prompt !== false) drawPrompt(frame, state, { key: options.interactKey, unit: u });
   return { ...base, target: targetAhead(state) };
 }

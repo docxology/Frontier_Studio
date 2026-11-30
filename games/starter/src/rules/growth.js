@@ -3,7 +3,7 @@
 // Pure and original; the rule and its reasons are in docs/RULES.md. The rules layer
 // cannot read the world, so the attunement figures arrive as plain parameters.
 
-import { MAX_KNOWN_MOVES, derivedStats, moveDetails,                                                                } from './creature.js';
+import { MAX_KNOWN_MOVES, derivedStats, moveDetails, offered,                                                                } from './creature.js';
 
 /** The reveal stages in the order of `REVEAL_STAGES` (src/reveal/reveal.ts); a share list has one entry for each. */
 export const STAGE_ORDER = ['unseen', 'sketch', 'mono', 'spectrum', 'metallic']         ;
@@ -83,7 +83,7 @@ export function change(creature          , from             , to             , m
     if (!move) return { ok: false, reason: `no move has the id '${l.move}'` };
     if (known.length < MAX_KNOWN_MOVES) { known.push({ id: l.move, uses: moveDetails(move).uses }); learned.push(l.move); } else pending.push(l.move);
   }
-  return { ok: true, creature: { ...creature, species: to.id, vigor, moves: known }, learned, pending };
+  return { ok: true, creature: { ...creature, species: to.id, vigor, moves: known, ...offered(creature, pending) }, learned, pending };
 }
 
 /** What the format cannot say about `becomes` in a project's raw `species` list: not itself, a species with a hue, no cycles. */

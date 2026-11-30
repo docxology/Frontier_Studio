@@ -1,0 +1,528 @@
+{
+  "format": 1,
+  "name": "lowpost",
+  "width": 22,
+  "height": 16,
+  "tileset": "cairnpost",
+  "regions": [
+    {
+      "name": "Lowpost",
+      "hue": 40,
+      "order": {
+        "mode": "both"
+      },
+      "mist": {
+        "hue": 40,
+        "strength": 0.1
+      },
+      "music": {
+        "tempo": 96,
+        "beats": 16,
+        "scale": "D dorian",
+        "voices": [
+          {
+            "name": "bass",
+            "wave": "triangle",
+            "volume": 0.42,
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.1,
+              "sustain": 0.7,
+              "release": 0.12
+            },
+            "sequence": [
+              [
+                "D2",
+                2
+              ],
+              [
+                "A2",
+                2
+              ],
+              [
+                "D2",
+                2
+              ],
+              [
+                "F2",
+                2
+              ],
+              [
+                "G2",
+                2
+              ],
+              [
+                "D2",
+                2
+              ],
+              [
+                "A2",
+                2
+              ],
+              [
+                "C3",
+                2
+              ]
+            ]
+          },
+          {
+            "name": "boots",
+            "wave": "noise",
+            "volume": 0.1,
+            "envelope": {
+              "attack": 0.002,
+              "decay": 0.01,
+              "sustain": 0.2,
+              "release": 0.02
+            },
+            "notes": [
+              {
+                "at": 0,
+                "length": 0.04,
+                "volume": 1
+              },
+              {
+                "at": 2,
+                "length": 0.04,
+                "volume": 0.5
+              },
+              {
+                "at": 4,
+                "length": 0.04,
+                "volume": 1
+              },
+              {
+                "at": 6,
+                "length": 0.04,
+                "volume": 0.5
+              },
+              {
+                "at": 8,
+                "length": 0.04,
+                "volume": 1
+              },
+              {
+                "at": 10,
+                "length": 0.04,
+                "volume": 0.5
+              },
+              {
+                "at": 12,
+                "length": 0.04,
+                "volume": 1
+              },
+              {
+                "at": 14,
+                "length": 0.04,
+                "volume": 0.5
+              }
+            ]
+          },
+          {
+            "name": "whistle",
+            "wave": "triangle",
+            "volume": 0.22,
+            "envelope": {
+              "attack": 0.03,
+              "decay": 0.1,
+              "sustain": 0.6,
+              "release": 0.2
+            },
+            "sequence": [
+              [
+                "A4",
+                2
+              ],
+              [
+                "C5",
+                1
+              ],
+              [
+                "D5",
+                1
+              ],
+              [
+                "F5",
+                2
+              ],
+              [
+                "E5",
+                2
+              ],
+              [
+                "D5",
+                2
+              ],
+              [
+                "C5",
+                1
+              ],
+              [
+                "A4",
+                1
+              ],
+              [
+                null,
+                4
+              ]
+            ]
+          }
+        ]
+      },
+      "sky": {
+        "top": [
+          0.4,
+          0.5,
+          0.74
+        ],
+        "horizon": [
+          0.96,
+          0.82,
+          0.6
+        ]
+      }
+    }
+  ],
+  "layers": {
+    "ground": [
+      "0x22",
+      "0x22",
+      "0x4 2x3 0x15",
+      "0x3 2 0x3 2 0x14",
+      "0x2 2 0x5 2 0x8 1 0x4",
+      "0x2 2 0x5 2 0x8 1 0x4",
+      "0x2 2 0x5 2 0x8 1 0x4",
+      "0x3 2 0x3 2 0x9 1 0x4",
+      "0x4 2 0 2 0x2 1x13",
+      "0x9 1 0x12",
+      "0x9 1 0x12",
+      "0x9 1 0x8 4x2 0x2",
+      "0x9 1 0x8 4x2 0x2",
+      "0 1x18 4 0x2",
+      "0x22",
+      "0x22"
+    ],
+    "objects": [
+      "5x22",
+      "5 255x14 5 255 5 255x2 5x2",
+      "5 255x20 5",
+      "5 255x20 5",
+      "5 255x10 5 255x5 6 255x3 5",
+      "5 255x20 5",
+      "5 255x20 5",
+      "5 255x20 5",
+      "5 255x21",
+      "5 255x20 5",
+      "5 255x20 5",
+      "5 255x20 5",
+      "5 255x19 5x2",
+      "5 255x20 5",
+      "5 255x16 5 255x3 5",
+      "5x22"
+    ],
+    "collision": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ],
+    "regions": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ],
+    "encounters": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ]
+  },
+  "entities": [
+    {
+      "id": "post-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 3,
+      "y": 12,
+      "facing": "east",
+      "interact": {
+        "text": "LOWPOST. The post office is the low house to the east of the track. Haldis keeps it, and keeps the key to the ridge gate."
+      }
+    },
+    {
+      "id": "ring-sign",
+      "kind": "sign",
+      "sprite": "board",
+      "x": 5,
+      "y": 10,
+      "facing": "north",
+      "interact": {
+        "text": "THE OLD COUNT. Where the stones close in a ring, the last keeper buried her book. Walk to the heart of it. From the ground it is only gravel; the ring shows best from above."
+      }
+    },
+    {
+      "id": "haldis",
+      "kind": "person",
+      "sprite": "keeper",
+      "x": 10,
+      "y": 11,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "bag-given",
+            "value": false
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The lamp-chain is dark from here to the summit, and the post cannot run until it is lit. I need a runner who walks, not one who fights.",
+                "Take the bag. Two things are in it: a letter for Wenn at the signal hut and a parcel for Odd at the south shed. Then light the lamp on the east track, and bring me the keeper's last page. It is buried at the heart of the old count, the ring of stones north-west of here."
+              ],
+              "speaker": "Haldis"
+            },
+            {
+              "do": "give",
+              "item": "post-bag"
+            },
+            {
+              "do": "give",
+              "item": "letter-wenn"
+            },
+            {
+              "do": "give",
+              "item": "parcel-odd"
+            },
+            {
+              "do": "set",
+              "flag": "bag-given"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "task:settle-lowpost"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Go on up. The ridge is yours to light."
+              ],
+              "speaker": "Haldis"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Wenn, Odd, the lamp, the page: all four, and the gate opens. I do not give it for less."
+              ],
+              "speaker": "Haldis"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wenn",
+      "kind": "person",
+      "sprite": "keeper",
+      "x": 14,
+      "y": 5,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "wenn-served"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "The shutters are sound and the glass is clean. Whenever a lamp is lit up the ridge, I will see it."
+              ],
+              "speaker": "Wenn"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "item:letter-wenn",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "take",
+              "item": "letter-wenn"
+            },
+            {
+              "do": "set",
+              "flag": "wenn-served"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Green wax! That will be from the south shed. Thank you, runner. Tell Haldis the signal hut is dry and the shutters are sound."
+              ],
+              "speaker": "Wenn"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A hut with nobody at its window. Wenn is waiting for the post."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "odd",
+      "kind": "person",
+      "sprite": "keeper",
+      "x": 13,
+      "y": 12,
+      "facing": "south",
+      "script": [
+        {
+          "when": {
+            "flag": "odd-served"
+          },
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "Mind the third lamp on the Stair. It likes to be last."
+              ],
+              "speaker": "Odd"
+            }
+          ]
+        },
+        {
+          "when": {
+            "flag": "item:parcel-odd",
+            "op": ">=",
+            "value": 1
+          },
+          "steps": [
+            {
+              "do": "take",
+              "item": "parcel-odd"
+            },
+            {
+              "do": "set",
+              "flag": "odd-served"
+            },
+            {
+              "do": "say",
+              "pages": [
+                "Wicks, at last. I was down to the last inch. Here, say I said thank you, and say the oil here is the best on the ridge."
+              ],
+              "speaker": "Odd"
+            }
+          ]
+        },
+        {
+          "steps": [
+            {
+              "do": "say",
+              "pages": [
+                "A shed with nobody at its door. Odd is waiting for the post."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ridge-gate",
+      "kind": "gate",
+      "sprite": "gate",
+      "x": 20,
+      "y": 8,
+      "facing": "east",
+      "interact": {
+        "text": "The ridge gate is barred. Haldis keeps the bar."
+      }
+    }
+  ],
+  "warps": [
+    {
+      "x": 21,
+      "y": 8,
+      "to": {
+        "map": "terraces",
+        "x": 1,
+        "y": 8,
+        "facing": "east"
+      }
+    }
+  ],
+  "heights": {
+    "walls": [
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22",
+      "0x22"
+    ]
+  }
+}

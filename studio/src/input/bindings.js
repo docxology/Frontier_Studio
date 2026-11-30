@@ -13,7 +13,7 @@ import { walksOnGround,               } from '../sim/state.js';
 export const schemeOf = (view          )                => (walksOnGround(view) ? 'firstperson' : 'topdown');
 
 /** What a held key can ask for. Each scheme uses the actions listed for it in ACTIONS. */
-                                                                                                                                                    
+                                                                                                                                                                            
 
                              
                         
@@ -36,12 +36,17 @@ export const ACTIONS                                                         = {
     { id: 'strafeRight', label: 'Strafe right' },
     { id: 'turnLeft', label: 'Turn left' },
     { id: 'turnRight', label: 'Turn right' },
+    { id: 'lookUp', label: 'Look up' },
+    { id: 'lookDown', label: 'Look down' },
     { id: 'interact', label: 'Interact' },
   ],
 };
 
 /** The control schemes, in the order a panel lists them. */
 export const VIEW_IDS                           = ['topdown', 'firstperson'];
+
+/** Actions added after bindings were first saved: a saved table without them takes their usual keys and says nothing. */
+const ACTIONS_ADDED_LATER                      = ['lookUp', 'lookDown'];
 
 /** Key codes (KeyboardEvent.code) for each action of each control scheme. */
                                                                                                     
@@ -64,6 +69,8 @@ export const DEFAULT_BINDINGS           = {
     back: ['KeyS', 'ArrowDown'],
     turnLeft: ['ArrowLeft', 'KeyQ'],
     turnRight: ['ArrowRight', 'KeyE'],
+    lookUp: ['KeyR', 'PageUp'],
+    lookDown: ['KeyC', 'PageDown'],
     interact: ['KeyF'],
   },
 };
@@ -83,6 +90,14 @@ export function axesFor(held                     , view          , bindings     
   return scheme === 'topdown'
     ? { axisX: axis('left', 'right'), axisY: axis('up', 'down'), turn: 0 }
     : { axisX: axis('strafeLeft', 'strafeRight'), axisY: axis('forward', 'back'), turn: axis('turnLeft', 'turnRight') };
+}
+
+/** Which way the held keys tilt the view: 1 for looking up, -1 for looking down, 0 for neither or both. From above (the tile steering) neither key means anything. */
+export function pitchFor(held                     , view          , bindings           = DEFAULT_BINDINGS)             {
+  const scheme = schemeOf(view);
+  if (scheme !== 'firstperson') return 0;
+  const on = (action        ) => (bindings[scheme][action] ?? []).some((k) => held.has(k));
+  return ((on('lookUp') ? 1 : 0) - (on('lookDown') ? 1 : 0))              ;
 }
 
 /** True when one of the keys bound to interact is among `keys`. */
@@ -141,6 +156,12 @@ export function parseBindings(raw         )                 {
     const seen = new Map                ();
     for (const { id, label } of ACTIONS[view]) {
       const keys = stored && typeof stored === 'object' ? (stored                           )[id] : undefined;
+      if (keys === undefined && stored && typeof stored === 'object' && ACTIONS_ADDED_LATER.includes(id)) { // saved before this action existed: its usual keys that nothing in the saved table uses, with no note
+        const taken = new Set(Object.values(stored                           ).flatMap((v) => (Array.isArray(v) ? v : [])));
+        table[id] = (DEFAULT_BINDINGS[view][id] ?? []).filter((k) => !taken.has(k) && !seen.has(k));
+        for (const k of table[id] ?? []) seen.set(k, id);
+        continue;
+      }
       const valid = Array.isArray(keys) && keys.length > 0 && keys.every((k) => typeof k === 'string' && k !== '' && !RESERVED_KEYS.includes(k));
       const clash = valid ? (keys            ).find((k) => seen.has(k)) : undefined;
       if (valid && clash === undefined) {

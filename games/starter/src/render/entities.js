@@ -4,11 +4,13 @@
 // Real sprites replace these later; the layer boundaries and the reveal do not change.
 
                                             
+import { withPalette } from '../reveal/order.js';
 import { applyReveal, reveal } from '../reveal/reveal.js';
 import { facedEntity } from '../sim/interact.js';
                                                  
                                                    
 import { valueAt } from '../world/exploration.js';
+import { regionAt } from '../world/map.js';
 import { hueAt } from '../world/regions.js';
 import { cameraOrigin } from './camera.js';
 import {             put } from './frame.js';
@@ -29,7 +31,7 @@ const fillOf = (e        )      => FILLS[e.kind] ?? OTHER;
 function revealed(state           , e        )                  {
   const tx = Math.floor(e.x);
   const ty = Math.floor(e.y);
-  const p = reveal(valueAt(state.field, tx, ty), state.tuning);
+  const p = withPalette(reveal(valueAt(state.field, tx, ty), state.tuning), regionAt(state.map, tx, ty));
   const hue = hueAt(state.map, e.x, e.y);
   return c => applyReveal(c, p, hue);
 }
@@ -53,7 +55,9 @@ export function drawEntitiesTopDown(state           , frame       , tilePx = 16)
         const x = cx + dx;
         const y = cy + dy;
         if (x < 0 || y < 0 || x >= frame.width || y >= frame.height) continue;
-        put(frame, x, y, Math.max(Math.abs(dx), Math.abs(dy)) === half ? edge : fill);
+        const rim = Math.max(Math.abs(dx), Math.abs(dy)) === half;
+        if (!rim && e.open === true) continue; // a door standing open is a frame with the doorway clear
+        put(frame, x, y, rim ? edge : fill);
       }
     }
     const tx = Math.round(cx + Math.cos(e.facing) * (half - 1));

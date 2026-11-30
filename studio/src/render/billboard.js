@@ -7,13 +7,16 @@
 // the facing it shows the camera, when the map's art has one; otherwise a flat marker.
 
                                             
+import { blendCoverage, detailAt } from '../reveal/detail.js';
 import { mistExtra,                  } from '../reveal/mist.js';
+import { withPalette } from '../reveal/order.js';
 import { applyReveal, quantize, reveal } from '../reveal/reveal.js';
 import { facedEntity } from '../sim/interact.js';
                                                  
                                                            
 import { valueAt } from '../world/exploration.js';
 import { spritesFor } from '../world/art.js';
+import { regionAt } from '../world/map.js';
 import { hueAt } from '../world/regions.js';
 import { haze } from './atmosphere.js';
 import { figureSprite } from './figures.js';
@@ -41,6 +44,19 @@ const FILLS                                = {
   creature: [0.45, 0.7, 0.45],
   door: [0.5, 0.35, 0.22],
 };
+/** How much of its width a door that opens loses when it is fully open: it is seen edge-on, a sliver by its hinge. */
+const DOOR_TURN = 0.88;
+
+/** The default picture of a door that opens, with no art: a framed wooden leaf with a latch, standing the whole height of its board. */
+function doorPanel(state           , entity        , u        , v        )      {
+  const edge = u < 0.06 || u > 0.94 || v < 0.03;
+  if (edge) return entity === facedEntity(state) ? PAPER : INK;
+  const plank = Math.floor(u * 4) % 2 === 0 ? 1 : 0.88;
+  if (Math.abs(u - 0.8) < 0.04 && Math.abs(v - 0.55) < 0.04) return PAPER; // the latch
+  const [r, g, b] = FILLS.door ;
+  return [r * plank, g * plank, b * plank];
+}
+
 /** Boards at this depth or nearer are not drawn: the camera is inside them. */
 const NEAREST = 0.1;
 const OTHER      = [0.6, 0.6, 0.7];
@@ -56,6 +72,13 @@ const OTHER      = [0.6, 0.6, 0.7];
  */
 export const boardTexel             = (state, entity, u, v, from) => {
   const art = spritesFor(state.map)?.sprites.get(entity.sprite);
+  if (entity.opens === true) {
+    // A door that opens swings toward its hinge, on the board's left as the camera sees it: its picture narrows as it opens and leaves the doorway clear.
+    const wide = 1 - DOOR_TURN * (entity.swing ?? 0);
+    if (u >= wide) return null;
+    u /= wide;
+    if (!art) return doorPanel(state, entity, u, v);
+  }
   if (art) {
     const sprite = figureSprite(art, shownFacing(state, entity, from), 0);
     const at = (Math.min(sprite.height - 1, Math.floor(v * sprite.height)) * sprite.width + Math.min(sprite.width - 1, Math.floor(u * sprite.width))) * 4;
@@ -118,12 +141,23 @@ export const thinned = (share        , x        , y        )          => share >
                              
                                               
                                             
+     
+                                                                                                                           
+                                                                                                                       
+                                                                                                                      
+     
+                                   
  
 
 /**
  * Draws every entity in front of the camera. `wallDepth` holds the perpendicular distance to the
  * wall in each screen column; a board column farther than the wall is hidden, so a board half
- * behind a wall stops exactly where the wall's column begins.
+ * behind a wall stops exactly where the wall's column begins. `options.lowDepth` does the same for the low strips
+ * of a heights map, pixel by pixel, since a fence hides a board only up to the fence's own top.
+ *
+ * A board is revealed as the ground it stands on is: the exploration, colour order and tinted mist of its tile, and, between two
+ * levels of detail, the picture of both levels mixed by the weight the ground uses (`blendCoverage`), so a person does not
+ * pop while the ground under them does not.
  */
 export function drawBoards(state           , frame       , wallDepth              , options               = {})       {
   const figures = options.figures ?? [];
@@ -142,6 +176,7 @@ export function drawBoards(state           , frame       , wallDepth            
   const horizon = h / 2 + (options.horizonShift ?? 0);
   const seen                                                                                                 = [];
   const fadeNear = options.fadeNear;
+  const lowDepth = options.lowDepth;
   for (const e of state.entities) {
     const rx = e.x - player.x;
     const ry = e.y - player.y;
@@ -170,22 +205,50 @@ export function drawBoards(state           , frame       , wallDepth            
     const tx = Math.floor(e.x);
     const ty = Math.floor(e.y);
     const exploration = valueAt(field, tx, ty);
-    const seenP = reveal(exploration, tuning);
+    const seenP = withPalette(reveal(exploration, tuning), regionAt(map, tx, ty));
     // A sharp board (the player) keeps full detail and no mist; its colour is still the reveal's.
     const p = sharp ? { ...seenP, texels: Math.max(seenP.texels, SHARP_TEXELS), mist: 0 } : seenP;
+    const between = sharp ? null : detailAt(exploration, tuning);
+    const blend = between !== null && between.w > 0 ? between : null;
     const hue = hueAt(map, e.x, e.y);
     const veil = sharp ? 0 : haze(depth, exploration) + mistExtra(p, e.x, e.y, time, options, depth, 1);
     const across = 2 * halfWide;
     const tall = bottom - top;
+    // The picture at a quantized (u, v) as coverage and colour, for the two levels of a board between levels of detail.
+    const cover = (out              , u        , v        )         => {
+      const c = texel(state, e, u, v, at);
+      if (c === null) return 0;
+      out[0] = c[0];
+      out[1] = c[1];
+      out[2] = c[2];
+      return 1;
+    };
     for (let x = x0; x <= x1; x++) {
       if (depth >= wallDepth[x] ) continue;
-      const u = quantize(Math.min(0.999999, Math.max(0, (x + 0.5 - (centre - halfWide)) / across)), p.texels);
+      const ur = Math.min(0.999999, Math.max(0, (x + 0.5 - (centre - halfWide)) / across));
+      const u = quantize(ur, p.texels);
       for (let y = y0; y <= y1; y++) {
-        const v = quantize(Math.min(0.999999, Math.max(0, (y + 0.5 - top) / tall)), p.texels);
+        if (lowDepth !== undefined && depth >= lowDepth[y * w + x] ) continue;
+        const vr = Math.min(0.999999, Math.max(0, (y + 0.5 - top) / tall));
         if (share < 1 && !thinned(share, x, y)) continue;
-        const c = texel(state, e, u, v, at);
-        if (c !== null) put(frame, x, y, applyReveal(c, p, hue, 0, veil));
+        if (blend === null) {
+          const c = texel(state, e, u, quantize(vr, p.texels), at);
+          if (c !== null) put(frame, x, y, applyReveal(c, p, hue, 0, veil));
+          continue;
+        }
+        const alpha = blendCoverage(MIXED, blend, ur, vr, cover);
+        if (alpha <= 0) continue;
+        const c = applyReveal([MIXED[0] , MIXED[1] , MIXED[2] ], p, hue, 0, veil);
+        if (alpha >= 1) put(frame, x, y, c);
+        else {
+          const o = (y * w + x) * 4;
+          for (let k = 0; k < 3; k++) frame.data[o + k] = c[k]  * 255 * alpha + frame.data[o + k]  * (1 - alpha);
+          frame.data[o + 3] = 255;
+        }
       }
     }
   }
 }
+
+/** Scratch for the blended colour of one board pixel. */
+const MIXED = new Float64Array(3);

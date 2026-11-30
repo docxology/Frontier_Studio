@@ -18,6 +18,8 @@ export function lookup(table                         , key        , fallback    
 export const speciesNameKey = (id        )         => `species.${id}.name`;
 export const moveNameKey = (id        )         => `moves.${id}.name`;
 export const taskNameKey = (id        )         => `tasks.${id}.name`;
+export const taskHintKey = (id        )         => `tasks.${id}.hint`;
+export const difficultyNameKey = (id        )         => `difficulties.${id}.name`;
 export const itemNameKey = (id        )         => `items.${id}.name`;
 export const itemDescriptionKey = (id        )         => `items.${id}.description`;
 
@@ -57,3 +59,17 @@ export const pageKey = (key        , index        )         => (isText(key) ? ke
 
 /** The key of the speaker's name, or null when that line has none (a sign). */
 export const speakerKey = (key        )                => (isText(key) ? null : `${key}.speaker`);
+
+/**
+ * The first word of every key of the engine's own interface text (`pause.title`, `settings.volume`; the
+ * built-in tables are in src/ui/strings.ts). A project's own text starts with `species`, `moves`, `items`,
+ * `tasks`, `difficulties`, `events`, `maps` or `world`, so the two never meet. A project's string table may hold keys of
+ * both kinds: the interface ones override the built-in words of that language, key by key.
+ */
+export const INTERFACE_NAMESPACES                    = ['common', 'view', 'pause', 'party', 'storage', 'learn', 'journal', 'stat', 'index', 'level', 'verb', 'battle', 'playtest', 'rest', 'settings', 'growth', 'player', 'keys', 'action', 'save', 'hint', 'touch', 'live'];
+
+/** True when `key` is in a namespace of the engine's interface text (whether or not the interface has that exact key). */
+export function isInterfaceKey(key        )          {
+  const dot = key.indexOf('.');
+  return dot > 0 && INTERFACE_NAMESPACES.includes(key.slice(0, dot));
+}

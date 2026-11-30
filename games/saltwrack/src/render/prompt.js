@@ -3,6 +3,7 @@
 // prompt, the reticle and the interact key can never disagree. It follows the reveal like the
 // rest of the display: in unknown ground it is exactly gray. It reads the state and never changes it.
 
+import { withPalette } from '../reveal/order.js';
 import { applyReveal, reveal } from '../reveal/reveal.js';
 import { target,             } from '../sim/interact.js';
                                                  
@@ -32,6 +33,7 @@ export function setVerbText(text                                  )       {
 
 /** The action named for a target: by its kind, "Use" for a kind of the author's own. */
 export const verbFor = (t        )         => {
+  if (t.entity?.opens === true && t.entity.open === true) return verbText === null ? 'Close' : verbText('doorShut'); // an open door is closed by the same key
   const english = Object.hasOwn(VERBS, t.kind) ? VERBS[t.kind]  : 'Use';
   return verbText === null ? english : verbText(Object.hasOwn(VERBS, t.kind) ? t.kind : 'use');
 };
@@ -46,8 +48,9 @@ export function drawPrompt(frame       , state           , options              
   const u = options.unit ?? (frame.width >= 280 ? 2 : 1);
   const x0 = Math.floor(state.player.x);
   const y0 = Math.floor(state.player.y);
-  const p = reveal(valueAt(state.field, x0, y0), state.tuning);
-  const hue = regionAt(state.map, x0, y0).hue;
+  const region = regionAt(state.map, x0, y0);
+  const p = withPalette(reveal(valueAt(state.field, x0, y0), state.tuning), region);
+  const hue = region.hue;
   const ink = applyReveal([0.97, 0.95, 0.88], p, hue);
   const back = applyReveal([0.07, 0.07, 0.09], p, hue);
   const w = lineWidth(text, u);

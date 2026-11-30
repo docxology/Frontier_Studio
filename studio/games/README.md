@@ -1,28 +1,29 @@
 # games
 
-Every game made with Frontier Studio is a folder here: `games/<id>/`. A game folder is complete and self-contained, so one folder can be validated, tested, played, rendered, exported, packaged, forked or opened in the studio on its own, without knowing which game it is. This page says what a game folder holds, how the three games that ship differ and which to start from. The commands are in [docs/CLI.md](../docs/CLI.md), the project file in [docs/PROJECT_FORMAT.md](../docs/PROJECT_FORMAT.md), the three views in [docs/TRIPLE_VIEW.md](../docs/TRIPLE_VIEW.md), the creator's handbook in [docs/handbook/README.md](../docs/handbook/README.md), and the engine's own parts, which no game edits, in [docs/COMPOSING.md](../docs/COMPOSING.md).
+Every game made with Frontier Studio is a folder here: `games/<id>/`. A game folder is complete and self-contained, so one folder can be validated, tested, played, rendered, exported, packaged, forked or opened in the studio on its own, without knowing which game it is. This page says what a game folder holds, how the four games that ship differ and which to start from. The commands are in [docs/CLI.md](../docs/CLI.md), the project file in [docs/PROJECT_FORMAT.md](../docs/PROJECT_FORMAT.md), the three views in [docs/TRIPLE_VIEW.md](../docs/TRIPLE_VIEW.md), the creator's handbook in [docs/handbook/README.md](../docs/handbook/README.md), and the engine's own parts, which no game edits, in [docs/COMPOSING.md](../docs/COMPOSING.md).
 
 ## The games
 
-Three games ship with the repository. `node tools/frontier.mjs list` prints every folder under `games/`, including one you have made locally, and `node tools/frontier.mjs coverage` tabulates which features of the project format each game uses.
+Four games ship with the repository. `node tools/frontier.mjs list` prints every folder under `games/`, including one you have made locally, and `node tools/frontier.mjs coverage` tabulates which features of the project format each game uses.
 
 | Id | What it is |
 |---|---|
 | [`starter`](starter/README.md) | The long example: nine regions on six maps, twelve species, six people to battle, eight tasks, an ending, a Spanish translation and a whole-game recording from above and in first person, generated from a description kept in its `build/` folder. The default game ([`studio.json`](../studio.json)). |
 | [`saltwrack`](saltwrack/README.md) | The short example, written entirely by hand: three regions on three maps, six species, two people to battle, three tasks, an ending, a Spanish translation and a recording in each of the three views. The one to fork first. |
 | [`tickwood`](tickwood/README.md) | The showcase: seven regions on five maps, twelve species, three people to battle, three shrines, seven tasks, an ending, Spanish and French, its own tile art and a recording in each of the three views. It uses nearly every feature of the format and says where. |
+| [`cairnpost`](cairnpost/README.md) | The game with no battles: three regions on three maps, no species, no encounters and nobody to fight; a delivery, a buried page, two orders to strike and light, three tasks, an ending, Spanish, its own tile art drawn by its `build/` and a recording in each of the three views. |
 
 ### How they differ
 
-| | `starter` | `saltwrack` | `tickwood` |
-|---|---|---|---|
-| Written | Generated: the maps, creatures, tasks and text come from `build/` | By hand: every file is plain JSON a person can read and edit | Generated, from `build/`, like the starter |
-| Tile art | Its own atlas, `art/frontier-tiles.png` | None: the studio's procedural textures draw the tiles | Its own atlas, `art/tickwood-tiles.png` |
-| Languages | English, Spanish | English, Spanish | English, Spanish, French |
-| Whole-game recordings | Top-down and first person | Top-down, chase and first person | Top-down, chase and first person |
-| What it is for | A long, worked game to read, play and learn the shape of a full project from | A game small enough to read in an hour, touching each core system once | Every capability of the studio wired and demonstrated, with a table of features and where each lives |
-| Views | A hedge maze that reads from above; a courtyard that reads at eye level | One small puzzle for each view, chosen so the view shows what the others hide | Three shrines, one for each view, each hiding its answer from the other two |
-| Growth in play | Two species grow | One species grows | Four species grow, one of them through a line of three forms, asking each stage of attunement |
+| | `starter` | `saltwrack` | `tickwood` | `cairnpost` |
+|---|---|---|---|---|
+| Written | Generated: the maps, creatures, tasks and text come from `build/` | By hand: every file is plain JSON a person can read and edit | Generated, from `build/`, like the starter | Generated, from `build/`, like the starter |
+| Tile art | Its own atlas, `art/frontier-tiles.png` | None: the studio's procedural textures draw the tiles | Its own atlas, `art/tickwood-tiles.png` | Its own atlas, `art/cairnpost-tiles.png`, drawn by `build/draw-tiles.mjs` |
+| Languages | English, Spanish | English, Spanish | English, Spanish, French | English, Spanish |
+| Whole-game recordings | Top-down and first person | Top-down, chase and first person | Top-down, chase and first person | Top-down, chase and first person |
+| What it is for | A long, worked game to read, play and learn the shape of a full project from | A game small enough to read in an hour, touching each core system once | Every capability of the studio wired and demonstrated, with a table of features and where each lives | A game of another kind: walking, delivering and lighting, with nothing to fight, to show the reveal and the views carry more than creature collecting |
+| Views | A hedge maze that reads from above; a courtyard that reads at eye level | One small puzzle for each view, chosen so the view shows what the others hide | Three shrines, one for each view, each hiding its answer from the other two | One answer for each view: a ring of stones read from above, painted walls read on the ground, bars on posts read over a parapet from the chase camera |
+| Growth in play | Two species grow | One species grows | Four species grow, one of them through a line of three forms, asking each stage of attunement | None: no creatures |
 
 Coverage numbers are not copied here: `coverage` counts them from the files, so they cannot go stale.
 
@@ -48,11 +49,11 @@ W, A, S, D or the arrow keys walk, F interacts, Shift sprints, Tab or P opens th
 | `playthrough.mjs` | The game's plan for the scripted whole-game playthrough; `frontier playthrough <game>` regenerates its recordings. | no |
 | `checks.mjs` | Checks the game declares, run by `frontier test` after the standard ones. | no |
 
-`starter` and `tickwood` have all of these; `saltwrack` has no `art/` and no `build/`, which is what makes it the hand-written one. The studio never reads `build/`, `playthrough.mjs` or `checks.mjs`, and an export carries only the folders the game names (maps, art, strings and what `project.json` references).
+`starter`, `tickwood` and `cairnpost` have all of these; `saltwrack` has no `art/` and no `build/`, which is what makes it the hand-written one. The studio never reads `build/`, `playthrough.mjs` or `checks.mjs`, and an export carries only the folders the game names (maps, art, strings and what `project.json` references).
 
 ## Skeletons
 
-[`templates/`](../templates/) holds two small starting points, `blank` and `first-route`. They are not games: they have no README, recordings or build, and they are not listed. They stay outside `games/` so that everything under `games/` is a finished, operable game, and a skeleton is only ever copied. `node tools/frontier.mjs new blank my-game` makes `games/my-game/` from one. `first-route` is the project the [tutorial](../docs/handbook/tutorial.md) builds in its first part.
+[`templates/`](../templates/) holds three small starting points, `blank`, `first-route` and `no-battles`. They are not games: they have no README, recordings or build, and they are not listed. They stay outside `games/` so that everything under `games/` is a finished, operable game, and a skeleton is only ever copied. `node tools/frontier.mjs new blank my-game` makes `games/my-game/` from one. `first-route` is the project the [tutorial](../docs/handbook/tutorial.md) builds in its first part, and `no-battles` is a field with a sign and a lamp and no species, moves or encounters, the way a game like [`cairnpost`](cairnpost/README.md) begins.
 
 ## Forking a game
 

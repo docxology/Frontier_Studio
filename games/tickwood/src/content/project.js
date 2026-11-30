@@ -1,14 +1,17 @@
 // The project format: everything a game made in the studio consists of.
 // A project is plain JSON; docs/PROJECT_FORMAT.md describes it in prose.
 
+import {                   regionMusicProblems } from '../core/music.js';
 import {                                    regionPaletteProblems } from '../core/palette.js';
 import { decodeMap, validateMap, NO_OBJECT } from './map.js';
 import {                                            checkStory } from './script.js';
 import {            projectSchema } from './schema.js';
 import { checkWarpTargets } from './warp-targets.js';
+import {                       presentationProblems } from './presentation.js';
 import { checkMoves } from '../rules/battle.js';
 import { checkForms,              } from '../rules/growth.js';
 import { checkItems,               } from '../rules/items.js';
+import { DEFAULT_RULES,                                     resolveRules, rulesProblems } from '../rules/ruleset.js';
 
 export const PROJECT_FORMAT = 2;
 
@@ -20,6 +23,8 @@ export const PROJECT_FORMAT = 2;
                                
                                                          
                              
+                                                                                              
+                               
  
 
 /** A world made by a generator: the same seed always gives the same world. */
@@ -109,6 +114,8 @@ export const isGenerated = (world          )                             => 'gen
                                                                                    
                                                                                
                           
+                                                                                                                                                                             
+                           
                                                                                                    
                              
  
@@ -140,6 +147,13 @@ export const isGenerated = (world          )                             => 'gen
                                        
  
 
+/** A named set of rule changes a player may choose (Settings, Difficulty); only the rules that bear on play can change (src/rules/ruleset.ts). */
+                                
+                      
+                        
+                                 
+ 
+
                           
                           
                       
@@ -147,6 +161,12 @@ export const isGenerated = (world          )                             => 'gen
                            
                                                            
                               
+                                                                                                                                
+                                          
+                                                                                                               
+                            
+                                                                                                                
+                                                   
                                            
                                                                  
                                                 
@@ -262,7 +282,7 @@ export function validateProject(value         , generators                    = 
 
   check(schema, value, '');
   if (isObject(value) && Array.isArray(value.moves)) problems.push(...checkMoves(value.moves));
-  if (isObject(value)) problems.push(...checkForms(value.species), ...checkItems(value.items));
+  if (isObject(value)) problems.push(...checkForms(value.species), ...checkItems(value.items), ...checkSpeciesSprites(value), ...presentationProblems(value.presentation));
   if (isObject(value)) {
     checkStory(value, maps, bad);
     const tilesets = Array.isArray(value.tilesets) ? value.tilesets : [];
@@ -272,8 +292,9 @@ export function validateProject(value         , generators                    = 
       }
     });
     checkEncounters(value.encounters, bad);
+    checkRules(value, bad);
     if (isObject(value.world) && Array.isArray(value.world.regions)) {
-      value.world.regions.forEach((r, i) => { for (const p of regionPaletteProblems(r, `world.regions[${i}]`, false)) bad(p.path, p.message); });
+      value.world.regions.forEach((r, i) => { for (const p of [...regionPaletteProblems(r, `world.regions[${i}]`, false), ...regionMusicProblems(r, `world.regions[${i}]`)]) bad(p.path, p.message); });
     }
     if (maps !== undefined && isObject(value.world) && Array.isArray(value.world.maps)) checkMapFiles(value, maps, bad);
   }
@@ -281,6 +302,49 @@ export function validateProject(value         , generators                    = 
 }
 
                                                    
+
+/** A species' sprite must be one an atlas describes, in any tileset, so a drawing of it can be found wherever the player stands. */
+function checkSpeciesSprites(project                         )            {
+  if (!Array.isArray(project.species)) return [];
+  const drawn = new Set        ();
+  if (Array.isArray(project.tilesets)) for (const t of project.tilesets) {
+    const sprites = isObject(t) && isObject(t.atlas) && Array.isArray(t.atlas.sprites) ? t.atlas.sprites : [];
+    for (const s of sprites) if (isObject(s) && typeof s.id === 'string') drawn.add(s.id);
+  }
+  const out            = [];
+  project.species.forEach((s, i) => {
+    if (isObject(s) && typeof s.sprite === 'string' && /^[a-z][a-z0-9-]*$/.test(s.sprite) && !drawn.has(s.sprite)) out.push({ path: `species[${i}].sprite`, message: `no sprite has the id '${s.sprite}' in any tileset's atlas` });
+  });
+  return out;
+}
+
+/** What the schema cannot say about the rules: the sums and orders inside a block, and a game that begins or meets more than the rules allow. */
+function checkRules(project                         , bad     )       {
+  for (const p of rulesProblems(project.rules, 'rules')) bad(p.path, p.message);
+  if (Array.isArray(project.difficulties)) {
+    project.difficulties.forEach((d, i) => {
+      if (!isObject(d)) return;
+      for (const p of rulesProblems(d.rules, `difficulties[${i}].rules`)) bad(p.path, p.message);
+      // What shapes a saved party cannot change in the middle of a game.
+      if (isObject(d.rules)) for (const key of ['levelCap', 'partySize', 'experience']) if (Object.hasOwn(d.rules, key)) bad(`difficulties[${i}].rules.${key}`, 'not a field of a difficulty preset: it would change a party that is already saved');
+    });
+  }
+  if (!isObject(project.rules)) return;
+  const rules = resolveRules(project.rules            );
+  const start = isObject(project.start) && Array.isArray(project.start.party) ? project.start.party : [];
+  if (start.length > rules.partySize) bad('start.party', `${start.length} creatures start, but the party size is ${rules.partySize}`);
+  start.forEach((c, i) => {
+    if (isObject(c) && Number.isInteger(c.level) && (c.level          ) > rules.levelCap) bad(`start.party[${i}].level`, `level ${String(c.level)} is above the level cap, ${rules.levelCap}`);
+  });
+  if (rules.levelCap === DEFAULT_RULES.levelCap || !Array.isArray(project.encounters)) return;
+  project.encounters.forEach((table, i) => {
+    if (!isObject(table) || !Array.isArray(table.entries)) return;
+    table.entries.forEach((entry, j) => {
+      const level = isObject(entry) ? entry.level : undefined;
+      if (isObject(level) && Number.isInteger(level.max) && (level.max          ) > rules.levelCap) bad(`encounters[${i}].entries[${j}].level`, `the highest level ${String(level.max)} is above the level cap, ${rules.levelCap}`);
+    });
+  });
+}
 
 /** What the schema cannot say: a zone has one table, and a level range runs upward. */
 function checkEncounters(tables         , bad     )       {

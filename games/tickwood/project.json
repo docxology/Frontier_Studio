@@ -175,13 +175,46 @@
     { "id": "eye-hits", "kind": "counter", "initial": 0 }
   ],
   "tasks": [
-    { "id": "first-words", "name": "Meet the elder", "region": null, "when": { "flag": "met-elder" }, "done": [{ "do": "say", "pages": ["The elder nods. You are a winder now, or near enough."] }] },
-    { "id": "wake-mossgear", "name": "Wake Mossgear", "region": "Mossgear", "when": { "all": [{ "flag": "ferrier-beaten" }, { "flag": "mossgear-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 14, "y": 6 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Mossgear stirs, cushion by cushion, and every tuft remembers its green."] }] },
-    { "id": "wake-brassfall", "name": "Wake Brassfall", "region": "Brassfall", "when": { "all": [{ "flag": "tallyman-beaten" }, { "flag": "gantry-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 27, "y": 12 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Brassfall rings from plate to plate, gold under every boot."] }] },
-    { "id": "wake-oilmere", "name": "Wake Oilmere", "region": "Oilmere", "when": { "all": [{ "flag": "drover-beaten" }, { "flag": "mere-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 46, "y": 12 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The Oilmere clears, and every dark pool turns the colour of the sky."] }] },
-    { "id": "seal-plan", "name": "Open the Plan Seal", "region": "Plan Court", "when": { "flag": "plan-solved" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 15, "y": 19 }, "radius": 1, "amount": 1 }, { "do": "give", "item": "plan-seal" }, { "do": "say", "pages": ["The court lets out its breath. Violet runs up every wall, and a seal drops into your hand."] }] },
-    { "id": "seal-shoulder", "name": "Open the Shoulder Seal", "region": "Shoulder Garden", "when": { "flag": "shoulder-solved" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 16, "y": 19 }, "radius": 1, "amount": 1 }, { "do": "give", "item": "shoulder-seal" }, { "do": "say", "pages": ["The garden shivers into colour, tablet by tablet, and a seal settles in your palm."] }] },
-    { "id": "seal-eye", "name": "Open the Eye Seal", "region": "Eye Halls", "when": { "flag": "eye-solved" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 13, "y": 21 }, "radius": 1, "amount": 1 }, { "do": "give", "item": "eye-seal" }, { "do": "say", "pages": ["Rose light floods the halls from their far ends, and a seal glows in your hand."] }] }
+    { "id": "first-words", "name": "Meet the elder", "region": null, "when": { "flag": "met-elder" }, "done": [{ "do": "say", "pages": ["The elder nods. You are a winder now, or near enough."] }], "hint": "Talk to the elder in the hollow." },
+    { "id": "wake-mossgear", "name": "Wake Mossgear", "region": "Mossgear", "when": { "all": [{ "flag": "ferrier-beaten" }, { "flag": "mossgear-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 14, "y": 6 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Mossgear stirs, cushion by cushion, and every tuft remembers its green."] }], "hint": "Beat the ferrier, then light the Mossgear lamp." },
+    { "id": "wake-brassfall", "name": "Wake Brassfall", "region": "Brassfall", "when": { "all": [{ "flag": "tallyman-beaten" }, { "flag": "gantry-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 27, "y": 12 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Brassfall rings from plate to plate, gold under every boot."] }], "hint": "Beat the tallyman, then light the gantry lamp." },
+    { "id": "wake-oilmere", "name": "Wake Oilmere", "region": "Oilmere", "when": { "all": [{ "flag": "drover-beaten" }, { "flag": "mere-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 46, "y": 12 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The Oilmere clears, and every dark pool turns the colour of the sky."] }], "hint": "Beat the drover, then light the mere lamp." },
+    {
+      "id": "seal-plan",
+      "name": "Open the Plan Seal",
+      "region": "Plan Court",
+      "when": { "flag": "plan-solved" },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 15, "y": 19 }, "radius": 1, "amount": 1 },
+        { "do": "give", "item": "plan-seal" },
+        { "do": "say", "pages": ["The court lets out its breath. Violet runs up every wall, and a seal drops into your hand."] }
+      ],
+      "hint": "Solve the Plan Court from above and take its seal."
+    },
+    {
+      "id": "seal-shoulder",
+      "name": "Open the Shoulder Seal",
+      "region": "Shoulder Garden",
+      "when": { "flag": "shoulder-solved" },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 16, "y": 19 }, "radius": 1, "amount": 1 },
+        { "do": "give", "item": "shoulder-seal" },
+        { "do": "say", "pages": ["The garden shivers into colour, tablet by tablet, and a seal settles in your palm."] }
+      ],
+      "hint": "Solve the Shoulder Garden from behind and take its seal."
+    },
+    {
+      "id": "seal-eye",
+      "name": "Open the Eye Seal",
+      "region": "Eye Halls",
+      "when": { "flag": "eye-solved" },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 13, "y": 21 }, "radius": 1, "amount": 1 },
+        { "do": "give", "item": "eye-seal" },
+        { "do": "say", "pages": ["Rose light floods the halls from their far ends, and a seal glows in your hand."] }
+      ],
+      "hint": "Solve the Eye Halls with your own eyes and take the seal."
+    }
   ],
   "events": [
     { "id": "opening", "map": "hollow", "trigger": { "kind": "start" }, "steps": [{ "do": "hide", "entity": "gate-lamp" }, { "do": "say", "pages": ["Tickwood has been silent since the Escapement stopped. Its trees are pylons and valves, and only the moss still grows.", "You are a winder's apprentice, and you carry a tuning lens: look through it and a place remembers its colour."] }] },
@@ -254,16 +287,20 @@
             "One by one the places you woke answer it: the moss, the gold plates, the oil, and the three shrines that keep their counts from above, over a shoulder and with open eyes."
           ]
         },
+        { "do": "look-at", "entity": "escapement" },
+        { "do": "fade", "to": "black", "seconds": 1 },
         { "do": "wait", "seconds": 1 },
         { "do": "set", "flag": "journey-complete" },
         { "do": "deed", "kind": "task", "place": { "x": 19, "y": 8 }, "radius": 1, "amount": 1 },
+        { "do": "fade", "to": "clear", "seconds": 1 },
         {
           "do": "say",
           "pages": [
             "The Escapement ticks once, and the whole wood ticks with it. Every colour you carried comes back at once.",
             "The road home is yours. Walk it from above, from behind, or in your own two eyes. It is the same road."
           ]
-        }
+        },
+        { "do": "look-at" }
       ]
     }
   ]

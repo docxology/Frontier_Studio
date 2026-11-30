@@ -1,0 +1,30 @@
+{
+  "name": "Starter Frontier",
+  "short_name": "Starter Fron",
+  "description": "The starter is a short, complete creature-collecting game in which the world sharpens and takes on colour as you explore it. You wake in a meadow with a lamp and walk west through a marsh and a hedge maze to the town of Lanternford, then east up an ash road to a glassworks, bringing colour back to nine regions on six maps among twelve creatures and six people who will battle you, until the great lens at the end of the road wakes. It is the long, generated example of Frontier Studio, with a Spanish translation, and everything in it is original.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

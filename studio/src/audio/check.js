@@ -1,7 +1,7 @@
 // Checking a cue without hearing it: render it offline and measure the samples.
 
 import { createAudioEngine,                       } from './engine.js';
-import { cueByName, expandCue } from './score.js';
+import { cueByName, expandCue, expandTunePass,           } from './score.js';
 
                                                               
                                                                                                                                      
@@ -42,4 +42,30 @@ export async function renderCue(name        , create                            
   if (!createAudioEngine(ctx, { leadIn: 0 }).cue(name)) throw new Error(`The cue '${name}' did not sound on the offline context.`);
   const rendered = await ctx.startRendering();
   return { cue: name, ...measure(rendered.getChannelData(0), rendered.sampleRate), scored };
+}
+
+                              
+                         
+                        
+                                                                                                          
+                        
+                       
+                                                           
+                           
+                                                                            
+                          
+ 
+
+/**
+ * Render the first pass of a tune (a region's own music, or a built-in one) offline through the engine, with every voice playing, and
+ * measure the samples: the way to check a piece of region music without hearing it. The cross-fade is made nearly instant so the whole
+ * pass is at the music's level.
+ */
+export async function renderTune(tune      , create                                                                              , sampleRate = 44100)                       {
+  const pass = expandTunePass(tune, 0);
+  const scored = pass.length;
+  const ctx = create(1, Math.ceil((scored + 0.25) * sampleRate), sampleRate);
+  createAudioEngine(ctx, { leadIn: 0, fade: 0.01, lookahead: 0.01, tuneFor: () => tune }).enterRegion(0);
+  const rendered = await ctx.startRendering();
+  return { tune: tune.name, ...measure(rendered.getChannelData(0), rendered.sampleRate), scored };
 }

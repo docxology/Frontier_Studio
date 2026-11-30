@@ -10,7 +10,7 @@
 // workshop: `events[0].steps[1]`, or `maps/<name>.json#entities[1].script[0].steps[2]`.
 
                                                                                   
-import { ID, isBuiltinFlag } from '../../content/script.js';
+import { ID, isBuiltinFlag, parseBeacon } from '../../content/script.js';
 import {                                              commandsFor, getAt, insertItemCommand, removeItemCommand, setValueCommand, updateAt } from '../commands.js';
                                                 
                                                         
@@ -108,6 +108,10 @@ export function uniqueId(name        , taken                   , prefix = 'item'
                       
                         
                                  
+                                                                                                   
+                              
+                                                                     
+                               
                          
                                    
                          
@@ -138,7 +142,7 @@ export function readFlags(value         )            {
 export function readTasks(value         )            {
   if (!isRecord(value)) return [];
   return list(value.tasks).flatMap((t, index) => (isRecord(t)
-    ? [{ id: text(t.id), name: text(t.name), region: typeof t.region === 'string' ? t.region : null, index, steps: list(t.done).length }]
+    ? [{ id: text(t.id), name: text(t.name), region: typeof t.region === 'string' ? t.region : null, map: typeof t.map === 'string' ? t.map : null, hint: typeof t.hint === 'string' ? t.hint : null, index, steps: list(t.done).length }]
     : []));
 }
 
@@ -320,11 +324,25 @@ export const STEP_KINDS                                           = {
     { key: 'map', label: 'Map', type: 'map', optional: true, hint: 'the map the place is on and the deed opens, even when the player is elsewhere; absent means the map the script acts on' },
   ] },
   wait: { kind: 'wait', label: 'Wait', blurb: 'Pause the script for some seconds.', fields: [{ key: 'seconds', label: 'Seconds', type: 'number', hint: '0 to 60' }] },
+  'walk-to': { kind: 'walk-to', label: 'Walk an entity', blurb: 'Walk an entity in a straight line to a tile and wait until it arrives; nothing in the way stops it.', fields: [
+    { key: 'entity', label: 'Entity', type: 'entity' },
+    ...tile(''),
+    { key: 'speed', label: 'Speed', type: 'number', optional: true, hint: 'tiles a second, 0.25 to 12; 2.5 when blank' },
+  ] },
+  fade: { kind: 'fade', label: 'Fade the picture', blurb: 'Darken the picture to black, or bring it back, over some seconds, and wait for it.', fields: [
+    { key: 'to', label: 'To', type: 'choice', choices: ['black', 'clear'] },
+    { key: 'seconds', label: 'Seconds', type: 'number', hint: '0 to 20; 0 is at once' },
+  ] },
+  'look-at': { kind: 'look-at', label: 'Point the camera', blurb: 'Point the views at an entity or a tile; with neither, back at the player. A hint the views honour; nothing waits.', fields: [
+    { key: 'entity', label: 'Entity', type: 'entity', optional: true, hint: 'or give a tile below' },
+    { key: 'x', label: 'Column', type: 'integer', optional: true, hint: 'tile column, 0 to 254' },
+    { key: 'y', label: 'Row', type: 'integer', optional: true, hint: 'tile row, 0 to 254' },
+  ] },
   end: { kind: 'end', label: 'End', blurb: 'Stop the script here (with a condition, an early exit).', fields: [] },
 };
 
 /** The order kinds are offered in. */
-export const STEP_ORDER                      = ['say', 'set', 'add', 'give', 'take', 'move', 'face', 'show', 'hide', 'warp', 'rest', 'battle', 'deed', 'wait', 'end'];
+export const STEP_ORDER                      = ['say', 'set', 'add', 'give', 'take', 'move', 'face', 'show', 'hide', 'warp', 'rest', 'battle', 'deed', 'wait', 'walk-to', 'fade', 'look-at', 'end'];
 
                                           
                                   
@@ -377,6 +395,9 @@ export function defaultStep(kind          , ctx              )       {
     case 'battle': return { do: 'battle', opponent: { species: ctx.species[0] ?? '', level: 5 } };
     case 'deed': return { do: 'deed', kind: 'task', place: { x: 0, y: 0 }, radius: 8, amount: 0.5 };
     case 'wait': return { do: 'wait', seconds: 1 };
+    case 'walk-to': return { do: 'walk-to', entity, x: 0, y: 0 };
+    case 'fade': return { do: 'fade', to: 'black', seconds: 1 };
+    case 'look-at': return { do: 'look-at', ...(entity === '' ? {} : { entity }) };
     case 'end': return { do: 'end' };
   }
 }
@@ -605,6 +626,36 @@ export function setLeaf(store              , loc     , patch                    
   setAt(store, 'Change the comparison', loc, next);
 }
 
+// ---- Beacon conditions ---------------------------------------------------------------
+
+/** The tile and map of a beacon name (`beacon:3,4` or `beacon:3,4@cellar`), or null when the name is not one. */
+export const beaconParts = (flag        )                                                                                 => parseBeacon(flag);
+
+/** The beacon name for a tile and, optionally, a map. */
+export const beaconName = (x        , y        , map               )         => `beacon:${x},${y}${map === null || map === '' ? '' : `@${map}`}`;
+
+/**
+ * Change one part of the beacon a comparison reads: its column, its row or its map (`null` or blank: the map being
+ * played). The comparison's flag is rewritten as one name. A comparison that does not read a beacon is refused.
+ */
+export function setBeaconPart(store              , loc     , patch                                                   )       {
+  const old = readLoc(store, loc);
+  const parts = isLeaf(old) ? beaconParts(old.flag) : null;
+  if (!parts) throw new Error('That condition does not read a beacon.');
+  const whole = (value         , what        )         => {
+    const n = typeof value === 'number' ? value : Number(String(value).trim());
+    if (String(value).trim() === '' || !Number.isInteger(n) || n < 0) throw new Error(`The ${what} of a beacon is a whole number, 0 or more; '${String(value)}' is not.`);
+    return n;
+  };
+  const x = 'x' in patch ? whole(patch.x, 'column') : parts.x;
+  const y = 'y' in patch ? whole(patch.y, 'row') : parts.y;
+  const map = 'map' in patch ? (patch.map === null || patch.map === undefined || patch.map.trim() === '' ? null : patch.map.trim()) : parts.map;
+  setLeaf(store, loc, { flag: beaconName(x, y, map) });
+}
+
+/** A name for the first beacon of `map` (or the map being played, with `null`): a comparison for a new beacon condition. */
+export const beaconLeaf = (map                = null)       => ({ flag: beaconName(0, 0, map) });
+
 // ---- Cross-references ---------------------------------------------------------------
 
 /** One place a name is set or read. `focus` is its path, for `context.focus`. */
@@ -789,6 +840,70 @@ export function storyWarnings(value         , maps                              
       if (isRecord(e) && list(e.steps).length === 0) out.push({ path: `events[${index}]`, message: `Event '${text(e.id)}' has no steps.` });
     });
   }
+  return [...out, ...mapWarnings(value, maps)];
+}
+
+/**
+ * Every map the story names that the world does not list: a task's `map`, a deed's or warp's `map`, the map of a beacon a
+ * condition or trigger reads (`beacon:3,4@cellar`) and an event's `map`. The validator reports these too; here they are
+ * found by what names them, so the workshop can say which task, step or condition it is.
+ */
+export function mapWarnings(value         , maps                                   )                 {
+  const world = isRecord(value) && isRecord(value.world) ? value.world : null;
+  const listed = world ? list(world.maps).filter((m)              => typeof m === 'string') : null;
+  const out                 = [];
+  const check = (map         , path        , what        )       => {
+    if (typeof map !== 'string' || map === '') return;
+    if (listed === null) out.push({ path, message: `${what} names the map '${map}', but this project's world is generated and has no maps.` });
+    else if (!listed.includes(map)) out.push({ path, message: `${what} names the map '${map}', which this project does not list in world.maps.` });
+  };
+  const steps = (v         , loc     , label        )       => {
+    list(v).forEach((st, i) => {
+      if (!isRecord(st)) return;
+      const at = under(loc, i);
+      if (st.do === 'deed' || st.do === 'warp') check(st.map, `${pathText(at)}.map`, `${label}, step ${i + 1}`);
+      if (isRecord(st.when)) condition(st.when, under(at, 'when'), `${label}, step ${i + 1}, its condition`);
+    });
+  };
+  const condition = (c         , loc     , label        )       => {
+    if (!isRecord(c)) return;
+    if (typeof c.flag === 'string') return check(parseBeacon(c.flag)?.map ?? undefined, `${pathText(under(loc, 'flag'))}`, `${label} reads a beacon and`);
+    for (const key of ['all', 'any']         ) list(c[key]).forEach((child, i) => condition(child, under(loc, key, i), label));
+    if (c.not !== undefined) condition(c.not, under(loc, 'not'), label);
+  };
+  if (isRecord(value)) {
+    list(value.tasks).forEach((t, i) => {
+      if (!isRecord(t)) return;
+      const loc      = { path: ['tasks', i] };
+      const label = `Task '${text(t.id)}'`;
+      check(t.map, `tasks[${i}].map`, label);
+      condition(t.when, under(loc, 'when'), label);
+      steps(t.done, under(loc, 'done'), label);
+    });
+    list(value.events).forEach((e, i) => {
+      if (!isRecord(e)) return;
+      const loc      = { path: ['events', i] };
+      const label = `Event '${text(e.id)}'`;
+      check(e.map, `events[${i}].map`, label);
+      if (isRecord(e.trigger) && typeof e.trigger.flag === 'string') check(parseBeacon(e.trigger.flag)?.map ?? undefined, `events[${i}].trigger.flag`, `${label}, trigger reads a beacon and`);
+      condition(e.when, under(loc, 'when'), label);
+      steps(e.steps, under(loc, 'steps'), label);
+    });
+  }
+  for (const map of Object.keys(maps)) {
+    const file = maps[map];
+    if (!isRecord(file)) continue;
+    list(file.entities).forEach((e, ei) => {
+      if (!isRecord(e)) return;
+      list(e.script).forEach((c, ci) => {
+        if (!isRecord(c)) return;
+        const loc      = { map, path: ['entities', ei, 'script', ci] };
+        const label = `${text(e.id)} (${map}), case ${ci + 1}`;
+        condition(c.when, under(loc, 'when'), label);
+        steps(c.steps, under(loc, 'steps'), label);
+      });
+    });
+  }
   return out;
 }
 
@@ -890,9 +1005,17 @@ export function createTask(store              , name        , options           
   return id;
 }
 
-export function setTaskField(store              , id        , field                   , value               )       {
+export function setTaskField(store              , id        , field                                    , value               )       {
   const row = taskAt(store.value, id);
   const loc      = { path: ['tasks', row.index, field] };
+  if (field === 'hint') {
+    const line = value === null ? '' : String(value).trim();
+    return line === '' ? (row.hint === null ? undefined : clearAt(store, `Take the hint off ${id}`, loc)) : setAt(store, `Set the hint of ${id}`, loc, line);
+  }
+  if (field === 'map') {
+    if (value === null || value.trim() === '') return row.map === null ? undefined : clearAt(store, `Let ${id} act on the map being played`, loc);
+    return setAt(store, `Set the map of ${id}`, loc, value.trim());
+  }
   if (field === 'name') {
     const title = String(value ?? '').trim();
     if (title === '') throw new Error('A task needs a name.');

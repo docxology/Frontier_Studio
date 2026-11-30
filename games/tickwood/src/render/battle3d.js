@@ -15,8 +15,10 @@ import { drawFirstPerson, drawFromEye } from './firstperson.js';
                                         
                                           
                                                    
+import { HEIGHTS } from '../world/heights.js';
 import { kindAt } from '../world/map.js';
                                                  
+import { viewInfo } from '../sim/view.js';
 
 /** Where the two boards stand, in the world, and how far in front of the camera. */
                         
@@ -87,19 +89,66 @@ export function stagedLayout(width        , height        )               {
   return { ...l, own: { sprite: l.own.sprite, plate: { ...l.own.plate, y: l.foe.plate.y } } };
 }
 
-/** Draw the battle on the ground: the world behind, the creatures as boards, the plates, message and menu over it. Covers the frame. From the first-person view the camera is the player's eyes; from the chase view it is the chase camera. */
-export function drawStagedBattle(frame       , scene             , state           , options                                                                        = {})       {
-  const camera = state.view === 'chase' ? chaseCamera(state, options, frame.height) : undefined;
-  const stage = stageOf(state, frame.width, frame.height, camera);
+/** The screen row of the player's creature's feet for a stage: the horizon plus the eye's height over its distance from the camera. */
+export function ownFeet(stage       , height        , camera              )         {
+  return camera === undefined ? height / 2 + (HEIGHTS.eye * height) / stage.own.depth : height / 2 + camera.shift + (camera.eye.height * height) / (stage.own.depth + camera.back);
+}
+
+/** The directions the staging may look instead of the player's own, nearest to it first: a sixteenth of a turn at a time, left before right, then straight back. */
+const TURNS                    = [0, ...Array.from({ length: 7 }, (_, i) => [(i + 1) * (Math.PI / 8), -(i + 1) * (Math.PI / 8)]).flat(), Math.PI];
+
+/** Whether no wall tile lies on the straight line from (ax, ay) to (bx, by): the camera sees that point. Sampled every tenth of a tile. */
+function sees(map                  , ax        , ay        , bx        , by        )          {
+  const steps = Math.ceil(Math.hypot(bx - ax, by - ay) * 10);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    if (kindAt(map, Math.floor(ax + (bx - ax) * t), Math.floor(ay + (by - ay) * t)).wall) return false;
+  }
+  return true;
+}
+
+/** Half the width of a board, in tiles: a creature is seen when the camera sees its middle and both edges. */
+const HALF_BOARD = 0.45;
+
+/**
+ * How the battle is staged for a frame: the state the world is drawn from, with the camera that goes with it, and where the creatures stand.
+ * The player's creature must stand clear of the message box (its feet no lower than the box's top). That needs a free run ahead, as long
+ * as it takes to stand it that far from the camera; where a wall is nearer the creatures would be pulled in under the box, so the staging looks
+ * the nearest way that has the run (and holds the player's own facing where it already has it). A way also has to show both creatures:
+ * the camera sees the middle and the edges of each board, with no wall between. The copy's facing is the staging's alone: the
+ * player's is untouched. Where no way does all that, the way that lets the creature stand highest and be seen is taken.
+ */
+export function staging(state           , width        , height        , options                                                                        = {})                                                                                                 {
+  const boxTop = battleLayout(width, height).message.y;
+  let best                                                                                               ;
+  for (const turn of TURNS) {
+    const looking = turn === 0 ? state : { ...state, player: { ...state.player, angle: state.player.angle + turn } };
+    const camera = viewInfo(state.view).family === 'behind' ? chaseCamera(looking, options, height) : undefined;
+    const stage = stageOf(looking, width, height, camera);
+    const feet = ownFeet(stage, height, camera);
+    const eye = camera?.eye ?? looking.player;
+    const across = { x: -Math.sin(looking.player.angle) * HALF_BOARD, y: Math.cos(looking.player.angle) * HALF_BOARD };
+    const hidden = [stage.own, stage.foe].some(b => [-1, 0, 1].some(k => !sees(state.map, eye.x, eye.y, b.x + across.x * k, b.y + across.y * k)));
+    const cost = (hidden ? 1000 : 0) + Math.max(0, feet - boxTop - 1e-6);
+    if (best === undefined || cost < best.cost) best = { state: looking, camera, stage, cost };
+    if (cost === 0) break;
+  }
+  return { state: best .state, camera: best .camera, stage: best .stage };
+}
+
+/** The world of a staged battle with the creatures standing in it, and nothing drawn over it: `drawStagedBattle` without the plates, the message and the menu. */
+export function drawStagedWorld(frame       , scene             , state           , options                                                                        = {})       {
+  const staged = staging(state, frame.width, frame.height, options);
+  const { camera, stage } = staged;
   const sprites = new Map                ();
   const entities           = [];
   if (scene.foe && scene.foe.vigor > 0) {
     sprites.set('battle-foe', scene.foe.sprite);
-    entities.push(board('battle-foe', stage.foe, state.player.angle));
+    entities.push(board('battle-foe', stage.foe, staged.state.player.angle));
   }
   if (scene.own && scene.own.vigor > 0) {
     sprites.set('battle-own', scene.own.sprite);
-    entities.push(board('battle-own', stage.own, state.player.angle));
+    entities.push(board('battle-own', stage.own, staged.state.player.angle));
   }
   const texel = (_s           , e        , u        , v        )                                  => {
     const sprite = sprites.get(e.id);
@@ -110,7 +159,12 @@ export function drawStagedBattle(frame       , scene             , state        
   };
   // Only the two boards stand in this world; the renderer gets a copy of the state, the game's own is never touched.
   const boards               = { texel };
-  if (camera === undefined) drawFirstPerson({ ...state, entities }, frame, boards);
-  else drawFromEye({ ...state, entities }, frame, { ...boards, horizonShift: camera.shift, reducedMotion: options.reducedMotion }, camera.eye);
+  if (camera === undefined) drawFirstPerson({ ...staged.state, entities }, frame, boards);
+  else drawFromEye({ ...staged.state, entities }, frame, { ...boards, horizonShift: camera.shift, reducedMotion: options.reducedMotion }, camera.eye);
+}
+
+/** Draw the battle on the ground: the world behind, the creatures as boards, the plates, message and menu over it. Covers the frame. From the first-person view the camera is the player's eyes; from the chase view it is the chase camera. */
+export function drawStagedBattle(frame       , scene             , state           , options                                                                        = {})       {
+  drawStagedWorld(frame, scene, state, options);
   drawBattleHud(frame, scene, stagedLayout(frame.width, frame.height));
 }

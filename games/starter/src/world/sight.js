@@ -5,6 +5,7 @@
 
 import { eyeZ, stopsSight } from './heights.js';
 import { inBounds,               } from './map.js';
+import * as trig from '../core/trig.js';
 
 /** The last visible set computed for one observer tile; it lives on the exploration field. */
                              
@@ -87,8 +88,8 @@ export function eyeVisibleTiles(map          , ox        , oy        , depth    
       const ey = oy + fy;
       for (let r = 0; r < rays; r++) {
         const a = (2 * Math.PI * r) / rays;
-        const dx = Math.cos(a);
-        const dy = Math.sin(a);
+        const dx = trig.cos(a);
+        const dy = trig.sin(a);
         const deltaX = Math.abs(1 / dx);
         const deltaY = Math.abs(1 / dy);
         let x = ox;

@@ -12,7 +12,7 @@
 import {             } from '../world/entities.js';
 import {                 spritesFor } from '../world/art.js';
 import { valueAt } from '../world/exploration.js';
-import { kindAt } from '../world/map.js';
+import { kindAt, regionAt } from '../world/map.js';
 import { hueAt } from '../world/regions.js';
 import { TILES } from '../world/tiles.js';
                                                  
@@ -82,9 +82,9 @@ export function drawFiguresTopDown(state           , frame       , tilePx = 16) 
   const { left, top } = cameraOrigin(state, frame.width, frame.height, tilePx);
 
   // Entities with no figure keep their marker, drawn first.
-  const figured = state.entities.filter(e => art.sprites.has(e.sprite));
+  const figured = state.entities.filter(e => art.sprites.has(e.sprite) && e.open !== true); // a door standing open is its frame, drawn with the markers
   if (figured.length === 0) drawEntitiesTopDown(state, frame, tilePx);
-  else if (figured.length < state.entities.length) drawEntitiesTopDown({ ...state, entities: state.entities.filter(e => !art.sprites.has(e.sprite)) }, frame, tilePx);
+  else if (figured.length < state.entities.length) drawEntitiesTopDown({ ...state, entities: state.entities.filter(e => !figured.includes(e)) }, frame, tilePx);
 
   const items         = figured.map(e => ({ sprite: figureSprite(art.sprites.get(e.sprite) , facingOf(e.facing), 0), x: e.x, y: e.y, player: false }));
   const hero = art.player === undefined ? undefined : art.sprites.get(art.player);
@@ -108,8 +108,8 @@ export function drawFiguresTopDown(state           , frame       , tilePx = 16) 
     if (px + sprite.width <= 0 || py + sprite.height <= 0 || px >= frame.width || py >= frame.height) continue;
     const tx = Math.floor(item.x);
     const ty = Math.floor(item.y);
-    // Through the reveal with the exploration of the tile it stands on; the player is seen sharp.
-    drawSprite(frame, sprite, px, py, valueAt(state.field, tx, ty), hueAt(map, item.x, item.y), state.tuning, item.player);
+    // Through the reveal with the exploration of the tile it stands on, in its region's colour order and mist; the player is seen sharp.
+    drawSprite(frame, sprite, px, py, valueAt(state.field, tx, ty), hueAt(map, item.x, item.y), state.tuning, item.player, regionAt(map, tx, ty));
     if (!feet) continue;
     const footLine = item.y + sprite.height / (2 * tilePx);
     for (let sy = 0; sy < sprite.height; sy++) {

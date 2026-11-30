@@ -6,7 +6,7 @@
 // buttons as they are held and turns them into presses itself: a held button
 // counts once, and the four directions repeat after a delay.
 
-                                            
+import { look } from './look.js';
 import { GLYPH_H, LINE_HEIGHT } from '../render/font.js';
                                                 
 import { columnsFor, drawLines, fillRect, wrapText,                 } from '../render/text.js';
@@ -48,12 +48,15 @@ export const MENU_OPEN_KEYS                    = ['Tab', 'KeyP'];
 /** What choosing an item does to the stack. */
                         
                                                           
-                            
+                                                                                                                  
+                                                     
                               
                               
 
 export const push = (screen            )             => ({ kind: 'push', screen });
 export const POP             = { kind: 'pop' };
+/** Leaves the top `count` screens at once. */
+export const popMany = (count        )             => ({ kind: 'pop', count });
 export const CLOSE             = { kind: 'close' };
 export const STAY             = { kind: 'stay' };
 
@@ -84,8 +87,8 @@ export const STAY             = { kind: 'stay' };
                              
                          
                                       
-                                                         
-                         
+                                                                                                                                                      
+                
                                                              
                              
                                                                
@@ -192,7 +195,7 @@ export function moveCursor(screen            , direction        )       {
 
 function apply(stack           , action            )       {
   if (action.kind === 'push') stack.screens.push(action.screen);
-  else if (action.kind === 'pop') stack.screens.pop();
+  else if (action.kind === 'pop') for (let i = 0; i < (action.count ?? 1); i++) stack.screens.pop();
   else if (action.kind === 'close') stack.screens.length = 0;
 }
 
@@ -221,12 +224,6 @@ export function stepMenu(stack           , input           , dt        )       {
 const MARGIN = 4;
 const PADDING = 4;
 const MAX_WIDTH = 150;
-const PANEL      = [0.07, 0.08, 0.12];
-const EDGE      = [0.85, 0.87, 0.92];
-const INK      = [0.96, 0.96, 0.92];
-const DIM      = [0.45, 0.47, 0.54];
-const BAR      = [0.2, 0.26, 0.42];
-const TITLE      = [0.98, 0.84, 0.45];
 
 /** The panel's rectangle for a screen in a frame of the given size. */
 export function menuRect(frameWidth        , frameHeight        , screen            )                                                          {
@@ -249,6 +246,7 @@ export function drawMenu(frame       , stack           )                    {
   const screen = topScreen(stack);
   if (!screen) return null;
   const r = menuRect(frame.width, frame.height, screen);
+  const { edge: EDGE, panel: PANEL, ink: INK, dim: DIM, bar: BAR, title: TITLE } = look();
   fillRect(frame, r.x, r.y, r.width, r.height, EDGE);
   fillRect(frame, r.x + 1, r.y + 1, r.width - 2, r.height - 2, PANEL);
   const inner = r.width - 2 * PADDING;

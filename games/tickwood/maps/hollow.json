@@ -14,6 +14,240 @@
       "mist": {
         "hue": 175,
         "strength": 0.12
+      },
+      "music": {
+        "tempo": 120,
+        "beats": 16,
+        "scale": "E minor-pentatonic",
+        "voices": [
+          {
+            "name": "bass",
+            "wave": "triangle",
+            "volume": 0.45,
+            "envelope": {
+              "attack": 0.005,
+              "decay": 0.08,
+              "sustain": 0.7,
+              "release": 0.1
+            },
+            "sequence": [
+              [
+                "E2",
+                1
+              ],
+              [
+                null,
+                1
+              ],
+              [
+                "E2",
+                1
+              ],
+              [
+                "G2",
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                null,
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                "B2",
+                1
+              ],
+              [
+                "E2",
+                1
+              ],
+              [
+                null,
+                1
+              ],
+              [
+                "E2",
+                1
+              ],
+              [
+                "G2",
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                null,
+                1
+              ],
+              [
+                "A2",
+                1
+              ],
+              [
+                "B2",
+                1
+              ]
+            ]
+          },
+          {
+            "name": "ticking",
+            "wave": "noise",
+            "volume": 0.12,
+            "envelope": {
+              "attack": 0.002,
+              "decay": 0.01,
+              "sustain": 0.2,
+              "release": 0.02
+            },
+            "notes": [
+              {
+                "at": 0,
+                "length": 0.03,
+                "volume": 1
+              },
+              {
+                "at": 1,
+                "length": 0.03,
+                "volume": 0.45
+              },
+              {
+                "at": 2,
+                "length": 0.03,
+                "volume": 0.45
+              },
+              {
+                "at": 3,
+                "length": 0.03,
+                "volume": 0.45
+              },
+              {
+                "at": 4,
+                "length": 0.03,
+                "volume": 1
+              },
+              {
+                "at": 5,
+                "length": 0.03,
+                "volume": 0.45
+              },
+              {
+                "at": 6,
+                "length": 0.03,
+                "volume": 0.45
+              },
+              {
+                "at": 7,
+                "length": 0.03,
+                "volume": 0.45
+              },
+              {
+                "at": 8,
+                "length": 0.03,
+                "volume": 1
+              },
+              {
+                "at": 9,
+                "length": 0.03,
+                "volume": 0.45
+              },
+              {
+                "at": 10,
+                "length": 0.03,
+                "volume": 0.45
+              },
+              {
+                "at": 11,
+                "length": 0.03,
+                "volume": 0.45
+              },
+              {
+                "at": 12,
+                "length": 0.03,
+                "volume": 1
+              },
+              {
+                "at": 13,
+                "length": 0.03,
+                "volume": 0.45
+              },
+              {
+                "at": 14,
+                "length": 0.03,
+                "volume": 0.45
+              },
+              {
+                "at": 15,
+                "length": 0.03,
+                "volume": 0.45
+              }
+            ]
+          },
+          {
+            "name": "gearsong",
+            "wave": "square",
+            "volume": 0.12,
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.08,
+              "sustain": 0.5,
+              "release": 0.1
+            },
+            "sequence": [
+              [
+                "B4",
+                1
+              ],
+              [
+                "D5",
+                1
+              ],
+              [
+                "E5",
+                2
+              ],
+              [
+                "D5",
+                1
+              ],
+              [
+                "B4",
+                1
+              ],
+              [
+                "G4",
+                2
+              ],
+              [
+                "A4",
+                1
+              ],
+              [
+                "B4",
+                1
+              ],
+              [
+                "D5",
+                2
+              ],
+              [
+                "B4",
+                2
+              ],
+              [
+                "E4",
+                2
+              ]
+            ]
+          }
+        ]
       }
     },
     {
@@ -622,7 +856,14 @@
               "do": "move",
               "entity": "gatekeeper",
               "x": 52,
-              "y": 22
+              "y": 23
+            },
+            {
+              "do": "walk-to",
+              "entity": "gatekeeper",
+              "x": 52,
+              "y": 22,
+              "speed": 1.5
             },
             {
               "do": "face",

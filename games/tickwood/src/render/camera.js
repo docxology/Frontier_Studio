@@ -2,7 +2,7 @@
 // is scaled to a window. Pure functions of the state and sizes; the camera is view state, so
 // nothing here is saved, recorded or part of the simulation digest.
 //
-//  - The camera follows the player but stops at the map edges, so no area outside the map is
+//  - The camera follows the player (or the place a script points it at) but stops at the map edges, so no area outside the map is
 //    shown while the map is at least as large as the view.
 //  - A map smaller than the view (on an axis) is centred on that axis instead.
 //  - The origin sits on a whole frame pixel, so the world does not shimmer between pixels as the
@@ -12,6 +12,8 @@
                        
                                                                     
                                                               
+                                                                                             
+                                                                                    
  
 
 /** One axis, in frame pixels: the top-left of the view in map pixels, whole, clamped or centred. */
@@ -24,9 +26,10 @@ export function cameraAxis(playerTile        , viewPx        , mapTiles        ,
 
 /** The world position, in tiles, of the frame's top-left corner. */
 export function cameraOrigin(state             , frameWidth        , frameHeight        , tilePx        )                                {
+  const at = state.staging?.look ?? state.player;
   return {
-    left: cameraAxis(state.player.x, frameWidth, state.map.width, tilePx) / tilePx,
-    top: cameraAxis(state.player.y, frameHeight, state.map.height, tilePx) / tilePx,
+    left: cameraAxis(at.x, frameWidth, state.map.width, tilePx) / tilePx,
+    top: cameraAxis(at.y, frameHeight, state.map.height, tilePx) / tilePx,
   };
 }
 

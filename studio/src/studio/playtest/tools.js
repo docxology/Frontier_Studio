@@ -13,6 +13,7 @@ import { REVEAL_STAGES, stageOf } from '../../reveal/reveal.js';
 import { MAX_LEVEL } from '../../rules/creature.js';
 import { beginBattle } from '../../sim/battles.js';
 import { setFlag } from '../../sim/flags.js';
+import { applyMenuAction, difficultyPosition } from '../../sim/menu-actions.js';
 import { noteFlag } from '../../sim/script.js';
 import {                 ReplayError, checkRecording, replay, stepCount } from '../../sim/replay.js';
 import { TUNING } from '../../sim/step.js';
@@ -66,6 +67,9 @@ export function carryOver(old           , next           )          {
   const watch = createWatch(next.map, next.player, next.field, next.tuning);
   Object.assign(next.watch, { tile: watch.tile, region: watch.region });
   next.watch.stages.set(watch.stages);
+  // The difficulty chosen carries over when the edited project still lists it.
+  const difficulty = difficultyPosition(next, old.difficulty);
+  if (difficulty > 0) applyMenuAction(next, { kind: 'difficulty', at: difficulty });
   return true;
 }
 

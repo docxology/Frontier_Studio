@@ -11,11 +11,12 @@ import { cameraOrigin } from '../../render/camera.js';
 import { TILE_PX } from '../../render/topdown.js';
 import { drawText, fillRect, lineWidth } from '../../render/text.js';
                                                
-import { TUNING } from '../../sim/step.js';
                                                               
+import { viewInfo } from '../../sim/view.js';
 import { valueAt } from '../../world/exploration.js';
 import { inBounds, kindAt, solidAt } from '../../world/map.js';
 import { eyeVisibleTiles } from '../../world/sight.js';
+import { levelTint, wallTint } from '../map/draw.js';
 
 export const OVERLAY_NAMES = ['collision', 'regions', 'exploration', 'sight', 'entities', 'encounters']         ;
                                                          
@@ -32,7 +33,7 @@ export const OVERLAY_LABELS                                        = {
 export const isOverlayName = (name        )                      => (OVERLAY_NAMES                     ).includes(name);
 
                                  
-                                                                                                   
+                                                                                                                                        
                            
                                                                                                                    
                            
@@ -43,6 +44,8 @@ export const isOverlayName = (name        )                      => (OVERLAY_NAM
                         
                        
                           
+                                                                                                       
+                           
  
 
 const geometry = (state           , frame       , tilePx        )           => ({
@@ -128,6 +131,35 @@ export const heatDigits = (v        )         => String(Math.min(99, Math.floor(
 const RED                                    = [235, 40, 40];
 const GREEN                                    = [40, 200, 80];
 
+/**
+ * Ground levels and wall heights, as the map workshop's height view tints them (paler when low, deeper when high), and on
+ * tiles 16 pixels wide or more `L` and the level above, `W` and the wall's height in quarter tiles below. A map with
+ * neither layer draws nothing. Drawn by the collision and sight overlays, the two that heights change the meaning of.
+ */
+function heightMarks(frame       , state           , g          )       {
+  const { map } = state;
+  if (map.heights === undefined && map.levels === undefined) return;
+  const rgb = (c     )                                    => [c[0] * 255, c[1] * 255, c[2] * 255];
+  eachPixel(frame, g, p => {
+    if (!inBounds(map, p.tx, p.ty)) return;
+    const i = p.ty * map.width + p.tx;
+    const level = map.levels?.[i] ?? 0;
+    const wall = map.heights?.[i] ?? 0;
+    if (level > 0) tint(frame, p.px, p.py, rgb(levelTint(level)), 0.3);
+    if (wall > 0) tint(frame, p.px, p.py, rgb(wallTint(wall)), 0.45);
+  });
+  if (g.tilePx < 16) return;
+  for (let ty = Math.max(0, Math.floor(g.top)); ty <= Math.min(map.height - 1, Math.ceil(g.top + frame.height / g.tilePx)); ty++) {
+    for (let tx = Math.max(0, Math.floor(g.left)); tx <= Math.min(map.width - 1, Math.ceil(g.left + frame.width / g.tilePx)); tx++) {
+      const level = map.levels?.[ty * map.width + tx] ?? 0;
+      const wall = map.heights?.[ty * map.width + tx] ?? 0;
+      const [x, y] = originOf(g, tx, ty);
+      if (level > 0) drawText(frame, `L${level}`, x + 2, y + 1, INK);
+      if (wall > 0) drawText(frame, `W${wall}`, x + 2, y + g.tilePx - 9, INK);
+    }
+  }
+}
+
 function collision(frame       , state           , g          )       {
   const { map } = state;
   eachPixel(frame, g, p => {
@@ -139,6 +171,7 @@ function collision(frame       , state           , g          )       {
     // The collision layer says walk here on a tile whose kind would block.
     else if (override === 2 && kindAt(map, p.tx, p.ty).solid) tint(frame, p.px, p.py, GREEN, rim ? 0.95 : 0.4);
   });
+  heightMarks(frame, state, g);
 }
 
 function regions(frame       , state           , g          )       {
@@ -215,8 +248,8 @@ function exploration(frame       , state           , g          )       {
 /** The cells the step's sight raises around the player: the visible set within the sight radius. Read-only; the field's own cache is left alone. */
 export function sightCells(state           )           {
   const { map, player } = state;
-  const cells = eyeVisibleTiles(map, Math.floor(player.x), Math.floor(player.y), Math.ceil(TUNING.sightRadius) + 1);
-  return [...cells].filter(i => Math.hypot((i % map.width) + 0.5 - player.x, Math.floor(i / map.width) + 0.5 - player.y) < TUNING.sightRadius);
+  const cells = eyeVisibleTiles(map, Math.floor(player.x), Math.floor(player.y), Math.ceil(state.rules.sightRadius) + 1);
+  return [...cells].filter(i => Math.hypot((i % map.width) + 0.5 - player.x, Math.floor(i / map.width) + 0.5 - player.y) < state.rules.sightRadius);
 }
 
 function sight(frame       , state           , g          )       {
@@ -226,6 +259,7 @@ function sight(frame       , state           , g          )       {
     if (!inBounds(map, p.tx, p.ty) || !seen.has(p.ty * map.width + p.tx)) return;
     tint(frame, p.px, p.py, [40, 200, 230], 0.35);
   });
+  if (g.marks !== false) heightMarks(frame, state, g);
 }
 
 const MARK                                    = [250, 40, 200];
@@ -277,12 +311,14 @@ const DRAWERS                                                                   
  * false when the frame shows first person, where overlays are not drawn. Reads the state, never changes it.
  */
 export function drawOverlay(frame       , state           , which             , options                 = {})          {
-  if ((options.view ?? state.view) !== 'topdown') return false;
+  if (viewInfo(options.view ?? state.view).family !== 'map') return false;
   DRAWERS[which](frame, state, geometry(state, frame, options.tilePx ?? TILE_PX));
   return true;
 }
 
 /** Draw every overlay in the set, in the fixed order of OVERLAY_NAMES (ground tints first, labels last). */
 export function drawOverlays(frame       , state           , which                          , options                 = {})       {
-  for (const name of OVERLAY_NAMES) if (which.has(name)) drawOverlay(frame, state, name, options);
+  if (viewInfo(options.view ?? state.view).family !== 'map') return;
+  const g = geometry(state, frame, options.tilePx ?? TILE_PX);
+  for (const name of OVERLAY_NAMES) if (which.has(name)) DRAWERS[name](frame, state, name === 'sight' && which.has('collision') ? { ...g, marks: false } : g);
 }

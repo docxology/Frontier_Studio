@@ -22,6 +22,8 @@ export function openSpeech(pages                   , frameWidth        , speaker
                            
                                  
                          
+                                                                                                                                         
+                               
                                                                                                   
                          
  
@@ -46,6 +48,9 @@ export function createSpeaker()          {
     },
     get open() {
       return box !== null;
+    },
+    get text() {
+      return box === null ? null : box.pages[box.page] .join(' ');
     },
     takeConfirm() {
       const was = confirm;

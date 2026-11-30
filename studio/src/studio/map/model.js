@@ -5,10 +5,13 @@
 // A command on one map takes the file and returns the next file, touching only the rows it
 // changes, and keeps the rows it replaced so undo restores them exactly, run strings and all.
 
-import {                 LAYER_NAMES,                               NO_OBJECT, encodeRow, parseRow } from '../../content/map.js';
+import { HEIGHT_LIMITS,                 LAYER_NAMES,                                                NO_OBJECT, encodeRow, parseRow } from '../../content/map.js';
                                                             
 import {                                  insertItemCommand, removeItemCommand, setValueCommand } from '../commands.js';
                                                 
+import { mapFromWorld } from '../../world/authored.js';
+import { GENERATED_UNDER, generateWorld, generatorNames } from '../../world/generators/index.js';
+import { TILES } from '../../world/tiles.js';
 
 export const MIN_SIZE = 16;
 export const MAX_SIZE = 255;
@@ -21,6 +24,21 @@ export const TOOLS                  = ['brush', 'fill', 'rect', 'pick'];
 
 /** What a cell's collision value means, in the order of `COLLISION`. */
 export const COLLISION_LABELS = ['The tile decides', 'Blocked', 'Open']         ;
+
+/**
+ * The two height modes the workshop paints besides the five layers: how tall a wall stands (quarter tiles, 0 to
+ * `HEIGHT_LIMITS.maxWall`) and the level the ground stands at (0 to `HEIGHT_LIMITS.maxLevel`). The file keeps them as
+ * `heights.walls` and `heights.ground` (docs/PROJECT_FORMAT.md, Heights).
+ */
+export const HEIGHT_MODES = ['walls', 'levels']         ;
+                                                       
+/** Anything the workshop paints: a layer of the file or a height mode. */
+                                                
+export const isHeightMode = (layer            )                      => (HEIGHT_MODES                     ).includes(layer);
+/** The part of `heights` in the file a mode is written to. */
+export const HEIGHT_PART                                                 = { walls: 'walls', levels: 'ground' };
+/** The largest value of each mode. */
+export const HEIGHT_MAX                                       = { walls: HEIGHT_LIMITS.maxWall, levels: HEIGHT_LIMITS.maxLevel };
 
                        
                      
@@ -39,6 +57,24 @@ export function readLayer(file         , layer           )             {
   });
   return out;
 }
+
+/** A height mode as one byte per cell, row-major; all 0 when the file has no such part. */
+export function readHeights(file         , mode            )             {
+  const out = new Uint8Array(file.width * file.height);
+  const part = HEIGHT_PART[mode];
+  const rows = file.heights?.[part];
+  if (rows === undefined) return out;
+  if (rows.length !== file.height) throw new Error(`Map '${file.name}', heights.${part}: ${rows.length} rows, expected ${file.height}.`);
+  rows.forEach((row, y) => {
+    const cells = parseRow(row, file.width);
+    if (typeof cells === 'string') throw new Error(`Map '${file.name}', heights.${part}, row ${y + 1}: ${cells}.`);
+    out.set(cells, y * file.width);
+  });
+  return out;
+}
+
+/** One layer or height mode as one byte per cell. */
+export const readPaintLayer = (file         , layer            )             => (isHeightMode(layer) ? readHeights(file, layer) : readLayer(file, layer));
 
 export const cellIndex = (file                        , x        , y        )         => y * file.width + x;
 export const inFile = (file                                   , x        , y        )          => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < file.width && y < file.height;
@@ -68,9 +104,13 @@ export function blockedAt(file         , kinds                     , x        , 
 }
 
 /** The value range a layer accepts, as a sentence-ready check; null when `value` is acceptable. */
-export function valueProblem(layer           , value        , limits                                                      )                {
+export function valueProblem(layer            , value        , limits                                                      )                {
   if (!Number.isInteger(value) || value < 0 || value > 255) return `${value} is not a whole number from 0 to 255.`;
   switch (layer) {
+    case 'walls':
+      return value <= HEIGHT_LIMITS.maxWall ? null : `A wall is 0 to ${HEIGHT_LIMITS.maxWall} quarter tiles tall; there is no ${value}.`;
+    case 'levels':
+      return value <= HEIGHT_LIMITS.maxLevel ? null : `The ground level is 0 to ${HEIGHT_LIMITS.maxLevel}; there is no ${value}.`;
     case 'ground':
       return value < limits.kinds ? null : `The tileset has ${limits.kinds} tile kinds, numbered from 0; there is no ${value}.`;
     case 'objects':
@@ -216,12 +256,53 @@ export function paintCommand(map        , layer           , cells               
                            
  
 
+const HEIGHT_NAMES                                       = { walls: 'wall height', levels: 'ground level' };
+
+/**
+ * Set the cells of one height mode. The part of `heights` is made (all 0) when the file has none, and undo puts back the
+ * `heights` the file had, or none at all.
+ */
+export function paintHeightsCommand(map        , mode            , cells                   , value        , label        )          {
+  const part = HEIGHT_PART[mode];
+  let before                        ;
+  return {
+    label,
+    target: { map },
+    apply(current) {
+      const file = current           ;
+      before = file.heights;
+      const rows = (before?.[part] ?? Array.from({ length: file.height }, () => encodeRow(new Array        (file.width).fill(0)))).slice();
+      const byRow = new Map                  ();
+      for (const i of cells) {
+        if (!Number.isInteger(i) || i < 0 || i >= file.width * file.height) throw new Error(`Cell ${i} is outside the map '${file.name}'.`);
+        const y = Math.floor(i / file.width);
+        const list = byRow.get(y);
+        if (list) list.push(i % file.width);
+        else byRow.set(y, [i % file.width]);
+      }
+      for (const [y, xs] of byRow) {
+        const parsed = parseRow(rows[y], file.width);
+        if (typeof parsed === 'string') throw new Error(`Map '${file.name}', heights.${part}, row ${y + 1}: ${parsed}.`);
+        for (const x of xs) parsed[x] = value;
+        rows[y] = encodeRow(parsed);
+      }
+      return { ...file, heights: { ...before, [part]: rows } };
+    },
+    revert(current) {
+      const { heights: _now, ...rest } = current           ;
+      return before === undefined ? rest : { ...rest, heights: before };
+    },
+  };
+}
+
 /** Paint `cells` as one undo step, skipping cells that already hold the value. */
-export function paintCells(stack              , file         , layer           , cells                   , value        , verb = 'Paint')              {
-  const changed = changedCells(readLayer(file, layer), cells, value);
+export function paintCells(stack              , file         , layer            , cells                   , value        , verb = 'Paint')              {
+  const changed = changedCells(readPaintLayer(file, layer), cells, value);
   if (changed.length === 0) return { changed: 0 };
-  const label = changed.length === 1 ? `${verb} 1 ${layer} cell` : `${verb} ${changed.length} ${layer} cells`;
-  stack.group(label, () => stack.run(paintCommand(file.name, layer, changed, value, label)));
+  const what = isHeightMode(layer) ? HEIGHT_NAMES[layer] : layer;
+  const label = changed.length === 1 ? `${verb} 1 ${what} cell` : `${verb} ${changed.length} ${what} cells`;
+  const command = isHeightMode(layer) ? paintHeightsCommand(file.name, layer, changed, value, label) : paintCommand(file.name, layer, changed, value, label);
+  stack.group(label, () => stack.run(command));
   return { changed: changed.length };
 }
 
@@ -250,7 +331,25 @@ export function resizeFile(file         , width        , height        , pad    
     }
     layers[layer] = rows;
   }
-  return { ...file, width, height, layers };
+  // The heights keep their place the same way: what is there stays, new cells stand at 0.
+  let heights                        ;
+  if (file.heights) {
+    const parts                                          = {};
+    for (const mode of HEIGHT_MODES) {
+      if (file.heights[HEIGHT_PART[mode]] === undefined) continue;
+      const cells = readHeights(file, mode);
+      const rows           = [];
+      for (let y = 0; y < height; y++) {
+        const row = new Array        (width).fill(0);
+        if (y < file.height) for (let x = 0; x < Math.min(width, file.width); x++) row[x] = cells[y * file.width + x] ;
+        rows.push(encodeRow(row));
+      }
+      parts[HEIGHT_PART[mode]                      ] = rows;
+    }
+    heights = parts;
+  }
+  const { heights: _old, ...rest } = file;
+  return { ...rest, width, height, layers, ...(heights ? { heights } : {}) };
 }
 
 /** A sentence saying why the map cannot be resized as asked (its size is out of range, or an entity or the start would fall outside), or null. */
@@ -279,6 +378,64 @@ export function resizeCommand(map        , width        , height        , pad   
       return before;
     },
   };
+}
+
+// ---- Generated terrain (W-11) -------------------------------------------------
+
+/** The generators the workshop offers, by the name the project's format uses, with the words a creator sees. */
+export const GENERATOR_TITLES                                   = { sample: 'Meadows and roads', cave: 'Cave', islands: 'Islands', town: 'Walled town' };
+
+/** The generators the workshop offers: every registered one, titled. A registered generator with no title shows its name. */
+export const generatorChoices = ()                                                      => generatorNames().map(name => ({ name, title: GENERATOR_TITLES[name] ?? name }));
+
+/** A sentence saying why a map's tileset cannot take generated terrain (the generators draw with the built-in kinds, by position), or null. */
+export function generateProblem(project         , file         )                {
+  const kinds = tilesetOf(project, file)?.kinds;
+  if (!kinds) return `The map '${file.name}' names a tileset the project does not have.`;
+  const wrong = TILES.find(t => kinds[t.id]?.key !== t.key);
+  return wrong ? `Generated terrain is drawn with the built-in tile kinds, in their order, and the tileset '${file.tileset}' has '${kinds[wrong.id]?.key ?? 'nothing'}' where the built-in set has '${wrong.key}' (kind ${wrong.id}).` : null;
+}
+
+/** The generated terrain for a map file's own size and regions, as new rows of its ground, objects, collision and regions layers, and the tile the world's start would be. Throws the generator's sentence when the map is too small. */
+export function generatedLayers(file         , generator        , seed        )                                                                                                                     {
+  const world = generateWorld(generator, seed, { width: file.width, height: file.height, regions: file.regions.map(({ name, hue, order, mist }) => ({ name, hue, ...(order ? { order } : {}), ...(mist ? { mist } : {}) })) });
+  const source = mapFromWorld(world, GENERATED_UNDER);
+  const rows = (cells            )           => Array.from({ length: file.height }, (_, y) => encodeRow(cells.subarray(y * file.width, (y + 1) * file.width)));
+  return { layers: { ground: rows(source.ground), objects: rows(source.objects), collision: rows(source.collision), regions: rows(source.regionIds) }, start: { x: Math.floor(world.spawn.x), y: Math.floor(world.spawn.y) } };
+}
+
+/**
+ * Replace a map's ground, objects, collision and regions layers with terrain from a seeded generator, as one undo step. The map keeps its size, its
+ * region list, its entities, warps and encounter zones (a thing the new terrain leaves on blocked ground is listed by the validation). When the
+ * game starts on this map, the start moves to the generated one. Returns whether it did. Throws a sentence when the terrain cannot be made.
+ */
+export function generateTerrain(store              , stack              , map        , generator        , seed        )                                   {
+  const file = store.maps[map]                       ;
+  if (!file) throw new Error(`There is no map named '${map}' in the project.`);
+  if (!generatorNames().includes(generator)) throw new Error(`There is no generator '${generator}'; the generators are ${generatorNames().join(', ')}.`);
+  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error(`A seed is a whole number from 0 to 4294967295, not ${seed}.`);
+  const why = generateProblem(store.value, file);
+  if (why) throw new Error(why);
+  const { layers, start } = generatedLayers(file, generator, seed);
+  const label = `Generate ${generator} terrain on ${map} (seed ${seed})`;
+  const world = authoredWorld(store.value);
+  const movedStart = world?.start.map === map;
+  let before         ;
+  stack.group(label, () => {
+    stack.run({
+      label,
+      target: { map },
+      apply(current) {
+        before = current;
+        return { ...(current           ), layers: { ...(current           ).layers, ...layers } };
+      },
+      revert() {
+        return before;
+      },
+    });
+    if (movedStart) stack.run(setValueCommand(label, ['world', 'start'], { map, x: start.x, y: start.y }));
+  });
+  return { movedStart };
 }
 
 // ---- Maps in the project ----------------------------------------------------

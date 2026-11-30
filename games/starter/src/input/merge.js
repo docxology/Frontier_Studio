@@ -34,6 +34,7 @@ export function mergeIntents(...intents                   )         {
   let axisY = 0;
   let turn = 0;
   let look = 0;
+  let pitch = 0;
   let toggleView = false;
   let setView                      ;
   let sprint = false;
@@ -43,10 +44,11 @@ export function mergeIntents(...intents                   )         {
     axisY += i.axisY;
     turn += i.turn;
     look += i.look ?? 0;
+    pitch += i.pitch ?? 0;
     toggleView ||= i.toggleView;
     setView ??= i.setView;
     sprint ||= i.sprint ?? false;
     interact ||= i.interact ?? false;
   }
-  return { ...IDLE, axisX: clamp(axisX, -1, 1), axisY: clamp(axisY, -1, 1), turn: clamp(turn, -1, 1), look: clamp(look, -MAX_LOOK, MAX_LOOK), toggleView, ...(setView === undefined ? {} : { setView }), sprint, interact };
+  return { ...IDLE, axisX: clamp(axisX, -1, 1), axisY: clamp(axisY, -1, 1), turn: clamp(turn, -1, 1), look: clamp(look, -MAX_LOOK, MAX_LOOK), ...(pitch === 0 ? {} : { pitch: clamp(pitch, -MAX_LOOK, MAX_LOOK) }), toggleView, ...(setView === undefined ? {} : { setView }), sprint, interact };
 }

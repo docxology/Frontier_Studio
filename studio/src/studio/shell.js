@@ -7,6 +7,7 @@ import { createFolderSession } from './folder.js';
 import { identityFor } from './identity.js';
 import { openProjectFile, saveProjectFile,                     } from './files.js';
 import { renderProblems as renderPanel, warnings } from './problems.js';
+                                                          
 import { parseProject,                   } from './store.js';
                                                                                
 
@@ -111,7 +112,7 @@ export function mountShell(options              )        {
   // Header: name, dirty marker, validation, colours from the project.
   const renderProblems = () => renderPanel(problemsEl, {
     problems: store.problems,
-    warnings: store.valid ? warnings(store.project() , store.maps) : [],
+    warnings: store.valid ? warnings(store.project() , store.maps, store.strings                ) : [],
     titles: new Map(workshops.map(w => [w.id, w.title])),
     open: (id, to) => {
       select(id, to);

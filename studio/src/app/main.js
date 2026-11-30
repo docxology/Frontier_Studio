@@ -14,6 +14,9 @@ import { createDiagnostics, installGlobalHandlers, mountDiagnosticsPanel } from 
 import {                                chooseGame, gameHref, gameLabel } from './games.js';
 import { createSettingsStore } from '../settings/store.js';
 import { mountSettingsPanel } from './settingsPanel.js';
+import { NEW_GAME_VALUE } from './newGame.js';
+import { mountNewGame } from './newGamePanel.js';
+import { mountGuide } from '../studio/guide/index.js';
 
 const diagnostics = createDiagnostics();
 installGlobalHandlers(window, diagnostics, (entry) => showFailure(entry.message));
@@ -49,8 +52,18 @@ function mountGamePicker(index           , current               )       {
     option.textContent = gameLabel(game);
     select.append(option);
   }
+  // The last entry makes a game instead of opening one; the list goes back to the game that is open.
+  select.append(new Option('New game…', NEW_GAME_VALUE));
   select.value = current ?? '';
+  const panel = document.getElementById('new-game-panel');
+  if (!panel) throw new Error("index.html has no element with the id 'new-game-panel'");
+  const wizard = mountNewGame(panel);
   select.addEventListener('change', () => {
+    if (select.value === NEW_GAME_VALUE) {
+      select.value = current ?? '';
+      wizard.open();
+      return;
+    }
     window.location.href = gameHref(select.value);
   });
 }
@@ -120,7 +133,16 @@ async function main()                {
   applyLanguage();
 
   mountDiagnosticsPanel(document.getElementById('diagnostics') ?? (() => { throw new Error("index.html has no element with the id 'diagnostics'"); })(), diagnostics);
-  mountShell({ store, workshops: WORKSHOPS, settings, mountSettings: (host) => mountSettingsPanel(host, settings, window, () => store.value                             ) });
+  const shell = mountShell({ store, workshops: WORKSHOPS, settings, mountSettings: (host) => mountSettingsPanel(host, settings, window, () => store.value                             ) });
+  // Q-20: the guide follows the first-route tutorial in the rail; what the Playtest has seen comes through its console hooks.
+  const titles = new Map(WORKSHOPS.map(w => [w.id, w.title]));
+  mountGuide(document.getElementById('guide') ?? (() => { throw new Error("index.html has no element with the id 'guide'"); })(), {
+    store,
+    select: (id) => shell.select(id),
+    played: () => (window                                                                                          ).__frontier?.played?.() ?? null,
+    every: (fn, ms) => void window.setInterval(fn, ms),
+    title: (id) => titles.get(id) ?? id,
+  });
 }
 
 main().catch(showFailure);

@@ -4,6 +4,7 @@
 import { SIGHT_CAP } from '../reveal/reveal.js';
                                          
 import { cachedVisible,                 } from './sight.js';
+import * as trig from '../core/trig.js';
 
                                    
                          
@@ -22,7 +23,7 @@ export function valueAt(field                  , x        , y        )         {
 }
 
 function raiseTile(field                  , x        , y        , cx        , cy        , radius        , amount        , cap        )       {
-  const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+  const d = trig.length(x + 0.5 - cx, y + 0.5 - cy);
   if (d >= radius) return;
   const i = y * field.width + x;
   const v = field.values[i] ;

@@ -128,14 +128,34 @@
     { "id": "pillar-step", "kind": "counter" }
   ],
   "tasks": [
-    { "id": "light-fernreach", "name": "Light the Fernreach basin", "region": "Fernreach", "when": { "flag": "beacon:10,3" }, "done": [{ "do": "set", "flag": "fernreach-awake" }, { "do": "deed", "kind": "bloom", "place": { "x": 10, "y": 3 }, "radius": 8, "amount": 0.5 }] },
-    { "id": "tend-hearth", "name": "Tend the hearth", "region": "Hearth", "when": { "flag": "hearth-tended" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 7, "y": 7 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The hut warms through, wall by wall, and the hearth glows."] }] },
-    { "id": "still-the-tarn", "name": "Still the Tarnwater", "region": "Tarnwater", "when": { "all": [{ "flag": "tarn-angler-beaten" }, { "flag": "tarn-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 30, "y": 30 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Tarnwater settles. Its colours rise like a held breath let go."] }] },
-    { "id": "kindle-emberlow", "name": "Kindle the Emberlow lamp", "region": "Emberlow", "when": { "flag": "ember-lit" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 50, "y": 4 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Emberlow glows from edge to edge, like a coal blown on."] }] },
-    { "id": "ford-reedway", "name": "Ford the Reedway", "region": "Reedway", "when": { "all": [{ "flag": "heron-beaten" }, { "flag": "reed-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 24, "y": 5 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The Reedway is crossed, and every reed in it remembers its colour."] }] },
-    { "id": "heart-of-the-hedge", "name": "Reach the heart of the hedge", "region": "Hedgeknot", "when": { "flag": "hedge-lit" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 28, "y": 27 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The hedge knot unfolds in colour, from its heart to its last leaf."] }] },
-    { "id": "light-the-lanterns", "name": "Light the Lanternford lamps", "region": "Lanternford", "when": { "flag": "lamps-lit" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 19, "y": 14 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Lanternford shines from its street corners to its garden walls."] }] },
-    { "id": "climb-the-stair", "name": "Walk the Cinderstair", "region": "Cinderstair", "when": { "all": [{ "flag": "kiln-beaten" }, { "flag": "stair-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 34, "y": 11 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The Cinderstair glows from its first step to its last."] }] }
+    { "id": "light-fernreach", "name": "Light the Fernreach basin", "hint": "Follow the path north and step on the lamp.", "region": "Fernreach", "when": { "flag": "beacon:10,3" }, "done": [{ "do": "set", "flag": "fernreach-awake" }, { "do": "deed", "kind": "bloom", "place": { "x": 10, "y": 3 }, "radius": 8, "amount": 0.5 }] },
+    { "id": "tend-hearth", "name": "Tend the hearth", "region": "Hearth", "when": { "flag": "hearth-tended" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 7, "y": 7 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The hut warms through, wall by wall, and the hearth glows."] }], "hint": "Go into the hut and tend the hearth." },
+    {
+      "id": "still-the-tarn",
+      "name": "Still the Tarnwater",
+      "region": "Tarnwater",
+      "when": { "all": [{ "flag": "tarn-angler-beaten" }, { "flag": "tarn-lit" }] },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 30, "y": 30 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["Tarnwater settles. Its colours rise like a held breath let go."] }
+      ],
+      "hint": "Beat the angler by the water, then light the Tarnwater lamp."
+    },
+    { "id": "kindle-emberlow", "name": "Kindle the Emberlow lamp", "region": "Emberlow", "when": { "flag": "ember-lit" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 50, "y": 4 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Emberlow glows from edge to edge, like a coal blown on."] }], "hint": "Light the lamp in Emberlow." },
+    { "id": "ford-reedway", "name": "Ford the Reedway", "region": "Reedway", "when": { "all": [{ "flag": "heron-beaten" }, { "flag": "reed-lit" }] }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 24, "y": 5 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The Reedway is crossed, and every reed in it remembers its colour."] }], "hint": "Beat the heron-keeper, then light the reed lamp." },
+    { "id": "heart-of-the-hedge", "name": "Reach the heart of the hedge", "region": "Hedgeknot", "when": { "flag": "hedge-lit" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 28, "y": 27 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["The hedge knot unfolds in colour, from its heart to its last leaf."] }], "hint": "Find the lamp at the heart of the hedge maze." },
+    { "id": "light-the-lanterns", "name": "Light the Lanternford lamps", "region": "Lanternford", "when": { "flag": "lamps-lit" }, "done": [{ "do": "deed", "kind": "task", "place": { "x": 19, "y": 14 }, "radius": 1, "amount": 1 }, { "do": "say", "pages": ["Lanternford shines from its street corners to its garden walls."] }], "hint": "Light every lamp along the lamp row of Lanternford." },
+    {
+      "id": "climb-the-stair",
+      "name": "Walk the Cinderstair",
+      "region": "Cinderstair",
+      "when": { "all": [{ "flag": "kiln-beaten" }, { "flag": "stair-lit" }] },
+      "done": [
+        { "do": "deed", "kind": "task", "place": { "x": 34, "y": 11 }, "radius": 1, "amount": 1 },
+        { "do": "say", "pages": ["The Cinderstair glows from its first step to its last."] }
+      ],
+      "hint": "Beat the kiln warden, then light the lamp at the top of the stair."
+    }
   ],
   "events": [
     { "id": "basin-lit", "trigger": { "kind": "flag", "flag": "fernreach-awake" }, "steps": [{ "do": "say", "pages": ["The Fernreach basin is alight. Far to the east, Tarnwater is waiting."] }] },
@@ -204,5 +224,6 @@
         }
       ]
     }
-  ]
+  ],
+  "rules": { "foeDamage": 80 }
 }
