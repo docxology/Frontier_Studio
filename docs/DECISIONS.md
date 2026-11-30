@@ -60,6 +60,10 @@ A WebGL2 renderer may draw the screen, with the reveal as a shader generated fro
 
 Positions stay continuous in the simulation. The top-down controller turns a key press into a walk to the next tile centre; the two ground views, chase and first person, move freely. All produce the same intents. Switching to a ground view mid-step hands over control at once, from wherever the player is. Switching to top-down first walks the player to the nearest open tile centre, then takes input.
 
+### A step up is one level, and the eye does not glide (P-10)
+
+A walker can step up one ground level (half a tile) and down two; two or more up is a cliff (`canStepTo`, `HEIGHTS.maxRise` and `HEIGHTS.maxDrop` in `src/world/heights.ts`). Stairs and ledges of one level need no warp. The view does not follow the player up smoothly: the eye height comes from the tile the player stands on, so it moves half a tile when the centre crosses the tile edge. A glide would need the views to remember the previous height, which is state a view must not keep and would make the three views, the replay and the golden frames depend on how long the player took to climb. Reading the height from the tile keeps the eye a pure function of the state, as the chase camera is. The rule is in [PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Heights".
+
 ### A battle is the same battle in every view (D-04)
 
 Battles are turn-based and resolved by one set of rules. From above they use a flat screen; on the ground they are staged where the encounter happened, with the camera framing both sides: the player's eyes in first person, the chase camera in chase. There is no separate real-time combat. Switching views during a battle changes only the staging; the battle state is untouched.

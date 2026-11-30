@@ -46,6 +46,12 @@ export const ITEMS = [
   { id: 'thorn-stone', name: T('Thorn Stone', 'Piedra de espino'), kind: 'whetstone', stat: 'guard', amount: 1, description: T('A hedge thorn set in pitch. Guard up one step for the battle.', 'Una espina de seto engastada en pez. La guardia sube un escalón durante el combate.') },
 ];
 
+// ---- Rules: the balance of the first hours --------------------------------------------------------
+// The party begins at level 3 with one creature, and the first meadow's wild creatures reach level 5, so a plain
+// walk lost thirteen battles to them. Foes hit for four fifths of their damage (`foeDamage`, a rule of
+// docs/PROJECT_FORMAT.md#rules), which keeps the start at level 3 and a loss possible.
+export const RULES = { foeDamage: 80 };
+
 // ---- Encounters: one table for each patch of tall grass the new maps paint -----------
 
 export const ENCOUNTERS = [

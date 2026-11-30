@@ -4,7 +4,7 @@
 //
 //   - the maps reedway, lanternford, cinderstair and glasswell, painted by maps.mjs,
 //   - the two warps on the meadow's road ends that lead to them,
-//   - the moves, creatures, items, encounter tables, flags, tasks and events of content.mjs,
+//   - the rules (the game's balance), the moves, creatures, items, encounter tables, flags, tasks and events of content.mjs,
 //   - strings/es.json, made from the Spanish kept beside each English line (spanish.mjs).
 //
 //   node games/starter/build/build.mjs            write the files
@@ -23,7 +23,7 @@ import { validateProject } from '../../../src/content/project.ts';
 import { warnings } from '../../../src/studio/problems.ts';
 import { generatorNames } from '../../../src/world/generators/index.ts';
 import { isMain, requireNode } from '../../../tools/lib.mjs';
-import { ENCOUNTERS, EVENTS, FLAGS, ITEMS, MOVES, OWNED, SPECIES, TASKS } from './content.mjs';
+import { ENCOUNTERS, EVENTS, FLAGS, ITEMS, MOVES, OWNED, RULES, SPECIES, TASKS } from './content.mjs';
 import { MEADOW_WARPS, buildMaps } from './maps.mjs';
 import { ascii, reachableTiles, worldOf } from './paint.mjs';
 import { spanishFor } from './spanish.mjs';
@@ -80,6 +80,7 @@ export function withNewContent(base) {
   project.species = replacing(project.species, OWNED.species, s => s.id, SPECIES);
   project.items = replacing(project.items, OWNED.items, i => i.id, ITEMS);
   project.encounters = replacing(project.encounters, OWNED.encounters, e => e.zone, ENCOUNTERS);
+  project.rules = { ...RULES };
   project.flags = replacing(project.flags, OWNED.flags, f => f.id, FLAGS);
   project.tasks = replacing(project.tasks, OWNED.tasks, t => t.id, TASKS);
   project.events = replacing(project.events, OWNED.events, e => e.id, EVENTS);

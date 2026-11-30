@@ -24,7 +24,12 @@ import { type KeyValueStorage, createSettingsStore } from '../src/settings/store
 import { createSettingsScreen } from '../src/ui/screens/settings.ts';
 import { readProject } from './support/project.ts';
 
-const disk = readProject();
+// The fixture game tunes its own balance (`rules`); these tests need a project with none, so its block is dropped.
+const disk = ((): ReturnType<typeof readProject> => {
+  const whole = readProject();
+  const { rules: _ownRules, ...plain } = whole.stored as Record<string, unknown>;
+  return { ...whole, stored: plain } as ReturnType<typeof readProject>;
+})();
 const withRules = (patch: Record<string, unknown>): Project => ({ ...structuredClone(disk.stored), ...patch }) as Project;
 const problemsOf = (project: Project): string[] => validateProject(project, generatorNames(), disk.maps).map(p => `${p.path}: ${p.message}`);
 const boot = (project: Project): GameState => bootProject(project, { maps: disk.maps, atlases: disk.atlases }).state;
@@ -303,4 +308,11 @@ test('Settings has a Difficulty row only when the game has presets, and a choice
   assert.equal(createSettingsStore(() => kept, () => false).get().difficulty, 'hard');
   assert.equal(difficultyPosition(state, 'hard'), 2);
   assert.equal(difficultyPosition(state, 'nightmare'), 0, 'an id the game lacks is the standard');
+});
+
+test('the fixture game keeps its balance in rules, which a booted game has in force', () => {
+  const whole = readProject();
+  const ruled = (whole.stored as { rules?: { foeDamage?: number } }).rules;
+  assert.ok(ruled?.foeDamage !== undefined && ruled.foeDamage < 100, 'the starter lessens the damage of its foes');
+  assert.equal(bootProject(whole.stored as Project, { maps: whole.maps, atlases: whole.atlases }).state.rules.foeDamage, ruled.foeDamage);
 });
