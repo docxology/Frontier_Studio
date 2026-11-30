@@ -9,8 +9,15 @@ import { after, before, describe, it } from 'node:test';
 // @ts-expect-error the tools are plain .mjs without types
 import { exportGame } from '../tools/export.mjs';
 import { createGate, fitCanvas, isPauseKey, isStartKey, wantsPointerLock } from '../src/player/page.ts';
-import { withPlayerPage, type PlayerPage } from './support/player-page.ts';
+import { withPlayerPage, type PlayerPage, type PlayerPageOptions } from './support/player-page.ts';
 import { projectDir } from './support/project.ts';
+import { holdPad, pad, tapTouch } from './support/player-drive.ts';
+import { seedSave } from './support/seed-save.ts';
+import { PAD, PAD_VIEW_CHOICE } from '../src/input/gamepad.ts';
+import { TOUCH_VIEW_CHOICES, LONG_PRESS_SECONDS } from '../src/input/touch.ts';
+import { VIEW_ORDER, type ViewMode } from '../src/sim/state.ts';
+import { SAVE_PREFIX } from '../src/player/saves.ts';
+import { KEY_PREFIX } from '../src/runtime/storage.ts';
 
 describe('the player page decisions', () => {
   it('a game starts once, pauses and resumes, and the pause key does nothing before the start', () => {
@@ -65,7 +72,7 @@ describe('the player page decisions', () => {
 describe('the exported player in a page', () => {
   let out = '';
   const files = (path: string) => (existsSync(join(out, path)) ? readFileSync(join(out, path)) : null);
-  const boot = <T>(options: { width?: number; height?: number; pixelRatio?: number; coarse?: boolean }, body: (page: PlayerPage) => T | Promise<T>) =>
+  const boot = <T>(options: Partial<Omit<PlayerPageOptions, 'files' | 'entry'>>, body: (page: PlayerPage) => T | Promise<T>) =>
     withPlayerPage({ files, entry: { module: join(out, 'src/player/main.js') }, ...options }, body);
   before(() => {
     out = mkdtempSync(join(tmpdir(), 'frontier-player-page-'));
@@ -168,7 +175,7 @@ describe('the exported player in a page', () => {
       assert.equal(page.start.hidden, true);
       const open = page.canvas.drawn.at(-1)!.hash;
       assert.notEqual(open, before, 'the menu is drawn over the view');
-      // A finger can leave the menu again: OK on its first row opens Settings, Back twice closes both screens.
+      // A finger can leave the menu again: OK on its first row (Party) opens that screen, Back twice closes both.
       const tap = (name: string) => {
         const button = page.stage.find(e => e.className === `touch-ui touch-${name}`)[0]!;
         button.dispatch('pointerdown', { pointerType: 'touch' });
@@ -177,7 +184,7 @@ describe('the exported player in a page', () => {
         return page.canvas.drawn.at(-1)!.hash;
       };
       const settings = tap('accept');
-      assert.notEqual(settings, open, 'OK opened the Settings screen');
+      assert.notEqual(settings, open, 'OK opened the Party screen');
       assert.equal(tap('back'), open, 'Back returned to the pause menu');
       tap('back');
       page.run(60);
@@ -234,6 +241,119 @@ describe('the exported player in a page', () => {
     await boot({}, page => {
       assert.deepEqual(page.escapes, []);
       assert.ok(page.fetched.every(f => f.startsWith('./')));
+    });
+  });
+
+  it('the page has the elements the player needs: the card, New game, the live region, and the stylesheet\'s hooks', () => {
+    const html = readFileSync(fileURLToPath(new URL('../player.html', import.meta.url)), 'utf8');
+    for (const id of ['stage', 'view', 'pad', 'start', 'newgame', 'live', 'failure']) assert.match(html, new RegExp(`id="${id}"`), id);
+    assert.match(html, /id="live"[^>]*aria-live="polite"/, 'a screen reader is told when the region changes');
+    assert.match(html, /data-contrast="high"/, 'the High contrast setting has a style of its own');
+    assert.match(html, /<!-- load-guard -->[\s\S]*<!-- \/load-guard -->/, 'the desktop page strips this block and expects it here');
+  });
+
+  describe('choosing a view in one gesture', () => {
+    const SAVE = `${SAVE_PREFIX}${KEY_PREFIX}starter.auto`;
+    /** Begin a game saved in `from`, make the gesture, and say which view the game ended in (the page is hidden to have it saved). */
+    const viewAfter = async (from: ViewMode, options: { coarse?: boolean }, gesture: (page: PlayerPage) => void): Promise<ViewMode> => {
+      const storage = new Map<string, string>();
+      seedSave(storage, s => { s.view = from; });
+      await boot({ storage, ...options }, page => {
+        page.start.dispatch('click', {});
+        page.run(5);
+        gesture(page);
+        page.run(8);
+        page.setHidden(true);
+      });
+      return JSON.parse(storage.get(SAVE)!).save.view;
+    };
+
+    it('on a pad, the view button held with a bumper or the right trigger goes to top-down, chase or first person', async () => {
+      for (const from of VIEW_ORDER) {
+        for (const [button, want] of Object.entries(PAD_VIEW_CHOICE)) {
+          const got = await viewAfter(from, {}, page => {
+            page.setPads([pad([PAD.toggle])]);
+            page.run(2);
+            page.setPads([pad([PAD.toggle, Number(button)])]);
+            page.run(2);
+            page.setPads([pad()]);
+            page.run(2);
+          });
+          assert.equal(got, want, `from ${from}, button ${button}`);
+        }
+      }
+    });
+
+    it('on a pad, the view button alone still steps once, when it is let go', async () => {
+      for (const from of VIEW_ORDER) {
+        const got = await viewAfter(from, {}, page => holdPad(page, [PAD.toggle], 6));
+        assert.equal(got, VIEW_ORDER[(VIEW_ORDER.indexOf(from) + 1) % 3], from);
+      }
+    });
+
+    it('on touch, a tap on Switch view steps once', async () => {
+      for (const from of VIEW_ORDER) {
+        const got = await viewAfter(from, { coarse: true }, page => tapTouch(page, 'touch-switch', 3));
+        assert.equal(got, VIEW_ORDER[(VIEW_ORDER.indexOf(from) + 1) % 3], from);
+      }
+    });
+
+    it('on touch, holding Switch view opens three choices, and sliding onto one and lifting goes there', async () => {
+      for (const from of VIEW_ORDER) {
+        for (const { view, label } of TOUCH_VIEW_CHOICES) {
+          const got = await viewAfter(from, { coarse: true }, page => {
+            const button = page.stage.find(e => e.className === 'touch-switch')[0]!;
+            assert.equal(page.stage.find(e => e.className.startsWith('touch-view ')).length, 0, 'no choices exist before they are asked for');
+            button.dispatch('pointerdown', { pointerType: 'touch', pointerId: 5 });
+            page.run(Math.ceil(LONG_PRESS_SECONDS * 60) + 3);
+            const choices = page.stage.find(e => e.className.startsWith('touch-view '));
+            assert.deepEqual(choices.map(c => c.textContent), TOUCH_VIEW_CHOICES.map(c => c.label), 'one button for each view, in order');
+            assert.ok(choices.every(c => !c.hidden));
+            const target = choices.find(c => c.textContent === label)!;
+            page.setUnderFinger(target);
+            button.dispatch('pointermove', { pointerType: 'touch', pointerId: 5, clientX: 10, clientY: 10 });
+            button.dispatch('pointerup', { pointerType: 'touch', pointerId: 5 });
+            page.run(2);
+            assert.ok(choices.every(c => c.hidden), 'the choices close once one is chosen');
+            page.setUnderFinger(null);
+          });
+          assert.equal(got, view, `from ${from}, slid to ${label}`);
+        }
+      }
+    });
+
+    it('on touch, a long press that is lifted leaves the choices open for a tap, and a touch elsewhere closes them', async () => {
+      const got = await viewAfter('topdown', { coarse: true }, page => {
+        const button = page.stage.find(e => e.className === 'touch-switch')[0]!;
+        button.dispatch('pointerdown', { pointerType: 'touch', pointerId: 5 });
+        page.run(40);
+        button.dispatch('pointerup', { pointerType: 'touch', pointerId: 5 });
+        page.run(2);
+        const chase = page.stage.find(e => e.className === 'touch-view touch-view-chase')[0]!;
+        assert.equal(chase.hidden, false, 'still open');
+        chase.dispatch('pointerdown', { pointerType: 'touch', pointerId: 6 });
+        page.run(2);
+        assert.equal(chase.hidden, true);
+      });
+      assert.equal(got, 'chase');
+      const closed = await viewAfter('topdown', { coarse: true }, page => {
+        const button = page.stage.find(e => e.className === 'touch-switch')[0]!;
+        button.dispatch('pointerdown', { pointerType: 'touch', pointerId: 5 });
+        page.run(40);
+        button.dispatch('pointerup', { pointerType: 'touch', pointerId: 5 });
+        page.run(2);
+        page.pad.dispatch('pointerdown', { pointerType: 'touch', pointerId: 8, clientX: 500, clientY: 100 });
+        page.run(2);
+        page.pad.dispatch('pointerup', { pointerType: 'touch', pointerId: 8 });
+        assert.ok(page.stage.find(e => e.className.startsWith('touch-view ')).every(c => c.hidden), 'a touch anywhere else closes them');
+      });
+      assert.equal(closed, 'topdown', 'and chooses nothing');
+    });
+
+    it('the keyboard\'s own choice, 1 to 3, still works beside them', async () => {
+      for (const [code, want] of [['Digit1', 'topdown'], ['Digit2', 'chase'], ['Digit3', 'firstperson']] as const) {
+        assert.equal(await viewAfter('chase', {}, page => { page.key('keydown', code); page.run(2); page.key('keyup', code); }), want);
+      }
     });
   });
 

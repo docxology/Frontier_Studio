@@ -22,6 +22,8 @@ export interface Speaker {
   draw(frame: Frame): void;
   /** True when a box is open. */
   readonly open: boolean;
+  /** The words of the page the box shows now, whole (not as far as they are typed), or null when no box is open. For a screen reader. */
+  readonly text: string | null;
   /** True once, after the player closed a box: the `confirm` to put on the next step's intent. */
   takeConfirm(): boolean;
 }
@@ -46,6 +48,9 @@ export function createSpeaker(): Speaker {
     },
     get open() {
       return box !== null;
+    },
+    get text() {
+      return box === null ? null : box.pages[box.page]!.join(' ');
     },
     takeConfirm() {
       const was = confirm;

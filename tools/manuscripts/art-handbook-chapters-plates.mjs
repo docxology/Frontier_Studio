@@ -233,7 +233,7 @@ export function screenTour() {
 export function pauseSettings() {
   const W = 228;
   const H = 180;
-  const values = { defaultView: 'topdown', reducedMotion: false, stageCues: false, volume: 0.8, muted: false, fov: 75, turnSpeed: 1, headBob: false, fixedHorizon: false };
+  const values = { defaultView: 'topdown', reducedMotion: false, stageCues: false, volume: 0.8, muted: false, fov: 75, turnSpeed: 1, headBob: false, fixedHorizon: false, highContrast: false, prompt: true, groundDisplay: true, hintsSeen: [] };
   const env = { values: () => values, change: p => Object.assign(values, p), languages: ['en', 'es'], language: () => 'en', chooseLanguage: () => {} };
   const world = setUp({ map: 'meadow', at: { x: 11, y: 18 }, angle: -Math.PI / 2, view: 'firstperson', field: 0.7 });
   const shot = stack => {
@@ -249,7 +249,7 @@ export function pauseSettings() {
   const first = shot(stack);
   press(stack, 'confirm');
   const second = shot(stack);
-  for (let i = 0; i < 10; i++) press(stack, 'down');
+  for (let i = 0; i < 14; i++) press(stack, 'down'); // to the last row: Back
   const third = shot(stack);
   const out = page('the pause menu, in a game played from a link');
   const s = 2;
@@ -271,7 +271,7 @@ export function pauseSettings() {
   centered(out, 'mine', 195, 640, C.ink, 4);
   stamp(out, creature('bellwren'), 128, 690, 5);
   wrapText('Every choice shows at once, and your browser remembers it, one set for each game. A choice changes how the game looks or feels, never the game.', 880, 3).forEach((l, k) => text(out, l, 350, 590 + k * 34, C.ink, 3));
-  wrapText('There is no key list and no high-contrast row here: high contrast follows your system.', 880, 3).forEach((l, k) => text(out, l, 350, 740 + k * 34, C.inkSoft, 3));
+  wrapText('High contrast, the prompt, the hints and the key list are rows of this screen too.', 880, 3).forEach((l, k) => text(out, l, 350, 740 + k * 34, C.inkSoft, 3));
   return out;
 }
 

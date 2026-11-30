@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createGamepad, type PadLike } from '../src/input/gamepad.ts';
+import { PAD, PAD_VIEW_CHOICE, createGamepad, type PadLike } from '../src/input/gamepad.ts';
 import { MAX_LOOK, applyDeadZone, applyStickDeadZone, mergeIntents } from '../src/input/merge.ts';
 import { createPointerLook, type PointerDocument } from '../src/input/pointer.ts';
-import { IDLE } from '../src/sim/state.ts';
+import { IDLE, VIEW_ORDER, type ViewMode } from '../src/sim/state.ts';
 import { step, TUNING } from '../src/sim/step.ts';
 import { bootFromDisk } from './support/project.ts';
 
@@ -75,13 +75,46 @@ test('a pad drives both views, with dead zone, sprint and one toggle per press',
   const td = g.read('topdown');
   assert.equal(td.axisX, 1);
   assert.equal(td.turn, 0);
-  assert.equal(td.sprint, true);
-  assert.equal(td.toggleView, true);
-  assert.equal(g.read('topdown').toggleView, false, 'held button toggles once');
+  assert.equal(td.sprint, false, 'sprint waits while the view button is held, so a bumper can choose a view');
+  assert.equal(td.toggleView, false, 'a tap steps the view when it is let go, so a choice can be made while it is held');
+  assert.equal(g.read('topdown').toggleView, false, 'a held button toggles nothing');
+  current = pad([1, 0, 1, 0], [10]);
+  const released = g.read('topdown');
+  assert.equal(released.toggleView, true);
+  assert.equal(released.sprint, true);
+  assert.equal(g.read('topdown').toggleView, false, 'one step per press');
   const fp = g.read('firstperson');
   assert.equal(fp.turn, 1);
   current = null;
   assert.deepEqual(g.read('firstperson'), IDLE);
+});
+
+test('with the view button held, a bumper or the right trigger chooses a view in one gesture, and the release then steps nothing', () => {
+  let current: PadLike | null = pad([0, 0, 0, 0]);
+  const g = createGamepad(() => [current]);
+  const want: Array<[number, ViewMode]> = [[4, 'topdown'], [5, 'chase'], [7, 'firstperson']];
+  assert.deepEqual(Object.fromEntries(Object.entries(PAD_VIEW_CHOICE)), { 4: 'topdown', 5: 'chase', 7: 'firstperson' });
+  for (const [button, view] of want) {
+    current = pad([0, 0, 0, 0], [PAD.toggle]);
+    assert.equal(g.read('chase').setView, undefined, 'holding the view button alone chooses nothing');
+    current = pad([0, 0, 0, 0], [PAD.toggle, button]);
+    const chosen = g.read('chase');
+    assert.equal(chosen.setView, view);
+    assert.equal(chosen.toggleView, false);
+    assert.equal(chosen.sprint, false);
+    assert.equal(g.read('chase').setView, undefined, 'one choice per press, however long the button is held');
+    current = pad([0, 0, 0, 0], [button]);
+    assert.equal(g.read('chase').toggleView, false, 'letting go of the view button after a choice steps nothing');
+    current = pad([0, 0, 0, 0]);
+    g.read('chase');
+  }
+  // A bumper already held (running) when the view button goes down is not a choice.
+  current = pad([0, 0, 0, 0], [4]);
+  g.read('chase');
+  current = pad([0, 0, 0, 0], [4, PAD.toggle]);
+  assert.equal(g.read('chase').setView, undefined);
+  // Every view is reachable: the three buttons name the three views, once each.
+  assert.deepEqual(Object.values(PAD_VIEW_CHOICE).sort(), [...VIEW_ORDER].sort());
 });
 
 test('look turns the player and sprint is faster, in the simulation', () => {

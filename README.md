@@ -58,7 +58,7 @@ The Playtest workshop runs the open project as a game, and follows your edits.
 
 Enter, Space or E moves a dialogue box on. A battle takes the keyboard, a gamepad or the on-screen touch buttons. Stand on a beacon to raise the ground around it toward full colour. The full controls, the Tools panel, saves and the console hooks are in [docs/handbook/playtest.md](docs/handbook/playtest.md). Keys can be rebound in Settings, except V, 1, 2, 3 and Escape ([docs/handbook/settings.md](docs/handbook/settings.md)).
 
-An exported game plays with the keyboard, mouse look, a gamepad and touch controls. It waits for a first tap or key before it starts, and again after its page was hidden. Its pause menu (Tab or P, a pad's Start, or the touch Menu button) has a Settings screen for the view at start, comfort, stage marks, language and sound, kept for that game in the browser; it has no saves, party screens or heads-up display ([ARCHITECTURE.md](docs/ARCHITECTURE.md), "The player"). Which language and view it starts in is in [EXPORT.md](docs/EXPORT.md).
+An exported game plays with the keyboard, mouse look, a gamepad and touch controls. It waits for a first tap or key before it starts, and again after its page was hidden. Its pause menu (Tab or P, a pad's Start, or the touch Menu button) has Party, Bag, Index, Save and Settings screens (the last for the view at start, comfort, stage marks, contrast, the prompt and heads-up display, keys, language and sound, kept for that game in the browser); the game is autosaved, and the page tells a screen reader what the game says ([ARCHITECTURE.md](docs/ARCHITECTURE.md), "The player"). Which language and view it starts in is in [EXPORT.md](docs/EXPORT.md).
 
 ## Make a game
 

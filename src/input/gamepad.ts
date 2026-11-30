@@ -12,8 +12,20 @@ export interface PadLike {
 
 export const PAD = { sprint: [10, 4], toggle: 3, up: 12, down: 13, left: 14, right: 15 } as const;
 
+/** What a standard-mapping pad's buttons are called, by index (LB and RB are the bumpers, LT and RT the triggers, L3 a click of the left stick). */
+export const PAD_NAMES: Readonly<Record<number, string>> = {
+  0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 9: 'Start', 10: 'L3', 12: 'D-pad up', 13: 'D-pad down', 14: 'D-pad left', 15: 'D-pad right',
+};
+
+/**
+ * Choosing a view directly: with the view button (`PAD.toggle`) held, a press of one of these buttons goes to that
+ * view: the left bumper to top-down, the right bumper to chase, the right trigger to first person. The view button
+ * alone still steps through the views, on its release.
+ */
+export const PAD_VIEW_CHOICE: Readonly<Record<number, ViewMode>> = { 4: 'topdown', 5: 'chase', 7: 'firstperson' };
+
 export interface GamepadInput {
-  /** The intent from the first connected pad. The view switch is reported once per press. */
+  /** The intent from the first connected pad. A tap of the view button steps to the next view, reported once when it is let go; with it held, a press of a button in `PAD_VIEW_CHOICE` asks for that view (`setView`), once per press, and the release then steps nothing. */
   read(view: ViewMode): Intent;
   /** The interface actions of the first connected pad for one step of `dt` seconds, as pulses (src/input/interface.ts): A accepts, B goes back, Start opens the menu, the d-pad and the left stick move. */
   readUi(dt: number): UiHeld;
@@ -22,6 +34,8 @@ export interface GamepadInput {
 
 export function createGamepad(getPads: () => ArrayLike<PadLike | null>, deadZone = 0.2): GamepadInput {
   let toggleHeld = false;
+  let chorded = false; // the view button was used to choose a view, so its release steps nothing
+  const choiceHeld = new Set<number>();
   const pulses = createUiPulses();
   let leaning = NO_DIRECTIONS;
   const firstPad = (): PadLike | null => {
@@ -48,6 +62,8 @@ export function createGamepad(getPads: () => ArrayLike<PadLike | null>, deadZone
       for (let i = 0; i < pads.length && !pad; i++) pad = pads[i] ?? null;
       if (!pad) {
         toggleHeld = false;
+        chorded = false;
+        choiceHeld.clear();
         return IDLE;
       }
       const btn = (i: number) => pad.buttons[i]?.pressed === true;
@@ -55,13 +71,24 @@ export function createGamepad(getPads: () => ArrayLike<PadLike | null>, deadZone
       const dpadX = (btn(PAD.right) ? 1 : 0) - (btn(PAD.left) ? 1 : 0);
       const dpadY = (btn(PAD.down) ? 1 : 0) - (btn(PAD.up) ? 1 : 0);
       const pressed = btn(PAD.toggle);
-      const toggleView = pressed && !toggleHeld;
+      let chosen: ViewMode | undefined;
+      for (const [index, view] of Object.entries(PAD_VIEW_CHOICE)) {
+        const down = btn(Number(index));
+        if (down && !choiceHeld.has(Number(index)) && pressed) {
+          chosen = view;
+          chorded = true;
+        }
+        if (down) choiceHeld.add(Number(index));
+        else choiceHeld.delete(Number(index));
+      }
+      const toggleView = toggleHeld && !pressed && !chorded; // the button was let go with no view chosen while it was held
+      if (!pressed) chorded = false;
       toggleHeld = pressed;
-      const sprint = PAD.sprint.some(btn);
+      const sprint = !pressed && PAD.sprint.some(btn);
       const axisX = Math.max(-1, Math.min(1, sx + dpadX));
       const axisY = Math.max(-1, Math.min(1, sy + dpadY));
       const turn = walksOnGround(view) ? applyDeadZone(pad.axes[2] ?? 0, self.deadZone) : 0;
-      return { ...IDLE, axisX, axisY, turn, toggleView, sprint };
+      return { ...IDLE, axisX, axisY, turn, toggleView, ...(chosen === undefined ? {} : { setView: chosen }), sprint };
     },
   };
   return self;

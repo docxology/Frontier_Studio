@@ -4,6 +4,7 @@
 
 import { allLanguages, resolveLanguage, type Languages } from '../content/strings.ts';
 import type { Settings, SettingsStore } from '../settings/store.ts';
+import type { MenuScreen } from '../ui/menu.ts';
 import type { SettingsEnv, SettingsValues } from '../ui/screens/settings.ts';
 import { getLanguage, setLanguage } from '../ui/strings.ts';
 
@@ -11,6 +12,7 @@ import { getLanguage, setLanguage } from '../ui/strings.ts';
 export const settingsValues = (s: Settings): SettingsValues => ({
   defaultView: s.defaultView, reducedMotion: s.reducedMotion, stageCues: s.stageCues, volume: s.volume, muted: s.muted,
   fov: s.fov, turnSpeed: s.turnSpeed, headBob: s.headBob, fixedHorizon: s.fixedHorizon,
+  highContrast: s.highContrast, prompt: s.prompt, groundDisplay: s.groundDisplay, hintsSeen: s.hintsSeen,
 });
 
 /**
@@ -18,7 +20,7 @@ export const settingsValues = (s: Settings): SettingsValues => ({
  * language is kept in the store (so the next visit starts in it) and shown at once; the other rows go through
  * `store.update`, which clamps them and keeps them.
  */
-export function playerSettingsEnv(store: SettingsStore, project: { readonly languages?: Languages }): SettingsEnv {
+export function playerSettingsEnv(store: SettingsStore, project: { readonly languages?: Languages }, keys?: () => MenuScreen): SettingsEnv {
   return {
     values: () => settingsValues(store.get()),
     change: patch => store.update(patch),
@@ -29,5 +31,6 @@ export function playerSettingsEnv(store: SettingsStore, project: { readonly lang
       setLanguage(resolveLanguage(code, project));
     },
     notes: () => store.notes(),
+    ...(keys === undefined ? {} : { keys }),
   };
 }

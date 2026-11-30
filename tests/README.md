@@ -74,6 +74,10 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `party.test.ts` | Party, storage, species knowledge, their screens, saving, the starting party. |
 | `player-page.test.ts` | The exported player on a phone and a desktop, run against stand-ins for the browser: the page decisions (start, pause, pointer lock, whole-pixel fit), a first frame behind "tap to start", nothing moving until the start, pause by key, Menu button and a hidden page, touch controls on a touch screen, the canvas after a turn of the phone. |
 | `player-settings.test.ts` | The exported player's per-game settings, its Settings screen and pause menu, and what it starts in. |
+| `player-saves.test.ts` | Saved games in the exported player (X-11): the save under its own prefix, what the start card offers (Continue, New game, a refused save with its sentence), the autosave on a timer and when the page is hidden, the Save screen, and a page closed and opened again resuming place, party and progress; two games on one origin keep two saves. |
+| `player-screens.test.ts` | The heads-up display, prompt and screens of the exported player (T-08): the prompt and the ground display each behind a Settings row, in the terms of the device in use; Party, Bag and Index opened from the pause menu with keys, a pad and touch, and an item used outside a battle. |
+| `player-hints.test.ts` | The first minute's four hints (Q-15): when each comes, that each shows once and is remembered, that a returning player sees none, the words for a keyboard, a pad and touch in English and Spanish, and the Settings row that shows them again. |
+| `player-access.test.ts` | The exported player for a screen reader (Q-17): what the game says is also said as text into a live region, so with the picture hidden a sign is read, a battle action chosen and a setting changed; High contrast and the key list (change a key, reserved keys, Reset) in Settings. |
 | `playtest-story.test.ts` | The playtest's Story and Battle tools. |
 | `playtest-tools.test.ts` | The playtest's overlays and tools on real frames and games. |
 | `playthrough-driver.test.ts` | The scripted player follows a same-map warp in its search, and trains in the encounter zone a challenge names. |
@@ -117,7 +121,9 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `golden/scenes.ts`, `golden/reveal-table.ts` | The fixed scenes and how a frame becomes a digest and PNG; the table behind `reveal.golden.json`. |
 | `support/project.ts` | Where games live, for the tests: reading and booting a game from disk, and the fixture game the studio's own tests use. |
 | `support/png.ts` | Shared PNG reader and reproducible writer. [Testing guide](../docs/TESTING.md) |
-| `support/player-page.ts` | A page for the exported player: stand-ins for the browser calls it makes, serving a folder at a sub-path address. |
+| `support/player-page.ts` | A page for the exported player: stand-ins for the browser calls it makes, serving a folder at a sub-path address, with storage a second page can reopen, pads, a live region and window events. |
+| `support/player-drive.ts` | Driving the exported player as a person would: one export per file, and gestures for keys, a pad and touch. |
+| `support/seed-save.ts` | A game state made in Node and written, through the real save store, into the storage a stand-in page opens. |
 | `support/fakedom.ts` | Just enough of a page for a workshop's `mount` to run in Node. |
 | `support/starter-v1.json` | A stored version-1 starter project, for the migration tests. |
 

@@ -29,6 +29,10 @@ export interface HudOptions extends ViewOptions {
   readonly interactKey?: string;
   /** The region's name to show, given its id and the name written in the map: how a game in another language shows it. Omitted: the written name. */
   readonly regionName?: (regionId: number, name: string) => string;
+  /** False leaves out the interaction prompt (the exported player's Settings row). Omitted: drawn. */
+  readonly prompt?: boolean;
+  /** False leaves out the corner map, the compass strip and the region's name; the held tool and the reticle are part of the picture and stay. Omitted: drawn. */
+  readonly display?: boolean;
 }
 
 // ---- Pure helpers, shared with tests and later with the interaction code ----
@@ -336,11 +340,13 @@ export function drawHud(frame: Frame, state: GameState, options: HudOptions = {}
   const sparse = p.stage === 'unseen';
   const phase = options.walkPhase ?? phaseAt(state.player.x, state.player.y);
 
-  drawMinimap(frame, state, p, hue, base.minimap, u);
-  drawCompass(frame, state, p, hue, base.compass, u, sparse);
-  drawRegion(frame, state, p, hue, base.region, u, options.regionName);
+  if (options.display !== false) {
+    drawMinimap(frame, state, p, hue, base.minimap, u);
+    drawCompass(frame, state, p, hue, base.compass, u, sparse);
+    drawRegion(frame, state, p, hue, base.region, u, options.regionName);
+  }
   const reticle = drawReticle(frame, p, hue, u, target);
-  drawPrompt(frame, state, { key: options.interactKey, at: { x: reticle.x, y: reticle.y + 8 * u }, unit: u });
+  if (options.prompt !== false) drawPrompt(frame, state, { key: options.interactKey, at: { x: reticle.x, y: reticle.y + 8 * u }, unit: u });
   const tool = drawTool(frame, state, p, hue, base.tool, u, phase, options.reducedMotion === true, target !== null);
   return { ...base, tool, reticle: { ...reticle, target } };
 }
@@ -359,9 +365,11 @@ export function drawChaseHud(frame: Frame, state: GameState, options: HudOptions
   const u = base.unit;
   const { p, hue } = hudParams(state);
   const sparse = p.stage === 'unseen';
-  drawMinimap(frame, state, p, hue, base.minimap, u);
-  drawCompass(frame, state, p, hue, base.compass, u, sparse);
-  drawRegion(frame, state, p, hue, base.region, u, options.regionName);
-  drawPrompt(frame, state, { key: options.interactKey, unit: u });
+  if (options.display !== false) {
+    drawMinimap(frame, state, p, hue, base.minimap, u);
+    drawCompass(frame, state, p, hue, base.compass, u, sparse);
+    drawRegion(frame, state, p, hue, base.region, u, options.regionName);
+  }
+  if (options.prompt !== false) drawPrompt(frame, state, { key: options.interactKey, unit: u });
   return { ...base, target: targetAhead(state) };
 }

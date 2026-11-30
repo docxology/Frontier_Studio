@@ -1,11 +1,12 @@
-// The settings screen of the pause menu: the view a new game starts in, comfort, stage marks, language and sound. It
+// The settings screen of the pause menu: the view a new game starts in, comfort, stage marks, contrast, the prompt and the ground display, the hints, the keys (when the page can change them), language and sound. It
 // holds no storage and no rule: the page hands it a `SettingsEnv` (the exported player builds one from its settings
 // store, src/player/settings-env.ts), and every row reads and writes through it. Rows are drawn from the live values, so a
 // change shows at once. Left and right change a row; confirm toggles or steps it on.
 
 import { FOV_MAX, FOV_MIN, TURN_MAX, TURN_MIN, clampFov, clampTurnSpeed } from '../../render/comfort.ts';
 import { VIEW_ORDER, type ViewMode } from '../../sim/state.ts';
-import { createScreen, POP, STAY, type MenuItem, type MenuScreen } from '../menu.ts';
+import { createScreen, POP, push, STAY, type MenuItem, type MenuScreen } from '../menu.ts';
+import { HINTS } from '../notices.ts';
 import { languageLabel, t, viewLabel } from '../strings.ts';
 
 /** The settings this screen changes, as plain values. */
@@ -21,6 +22,13 @@ export interface SettingsValues {
   readonly turnSpeed: number;
   readonly headBob: boolean;
   readonly fixedHorizon: boolean;
+  /** Thinner mist, so shapes read more clearly (src/reveal/access.ts). */
+  readonly highContrast: boolean;
+  /** The interaction prompt, and the ground-view display (compass, corner map, region name). */
+  readonly prompt: boolean;
+  readonly groundDisplay: boolean;
+  /** The hints already shown (`HINTS` in src/ui/notices.ts); an empty list shows them again. */
+  readonly hintsSeen: readonly string[];
 }
 
 export interface SettingsEnv {
@@ -35,6 +43,8 @@ export interface SettingsEnv {
   readonly chooseLanguage: (code: string) => void;
   /** Why settings are not behaving normally (storage blocked, saved data damaged); shown above the rows when there is something to say. */
   readonly notes?: () => readonly string[];
+  /** Builds the screen that lists the keys and changes them. Without it there is no Keys row (a page whose keys cannot be changed). */
+  readonly keys?: () => MenuScreen;
 }
 
 /** How far one press moves a stepped row. */
@@ -59,7 +69,7 @@ export function createSettingsScreen(env: SettingsEnv): MenuScreen {
     onConfirm: () => { adjust(1); return STAY; },
     onAdjust: adjust,
   });
-  const toggle = (name: string, detail: string, key: 'reducedMotion' | 'stageCues' | 'muted' | 'headBob' | 'fixedHorizon'): MenuItem =>
+  const toggle = (name: string, detail: string, key: 'reducedMotion' | 'stageCues' | 'muted' | 'headBob' | 'fixedHorizon' | 'highContrast' | 'prompt' | 'groundDisplay'): MenuItem =>
     row(name, () => onOff(env.values()[key]), detail, () => env.change({ [key]: !env.values()[key] }));
   const cycle = <T,>(list: readonly T[], current: T, direction: -1 | 1): T => list[(list.indexOf(current) + direction + list.length) % list.length]!;
 
@@ -71,7 +81,20 @@ export function createSettingsScreen(env: SettingsEnv): MenuScreen {
     toggle('settings.horizon', 'settings.horizonDetail', 'fixedHorizon'),
     toggle('settings.motion', 'settings.motionDetail', 'reducedMotion'),
     toggle('settings.cues', 'settings.cuesDetail', 'stageCues'),
+    toggle('settings.contrast', 'settings.contrastDetail', 'highContrast'),
+    toggle('settings.prompt', 'settings.promptDetail', 'prompt'),
+    toggle('settings.display', 'settings.displayDetail', 'groundDisplay'),
+    { // confirm shows the hints again; left and right do nothing, so a stray press cannot
+      get label() { return `${t('settings.hints')}: ${t('settings.hintsValue', { seen: HINTS.filter(h => env.values().hintsSeen.includes(h)).length, total: HINTS.length })}`; },
+      get detail() { return t('settings.hintsDetail'); },
+      onConfirm: () => {
+        env.change({ hintsSeen: [] });
+        return STAY;
+      },
+    },
   ];
+  const keys = env.keys;
+  if (keys) items.push({ get label() { return t('settings.keys'); }, get detail() { return t('settings.keysDetail'); }, onConfirm: () => push(keys()) });
   if (env.languages.length >= 2) items.push(row('settings.language', () => languageLabel(env.language()), 'settings.languageDetail', d => env.chooseLanguage(cycle(env.languages, env.language(), d))));
   items.push(
     row('settings.volume', () => `${Math.round(env.values().volume * 100)}%`, 'settings.volumeDetail', d => env.change({ volume: stepVolume(env.values().volume, d) })),
