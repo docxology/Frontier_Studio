@@ -1,6 +1,7 @@
 // A seeded sample map, so the skeleton has ground to walk on before the map
 // editor exists. Authored maps replace it; see docs/PROJECT_FORMAT.md.
 
+import type { RegionMusic } from '../core/music.ts';
 import type { RegionMist, RegionOrder } from '../core/palette.ts';
 import { createRng, hash } from '../core/rng.ts';
 import type { Region, WorldMap } from './map.ts';
@@ -10,11 +11,11 @@ export interface SampleWorldOptions {
   readonly seed: number;
   readonly width: number;
   readonly height: number;
-  readonly regions: readonly { readonly name: string; readonly hue: number; readonly order?: RegionOrder; readonly mist?: RegionMist }[];
+  readonly regions: readonly { readonly name: string; readonly hue: number; readonly order?: RegionOrder; readonly mist?: RegionMist; readonly music?: RegionMusic }[];
 }
 
 /** Smooth value noise in [0, 1) on a lattice `cell` tiles wide. */
-function valueNoise(x: number, y: number, cell: number, seed: number): number {
+export function valueNoise(x: number, y: number, cell: number, seed: number): number {
   const gx = x / cell;
   const gy = y / cell;
   const x0 = Math.floor(gx);

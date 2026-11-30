@@ -4,7 +4,8 @@
 //   - project.json (the tileset and its atlas block, moves, creatures, items, encounter tables, flags, tasks, events,
 //     the reveal tuning and the start), from tileset.mjs and content.mjs,
 //   - the five maps in maps/, painted by maps.mjs,
-//   - strings/es.json and strings/fr.json, made from the translations kept beside each English line (text.mjs).
+//   - strings/es.json and strings/fr.json, made from the translations kept beside each English line (text.mjs); fr.json also
+//     carries the French words of the engine's own interface (interface.mjs).
 //
 // The tile atlas is drawn by draw-tiles.mjs; the build reads the atlas block from that drawing, so the project and the
 // picture cannot disagree.
@@ -31,6 +32,8 @@ import { HOLLOW } from './layout.mjs';
 import { buildMaps } from './maps.mjs';
 import { ascii, reachable, worldOf } from './paint.mjs';
 import { KINDS } from './tileset.mjs';
+import { checkInterfaceStrings, interfaceKeys, missingInterfaceStrings } from '../../../src/ui/strings.ts';
+import { INTERFACE_FR } from './interface.mjs';
 import { OTHERS, missingGlyphs, translated } from './text.mjs';
 
 /** The game folder this build belongs to: the one above build/. */
@@ -176,6 +179,17 @@ export function buildTickwood() {
     }
     const bad = missingGlyphs(text);
     if (bad.length > 0) problems.push(`English text for ${key} has letters the font lacks (${bad.join(' ')})`);
+  }
+  // The engine's own words in French come first in the table, as they do in the English table of src/ui/strings.ts.
+  const interfaceTables = { fr: INTERFACE_FR };
+  tables.fr = { ...INTERFACE_FR, ...tables.fr };
+  const known = new Set(interfaceKeys());
+  for (const key of Object.keys(INTERFACE_FR)) if (!known.has(key)) problems.push(`interface.mjs has the key ${key}, which the engine does not have`);
+  for (const { language, missing } of missingInterfaceStrings({ default: 'en', others: OTHERS }, tables)) if (missing.length > 0) problems.push(`no ${language} words for the interface keys ${missing.join(', ')}`);
+  for (const p of checkInterfaceStrings(interfaceTables)) problems.push(`${p.path}: ${p.message}`);
+  for (const [key, text] of Object.entries(INTERFACE_FR)) {
+    const bad = missingGlyphs(text);
+    if (bad.length > 0) problems.push(`French interface text for ${key} has letters the font lacks (${bad.join(' ')})`);
   }
   if (problems.length > 0) throw new Error(`Tickwood does not build:\n${problems.map(p => `  ${p}`).join('\n')}`);
 

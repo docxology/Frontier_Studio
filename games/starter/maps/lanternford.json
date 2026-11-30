@@ -19,6 +19,148 @@
           0.88,
           0.68
         ]
+      },
+      "music": {
+        "tempo": 84,
+        "beats": 12,
+        "scale": "F lydian",
+        "voices": [
+          {
+            "name": "bass",
+            "wave": "triangle",
+            "volume": 0.45,
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.1,
+              "sustain": 0.8,
+              "release": 0.15
+            },
+            "sequence": [
+              [
+                "F2",
+                3
+              ],
+              [
+                "C3",
+                3
+              ],
+              [
+                "G2",
+                3
+              ],
+              [
+                "C3",
+                3
+              ]
+            ]
+          },
+          {
+            "name": "lamps",
+            "wave": "square",
+            "volume": 0.1,
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.08,
+              "sustain": 0.5,
+              "release": 0.1
+            },
+            "sequence": [
+              [
+                "F3",
+                1
+              ],
+              [
+                "A3",
+                1
+              ],
+              [
+                "C4",
+                1
+              ],
+              [
+                "C4",
+                1
+              ],
+              [
+                "E4",
+                1
+              ],
+              [
+                "G4",
+                1
+              ],
+              [
+                "G3",
+                1
+              ],
+              [
+                "B3",
+                1
+              ],
+              [
+                "D4",
+                1
+              ],
+              [
+                "C4",
+                1
+              ],
+              [
+                "E4",
+                1
+              ],
+              [
+                "G4",
+                1
+              ]
+            ]
+          },
+          {
+            "name": "chime",
+            "wave": "triangle",
+            "volume": 0.38,
+            "envelope": {
+              "attack": 0.01,
+              "decay": 0.3,
+              "sustain": 0.3,
+              "release": 0.4
+            },
+            "sequence": [
+              [
+                "A4",
+                1.5
+              ],
+              [
+                "C5",
+                0.5
+              ],
+              [
+                "E5",
+                1
+              ],
+              [
+                "D5",
+                3
+              ],
+              [
+                "B4",
+                1.5
+              ],
+              [
+                "A4",
+                0.5
+              ],
+              [
+                "G4",
+                1
+              ],
+              [
+                "F4",
+                3
+              ]
+            ]
+          }
+        ]
       }
     }
   ],

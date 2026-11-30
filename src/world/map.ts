@@ -1,4 +1,5 @@
 import type { Rgb } from '../core/color.ts';
+import type { RegionMusic } from '../core/music.ts';
 import type { RegionMist, RegionOrder } from '../core/palette.ts';
 import type { EntityDef } from './entities.ts';
 import type { Warp } from './warps.ts';
@@ -21,6 +22,8 @@ export interface Region {
   readonly order?: RegionOrder;
   /** A tint for the region's mist; absent means none. */
   readonly mist?: RegionMist;
+  /** The music the region plays (src/core/music.ts); absent means the built-in tune for its place in the list. Presentation only: nothing in the simulation reads it. */
+  readonly music?: RegionMusic;
 }
 
 export interface WorldMap {

@@ -4,6 +4,7 @@
 
 import { MAX_LEVEL } from '../rules/creature.ts';
 import { PARTY_SIZE } from '../rules/party.ts';
+import { MUSIC_JSON } from '../core/music.ts';
 import { STORY_DEFS, STORY_FIELDS } from './script.ts';
 
 export type Node =
@@ -40,6 +41,9 @@ const regionOrder: Node = object({
   bands: { kind: 'optional', of: { kind: 'array', min: 1, max: 12, message: 'between 1 and 12 hue bands are required', items: object({ from: hue(false), to: hue(false) }) } },
 });
 const regionMist: Node = object({ hue: hue(false), strength: { kind: 'number', min: 0, max: 0.3, message: 'a number from 0 to 0.3 is required' } });
+
+/** The optional music of a region (src/core/music.ts): a loop of voices of notes, checked by `regionMusicProblems`, so the schema carries only its shape for the JSON Schema. */
+const regionMusic: Node = { kind: 'custom', json: MUSIC_JSON, message: 'music is an object with a tempo, beats and voices' };
 
 const unit: Node = { kind: 'number', min: 0, max: 1, message: 'a number from 0 to 1 is required' };
 const ramp: Node = object({ from: unit, to: unit });
@@ -107,7 +111,7 @@ export function projectSchema(version: number): Node {
         height: size,
         regions: {
           kind: 'array', min: 1, max: 255, message: 'between 1 and 255 regions are required',
-          items: object({ name: string(), hue: hue(false), order: { kind: 'optional', of: regionOrder }, mist: { kind: 'optional', of: regionMist } }),
+          items: object({ name: string(), hue: hue(false), order: { kind: 'optional', of: regionOrder }, mist: { kind: 'optional', of: regionMist }, music: { kind: 'optional', of: regionMusic } }),
         },
       }),
     },

@@ -10,6 +10,7 @@
 //    camera's own figure stands in front of them, and from above a stone has no face.
 // The numbers can also be found by trying: the gong says how many dials are right.
 
+import { MOSSGEAR_MUSIC, SHOULDER_GARDEN_MUSIC } from './music.mjs';
 import { T } from './text.mjs';
 import { ESCAPEMENT, EYE, HOLLOW, PLAN, SHOULDER } from './layout.mjs';
 import { dialScript, gongScript } from './content.mjs';
@@ -43,7 +44,7 @@ const near = (points, r) => (x, y) => points.some(([px, py]) => Math.abs(px - x)
 function hollow() {
   const H = HOLLOW;
   const c = new Canvas('hollow', H.width, H.height, [
-    { name: T('Mossgear', 'Mossgear', 'Mossgear'), hue: 175, order: { mode: 'clockwise' }, mist: { hue: 175, strength: 0.12 } },
+    { name: T('Mossgear', 'Mossgear', 'Mossgear'), hue: 175, order: { mode: 'clockwise' }, mist: { hue: 175, strength: 0.12 }, music: MOSSGEAR_MUSIC },
     { name: T('Brassfall', 'Brassfall', 'Brassfall'), hue: 35, order: { mode: 'counter' }, mist: { hue: 30, strength: 0.1 } },
     { name: T('Oilmere', 'Oilmere', 'Oilmere'), hue: 275, order: { mode: 'both' }, sky: { top: [0.2, 0.28, 0.5], horizon: [0.62, 0.52, 0.8] } },
   ]);
@@ -212,7 +213,7 @@ function planCourt() {
 function shoulderGarden() {
   const S = SHOULDER;
   const c = new Canvas('shoulder-garden', S.width, S.height, [
-    { name: T('Shoulder Garden', 'Jardín del Hombro', "Jardin de l'Épaule"), hue: 170, order: { mode: 'counter' }, mist: { hue: 170, strength: 0.15 }, sky: { top: [0.2, 0.5, 0.55], horizon: [0.75, 0.9, 0.88] } },
+    { name: T('Shoulder Garden', 'Jardín del Hombro', "Jardin de l'Épaule"), hue: 170, order: { mode: 'counter' }, mist: { hue: 170, strength: 0.15 }, sky: { top: [0.2, 0.5, 0.55], horizon: [0.75, 0.9, 0.88] }, music: SHOULDER_GARDEN_MUSIC },
   ]);
   c.fill(KIND.moss);
   c.border(KIND.geartree);

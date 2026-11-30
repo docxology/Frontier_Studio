@@ -36,7 +36,7 @@ Each folder of `src/` is a layer. A layer may import only from the layers listed
 
 | Layer | Holds | May import | Headless |
 |---|---|---|---|
-| `core` | Maths, seeded randomness, colour conversion, region palette types, the grammar of text keys | nothing | yes |
+| `core` | Maths, seeded randomness, colour conversion, region palette and music types, the grammar of text keys | nothing | yes |
 | `reveal` | The exploration-to-appearance contract and its parts | core | yes |
 | `world` | Tiles, maps, regions, exploration, sight, heights, entities, encounters, deeds, warps, generators | core, reveal | yes |
 | `rules` | Creature, battle, capture, item and growth rules as pure functions | core | yes |
@@ -62,9 +62,9 @@ Each layer folder has its own guide, indexed in [../src/README.md](../src/README
 
 | Layer | Modules |
 |---|---|
-| `core` | `color`, `math`, `palette`, `rng`, `textkeys` |
+| `core` | `color`, `math`, `music`, `palette`, `rng`, `textkeys` |
 | `reveal` | `reveal` (curves, stages, tuning, `applyReveal`), `order` (colour order per region), `mist` (drifting mist), `detail` (blending between levels of detail), `metal` (the sheen), `access` (stage marks, thinner mist, hue clash), `knowledge` (the number for a thing), `moments` (pulses where a place changes stage) |
-| `world` | `map`, `tiles`, `regions` (soft borders), `exploration`, `sight`, `heights`, `entities`, `encounters`, `deeds`, `attunement`, `warps`, `art` (binding a drawn atlas to tile kinds), `authored` (a decoded map file to a `WorldMap`), `generate` (the `sample` world), `generators/` (the registry and the `cave` generator) |
+| `world` | `map`, `tiles`, `regions` (soft borders), `exploration`, `sight`, `heights`, `entities`, `encounters`, `deeds`, `attunement`, `warps`, `art` (binding a drawn atlas to tile kinds), `authored` (a decoded map file to a `WorldMap`), `generate` (the `sample` world), `generators/` (the registry and the `cave`, `islands` and `town` generators) |
 | `rules` | `creature`, `elements`, `battle`, `battle-items`, `capture`, `opponent`, `items`, `growth`, `party` |
 | `content` | `project`, `schema`, `map`, `script`, `strings`, `challenger`, `warps`, `warp-targets`, `migrate` |
 | `sim` | `state`, `step`, `view`, `walk`, `events`, `interact`, `maps`, `load`, `start`, `battles`, `battle-bag`, `capture`, `challengers`, `challenge-scripts`, `encounters`, `deeds`, `flags`, `script`, `rest`, `growth`, `save`, `worldsave`, `replay` |

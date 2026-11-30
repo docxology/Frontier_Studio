@@ -11,6 +11,124 @@
       "mist": {
         "hue": 168,
         "strength": 0.18
+      },
+      "music": {
+        "tempo": 66,
+        "beats": 16,
+        "scale": "D dorian",
+        "voices": [
+          {
+            "name": "drone",
+            "wave": "triangle",
+            "volume": 0.45,
+            "envelope": {
+              "attack": 0.08,
+              "decay": 0.2,
+              "sustain": 0.85,
+              "release": 0.4
+            },
+            "sequence": [
+              [
+                "D2",
+                8
+              ],
+              [
+                "A2",
+                8
+              ]
+            ]
+          },
+          {
+            "name": "reeds",
+            "wave": "square",
+            "volume": 0.1,
+            "envelope": {
+              "attack": 0.03,
+              "decay": 0.12,
+              "sustain": 0.6,
+              "release": 0.2
+            },
+            "sequence": [
+              [
+                "F4",
+                1
+              ],
+              [
+                "G4",
+                1
+              ],
+              [
+                "A4",
+                2
+              ],
+              [
+                "G4",
+                1
+              ],
+              [
+                "F4",
+                1
+              ],
+              [
+                "D4",
+                2
+              ],
+              [
+                "E4",
+                1
+              ],
+              [
+                "F4",
+                1
+              ],
+              [
+                "G4",
+                2
+              ],
+              [
+                "F4",
+                1
+              ],
+              [
+                "E4",
+                1
+              ],
+              [
+                "D4",
+                2
+              ]
+            ]
+          },
+          {
+            "name": "drip",
+            "wave": "noise",
+            "volume": 0.1,
+            "envelope": {
+              "attack": 0.002,
+              "decay": 0.02,
+              "sustain": 0.1,
+              "release": 0.05
+            },
+            "notes": [
+              {
+                "at": 3.5,
+                "length": 0.05
+              },
+              {
+                "at": 7.5,
+                "length": 0.05
+              },
+              {
+                "at": 11.5,
+                "length": 0.05
+              },
+              {
+                "at": 15.5,
+                "length": 0.05
+              }
+            ]
+          }
+        ]
       }
     },
     {

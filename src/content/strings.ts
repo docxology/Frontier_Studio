@@ -10,7 +10,7 @@
 // invent no ids. Missing keys are information (`missingStrings`); keys that match nothing
 // are problems (`checkStrings`), because they are translations of text that is gone.
 
-import { challengerLineKey, entityTextKey, itemDescriptionKey, itemNameKey, lookup, moveNameKey, regionKey, speciesNameKey, type StringTable, taskNameKey } from '../core/textkeys.ts';
+import { challengerLineKey, entityTextKey, isInterfaceKey, itemDescriptionKey, itemNameKey, lookup, moveNameKey, regionKey, speciesNameKey, type StringTable, taskNameKey } from '../core/textkeys.ts';
 import type { Problem, Project } from './project.ts';
 
 export type { StringTable } from '../core/textkeys.ts';
@@ -145,13 +145,20 @@ export function missingStrings(project: Project, maps: Readonly<Record<string, u
   });
 }
 
-/** The keys in each supplied table that match no text in the project: stale translations. */
-export function staleStrings(project: Project, maps: Readonly<Record<string, unknown>>, tables: StringTables): { readonly language: string; readonly key: string }[] {
+/**
+ * The keys in each supplied table that match no text in the project and are not words of the engine's
+ * interface: stale translations. A table may hold interface keys (Q-08); with `interfaceKeys` (the exact
+ * list, `interfaceKeys()` of src/ui/strings.ts) a misspelt one is stale, and without it any key in an
+ * interface namespace (`isInterfaceKey`) is let through.
+ */
+export function staleStrings(project: Project, maps: Readonly<Record<string, unknown>>, tables: StringTables, interfaceKeys?: ReadonlySet<string>): { readonly language: string; readonly key: string }[] {
   const known = new Set(stringKeys(project, maps).map(e => e.key));
   const out: { language: string; key: string }[] = [];
-  for (const [language, table] of Object.entries(tables)) for (const key of Object.keys(table)) if (!known.has(key)) out.push({ language, key });
+  for (const [language, table] of Object.entries(tables)) for (const key of Object.keys(table)) if (!known.has(key) && !isInterface(key, interfaceKeys)) out.push({ language, key });
   return out;
 }
+
+const isInterface = (key: string, exact: ReadonlySet<string> | undefined): boolean => (exact === undefined ? isInterfaceKey(key) : exact.has(key));
 
 /** Problems with the `languages` field that the schema's shape check cannot see. */
 export function languageProblems(project: { readonly languages?: Languages }): Problem[] {
@@ -167,10 +174,11 @@ export function languageProblems(project: { readonly languages?: Languages }): P
 /**
  * Problems with the string tables a caller supplies, each with a path such as `strings/es.json#species.x.name`:
  * a listed language with no table, a table for a language the project does not list (or for its default),
- * a value that is not text, and every key that matches nothing (a stale translation). Missing keys are not
- * problems; see `missingStrings`.
+ * a value that is not text, and every key that matches nothing (a stale translation). A table may also hold
+ * words of the engine's interface (`pause.title`; see `interfaceKeys`). Missing keys are not problems; see
+ * `missingStrings` and `missingInterfaceStrings` (src/ui/strings.ts).
  */
-export function checkStrings(project: Project, maps: Readonly<Record<string, unknown>>, tables: Readonly<Record<string, unknown>>): Problem[] {
+export function checkStrings(project: Project, maps: Readonly<Record<string, unknown>>, tables: Readonly<Record<string, unknown>>, interfaceKeys?: ReadonlySet<string>): Problem[] {
   const problems: Problem[] = [...languageProblems(project)];
   const { default: main, others } = languagesOf(project);
   for (const language of others) if (!isObject(tables[language])) problems.push({ path: `strings/${language}.json`, message: `the project lists the language '${language}' but supplies no table for it` });
@@ -186,7 +194,7 @@ export function checkStrings(project: Project, maps: Readonly<Record<string, unk
     }
     for (const [key, value] of Object.entries(table)) {
       if (typeof value !== 'string') problems.push({ path: `${file}#${key}`, message: 'a translation is text' });
-      if (!known.has(key)) problems.push({ path: `${file}#${key}`, message: 'stale translation: no text in the project has this key' });
+      if (!known.has(key) && !isInterface(key, interfaceKeys)) problems.push({ path: `${file}#${key}`, message: 'stale translation: no text in the project, and no word of the interface, has this key' });
     }
   }
   return problems;

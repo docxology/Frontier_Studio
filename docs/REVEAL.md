@@ -191,7 +191,7 @@ Detail (`texels`) and mist still do their work; the marks add to them and take n
 
 ## Sound
 
-Sound reads the same exploration value under the player and the same tuning, through `soundFor(e, tuning)` in `src/audio/reveal.ts` (a pure function; `reveal(e, tuning)` supplies the stage and the metallic ramp). The one-direction rule holds: as `e` grows, no row below ever falls. The engine moves to each new setting over `RAMP_SECONDS` (0.5 s) so walking across tiles does not zipper, and applies nothing audible when sound is muted or the volume is 0.
+Sound reads the same exploration value under the player and the same tuning, through `soundFor(e, tuning)` in `src/audio/reveal.ts` (a pure function; `reveal(e, tuning)` supplies the stage and the metallic ramp). The one-direction rule holds: as `e` grows, no row below ever falls. A region's own music (`music` in the project, [PROJECT_FORMAT.md](PROJECT_FORMAT.md#music-for-a-region)) plays through the same filter and voice count as the built-in tunes: its first voice always plays and later voices join with the stage, so it follows the reveal with no rule of its own. The engine moves to each new setting over `RAMP_SECONDS` (0.5 s) so walking across tiles does not zipper, and applies nothing audible when sound is muted or the volume is 0.
 
 | Parameter | Range | Changes while `e` is in |
 |-----------|-------|-------------------------|

@@ -88,9 +88,9 @@ A shrine is completable in any single view: the recordings show it. In `playthro
 | `project.json` | The project: tile kinds and their atlas, moves, species, items, flags, tasks, events, encounter tables, reveal tuning, start party ([format](../../docs/PROJECT_FORMAT.md)). Written by the build. |
 | `maps/` | The five map files. Written by the build. |
 | `art/` | The tile atlas `tickwood-tiles.png` and `PROVENANCE.json`, its record of origin, author and terms. |
-| `strings/` | `es.json` and `fr.json`, the Spanish and French of every line of text. Written by the build. |
+| `strings/` | `es.json` and `fr.json`, the Spanish and French of every line of text; `fr.json` also holds the French words of the engine's own interface (menus, party and index pages, growth, settings), written in `build/interface.mjs`, because the engine ships only English and Spanish. Written by the build. |
 | `recordings/` | The three whole-game playthroughs: `playthrough.json` (from above), `playthrough-chase.json` (from behind) and `playthrough-firstperson.json` (first person), each from the start to the ending. Each replays to its stored digest. |
-| `build/` | The game's own generator: `build.mjs` (the project, maps and strings), `content.mjs` (moves, creatures, items, tasks, events, the dials and gongs), `maps.mjs` and `paint.mjs` (the maps), `layout.mjs` (where things stand), `tileset.mjs` (the tile kinds), `draw-tiles.mjs` (the atlas), `text.mjs` (the three languages). |
+| `build/` | The game's own generator: `build.mjs` (the project, maps and strings), `content.mjs` (moves, creatures, items, tasks, events, the dials and gongs), `maps.mjs` and `paint.mjs` (the maps), `layout.mjs` (where things stand), `tileset.mjs` (the tile kinds), `draw-tiles.mjs` (the atlas), `text.mjs` (the three languages), `interface.mjs` (the French words of the engine's own interface), `music.mjs` (the music of two regions). |
 | `playthrough.mjs` | The plan for the scripted playthrough: the goals in order, where to rest, the ladder and the shrines. |
 | `checks.mjs` | The checks this game declares for `frontier test`. |
 
@@ -184,6 +184,7 @@ Every feature of the format this game uses, found by `node tools/frontier.mjs co
 | Ledges jumped down, and a cliff | `heights.ledge` `heights.cliff` | the plateau (two levels up, jumped down anywhere) and the crown (five levels, a cliff) | `maps/hollow.json` `heights.ground` |
 | Several regions on a map | `region.several` | Mossgear, Brassfall and Oilmere | `maps/hollow.json` `regions` |
 | Order of hues: clockwise, counter, bands, both | `region.order-clockwise` `region.order-counter` `region.order-bands` `region.order-both` | Mossgear clockwise; Brassfall counter; the Plan Court and the Escapement in bands; Oilmere both | `maps/hollow.json` `regions` `order` |
+| Music of a region's own | `region.music` | Mossgear (a clockwork walk in E minor pentatonic, with a noise voice) and the Shoulder Garden (bells over a held pad in C pentatonic); the other regions play the engine's own tunes | `maps/hollow.json` `regions` `music` |
 | Tinted mist and a sky of its own | `region.mist` `region.sky` | mist in six regions; skies in the shrines, Oilmere and the Escapement | `maps/plan-court.json` `regions` `mist` `sky` |
 | Custom reveal tuning | `reveal.stages` `reveal.texels` `reveal.mist` `reveal.saturation` `reveal.hue` `reveal.metallic` `reveal.sightCapOffset` | stages a little earlier, air that clears sooner | `project.json` `reveal` |
 | Reveal detail as an ordered dither | `reveal.detail-dither` | a change of detail is dithered, not mixed | `project.json` `detail` |
@@ -225,8 +226,6 @@ Every feature of the format this game uses, found by `node tools/frontier.mjs co
 |---|---|
 | `world.generated` | A world is authored or generated, never both; this game is authored. |
 | `reveal.detail-blend` | It is the other choice for `reveal.detail`; this game dithers. |
-
-Region music is not in the format: the sound of crossing into a region is one cue of the engine's own (`src/audio/mapping.ts`), played for every region, so there is nothing for a game to author.
 
 ## Licence
 

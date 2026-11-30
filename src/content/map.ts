@@ -6,6 +6,7 @@
 import { type ChallengerBlock, checkChallenger } from './challenger.ts';
 import { checkEntityScript } from './script.ts';
 import { type MapWarp, checkWarpShapes } from './warps.ts';
+import { type RegionMusic, regionMusicProblems } from '../core/music.ts';
 import { type RegionMist, type RegionOrder, regionPaletteProblems } from '../core/palette.ts';
 
 export const MAP_FORMAT = 1;
@@ -39,6 +40,8 @@ export interface MapRegion {
   readonly order?: RegionOrder;
   /** A tint for the region's mist; absent means none. */
   readonly mist?: RegionMist;
+  /** The music the region plays (src/core/music.ts); absent means the built-in tune for its place in the list. */
+  readonly music?: RegionMusic;
 }
 
 /** A thing standing on the map. Optional parts are described in docs/PROJECT_FORMAT.md. */
@@ -194,7 +197,7 @@ export function validateMap(value: unknown, options: MapCheckOptions = {}): MapP
       if (typeof r.name !== 'string' || r.name === '') bad(`regions[${i}].name`, 'a non-empty string is required');
       if (typeof r.hue !== 'number' || !(r.hue >= 0 && r.hue < 360)) bad(`regions[${i}].hue`, 'a hue in [0, 360) is required');
       if (r.sky !== undefined) checkSky(r.sky, `regions[${i}].sky`, bad);
-      for (const p of regionPaletteProblems(r, `regions[${i}]`)) bad(p.path, p.message);
+      for (const p of [...regionPaletteProblems(r, `regions[${i}]`), ...regionMusicProblems(r, `regions[${i}]`)]) bad(p.path, p.message);
     });
   }
 

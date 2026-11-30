@@ -679,7 +679,7 @@ error: strings/es.json#species.fernkin.nam: stale translation: no text in the pr
 (exit 1)
 ```
 
-Translation happens when text is about to be shown, never in the simulation, so recordings are the same in every language. The engine's own words (battle menu, pause menu, prompts) have built-in English and Spanish tables. The font covers printable ASCII and the accented letters of Spanish, French, German and Portuguese; other scripts are not supported ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md) lists what is).
+Translation happens when text is about to be shown, never in the simulation, so recordings are the same in every language. The engine's own words (battle menu, pause menu, prompts) have built-in English and Spanish tables, and a string table can supply them for any other language under the interface keys. The font covers printable ASCII and the accented letters and ligatures of Spanish, French, German, Portuguese and Italian; other scripts are not supported ([PROJECT_FORMAT.md](../PROJECT_FORMAT.md) lists what is).
 
 **In the studio.** Open folder reads each listed table and Save writes one back only when it changed; no workshop edits them. Once the project lists more than one language, the Settings drawer has a **Language** list for the game's text ([settings.md](settings.md)). The exported game picks its language from `?lang=es` in the address, then an earlier choice, then the browser's preferred languages, then the project's default ([EXPORT.md](../EXPORT.md)).
 

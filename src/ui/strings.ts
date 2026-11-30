@@ -2,7 +2,10 @@
 //
 //  - The engine's interface (menu labels, the party and index pages, the prompt's verbs, the
 //    "something stirs" line). Their words are the built-in tables below, English and Spanish,
-//    looked up by `t(key)` in the active language. A language without a table shows English.
+//    looked up by `t(key)` in the active language. A project may supply the interface words of
+//    any language it declares in that language's string table (`strings/<code>.json`, under the
+//    same keys), and they override the built-in words key by key (Q-08). A key neither has shows
+//    English, and `missingInterfaceStrings` names it so the validator and the studio can say so.
 //  - The project's own text (names, what people say, region names). The default language is
 //    written in the project; `tr(key, fallback)` returns the active language's string table
 //    entry for the key, else the fallback.
@@ -242,7 +245,7 @@ export function onLanguage(listener: () => void): () => void {
   };
 }
 
-/** The string tables of the open project's other languages, by code. Replaced whole. */
+/** The string tables of the open project's other languages, by code. Replaced whole. Interface words in them override the built-in ones of that language. */
 export function setProjectStrings(tables: Readonly<Record<string, StringTable>>): void {
   projectTables = tables;
 }
@@ -254,7 +257,7 @@ const fill = (text: string, values: Readonly<Record<string, string | number>>): 
  * A key the active language lacks shows the English; a key English lacks is a mistake and throws.
  */
 export function t(key: string, values: Readonly<Record<string, string | number>> = {}): string {
-  const text = INTERFACE_TABLES[language]?.[key] ?? EN[key];
+  const text = lookup(projectTables[language], key, '') || INTERFACE_TABLES[language]?.[key] || EN[key];
   if (text === undefined) throw new RangeError(`There is no interface string '${key}'; add it to src/ui/strings.ts.`);
   return fill(text, values);
 }
@@ -269,6 +272,35 @@ export const viewLabel = (view: ViewMode): string => t(`view.${view}`);
 
 /** The text of a button that moves to `view`, in the active language. */
 export const switchViewLabel = (view: ViewMode): string => t('view.switchTo', { view: viewLabel(view).toLowerCase() });
+
+const holesOf = (text: string): string => [...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();
+const holeNames = (text: string): string => (holesOf(text) === '' ? 'nothing' : holesOf(text).split(',').map(n => `{${n}}`).join(', '));
+
+/**
+ * For each language a project declares (`default` and `others`), the interface keys with no words in it: not in the
+ * built-in table of that language, not in the project's table, or empty there. These show in English. English itself
+ * lacks nothing. A project's default language takes no table of its own, so for it only the built-in words count.
+ */
+export function missingInterfaceStrings(languages: { readonly default: string; readonly others: readonly string[] }, tables: Readonly<Record<string, StringTable>>): { readonly language: string; readonly missing: readonly string[] }[] {
+  const lacking = (code: string, project: StringTable | undefined): string[] => (code === 'en' ? [] : interfaceKeys().filter(key => !INTERFACE_TABLES[code]?.[key] && lookup(project, key, '') === ''));
+  return [{ language: languages.default, missing: lacking(languages.default, undefined) }, ...languages.others.map(code => ({ language: code, missing: lacking(code, tables[code]) }))];
+}
+
+/**
+ * Problems with the interface words in a project's string tables, as `{ path, message }` (`strings/fr.json#pause.title`):
+ * words that fill in different values from the English ({name} dropped, or a name English does not have). A key that
+ * is not an interface key is `checkStrings`' business, not this one's.
+ */
+export function checkInterfaceStrings(tables: Readonly<Record<string, Readonly<Record<string, unknown>>>>): { path: string; message: string }[] {
+  const out: { path: string; message: string }[] = [];
+  for (const [code, table] of Object.entries(tables)) {
+    for (const [key, text] of Object.entries(table)) {
+      if (!hasInterfaceString(key) || typeof text !== 'string') continue;
+      if (holesOf(text) !== holesOf(EN[key]!)) out.push({ path: `strings/${code}.json#${key}`, message: `the words fill in ${holeNames(text)} but the English fills in ${holeNames(EN[key]!)}; keep every {name} the English has` });
+    }
+  }
+  return out;
+}
 
 /** True when the interface has words for `key` in English. */
 export const hasInterfaceString = (key: string): boolean => Object.hasOwn(EN, key);

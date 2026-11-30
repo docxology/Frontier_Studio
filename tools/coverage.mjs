@@ -225,6 +225,7 @@ export function catalog() {
   for (const mode of ORDER_MODES) add('region', `order-${mode}`, `a region that opens its hues '${mode}'`, g => where(regions(g), x => x.r.order?.mode === mode));
   add('region', 'mist', 'a region with a tinted mist', g => where(regions(g), x => x.r.mist));
   add('region', 'sky', 'a region with a sky of its own', g => where(regions(g), x => x.r.sky));
+  add('region', 'music', 'a region with music of its own', g => where(regions(g), x => x.r.music));
   for (const field of Object.keys(schemaAt('properties.reveal.properties')).filter(f => f !== 'detail')) add('reveal', field, `a reveal tuning with its own '${field}'`, g => (g.project.reveal?.[field] !== undefined ? [`project.json#reveal.${field}`] : []));
   for (const mode of words('properties.reveal.properties.detail.pattern')) add('reveal', `detail-${mode}`, `reveal detail '${mode}'`, g => (g.project.reveal?.detail === mode ? ['project.json#reveal.detail'] : []));
 

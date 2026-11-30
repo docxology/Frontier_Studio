@@ -15,7 +15,7 @@ import type { Workshop, WorkshopContext } from '../workshop.ts';
 import { type Overlays, type Scene, buildScene, drawScene, patchCells, regionTint } from './draw.ts';
 import {
   type Cell, COLLISION_LABELS, MAX_SIZE, MIN_SIZE, type Tool, authoredWorld, blockedAt, brushCells, cellValue, createMap, deleteMap, fillCells, paintCells, parseFocus,
-  readLayer, rectCells, resizeCommand, resizeProblem, setStart, tilesetOf, valueProblem,
+  generateProblem, generateTerrain, generatorChoices, readLayer, rectCells, resizeCommand, resizeProblem, setStart, tilesetOf, valueProblem,
 } from './model.ts';
 import { type Viewport, canvasPoint, centreOn, fitView, nearestTile, panBy, tileAt, zoomAt } from './view.ts';
 
@@ -40,6 +40,9 @@ interface Kept {
   preview: boolean;
   exploration: number;
   overlays: Overlays;
+  /** The generator and seed the Generate form shows. */
+  generator: string;
+  seed: number;
 }
 
 const freshState = (): Kept => ({
@@ -52,6 +55,8 @@ const freshState = (): Kept => ({
   preview: false,
   exploration: 0.5,
   overlays: { collision: false, regions: false, encounters: false, entities: true, grid: true },
+  generator: 'islands',
+  seed: 1,
 });
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: { className?: string; text?: string; id?: string } = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
@@ -135,7 +140,7 @@ function mountMap(host: HTMLElement, context: WorkshopContext): () => void {
   let frameRequest = 0;
   let disposed = false;
   // Which of the collapsible forms are open, so repainting the controls does not close them.
-  const formOpen = { create: false, resize: false };
+  const formOpen = { create: false, resize: false, generate: false };
   const remember = (details: HTMLDetailsElement, key: keyof typeof formOpen) => {
     details.open = formOpen[key];
     details.addEventListener('toggle', () => {
@@ -347,6 +352,38 @@ function mountMap(host: HTMLElement, context: WorkshopContext): () => void {
         })),
       );
       side.append(resize);
+    }
+
+    // Generate terrain (W-11): a seeded generator fills the whole map; Redo tries the next seed.
+    if (file) {
+      const generate = el('details', { className: 'map-form' });
+      remember(generate, 'generate');
+      generate.append(el('summary', { text: 'Generate terrain' }));
+      const kind = el('select');
+      kind.setAttribute('aria-label', 'Kind of terrain to generate');
+      for (const g of generatorChoices()) kind.append(new Option(g.title, g.name, false, g.name === state.generator));
+      kind.addEventListener('change', () => {
+        state.generator = kind.value;
+      });
+      const seedIn = numberInput(state.seed, 'Seed', 0, 4294967295);
+      seedIn.addEventListener('change', () => {
+        state.seed = Number(seedIn.value);
+      });
+      const run = (seed: number) => attempt(() => {
+        const result = generateTerrain(store, history, file.name, state.generator, seed);
+        state.seed = seed;
+        say(`Generated ${state.generator} terrain on '${file.name}' from seed ${seed}${result.movedStart ? ' and moved the start onto it' : ''}. Undo brings the old map back.`);
+      });
+      const why = generateProblem(store.value, file);
+      const go = button('Generate', () => run(Number(seedIn.value)), 'Replace the ground, objects, collision and regions of this map (undoable)');
+      const redo = button('Redo', () => run(Number(seedIn.value) + 1), 'The same kind with the next seed (undoable)');
+      go.disabled = redo.disabled = why !== null;
+      generate.append(
+        el('p', { className: 'dim', text: 'Replaces this map’s ground, objects, collision and regions with a new world of its own size and regions: one beacon in each region, every one reachable from the start. Entities, warps and encounter zones stay where they are.' }),
+        labelled('Kind', kind), labelled('Seed', seedIn), el('div', { className: 'map-row' }, go, redo),
+        ...(why ? [el('p', { className: 'dim', text: why })] : []),
+      );
+      side.append(generate);
     }
 
     // Layer and tool

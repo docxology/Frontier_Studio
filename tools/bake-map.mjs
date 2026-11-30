@@ -25,14 +25,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { formatMap, encodeMap, decodeMap } from '../src/content/map.ts';
 import { migrate } from '../src/content/migrate.ts';
-import { generateWorld } from '../src/world/generators/index.ts';
+import { GENERATED_UNDER, generateWorld } from '../src/world/generators/index.ts';
 import { mapFromWorld } from '../src/world/authored.ts';
 import { DEFAULT_TILESET_ID } from '../src/world/tiles.ts';
 import { resolveGame } from './games.mjs';
 import { isMain, requireNode } from './lib.mjs';
 
 /** Which ground a generated object stands on in the baked map. */
-export const UNDER = { tree: 'grass', rock: 'grass', beacon: 'path' };
+export const UNDER = GENERATED_UNDER;
 
 /** The baked map file (as an object) and the world's start tile. */
 export function bake({ generator, seed, width, height, regions, name, tileset = DEFAULT_TILESET_ID, entities, encounters, warps, stamps }) {

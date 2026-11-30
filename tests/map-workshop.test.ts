@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type FakeElement, installFakeDom } from './support/fakedom.ts';
 import { coreStarter, readProject } from './support/project.ts';
-import type { MapFile } from '../src/content/map.ts';
+import { type MapFile, validateMap } from '../src/content/map.ts';
 import { commandsFor } from '../src/studio/commands.ts';
 import { mapWorkshop } from '../src/studio/map/index.ts';
-import { authoredWorld, readLayer } from '../src/studio/map/model.ts';
+import { authoredWorld, createMap, generateTerrain, readLayer, tilesetOf } from '../src/studio/map/model.ts';
 import { fitView } from '../src/studio/map/view.ts';
 import { createProjectStore, serialiseProject } from '../src/studio/store.ts';
 import type { WorkshopContext } from '../src/studio/workshop.ts';
@@ -184,5 +184,115 @@ test('a generated world has no map files and the workshop says so', () => {
     unmount();
   } finally {
     dom.restore();
+  }
+});
+
+// ---- W-11: generated terrain in the workshop -------------------------------------------------
+
+test('Generate terrain: each generator fills the map, keeps it valid and moves the start onto it, and undo gives the old map back exactly', () => {
+  for (const generator of ['cave', 'islands', 'town']) {
+    const t = setup();
+    try {
+      const before = JSON.stringify(t.store.maps) + serialiseProject(t.store.value);
+      const name = authoredWorld(t.store.value)!.start.map;
+      const result = generateTerrain(t.store, t.history, name, generator, 7);
+      assert.equal(result.movedStart, true, 'the game starts on this map, so the start follows the new terrain');
+      // What the map already holds stays where it is, so a warp the new terrain blocks is the validation's to name; nothing else may be wrong.
+      for (const p of t.store.problems) assert.match(p.path, /warps\[\d+\]/, `${generator}: ${p.path}: ${p.message}`);
+      const file = t.store.maps[name] as MapFile;
+      assert.deepEqual(validateMap(file), []);
+      const ground = readLayer(file, 'ground');
+      const objects = readLayer(file, 'objects');
+      const kinds = tilesetOf(t.store.value, file)!.kinds;
+      const beacons = [...objects].flatMap((o, i) => (o === kinds.findIndex(k => k.key === 'beacon') ? [i] : []));
+      assert.equal(beacons.length, file.regions.length, 'a beacon in each region of the map');
+      const start = authoredWorld(t.store.value)!.start;
+      assert.equal(kinds[ground[start.y * file.width + start.x]!]!.solid, false, 'the start is on open ground');
+      assert.equal(t.history.undoLabel, `Generate ${generator} terrain on ${name} (seed 7)`);
+      // The same seed again gives the same map, byte for byte.
+      const once = JSON.stringify(t.store.maps);
+      t.history.undo();
+      assert.equal(JSON.stringify(t.store.maps) + serialiseProject(t.store.value), before, 'one undo restores the map and the start');
+      generateTerrain(t.store, t.history, name, generator, 7);
+      assert.equal(JSON.stringify(t.store.maps), once, `${generator}: the same seed gives the same map`);
+    } finally {
+      t.done();
+    }
+  }
+});
+
+test('Generate terrain: on a new map with nothing placed on it the project stays valid, each generator and a few seeds', () => {
+  const t = setup();
+  try {
+    createMap(t.store, t.history, { name: 'fresh', width: 48, height: 32, ground: 0, regions: (t.store.maps.meadow as MapFile).regions });
+    for (const generator of generatorNames()) for (const seed of [0, 1, 99, 4294967295]) {
+      const result = generateTerrain(t.store, t.history, 'fresh', generator, seed);
+      assert.equal(result.movedStart, false, 'the game does not start on this map');
+      assert.deepEqual(t.store.problems, [], `${generator} ${seed}`);
+    }
+  } finally {
+    t.done();
+  }
+});
+
+test('Generate terrain: refusals are sentences and change nothing', () => {
+  const t = setup();
+  try {
+    const before = JSON.stringify(t.store.maps) + serialiseProject(t.store.value);
+    const name = authoredWorld(t.store.value)!.start.map;
+    assert.throws(() => generateTerrain(t.store, t.history, name, 'maze', 1), /no generator 'maze'.*sample, cave, islands, town/);
+    assert.throws(() => generateTerrain(t.store, t.history, name, 'cave', -1), /seed is a whole number/);
+    assert.throws(() => generateTerrain(t.store, t.history, name, 'cave', 1.5), /seed is a whole number/);
+    assert.throws(() => generateTerrain(t.store, t.history, 'nowhere', 'cave', 1), /no map named 'nowhere'/);
+    assert.equal(JSON.stringify(t.store.maps) + serialiseProject(t.store.value), before);
+    // A tileset whose kinds are not the built-in ones in the built-in order cannot take generated terrain.
+    const odd = structuredClone(t.store.value) as { tilesets: { kinds: { key: string }[] }[] };
+    odd.tilesets[0]!.kinds[3]!.key = 'lava';
+    const other = createProjectStore(odd, generatorNames(), structuredClone(t.store.maps));
+    assert.throws(() => generateTerrain(other, commandsFor(other), name, 'cave', 1), /'lava' where the built-in set has 'water'/);
+    // A map too small for its regions says so.
+    const small = structuredClone(t.store.maps[name]) as MapFile;
+    const crowded = { ...small, regions: Array.from({ length: 120 }, (_, i) => ({ name: `R${i}`, hue: i * 3 })) };
+    const store = createProjectStore(structuredClone(t.store.value), generatorNames(), { ...structuredClone(t.store.maps), [name]: crowded });
+    assert.throws(() => generateTerrain(store, commandsFor(store), name, 'islands', 1), /needs a larger map|no ground/);
+  } finally {
+    t.done();
+  }
+});
+
+test('Generate terrain: the form offers every generator with a seed field, Generate uses the seed and Redo the next one', () => {
+  const t = setup();
+  try {
+    t.side.byText(authoredWorld(t.store.value)!.start.map).click();
+    const form = t.side.find(e => e.className === 'map-form' && e.textContent.startsWith('Generate terrain'))[0]!;
+    const select = form.find(e => e.tag === 'select')[0]!;
+    assert.deepEqual(select.children.map(c => (c as FakeElement).textContent), ['Meadows and roads', 'Cave', 'Islands', 'Walled town']);
+    const seed = form.find(e => e.tag === 'input')[0]!;
+    assert.equal(seed.value, '1', 'a first seed is there to press Generate on');
+    select.value = 'town';
+    select.dispatch('change');
+    seed.value = '40';
+    seed.dispatch('change');
+    const name = authoredWorld(t.store.value)!.start.map;
+    const original = JSON.stringify(t.store.maps[name]);
+    t.side.byText('Generate').click();
+    assert.match(t.message(), /Generated town terrain on '.*' from seed 40/);
+    assert.equal(t.history.undoLabel, `Generate town terrain on ${name} (seed 40)`);
+    const first = JSON.stringify(t.store.maps[name]);
+    assert.notEqual(first, original);
+    t.side.byText('Redo').click();
+    assert.match(t.message(), /from seed 41/);
+    assert.equal(t.history.undoLabel, `Generate town terrain on ${name} (seed 41)`);
+    const second = JSON.stringify(t.store.maps[name]);
+    assert.notEqual(second, first, 'the next seed is another town');
+    const seedAgain = t.side.find(e => e.className === 'map-form' && e.textContent.startsWith('Generate terrain'))[0]!.find(e => e.tag === 'input')[0]!;
+    assert.equal(seedAgain.value, '41', 'the field shows the seed in use');
+    t.history.undo();
+    assert.equal(JSON.stringify(t.store.maps[name]), first, 'Redo is one undo step');
+    t.history.undo();
+    assert.equal(JSON.stringify(t.store.maps[name]), original);
+    assert.deepEqual(t.failures, []);
+  } finally {
+    t.done();
   }
 });

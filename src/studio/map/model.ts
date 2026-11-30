@@ -9,6 +9,9 @@ import { type LayerName, LAYER_NAMES, type MapFile, type MapRegion, NO_OBJECT, e
 import type { TileKindDef } from '../../content/project.ts';
 import { type Command, type CommandStack, insertItemCommand, removeItemCommand, setValueCommand } from '../commands.ts';
 import type { ProjectStore } from '../store.ts';
+import { mapFromWorld } from '../../world/authored.ts';
+import { GENERATED_UNDER, generateWorld, generatorNames } from '../../world/generators/index.ts';
+import { TILES } from '../../world/tiles.ts';
 
 export const MIN_SIZE = 16;
 export const MAX_SIZE = 255;
@@ -279,6 +282,64 @@ export function resizeCommand(map: string, width: number, height: number, pad: n
       return before;
     },
   };
+}
+
+// ---- Generated terrain (W-11) -------------------------------------------------
+
+/** The generators the workshop offers, by the name the project's format uses, with the words a creator sees. */
+export const GENERATOR_TITLES: Readonly<Record<string, string>> = { sample: 'Meadows and roads', cave: 'Cave', islands: 'Islands', town: 'Walled town' };
+
+/** The generators the workshop offers: every registered one, titled. A registered generator with no title shows its name. */
+export const generatorChoices = (): { readonly name: string; readonly title: string }[] => generatorNames().map(name => ({ name, title: GENERATOR_TITLES[name] ?? name }));
+
+/** A sentence saying why a map's tileset cannot take generated terrain (the generators draw with the built-in kinds, by position), or null. */
+export function generateProblem(project: unknown, file: MapFile): string | null {
+  const kinds = tilesetOf(project, file)?.kinds;
+  if (!kinds) return `The map '${file.name}' names a tileset the project does not have.`;
+  const wrong = TILES.find(t => kinds[t.id]?.key !== t.key);
+  return wrong ? `Generated terrain is drawn with the built-in tile kinds, in their order, and the tileset '${file.tileset}' has '${kinds[wrong.id]?.key ?? 'nothing'}' where the built-in set has '${wrong.key}' (kind ${wrong.id}).` : null;
+}
+
+/** The generated terrain for a map file's own size and regions, as new rows of its ground, objects, collision and regions layers, and the tile the world's start would be. Throws the generator's sentence when the map is too small. */
+export function generatedLayers(file: MapFile, generator: string, seed: number): { readonly layers: Pick<MapFile['layers'], 'ground' | 'objects' | 'collision' | 'regions'>; readonly start: Cell } {
+  const world = generateWorld(generator, seed, { width: file.width, height: file.height, regions: file.regions.map(({ name, hue, order, mist }) => ({ name, hue, ...(order ? { order } : {}), ...(mist ? { mist } : {}) })) });
+  const source = mapFromWorld(world, GENERATED_UNDER);
+  const rows = (cells: Uint8Array): string[] => Array.from({ length: file.height }, (_, y) => encodeRow(cells.subarray(y * file.width, (y + 1) * file.width)));
+  return { layers: { ground: rows(source.ground), objects: rows(source.objects), collision: rows(source.collision), regions: rows(source.regionIds) }, start: { x: Math.floor(world.spawn.x), y: Math.floor(world.spawn.y) } };
+}
+
+/**
+ * Replace a map's ground, objects, collision and regions layers with terrain from a seeded generator, as one undo step. The map keeps its size, its
+ * region list, its entities, warps and encounter zones (a thing the new terrain leaves on blocked ground is listed by the validation). When the
+ * game starts on this map, the start moves to the generated one. Returns whether it did. Throws a sentence when the terrain cannot be made.
+ */
+export function generateTerrain(store: ProjectStore, stack: CommandStack, map: string, generator: string, seed: number): { readonly movedStart: boolean } {
+  const file = store.maps[map] as MapFile | undefined;
+  if (!file) throw new Error(`There is no map named '${map}' in the project.`);
+  if (!generatorNames().includes(generator)) throw new Error(`There is no generator '${generator}'; the generators are ${generatorNames().join(', ')}.`);
+  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error(`A seed is a whole number from 0 to 4294967295, not ${seed}.`);
+  const why = generateProblem(store.value, file);
+  if (why) throw new Error(why);
+  const { layers, start } = generatedLayers(file, generator, seed);
+  const label = `Generate ${generator} terrain on ${map} (seed ${seed})`;
+  const world = authoredWorld(store.value);
+  const movedStart = world?.start.map === map;
+  let before: unknown;
+  stack.group(label, () => {
+    stack.run({
+      label,
+      target: { map },
+      apply(current) {
+        before = current;
+        return { ...(current as MapFile), layers: { ...(current as MapFile).layers, ...layers } };
+      },
+      revert() {
+        return before;
+      },
+    });
+    if (movedStart) stack.run(setValueCommand(label, ['world', 'start'], { map, x: start.x, y: start.y }));
+  });
+  return { movedStart };
 }
 
 // ---- Maps in the project ----------------------------------------------------

@@ -7,6 +7,8 @@ import { type Problem, type Project, isGenerated } from '../content/project.ts';
 import { explain } from '../content/remedies.ts';
 import { reachableMaps } from '../content/warp-targets.ts';
 import { adjacentHueClashes, clashMessage } from '../reveal/access.ts';
+import { missingStrings, languagesOf, type StringTables } from '../content/strings.ts';
+import { missingInterfaceStrings } from '../ui/strings.ts';
 
 /** Where a problem lives: the workshop that owns it (null when none does) and a name a person can read. */
 export interface Placement {
@@ -129,11 +131,24 @@ export function meetableSpecies(project: Project, maps: Readonly<Record<string, 
  * Things that are legal but probably not meant. Only what the current format can show:
  * moves no species knows or learns, species with no move of their own hue, species no one can meet, maps no one can reach
  * (no warp or warp step leads to them from the start map), tilesets no map uses, and
- * regions no tile belongs to. Paths follow the same rules as problems.
+ * regions no tile belongs to, and, for each language the project declares, the project text and the interface
+ * words that language has no translation for (they show in the default language, or in English, Q-08). `strings`
+ * are the project's string tables by language code; left out, the languages are not checked. Paths follow the same rules as problems.
  */
-export function warnings(project: Project, maps: Readonly<Record<string, unknown>> = {}): Problem[] {
+export function warnings(project: Project, maps: Readonly<Record<string, unknown>> = {}, strings?: StringTables): Problem[] {
   const out: Problem[] = [];
   const warn = (path: string, message: string): void => void out.push({ path, message });
+  const some = (keys: readonly string[]): string => `${keys.slice(0, 4).join(', ')}${keys.length > 4 ? `, and ${keys.length - 4} more` : ''}`;
+
+  // Words and text a declared language lacks: information, not an error, because the game still plays.
+  if (strings !== undefined) {
+    for (const { language, missing } of missingInterfaceStrings(languagesOf(project), strings)) {
+      if (missing.length > 0) warn(`strings/${language}.json`, `The interface has no words in '${language}' for ${missing.length} ${missing.length === 1 ? 'key' : 'keys'}, so the menus show English for ${missing.join(', ')}.`);
+    }
+    for (const { language, missing } of missingStrings(project, maps, strings)) {
+      if (missing.length > 0) warn(`strings/${language}.json`, `${missing.length} ${missing.length === 1 ? 'piece of text has' : 'pieces of text have'} no '${language}' translation and show in the default language: ${some(missing.map(m => m.key))}.`);
+    }
+  }
 
   // A move counts as known when a species starts with it or learns it at some level.
   const known = new Set(project.species.flatMap(s => [...s.moves, ...(s.learnset ?? []).map(l => l.move)]));

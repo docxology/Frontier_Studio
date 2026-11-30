@@ -57,3 +57,17 @@ export const pageKey = (key: string, index: number): string => (isText(key) ? ke
 
 /** The key of the speaker's name, or null when that line has none (a sign). */
 export const speakerKey = (key: string): string | null => (isText(key) ? null : `${key}.speaker`);
+
+/**
+ * The first word of every key of the engine's own interface text (`pause.title`, `settings.volume`; the
+ * built-in tables are in src/ui/strings.ts). A project's own text starts with `species`, `moves`, `items`,
+ * `tasks`, `events`, `maps` or `world`, so the two never meet. A project's string table may hold keys of
+ * both kinds: the interface ones override the built-in words of that language, key by key.
+ */
+export const INTERFACE_NAMESPACES: readonly string[] = ['common', 'view', 'pause', 'party', 'stat', 'index', 'level', 'verb', 'battle', 'playtest', 'rest', 'settings', 'growth', 'player'];
+
+/** True when `key` is in a namespace of the engine's interface text (whether or not the interface has that exact key). */
+export function isInterfaceKey(key: string): boolean {
+  const dot = key.indexOf('.');
+  return dot > 0 && INTERFACE_NAMESPACES.includes(key.slice(0, dot));
+}

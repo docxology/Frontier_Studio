@@ -38,14 +38,14 @@ entries.
 | The simulation | `walk`, `interact`, `entities`, `events`, `script`, `script-maps`, `rest`, `warps`, `map`, `map-model`, `generators`, `replay`, `save`, `storage` |
 | Creatures and battles | `creature`, `party`, `growth`, `growth-play`, `battle`, `battles`, `battle-items`, `battle-screen`, `battle3d`, `capture`, `opponent`, `challengers`, `encounters` |
 | Input | `input`, `interface-input`, `touch`, `settings`, `player-settings` |
-| Sound | `audio`, `audio.reveal` |
-| Languages | `strings`, `completions` |
+| Sound | `audio`, `audio.reveal`, `region-music` |
+| Languages | `strings`, `interface-strings`, `completions` |
 | The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics` |
 | Projects and the format | `project`, `new-game`, `handbook`, `manuscripts` |
 | Games and composing | `games`, `starter`, `playthrough`, `playthrough-views`, `playthrough-driver`, `coverage`, `composing`, `engine` |
 | Export and the command line | `export`, `package`, `player-page`, `site`, `cli`, `toolchain`, `layers`, `gate` |
 
-Some pairs are worth telling apart. `chase` tests the chase camera and its picture; `triple-view` tests everything around the three views that is not a picture: the switch, the keys, recordings, saves and settings. `creature` tests the project format's creature fields; `creatures` tests the creature workshop. `battle` tests the rules as pure functions, `battles` the battle inside the simulation, `battle-screen` and `battle3d` how it is shown. `map` tests the map file and its coding, `map-model` the map workshop's commands, `map-workshop` the workshop's page code.
+Some pairs are worth telling apart. `chase` tests the chase camera and its picture; `triple-view` tests everything around the three views that is not a picture: the switch, the keys, recordings, saves and settings. `creature` tests the project format's creature fields; `creatures` tests the creature workshop. `battle` tests the rules as pure functions, `battles` the battle inside the simulation, `battle-screen` and `battle3d` how it is shown. `map` tests the map file and its coding, `map-model` the map workshop's commands, `map-workshop` the workshop's page code. `generators` runs a thousand seeds of each generator that promises a connected world (a start on open ground, one beacon in each region, every beacon reachable). `strings` tests the text keys and the interface tables, and `interface-strings` a project's own interface words, which it checks against Tickwood's French.
 
 ### The workshops
 
