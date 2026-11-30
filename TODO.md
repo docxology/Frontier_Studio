@@ -4,7 +4,7 @@ Keys refer to [docs/BACKLOG.md](docs/BACKLOG.md); [docs/ISSUES.md](docs/ISSUES.m
 
 ## Do next
 
-1. **Q-11** A written look at the player and the studio in real browsers and on real devices. Most of what the code now does has been proved in Node and never seen; the list below is what only a person with a browser, a pad, a phone, a screen reader and speakers can check.
+1. **Q-11** The desktop part of the real-browser checklist is done ([docs/TESTING.md](docs/TESTING.md), "In a real browser"); left are sound by ear, a gamepad, a phone, a screen reader speaking the live region, and the WebGL2 ground on a GPU.
 2. **F-21** The gate inside its budget.
 3. **R-08** The WebGL2 drawing covers the top-down ground only (`src/gl/`, [docs/GL.md](docs/GL.md)). A Settings row turns it on in the player and the Playtest, falling back to the CPU view with a reason. Left: compare it on a real GPU with `tools/gl-compare.html` and its checklist, and draw the chase and first-person ground.
 
