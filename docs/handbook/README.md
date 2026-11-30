@@ -31,7 +31,7 @@ Exporting, packaging and publishing are done from the command line or, for one g
 
 ## The workshops
 
-The studio is a column of workshops down the left of the page, with the open project's header across the top. There are ten workshops.
+The studio is a column of workshops down the left of the page, with the open project's header across the top. There are eleven workshops.
 
 | Workshop | Page | What it is for |
 |---|---|---|
@@ -44,6 +44,7 @@ The studio is a column of workshops down the left of the page, with the open pro
 | Encounters | [encounters.md](encounters.md) | What lives in each zone: tables, odds and a walk. |
 | Art | [art.md](art.md) | Draw tile art, assign it to tile kinds, check it across the reveal and keep its provenance. |
 | Sound | [sound.md](sound.md) | Hear a region's music at any exploration value, shape its voices and notes, play the cues, and render music to a file to check it without speakers. |
+| Rules and Look | [rules.md](rules.md) | Tune the game's numbers, add difficulty presets, and set frame sizes, the palette of menus and the starting view, each checked by the project's own validator. |
 | Export | [export.md](export.md) | Check the saved game, see what an export holds and the credits it writes, and write a standalone game, a desktop folder or a site. |
 
 Settings are not a workshop but a drawer opened from the header: [settings.md](settings.md) covers keys, the view a game starts in, comfort in the chase and first-person views, accessibility, the game's language and sound.

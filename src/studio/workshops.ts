@@ -13,6 +13,7 @@ import { revealWorkshop } from './reveal/index.ts';
 import { playtest } from './playtest/index.ts';
 import { story } from './story/index.ts';
 import { sound } from './sound/index.ts';
+import { rules } from './rules/index.ts';
 import type { Workshop } from './workshop.ts';
 
 export type { Workshop } from './workshop.ts';
@@ -27,5 +28,6 @@ export const WORKSHOPS: readonly Workshop[] = [
   encounters,
   art,
   sound,
+  rules,
   exportWorkshop,
 ];

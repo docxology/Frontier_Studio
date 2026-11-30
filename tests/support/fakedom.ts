@@ -4,6 +4,29 @@
 
 type Listener = (event: any) => void;
 
+const kebab = (name: string): string => name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
+
+/** One compound selector (no combinators) as a test; a selector it does not understand throws, so a test never passes by matching nothing. */
+function compound(selector: string): (e: FakeElement) => boolean {
+  const checks: ((e: FakeElement) => boolean)[] = [];
+  const pattern = /^([a-zA-Z][a-zA-Z0-9-]*)|^\.([\w-]+)|^\[([\w-]+)(?:=(?:"([^"]*)"|'([^']*)'))?\]/;
+  let rest = selector;
+  if (rest === '') throw new Error('an empty selector');
+  while (rest !== '') {
+    const m = pattern.exec(rest);
+    if (!m) throw new Error(`the stand-in page does not understand the selector '${selector}'`);
+    const [whole, tag, cls, attr, dq, sq] = m;
+    if (tag) checks.push(e => e.tag === tag);
+    else if (cls) checks.push(e => e.className.split(/\s+/).includes(cls));
+    else if (attr) {
+      const wanted = dq ?? sq;
+      checks.push(e => (wanted === undefined ? e.attributes.has(attr) : e.attributes.get(attr) === wanted));
+    }
+    rest = rest.slice(whole.length);
+  }
+  return e => checks.every(c => c(e));
+}
+
 export class FakeElement {
   readonly children: (FakeElement | string)[] = [];
   readonly listeners = new Map<string, Listener[]>();
@@ -25,6 +48,18 @@ export class FakeElement {
   width = 0;
   height = 0;
   parent: FakeElement | null = null;
+  /** The element that last had `focus()` called on it, for a test that asks where focus went. */
+  static focused: FakeElement | null = null;
+  /** `data-*` attributes under their camelCase names, kept in the attribute map as a page keeps them. */
+  readonly dataset: Record<string, string | undefined> = new Proxy({} as Record<string, string | undefined>, {
+    get: (_t, key) => (typeof key === 'string' ? this.attributes.get(`data-${kebab(key)}`) : undefined),
+    set: (_t, key, value) => {
+      if (typeof key === 'string') this.attributes.set(`data-${kebab(key)}`, String(value));
+      return true;
+    },
+    has: (_t, key) => typeof key === 'string' && this.attributes.has(`data-${kebab(key)}`),
+    deleteProperty: (_t, key) => (typeof key === 'string' && this.attributes.delete(`data-${kebab(key)}`), true),
+  });
   private own = '';
   readonly tag: string;
   constructor(tag: string) {
@@ -36,6 +71,14 @@ export class FakeElement {
   }
   set textContent(text: string) {
     this.own = text;
+    this.detachChildren();
+  }
+  /** In a tree: it has a parent (the stand-in has no document to be attached to, so the top of a tree is not "connected"). */
+  get isConnected(): boolean {
+    return this.parent !== null;
+  }
+  private detachChildren(): void {
+    for (const c of this.children) if (typeof c !== 'string') c.parent = null;
     this.children.length = 0;
   }
   get firstChild(): FakeElement | string | undefined {
@@ -51,7 +94,7 @@ export class FakeElement {
     this.parent?.append(...nodes);
   }
   replaceChildren(...nodes: (FakeElement | string)[]): void {
-    this.children.length = 0;
+    this.detachChildren();
     this.own = '';
     this.append(...nodes);
   }
@@ -63,6 +106,12 @@ export class FakeElement {
   }
   setAttribute(name: string, value: string): void {
     this.attributes.set(name, value);
+  }
+  removeAttribute(name: string): void {
+    this.attributes.delete(name);
+  }
+  getAttribute(name: string): string | null {
+    return this.attributes.get(name) ?? null;
   }
   addEventListener(type: string, fn: Listener): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
@@ -76,6 +125,18 @@ export class FakeElement {
   }
   getBoundingClientRect() {
     return { left: 0, top: 0, width: this.width || 640, height: this.height || 448 };
+  }
+  scrollIntoView(): void {}
+  focus(): void {
+    FakeElement.focused = this;
+  }
+  /** The descendants a simple selector matches: `tag`, `.class`, `[attr]` or `[attr="value"]`, joined to one compound, or several separated by commas. */
+  querySelectorAll<T = FakeElement>(selector: string): T[] {
+    const tests = selector.split(',').map(part => compound(part.trim()));
+    return this.find(e => tests.some(test => test(e))) as unknown as T[];
+  }
+  querySelector<T = FakeElement>(selector: string): T | null {
+    return this.querySelectorAll<T>(selector)[0] ?? null;
   }
   setPointerCapture(): void {}
   releasePointerCapture(): void {}

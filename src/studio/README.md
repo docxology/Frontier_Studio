@@ -1,6 +1,6 @@
 # src/studio
 
-The workshops that edit a project, and what they share: the store that holds the open project, the undo stack, project files and folders, the validation panel and the shell. Ten workshops are live (and the guide, a card in the rail) (Playtest, Maps, Regions and reveal, Creatures, Moves, Dialogue and events, Encounters, Art, Sound, Export). How to use each is in the [handbook](../../docs/handbook/README.md); the design is in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md). Layer map: [src/README.md](../README.md).
+The workshops that edit a project, and what they share: the store that holds the open project, the undo stack, project files and folders, the validation panel and the shell. Eleven workshops are live (and the guide, a card in the rail) (Playtest, Maps, Regions and reveal, Creatures, Moves, Dialogue and events, Encounters, Art, Sound, Rules and Look, Export). How to use each is in the [handbook](../../docs/handbook/README.md); the design is in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md). Layer map: [src/README.md](../README.md).
 
 **Imports:** every layer except `app`. Not headless as a whole; each workshop keeps its logic in a headless `model.ts` and its page code in `index.ts`.
 
@@ -26,6 +26,7 @@ The workshops that edit a project, and what they share: the store that holds the
 | `creatures/index.ts` | The Creatures workshop page: species list, form, derived stats across levels, the hue wheel. |
 | `moves/model.ts`, `moves/index.ts` | Move edits as commands and the hue chart's arithmetic; the Moves workshop page. |
 | `sound/model.ts`, `sound/index.ts` | A region's music as data: reading it from the project or a map file, every edit as a command the music validator has accepted, notes as text, what the reveal lets a listener hear, the cues and a check without speakers; the Sound workshop page (listen at any exploration, piano roll, cues, WAV render). |
+| `rules/model.ts`, `rules/index.ts` | The `rules`, `difficulties` and `presentation` blocks as data: every number with its validated range, every edit made on a copy and checked with the project's own validator before it is run as one command, a reset that removes the key, the contrast warning; the Rules and Look workshop page (sliders, presets, frames, palette with a sample, starting view). |
 | `export/model.ts`, `export/index.ts` | What the Export workshop asks the local server and how it shows the answer (check, sizes, groups, credits, write); the Export workshop page. Nothing in it builds a byte of an export. |
 | `encounters/model.ts`, `encounters/index.ts` | Table edits as commands, zone coverage, warnings and a seeded walk with the game's own roll; the Encounters workshop page. |
 | `map/model.ts`, `map/view.ts` | What each tool does to a map file as commands (the five layers and the two height modes, and `generateTerrain`, which replaces a map's terrain from a generator as one undo step); zoom, pan and pointer-to-tile arithmetic. |

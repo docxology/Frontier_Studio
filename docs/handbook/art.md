@@ -18,6 +18,8 @@ When a tileset has an atlas whose image is not open in the studio (the folder ho
 
 **Cells.** One button for each named cell, with the tile kinds that use it (a kind that uses it as its standing face is marked `face`). **New cell** names a place in the image: a name (lowercase letters, digits and hyphens, starting with a letter), a column and a row, then **Add cell**. A note beside it says why a name or place is not allowed: a name already used, a place already holding a cell, or a place outside the image.
 
+**Sprites.** Under the cell list, the sprites the tileset's atlas holds, each with its front and back cells and the species that wear it (or "no species draws it"). Choose a species and press **Draw species with it** to give the species that sprite as its picture; it is one undo step, and a choice that names no species is refused with a sentence. The cell list also names, beside each cell, the sprites that list it and the species that wear them. A species' own sprite is started and drawn in the [Creatures workshop](creatures.md).
+
 **The drawing board.** The selected cell enlarged, with a pixel grid, and the tools:
 
 | Tool | Does |
@@ -49,7 +51,7 @@ The art is written all together or not at all. It is refused when any changed fi
 
 ## What it does not do
 
-- It does not start or list sprites. A tileset's `atlas.sprites` list figures with walk frames for people and the player (`player.sprite`), and each frame is a named cell; draw the cells here and write the list by hand. A creature's sprite is started and drawn in the [Creatures workshop](creatures.md), which adds its four cells to the atlas and draws them with these same tools, so a species' sprite shows up here as ordinary cells. A frame is a 16-pixel cell with see-through background and the figure's feet on its bottom row.
+- It does not start a sprite or write the list of sprites. A tileset's `atlas.sprites` list figures with walk frames for people and the player (`player.sprite`), and each frame is a named cell; draw the cells here and write the list by hand. A creature's sprite is started and drawn in the [Creatures workshop](creatures.md), which adds its four cells to the atlas and draws them with these same tools, so a species' sprite shows up here as ordinary cells. A frame is a 16-pixel cell with see-through background and the figure's feet on its bottom row.
 - It does not set `edges` (variant cells for the sides of a tile that touch a different kind), `tall` (a kind that stands taller than its tile) or `roofed`. Assigning a cell keeps an existing `edges` setting; the variants are cells you name and the flag is written by hand.
 - It makes new atlases with 16-pixel cells; an existing atlas keeps the `size` it has.
 

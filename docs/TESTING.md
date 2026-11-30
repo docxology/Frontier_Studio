@@ -41,7 +41,7 @@ entries.
 | The exported player | `player-page`, `player-saves`, `player-screens`, `journal`, `player-hints`, `player-access` |
 | Sound | `audio`, `audio.reveal`, `audio-render`, `region-music`, `sound-workshop` |
 | Languages | `strings`, `interface-strings`, `completions` |
-| The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics`, `export-workshop`, `studio-api`, `new-game-wizard`, `doctor`, `story-graph`, `guide` |
+| The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics`, `export-workshop`, `studio-api`, `new-game-wizard`, `doctor`, `story-graph`, `guide`, `rules-workshop`, `studio-sprites` |
 | Projects and the format | `project`, `new-game`, `handbook`, `manuscripts` |
 | Games and composing | `games`, `starter`, `playthrough`, `playthrough-views`, `playthrough-driver`, `coverage`, `composing`, `engine` |
 | Export and the command line | `export`, `package`, `site`, `site-offline`, `film`, `cli`, `toolchain`, `layers`, `gate` |
@@ -50,7 +50,7 @@ Some pairs are worth telling apart. `chase` tests the chase camera and its pictu
 
 ### The workshops
 
-Each workshop has a model, a pure module whose every edit is a command that undoes exactly, and a page. The tests drive the model (`map-model`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `creatures`) and check that an edit reaches `bootProject`. Two workshops' page code (`map-workshop`, `reveal-workshop`) is also driven through `tests/support/fakedom.ts`.
+Each workshop has a model, a pure module whose every edit is a command that undoes exactly, and a page. The tests drive the model (`map-model`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `creatures`) and check that an edit reaches `bootProject`. The page code of several workshops (`map-workshop`, `reveal-workshop`, `sound-workshop`, `rules-workshop`, and the Art and Creatures workshops in `studio-sprites`) is also driven through `tests/support/fakedom.ts`.
 
 ### Tests that run a process or use a folder
 
@@ -71,7 +71,7 @@ A few tests hold a document to the code, so a change to one needs the other: `au
 | `player-page.ts` | A page for the exported player: stand-ins for the browser calls it makes (a canvas that counts what it draws, `fetch` answering from a folder at a sub-path address and recording anything outside it, a window that takes events, a clock, storage a second page can reopen, pads, the live text region). `withPlayerPage` boots the player's own code in it, from the exported modules or from the desktop folder's single file. The package test, the player tests, the site test and `frontier site --check` use it. |
 | `player-drive.ts` | The player tests' hands: one export of the fixture game for a file of tests, and the gestures of a keyboard, a pad and touch (a key, a pad button, an on-screen button, a lean of the stick), with the words the page said. |
 | `seed-save.ts` | Makes a game state in Node and writes it, through the real save store under the player's prefix, into the storage a stand-in page will open: the way a test gives the player a page closed and opened again, or a game standing at a sign or in a battle. |
-| `fakedom.ts` | Just enough of a page for a workshop's mount function to run in Node: elements that keep their children, text and listeners, a canvas context that accepts every call, and the globals a workshop reads. It is not a browser. |
+| `fakedom.ts` | Just enough of a page for a workshop's mount function to run in Node: elements that keep their children, text and listeners, a canvas context that accepts every call, and the globals a workshop reads. `data-*` attributes (`dataset`) are kept as attributes; `querySelector` and `querySelectorAll` understand a tag, a class and `[attr]` or `[attr="value"]` joined together (anything else throws, so a test never passes by matching nothing); `focus()` is noted in `FakeElement.focused`. It is not a browser. |
 | `freeze.ts` | `frozen(value)`: a read-only view of a game state through proxies, so a write at any depth (a field, a typed array element, `fill`, a Set, an array push, a delete) throws a `FrozenWriteError`. `tests/single-writer.test.ts` draws every view from it. |
 | `starter-v1.json` | A project in format version 1, for the tests of migration. |
 

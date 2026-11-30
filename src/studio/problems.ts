@@ -81,6 +81,12 @@ export function classify(problem: Problem): Placement {
       if (rest[0] === 'entries' && rest[1] !== undefined) return { workshop: 'encounters', label: `${table}, entry ${num(rest[1])}${rest.length > 2 ? `: ${rest.slice(2).join('.')}` : ''}` };
       return { workshop: 'encounters', label: rest.length > 0 ? `${table}: ${rest.join('.')}` : table };
     }
+    case 'rules':
+      return { workshop: 'rules', label: t.length > 1 ? `Rules: ${t.slice(1).join('.')}` : 'Rules' };
+    case 'difficulties':
+      return { workshop: 'rules', label: t.length < 2 ? 'Difficulties' : t.length < 3 ? `Difficulty ${num(t[1])}` : `Difficulty ${num(t[1])}: ${rest.join('.')}` };
+    case 'presentation':
+      return { workshop: 'rules', label: t.length > 1 ? `Presentation: ${t.slice(1).join('.')}` : 'Presentation' };
     case 'reveal':
       return { workshop: 'palette', label: t.length > 1 ? `Reveal: ${t.slice(1).join('.')}` : 'Reveal' };
     default:
