@@ -102,6 +102,7 @@ export function architectureFacts(fact) {
   fact('heightEye', String(HEIGHTS.eye), 'HEIGHTS.eye in src/world/heights.ts, in tiles');
   fact('heightStep', String(HEIGHTS.step), 'HEIGHTS.step in src/world/heights.ts, in tiles');
   fact('heightMaxDrop', String(HEIGHTS.maxDrop), 'HEIGHTS.maxDrop in src/world/heights.ts, in levels');
+  fact('heightMaxRise', String(HEIGHTS.maxRise), 'HEIGHTS.maxRise in src/world/heights.ts, in levels');
   fact('heightMaxWall', String(HEIGHTS.maxWall), 'HEIGHTS.maxWall in src/world/heights.ts, in quarter tiles');
   fact('eyePositions', String(grab('src/world/sight.ts', /const EYE_OFFSETS = \[([^\]]*)\]/).split(',').length ** 2), 'EYE_OFFSETS squared in src/world/sight.ts: the eye positions across a tile');
   fact('planeLength', String(PLANE), 'PLANE in src/render/firstperson.ts: half the camera plane');

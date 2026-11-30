@@ -32,6 +32,7 @@ that table ([@tbl:layers]; [@fig:layers]).
 | `content` | {{LAYER_FILES_CONTENT}} | `core`, `rules` | yes | project and map formats |
 | `sim` | {{LAYER_FILES_SIM}} | `core`, `reveal`, `world`, `rules`, `content` | yes | state, step, scripts, replay |
 | `render` | {{LAYER_FILES_RENDER}} | `core`, `reveal`, `world`, `sim` | yes | frames, the three views |
+| `gl` | {{LAYER_FILES_GL}} | `core`, `reveal`, `world`, `sim`, `render` | yes | an opt-in GPU drawing of the top-down ground |
 | `ui` | {{LAYER_FILES_UI}} | `core`, `reveal`, `sim`, `render` | yes | menus, dialogue, battle screen |
 | `input` | {{LAYER_FILES_INPUT}} | `sim` | no | devices into intents |
 | `settings` | {{LAYER_FILES_SETTINGS}} | `core`, `content`, `sim`, `render`, `input` | yes | the shared settings store |

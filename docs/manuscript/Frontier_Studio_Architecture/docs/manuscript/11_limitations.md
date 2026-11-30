@@ -47,8 +47,8 @@ ramps relative to one another is checked on a grid with a hair either side of ev
 ## What is unfinished {#sec:unfinished}
 
 **Heights are partial.** Walls draw at their height, low fences are seen over and cover the feet of what stands behind them, the
-player looks up and down in first person, sight, walking and drops use ground levels, and the map workshop paints heights. But a step up to a higher
-level is refused, so a climb, stairs or a ledge, can be made only with a warp; the playtest overlays do not know about heights; and challenger sight ignores them.
+player looks up and down in first person, sight and walking use ground levels (a step up of one level, a step down of more), and the map workshop paints heights. But the eye
+moves to a new level at once rather than gliding; the playtest overlays do not know about heights; and challenger sight ignores them.
 
 **The reveal does not reach everything.** A region's color order and tinted mist reach tiles, sprites and figures; the studio previews use the plain symmetric window and
 the plain mist.
@@ -56,15 +56,13 @@ the plain mist.
 **Authoring gaps.** The engine's own words are built in for English and Spanish only: a game that offers a third language brings those words in its own table, as one game
 does for French, and without one it shows English menus. The pause menu's world map is a note.
 
-**Balance.** The starter's party begins at a low level, so its recorded playthrough loses many battles on the way, and the other games' balance is no better established.
+**Balance.** The starter tunes the damage of the opposing side down in its own rules, and its recorded playthroughs now lose almost no battles; the other games' balance rests on their own playthroughs and nothing more.
 
-**No GPU renderer exists.** The decision log permits one, with the CPU views as the reference, and it needs a real browser to verify.
+**The GPU drawing is partial and unseen.** An opt-in drawing of the top-down ground in WebGL matches the reference frames within the stated tolerance when its shader is evaluated in Node, and falls back to the CPU view for stage marks, a region's color order and tinted mist. The chase and first-person views have no GPU drawing, no page switches to it at run time, and it has not run on a GPU.
 
 ## Future work {#sec:future}
 
-The next-actions list orders the open entries by how much each improves a game someone forks. They fall in three groups.
-**Making a game one's own:** balance in the starter's first hours.
-**Completing the world:** stepping up one ground level, so that stairs and ledges need no warp.
-**Strengthening the evidence:** a written look at the player and the studio in real browsers and on real devices, with sound, touch,
-a screen reader, installing a game and playing it with no connection among it. After
-these, a GPU renderer that matches the reference within the stated tolerance is the one change that needs a real browser to verify.
+The next-actions list orders the open entries by how much each improves a game someone forks. What remains is evidence:
+a written look at the player and the studio in real browsers and on real devices, with sound, touch,
+a screen reader, installing a game and playing it with no connection among them. After
+that, the GPU drawing of the two ground views, and the comparison of all three against the reference on a real GPU.

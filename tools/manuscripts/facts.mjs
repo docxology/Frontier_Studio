@@ -482,6 +482,7 @@ export function hydrate(dir, outDir, T = tokens()) {
   // A renamed or removed section must not keep rendering from a copy left by an earlier run.
   for (const f of readdirSync(outDir)) if (/\.(md|bib|yaml)$/.test(f)) rmSync(join(outDir, f));
   for (const f of readdirSync(dir).sort()) {
+    if (f.startsWith('.')) continue; // a hidden entry (an editor's or a tool's folder) is never part of a manuscript
     if (NOT_PROSE.has(f) && f !== 'preamble.md') continue;
     const text = readFileSync(join(dir, f));
     if (f.endsWith('.md') && f !== 'preamble.md') {
