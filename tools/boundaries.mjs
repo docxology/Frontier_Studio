@@ -16,7 +16,7 @@ export const LAYERS = {
   sim: ['core', 'reveal', 'world', 'rules', 'content'],
   render: ['core', 'reveal', 'world', 'sim'],
   gl: ['core', 'reveal', 'world', 'sim', 'render'],
-  ui: ['core', 'reveal', 'sim', 'render'],
+  ui: ['core', 'reveal', 'sim', 'render', 'input'],
   input: ['sim'],
   settings: ['core', 'content', 'sim', 'render', 'input'],
   audio: ['core', 'reveal', 'world', 'sim'],

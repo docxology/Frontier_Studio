@@ -1,5 +1,5 @@
 // Which device the player is using, and what to call its buttons: the first minute's hints and the interaction prompt
-// speak in the terms of the keyboard, a gamepad or a touch screen, whichever was used last. Pure: the page says what it
+// speak in the terms of the keyboard, a gamepad or a touch screen, whichever was used last, in the exported player and in the Playtest. Pure: the page says what it
 // saw and the tables of the input layer say what the buttons are called, so a hint can never name a key that does
 // nothing.
 
@@ -8,8 +8,8 @@ import { PAD, PAD_NAMES, padViewChoice } from '../input/gamepad.ts';
 import { PAD_UI } from '../input/interface.ts';
 import { TOUCH_UI_BUTTONS } from '../input/touch.ts';
 import type { ViewMode } from '../sim/state.ts';
-import { MENU_OPEN_KEYS } from '../ui/menu.ts';
-import type { HintDevice, HintWords } from '../ui/notices.ts';
+import { MENU_OPEN_KEYS } from './menu.ts';
+import type { HintDevice, HintWords } from './notices.ts';
 
 export interface DeviceTracker {
   /** The device seen last; the keyboard until another is seen (a touch screen from the start when the pointer is coarse). */

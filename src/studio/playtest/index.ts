@@ -14,7 +14,7 @@ import { createKeyboard } from '../../input/keyboard.ts';
 import { mergeIntents } from '../../input/merge.ts';
 import { createPointerLook } from '../../input/pointer.ts';
 import { createTouchControls } from '../../input/touch.ts';
-import { mergeUi, routeUi, type MenuLevels } from '../../input/interface.ts';
+import { anyUi, mergeUi, routeUi, type MenuLevels } from '../../input/interface.ts';
 import { createFrame } from '../../render/frame.ts';
 import { createViewSet } from '../../render/views.ts';
 import { setLook } from '../../ui/look.ts';
@@ -36,7 +36,10 @@ import { IDLE, nextView, viewNamed, walksOnGround, VIEW_ORDER, type BattleAction
 import { step } from '../../sim/step.ts';
 import { createBattleSession } from '../../ui/battle-session.ts';
 import { type Dialogue, drawDialogue, openDialogue, stepDialogue } from '../../ui/dialogue.ts';
-import { createNotices } from '../../ui/notices.ts';
+import { HINTS, createHintWatch, createHints, createNotices, drawHint, type HintWatch } from '../../ui/notices.ts';
+import { createDeviceTracker } from '../../ui/device.ts';
+import { target } from '../../sim/interact.ts';
+import { playtestHintText, playtestHudOptions } from './display.ts';
 import { openSpeech } from '../../ui/speech.ts';
 import { localizeSpeech, onLanguage, reopenDialogue, setLanguage, t as words, tr } from '../../ui/strings.ts';
 import { drawMenu, MENU_BUTTONS, MENU_KEYS, MENU_OPEN_KEYS, menuOpen, type MenuButton, type MenuInput, type MenuStack, NO_MENU_INPUT, openMenu, pausesWorld, stepMenu, topScreen } from '../../ui/menu.ts';
@@ -184,6 +187,13 @@ function createSession(ctx: WorkshopContext): Session {
   const pointer = createPointerLook(canvas, document);
   const gamepad = createGamepad(() => navigator.getGamepads());
   const touch = createTouchControls(canvas, stage);
+  // S-22: the prompt and the hints speak in the terms of the device used last, as the exported player's do.
+  const device = createDeviceTracker('keys');
+  window.addEventListener('keydown', () => device.see('keys'));
+  canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') device.see('touch'); });
+  const hints = createHints(() => settings.get().hintsSeen, id => settings.update({ hintsSeen: [...settings.get().hintsSeen, id] }));
+  let watch: HintWatch | null = null; // made again for each game booted
+  const hintsDone = () => HINTS.every(id => settings.get().hintsSeen.includes(id));
   const need = () => {
     if (!game) throw new Error('No valid project is open, so there is no game to drive. Fix the problems listed in the header.');
     return game;
@@ -275,10 +285,11 @@ function createSession(ctx: WorkshopContext): Session {
     if (moving) drawTransition(state, v.frame, moving, { reducedMotion: settings.get().reducedMotion, fixedHorizon: settings.get().fixedHorizon }); else
     v.draw(state, v.frame, { ...comfortViewOptions(settings.get(), state, v.frame), access: accessOptions(settings.get()) }); // P-07, R-09
     moments.draw(state, v.frame, comfortViewOptions(settings.get(), state, v.frame)); // R-10, P-07
-    const hudOptions = { reducedMotion: settings.get().reducedMotion, regionName: (id: number, name: string) => tr(regionKey(state.story.map, id), name) };
-    v.hud?.(v.frame, state, hudOptions);
+    v.hud?.(v.frame, state, playtestHudOptions(settings.get(), state, device.device, (id, name) => tr(regionKey(state.story.map, id), name))); // S-22: the prompt and the ground display by their rows
     battle.draw(v.frame, { reducedMotion: settings.get().reducedMotion, fixedHorizon: settings.get().fixedHorizon });
     tools.paint(v.frame, state); // S-09: overlays, never part of a golden frame
+    const hint = dialogue || menu || battle.active ? null : playtestHintText(hints.current, device.device, settings.get(), state.view); // S-22
+    if (hint !== null && attached) drawHint(v.frame, hint);
     if (dialogue) drawDialogue(v.frame, dialogue);
     if (menu) drawMenu(v.frame, menu);
     ctx2d.putImageData(new ImageData(v.frame.data as Uint8ClampedArray<ArrayBuffer>, v.frame.width, v.frame.height), 0, 0);
@@ -346,6 +357,7 @@ function createSession(ctx: WorkshopContext): Session {
           if (position > 0) applyMenuAction(game.state, { kind: 'difficulty', at: position });
         }
         held = null;
+        watch = createHintWatch(game.state, hints, hintsDone);
         notice.textContent = '';
       } catch (error) {
         notice.textContent = 'The project is valid but could not be booted. The error is in the banner above.';
@@ -379,14 +391,21 @@ function createSession(ctx: WorkshopContext): Session {
     while (owed >= STEP) {
       const view = game?.state.view ?? startView();
       // Always read, so a toggle or tap made while hidden is not replayed later.
-      const ui = routeUi(mergeUi(gamepad.readUi(STEP), touch.readUi(STEP)), { battle: battle.active, menu: menu !== null, dialogue: dialogue !== null });
+      const padHeld = gamepad.readUi(STEP);
+      if (anyUi(padHeld)) device.see('pad');
+      const ui = routeUi(mergeUi(padHeld, touch.readUi(STEP)), { battle: battle.active, menu: menu !== null, dialogue: dialogue !== null });
       if (ui.openMenu && attached && game) openPause();
       battle.device(ui.battle);
-      const intent = scaleTurn(mergeIntents(keyboard.read(view), gamepad.read(view), pointer.read(), touch.read(view), { ...IDLE, interact: ui.interact }), settings.get()); // P-07
-      if (menuTick(STEP, ui.menu)) { owed -= STEP; continue; }
+      const padIntent = gamepad.read(view);
+      if (padIntent.axisX !== 0 || padIntent.axisY !== 0 || padIntent.turn !== 0 || padIntent.sprint === true || padIntent.toggleView || padIntent.setView !== undefined) device.see('pad');
+      const intent = scaleTurn(mergeIntents(keyboard.read(view), padIntent, pointer.read(), touch.read(view), { ...IDLE, interact: ui.interact }), settings.get()); // P-07
+      if (menuTick(STEP, ui.menu)) { watch?.menu(true); owed -= STEP; continue; }
+      watch?.menu(menu !== null);
       if (game) {
         if (!walksOnGround(view) || !attached) pointer.release();
+        const faced = target(game.state) !== null;
         advance(battle.shape(attached ? intent : IDLE, STEP));
+        if (attached) watch?.step(game.state, STEP, dialogue !== null || menu !== null || isBusy(game.state) || game.state.battle !== null, intent.interact === true && faced);
         if (attached) autosave.tick(game, STEP);
         stepBox(attached && (advanceHeld || ui.advance), STEP);
         notices.release(attached && !dialogue && !menu && !isBusy(game.state) && game.state.battle === null, lines => { remake = () => openDialogue(lines, views.slot(need().state.view).frame.width); dialogue = remake(); });

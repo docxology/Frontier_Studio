@@ -42,7 +42,7 @@ entries.
 | The exported player | `player-page`, `player-saves`, `player-screens`, `journal`, `player-hints`, `player-access` |
 | Sound | `audio`, `audio.reveal`, `audio-render`, `region-music`, `sound-workshop` |
 | Languages | `strings`, `interface-strings`, `completions` |
-| The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics`, `export-workshop`, `studio-api`, `new-game-wizard`, `doctor`, `story-graph`, `guide`, `rules-workshop`, `studio-sprites` |
+| The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `playtest-display`, `diagnostics`, `export-workshop`, `studio-api`, `new-game-wizard`, `doctor`, `story-graph`, `guide`, `rules-workshop`, `studio-sprites` |
 | Projects and the format | `project`, `new-game`, `handbook`, `manuscripts` |
 | Games and composing | `games`, `starter`, `playthrough`, `playthrough-views`, `playthrough-driver`, `coverage`, `composing`, `engine` |
 | Export and the command line | `export`, `package`, `site`, `site-offline`, `film`, `cli`, `toolchain`, `layers`, `gate` |
