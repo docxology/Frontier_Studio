@@ -50,4 +50,4 @@ Use the ground view to **feel** a place: the fog closing in at a distance, the h
 
 Seeing does not depend on the view you are in. The game counts every tile that an eye anywhere in your own tile could see a part of, and it counts from where you stand, never from where the camera is. A wall that stops the view is itself seen, but what lies behind it is not, so the far side of a forest stays unknown until you walk around. All three views raise knowledge by the same rule, and the game is tested so that they never disagree about a fact of the world. What you are pointing at, what the prompt says and what the interact key does are the same in all three.
 
-You now have three ways to look. The next chapter goes back to the fog and shows how a place earns each stage of its colour.
+You now have three ways to look. The next chapter goes back to the fog and shows how a place earns each stage of its color.

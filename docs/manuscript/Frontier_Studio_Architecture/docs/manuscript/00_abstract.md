@@ -1,7 +1,7 @@
 # Abstract {#sec:abstract .unnumbered}
 
 Frontier Studio is a workshop and engine for creature-collecting adventure games in which how well a place is known is
-how it looks: unexplored ground is coarse, misty and gray, and exploring it brings resolution, clear air, one colour, the
+how it looks: unexplored ground is coarse, misty and gray, and exploring it brings resolution, clear air, one color, the
 whole spectrum and last a metallic sheen. The same world can be played from above in a retro top-down view, from behind the
 player in a chase view, and from the ground in a first-person view, and the player may switch at any moment. This paper
 states the architecture that keeps two promises checkable: the views never disagree about the world, and every picture

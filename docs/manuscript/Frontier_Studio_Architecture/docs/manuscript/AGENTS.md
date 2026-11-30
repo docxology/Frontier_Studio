@@ -48,6 +48,6 @@ architecture paper.
 - **`config.yaml`** carries the version as `{{VERSION}}`, hydrated from `package.json`;
   `release_status` stays `unreleased` until a release has a record.
 - **Everything is original.** No franchise or commercial game names anywhere; say "creature-collecting
-  adventure" and "first-person view". The check refuses names its digest list recognises.
+  adventure" and "first-person view". The check refuses names its digest list recognizes.
 - **Render after a change** with `python3 tools/manuscripts/build.py architecture`; the check
   `python3 tools/manuscripts/build.py --check architecture` fails on a PDF rendered from older sources.

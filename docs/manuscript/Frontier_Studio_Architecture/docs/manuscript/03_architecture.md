@@ -7,7 +7,7 @@ plain data. Each claim says which file enforces it and what the check does not s
 ## The shape of a frame and a step {#sec:shape}
 
 A project is loaded into a game state. Input becomes an intent. The simulation advances the state in fixed steps and
-appends events to a queue. A view draws the state into a pixel frame, passing every colour through the reveal. Interface
+appends events to a queue. A view draws the state into a pixel frame, passing every color through the reveal. Interface
 layers draw over the finished frame, and sound and the stage-change pulses listen to the events. The studio wraps this loop
 with editors that change the project, and the loop reboots from the new project value ([@fig:frame]).
 
@@ -15,7 +15,7 @@ Three properties carry the paper. Everything a player changes is plain data, so 
 view is a function from that state to a frame, so it cannot reach into the step. And exploration is written only by the
 simulation.
 
-![The path of a frame and a step. Each box on the left reads from the one above it; the one writer, the step, has the orange outline. The boxes on the right are what meets the path: a recording replaces input, events leave the step for sound and pulses, a project boots the state, the reveal supplies every colour, and a frame digest compares pictures.](../../output/figures/fig_frame.png){#fig:frame width=80%}
+![The path of a frame and a step. Each box on the left reads from the one above it; the one writer, the step, has the orange outline. The boxes on the right are what meets the path: a recording replaces input, events leave the step for sound and pulses, a project boots the state, the reveal supplies every color, and a frame digest compares pictures.](../../output/figures/fig_frame.png){#fig:frame width=80%}
 
 ## Layers and their import rules {#sec:layers}
 
@@ -25,7 +25,7 @@ that table ([@tbl:layers]; [@fig:layers]).
 
 | Layer | Files | May import | Headless | Holds |
 |----------|------|------------------------------------|---------|---------------------------------------|
-| `core` | {{LAYER_FILES_CORE}} | nothing | yes | maths, randomness, colour |
+| `core` | {{LAYER_FILES_CORE}} | nothing | yes | maths, randomness, color |
 | `reveal` | {{LAYER_FILES_REVEAL}} | `core` | yes | the reveal contract |
 | `world` | {{LAYER_FILES_WORLD}} | `core`, `reveal` | yes | tiles, maps, exploration, sight |
 | `rules` | {{LAYER_FILES_RULES}} | `core` | yes | creature, battle and growth rules |
@@ -146,7 +146,7 @@ other fields are these, and [@fig:ar_project] shows them as the folder a game is
 - **World and maps.** Authored, a list of map names with a start tile, or generated, a named generator (one of {{GENERATOR_COUNT}}) with a seed. A map
   file has its own version, currently {{MAP_FORMAT}}, with run-length coded layers named ground, objects, collision,
   regions and encounters, and entities, warps and optional heights.
-- **Regions and tilesets.** A map file lists its regions, each a name and a signature hue in degrees with an optional colour
+- **Regions and tilesets.** A map file lists its regions, each a name and a signature hue in degrees with an optional color
   order, mist tint, sky and music ([@sec:regions]). A tileset is tile kinds with flags for solid, wall, roofed and tall, optionally
   bound to a drawn atlas.
 - **Rules, story and reveal.** Species, each with an optional sprite, moves, items of {{ITEM_KIND_COUNT}} kinds, encounter tables and a starting party

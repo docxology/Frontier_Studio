@@ -5,7 +5,7 @@
   sections and the references; numbered statements, tables, figures and equations.
 - **Formal statements:** definitions, invariants, lemmas, propositions, corollaries, properties and algorithms, as raw LaTeX
   environments that share one counter within each section and are referred to by macros of their kind. Definitions fix the state,
-  the intent, the step, the field, sight, deeds, the stage partition, the reveal map, the colour function, a view, the chase
+  the intent, the step, the field, sight, deeds, the stage partition, the reveal map, the color function, a view, the chase
   camera, the battle, the story, the project, the digest, the recording, the command stack, the budget and the export. Propositions
   and lemmas are the layer order, what the gate decides, the field's rise, the reveal's direction, zero saturation, capture odds,
   the battle machine, the chase camera, determinism, replay and the export. Seven invariants hold of every accepted tuning.
@@ -13,7 +13,7 @@
   and undo. Three algorithms give the step, one pixel through the reveal and the replay. Each statement is followed by what holds
   it, what checks it and what the check does not show.
 - **Diagrams:** twelve, drawn by code from the source: the step, the game state and its writers, the stage partition with the
-  ramps, the colour function, the three cameras, the raycaster's grid walk, the battle machine, the project folder and booting,
+  ramps, the color function, the three cameras, the raycaster's grid walk, the battle machine, the project folder and booting,
   the export and site trees, the verification pyramid, the replay loop and the model of scripts, tasks, deeds and beacons; beside
   them the earlier path of a frame, layers, stages, curves, hues and the three views.
 - **Numbers:** every number is a token. Those the paper alone needs are in `tools/manuscripts/facts-architecture.mjs`, among them
@@ -35,7 +35,7 @@
   paper is rendered; the checks here read the sources and run the sections through pandoc to LaTeX, not through a LaTeX engine.
 - **Availability:** the public site is at `https://docxology.github.io/Frontier_Studio/` and the paper gives it. The source repository
   is private, so the paper says the source is available from the author and gives no source link. The whole repository is under the
-  Apache License 2.0 (`LICENSE`, `NOTICE`); `config.yaml` carries the SPDX identifier and the availability section names the licence
+  Apache License 2.0 (`LICENSE`, `NOTICE`); `config.yaml` carries the SPDX identifier and the availability section names the license
   by token.
 - **Layout:** `config.yaml` turns off the page break after each section; tables name tests and files in short forms; a figure is
   never placed straight after a table.

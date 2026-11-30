@@ -4,9 +4,9 @@ This section establishes what evidence backs the claims of the earlier sections,
 as a proposition with a proof sketch and a list of what would break it, defines the two digests and the recording, and then
 describes the stored evidence, the independent descriptions and the gate that runs them. The evidence forms a pyramid
 ([@fig:ar_evidence]): cheap checks at its base that run on every change, and expensive stored artifacts above it that pin the look
-and the behaviour. A claim is only as strong as the layer that backs it, and the sections above say which layer that is.
+and the behavior. A claim is only as strong as the layer that backs it, and the sections above say which layer that is.
 
-![The verification pyramid, with the counts read from disk. At the base, the checks that run on every change; above them the stored artifacts that pin the look and the behaviour; at the top, what the evidence does not cover. Note that each layer is stronger on one kind of claim and silent on others, and that benchmarks are outside the gate.](../../output/figures/fig_ar_evidence.png){#fig:ar_evidence width=100%}
+![The verification pyramid, with the counts read from disk. At the base, the checks that run on every change; above them the stored artifacts that pin the look and the behavior; at the top, what the evidence does not cover. Note that each layer is stronger on one kind of claim and silent on others, and that benchmarks are outside the gate.](../../output/figures/fig_ar_evidence.png){#fig:ar_evidence width=100%}
 
 ## A seeded, stepped simulation {#sec:determinism}
 
@@ -135,7 +135,7 @@ default drawing options, and the fixed worlds carry what they do not; no golden 
 tipped up or down, a door standing open or a script's fade ([@sec:evidence-gaps]).
 
 The reveal has its own stored table: `reveal()` at {{REVEAL_GOLDEN_POINTS}} points, the sight cap, and `applyReveal` on
-{{REVEAL_GOLDEN_APPLY}} fixed combinations of colour, level, hue, highlight and extra mist. The test requires the code to
+{{REVEAL_GOLDEN_APPLY}} fixed combinations of color, level, hue, highlight and extra mist. The test requires the code to
 match it, and that nudging any one constant of the default tuning breaks the match.
 
 ## Independent descriptions {#sec:independent}

@@ -15,7 +15,7 @@ The top-down view has almost nothing laid over it. When you face something you c
 The two views that stand on the ground, the chase view and first person, add a small display, all of it around the edges so that the middle stays clear. Both have the same four parts:
 
 - **The compass.** A strip along the top shows the direction you are facing, with the letters N, E, S and W at the points of the compass and ticks between them.
-- **The corner map.** In the upper left is a small map of the ground around you with north at the top. Tiles you do not know are a gray stipple, and known ones take their region's colour. You are a bright block with a pointer on the side you face.
+- **The corner map.** In the upper left is a small map of the ground around you with north at the top. Tiles you do not know are a gray stipple, and known ones take their region's color. You are a bright block with a pointer on the side you face.
 - **The region and its bar.** At the lower left, the name of the region you are standing in. Beside it a bar divides that region's tiles by stage, with Unseen at the left end and Metallic at the right, and a percentage at its end says how much of the region has reached Mono or better. When the percentage is large and the bar is mostly to the right, the region is yours.
 - **The prompt.** When you face something you can act on, the interact key and the action appear, as from above.
 
@@ -31,7 +31,7 @@ Each part of the display in [@fig:hb_screen_tour] has a number you can match to 
 
 ## The window around the game
 
-In the Playtest window a panel to the right of the picture, headed "Reveal here", marks which of the {{STAGE_COUNT}} stages the tile under you is in and gives readings of its exploration, detail, mist, colour and sheen, and a small picture of the whole map. It is a maker's instrument, but it shows what the game thinks of each step you take. A game played from a link has no panel: the page is the picture, and on a public site a strip above it leads back to the other games.
+In the Playtest window a panel to the right of the picture, headed "Reveal here", marks which of the {{STAGE_COUNT}} stages the tile under you is in and gives readings of its exploration, detail, mist, color and sheen, and a small picture of the whole map. It is a maker's instrument, but it shows what the game thinks of each step you take. A game played from a link has no panel: the page is the picture, and on a public site a strip above it leads back to the other games.
 
 ## The pause menu
 
@@ -53,7 +53,7 @@ Press **Tab** or **P** to open the pause menu. On a gamepad it is **Start**, and
 
 Settings is a real screen in both places. Left and right change a row, and so does confirm; the change shows at once and is remembered by your browser. In a game played from a link the rows are, in this order: the view the game starts in, field of view, turn speed, head bob, fixed horizon, reduced motion, stage marks, high contrast, prompt, ground display, the hints, the keys, the difficulty when the game has presets, the language when the game has more than one, volume and mute. The Playtest's list is the same without the keys, which it keeps in the drawer of the studio window. The chapter on playing comfortably says what each does.
 
-Inside any menu, the arrow keys or **W**, **A**, **S** and **D** move the cursor, **Enter**, **Space** or **E** choose, and **Escape**, **Backspace**, **Tab** or **P** go back one screen. Going back from the first screen closes the menu. A greyed row cannot be chosen, and the cursor skips it. In the party screen the bar is green while a creature is healthy, amber when it is low, and red when it is nearly gone.
+Inside any menu, the arrow keys or **W**, **A**, **S** and **D** move the cursor, **Enter**, **Space** or **E** choose, and **Escape**, **Backspace**, **Tab** or **P** go back one screen. Going back from the first screen closes the menu. A grayed row cannot be chosen, and the cursor skips it. In the party screen the bar is green while a creature is healthy, amber when it is low, and red when it is nearly gone.
 
 ## Which of this you have
 

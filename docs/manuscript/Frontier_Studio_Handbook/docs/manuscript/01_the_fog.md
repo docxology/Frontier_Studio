@@ -1,10 +1,10 @@
 # The World Before You Know It {#sec:fog}
 
-![The ferry at the landing. Notice that only the lamp-keeper's small circle of light has colour, and that the trees on the far shore are gray crates.](../../output/figures/fig_hb_vignette_ferry.png){#fig:hb_vignette_ferry width=100%}
+![The ferry at the landing. Notice that only the lamp-keeper's small circle of light has color, and that the trees on the far shore are gray crates.](../../output/figures/fig_hb_vignette_ferry.png){#fig:hb_vignette_ferry width=100%}
 
-*The ferry puts in at the landing at Oldcairn before you have found your feet. Ahead, the shore is a gray slope of crates stacked on crates, and the crates are the trees. The water is the colour of the sky and the sky is the colour of nothing. Teasel, the lamp-keeper, is the only thing for a hundred paces with an edge on it. She holds up her lantern, and its light does not reach very far. "Everybody arrives like this," she says. "Walk toward something."*
+*The ferry puts in at the landing at Oldcairn before you have found your feet. Ahead, the shore is a gray slope of crates stacked on crates, and the crates are the trees. The water is the color of the sky and the sky is the color of nothing. Teasel, the lamp-keeper, is the only thing for a hundred paces with an edge on it. She holds up her lantern, and its light does not reach very far. "Everybody arrives like this," she says. "Walk toward something."*
 
-You begin on a small patch of known ground, and everything past it is fog: blocky, pale, colourless shapes that might be trees and might be water. Walk toward one and it resolves. The edges sharpen, the mist thins, and the place turns out to be a meadow. Stay a while and it takes on one colour, the colour of that region.
+You begin on a small patch of known ground, and everything past it is fog: blocky, pale, colorless shapes that might be trees and might be water. Walk toward one and it resolves. The edges sharpen, the mist thins, and the place turns out to be a meadow. Stay a while and it takes on one color, the color of that region.
 
 That is the first and most important thing to understand about a Frontier game. **The look of a place tells you how well you know it.** There is no separate map you must consult to see where you have been. The world itself is the map, and it is drawn the same way from above, from behind and from your own eyes.
 
@@ -16,14 +16,14 @@ Four things change as the number climbs, and the game blends them smoothly rathe
 
 - **Detail.** A tile is drawn from a grid of blocks. Where you know nothing it is only {{TEXELS_MIN}} blocks along an edge, which is why far ground looks like stacked crates. By the time the number reaches {{TEXELS_TO}} the tile is drawn with its full {{TEXELS_MAX}} blocks along an edge.
 - **Mist.** The veil is thickest at zero and is gone by {{MIST_TO}}.
-- **Colour.** Colour begins to arrive near {{SATURATION_FROM}}, first as a single hue, the signature colour of the region you are standing in.
-- **Sheen.** Near the top of the scale, the colours begin to catch the light and move.
+- **Color.** Color begins to arrive near {{SATURATION_FROM}}, first as a single hue, the signature color of the region you are standing in.
+- **Sheen.** Near the top of the scale, the colors begin to catch the light and move.
 
-You need not remember the numbers. They show the order: grayness fades first, then coarseness, then colour spreads outward from one hue, and last comes the shine.
+You need not remember the numbers. They show the order: grayness fades first, then coarseness, then color spreads outward from one hue, and last comes the shine.
 
 The tile in [@fig:hb_crate_tree] is the same four times over, which is the quickest way to see what the number does.
 
-![One tile with a tree on it, drawn through the same rule at four levels of knowing. Notice that the first two are gray, that far ground is only a few blocks, and that colour waits for the third.](../../output/figures/fig_hb_crate_tree.png){#fig:hb_crate_tree width=100%}
+![One tile with a tree on it, drawn through the same rule at four levels of knowing. Notice that the first two are gray, that far ground is only a few blocks, and that color waits for the third.](../../output/figures/fig_hb_crate_tree.png){#fig:hb_crate_tree width=100%}
 
 ## Everything follows the same rule
 

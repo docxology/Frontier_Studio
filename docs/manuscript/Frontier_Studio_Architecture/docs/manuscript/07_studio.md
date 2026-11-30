@@ -17,7 +17,7 @@ live ([@tbl:workshops]); a workshop that is planned is one line that mounts a pl
 |----------------------------|------------------------------------------------------------------------|
 | Playtest | nothing: it runs the open project |
 | Maps | tiles, collision, regions, encounter zones, the start, and the heights of walls and ground; a map's terrain can be replaced from a seeded generator as one undo step |
-| Regions and reveal | regions (hue, colour order, mist tint, sky) and the reveal tuning |
+| Regions and reveal | regions (hue, color order, mist tint, sky) and the reveal tuning |
 | Creatures | species, and each species' sprite: its front and back, two frames each, and the image's provenance fields |
 | Moves | moves and their effects |
 | Dialogue and events | flags, tasks with their hints, events and entity scripts, in an editor and as a graph of the names each sets and reads |

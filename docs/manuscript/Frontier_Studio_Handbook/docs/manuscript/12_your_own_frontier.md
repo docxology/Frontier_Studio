@@ -4,7 +4,7 @@
 
 *Teasel puts a stub of charcoal in your hand and turns you to face the wall of the lamp-hut. It is covered, floor to rafters, with the pencilled outlines of places: the Stair, the sound, the sedge, the crossing where the drover waits. Some are fine and some are crooked. At the edge, one patch of plaster is still bare. "Everyone who has walked far enough ends up here," she says. "The map has your handwriting in it by now. Draw the next piece."*
 
-If you have played this far, you already know most of what a maker needs to know, because a Frontier game is the same four ideas every time, in different clothes: one world seen three ways, a rule for how a place looks as it becomes known, creatures whose colours are their rules, and a story made of simple conditions and deeds. This chapter is the studio in two pages. The full book for makers is the creator's handbook in the repository's `docs/handbook/` folder, with {{HANDBOOK_PAGES}} pages, and this chapter points you to it. If you have not yet played, begin at the games' own address, <https://docxology.github.io/Frontier_Studio/>, and come back.
+If you have played this far, you already know most of what a maker needs to know, because a Frontier game is the same four ideas every time, in different clothes: one world seen three ways, a rule for how a place looks as it becomes known, creatures whose colors are their rules, and a story made of simple conditions and deeds. This chapter is the studio in two pages. The full book for makers is the creator's handbook in the repository's `docs/handbook/` folder, with {{HANDBOOK_PAGES}} pages, and this chapter points you to it. If you have not yet played, begin at the games' own address, <https://docxology.github.io/Frontier_Studio/>, and come back.
 
 ## Page one: what a game is made of
 
@@ -30,7 +30,7 @@ It opens one game at a time, and a **Game** list in its header switches between 
 |-------------|-------------------------------------------------|
 | Playtest | Play the open game in any of the three views, with tools for testing it, autosaves and recordings. It is the window this book has been describing. |
 | Maps | Paint tiles, walls and their heights, regions and wild places; make new maps, or fill one from a seeded generator of caves, islands or towns; choose where the player starts. |
-| Regions and reveal | Name and colour regions, choose the order their colours arrive in, tint the mist, and tune the curves from the chapter on waking places. |
+| Regions and reveal | Name and color regions, choose the order their colors arrive in, tint the mist, and tune the curves from the chapter on waking places. |
 | Creatures | The kinds of creature: hue, stats, starting moves and a picture of their own. |
 | Moves | Moves, their effects and the hue chart. |
 | Dialogue and events | Flags, tasks with their hints, events, and what people and signs say, and the whole story drawn as a graph of what sets what. |
@@ -40,7 +40,7 @@ It opens one game at a time, and a **Game** list in its header switches between 
 | Rules and Look | Set a game's rules (how far a player sees, the odds of attuning, the level cap, the size of the party, how hard foes hit), its difficulty presets, and how it presents itself: the size of each view's picture, the colors of its menus and the view a new game starts in. |
 | Export | Check a game, see how big its export is and what its credits will say, and write the export. |
 
-The one thing every maker learns is **designing for the reveal**. Art has to read in gray, in one colour and in full colour, because a player will see it in all three. Neighbouring regions need hues that stay apart even for someone who cannot tell colours apart easily, and the studio warns you when they do not. And deeds have to be paced so that colour stays a reward: a game in which everything is full colour from the first minute has thrown away its one big idea. The creator's handbook has a page on this, and it is the page to read before you draw anything.
+The one thing every maker learns is **designing for the reveal**. Art has to read in gray, in one color and in full color, because a player will see it in all three. Neighboring regions need hues that stay apart even for someone who cannot tell colors apart easily, and the studio warns you when they do not. And deeds have to be paced so that color stays a reward: a game in which everything is full color from the first minute has thrown away its one big idea. The creator's handbook has a page on this, and it is the page to read before you draw anything.
 
 ## Your first game
 
@@ -54,7 +54,7 @@ That makes `games/my-game/` with the maps, creatures, words and art copied acros
 
 The tutorial in the creator's handbook walks you from a blank project to a small game with one route, a few creatures and a beacon, and then exports it. After that a game can grow in any direction: more maps joined together, a resting place, tasks, people who battle on sight, a second language.
 
-You are free to do this. The whole repository, the games included, is under the {{LICENCE_NAME}}, which lets you copy a game, change it and share what you make, as long as the licence and its notice travel with it. An export and a desktop folder carry both for you.
+You are free to do this. The whole repository, the games included, is under the {{LICENCE_NAME}}, which lets you copy a game, change it and share what you make, as long as the license and its notice travel with it. An export and a desktop folder carry both for you.
 
 ## Sharing it
 

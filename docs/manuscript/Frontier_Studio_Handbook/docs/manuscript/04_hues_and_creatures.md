@@ -1,12 +1,12 @@
 # Creatures of the Hue Wheel {#sec:creatures}
 
-![Something low and gray in the sedge. Notice that it has an outline and a pair of eyes but no colour yet, while the creature at the traveller's heel is bright.](../../output/figures/fig_hb_vignette_sedge.png){#fig:hb_vignette_sedge width=100%}
+![Something low and gray in the sedge. Notice that it has an outline and a pair of eyes but no color yet, while the creature at the traveler's heel is bright.](../../output/figures/fig_hb_vignette_sedge.png){#fig:hb_vignette_sedge width=100%}
 
-*Past the last fence post the sedge comes up to your knees, and something in it moves against the wind. You stop, and the small creature that came with you goes still at your heel. A shape lifts its head above the reeds: a low, round, gray thing the colour of wet slate, with no face you can read. It does not look at you. It does not look like anything you have a name for. Teasel, behind you, speaks quietly. "Do not guess. Look until it has an outline, and then you can ask what it is."*
+*Past the last fence post the sedge comes up to your knees, and something in it moves against the wind. You stop, and the small creature that came with you goes still at your heel. A shape lifts its head above the reeds: a low, round, gray thing the color of wet slate, with no face you can read. It does not look at you. It does not look like anything you have a name for. Teasel, behind you, speaks quietly. "Do not guess. Look until it has an outline, and then you can ask what it is."*
 
-Creatures in a Frontier game carry a colour instead of an element. Which one has the advantage over which is decided by where their two colours sit on the wheel the world is painted with, so the chart you learn is the wheel you walk through. A plain gray creature has no colour at all and is even against everything. Most creatures look like that before you know them.
+Creatures in a Frontier game carry a color instead of an element. Which one has the advantage over which is decided by where their two colors sit on the wheel the world is painted with, so the chart you learn is the wheel you walk through. A plain gray creature has no color at all and is even against everything. Most creatures look like that before you know them.
 
-![The colour wheel, with the starter game's creatures on the ring at their hues, in degrees, and its regions as ticks on the inside; a creature with no hue sits in the centre. Notice that the creatures are spread all the way round the wheel, and that the gray one stands in the middle, on no side of anything.](../../output/figures/fig_hues.png){#fig:hues width=75%}
+![The color wheel, with the starter game's creatures on the ring at their hues, in degrees, and its regions as ticks on the inside; a creature with no hue sits in the center. Notice that the creatures are spread all the way round the wheel, and that the gray one stands in the middle, on no side of anything.](../../output/figures/fig_hues.png){#fig:hues width=75%}
 
 ## Meeting them
 
@@ -18,14 +18,14 @@ A creature is drawn as well as you know its kind, by the same rule as the ground
 
 - **Unmet.** You have never seen one. In a battle it appears as a gray shape with its name hidden behind question marks, and the game says only that something unknown appears.
 - **Seen.** You have met one. It begins at {{SEEN_VALUE}} on the scale from zero to one, and each further sighting adds {{SEEN_STEP}}, up to {{SEEN_CEILING}}. It is still gray, but clearing.
-- **Captured.** You have held one, which is to say you have attuned your lens to it. It stands at {{CAPTURED_VALUE}}, and has colour.
+- **Captured.** You have held one, which is to say you have attuned your lens to it. It stands at {{CAPTURED_VALUE}}, and has color.
 - **Mastered.** You have raised a captured kind to level {{MASTERY_LEVEL}}. It stands at {{MASTERED_VALUE}}, fully revealed.
 
 These only rise. There is a second guard, too: a creature on the map is shown at the lower of what you know of its kind and what you know of the ground it stands on, so even a mastered creature in unseen ground is a gray shape.
 
 One creature, shown at each level in turn, makes the ramp plain in [@fig:hb_unknown_creature].
 
-![One creature at each level of knowing. Notice how the gray blocks sharpen and then take their colour, and how the ramp underneath marks the same five places on the way from nothing to everything.](../../output/figures/fig_hb_unknown_creature.png){#fig:hb_unknown_creature width=100%}
+![One creature at each level of knowing. Notice how the gray blocks sharpen and then take their color, and how the ramp underneath marks the same five places on the way from nothing to everything.](../../output/figures/fig_hb_unknown_creature.png){#fig:hb_unknown_creature width=100%}
 
 ## What a creature is
 
@@ -35,7 +35,7 @@ A creature knows up to {{MAX_KNOWN_MOVES}} moves. Each kind may have a picture o
 
 ## The hue chart
 
-When a move hits, its hue is set against the hue of the creature it strikes, and the blow is multiplied by a number between {{EFFECTIVENESS_MIN}} and {{EFFECTIVENESS_MAX}}. The wheel does the work, with no list of types to memorise. A move is strongest against a creature whose hue lies a quarter of the wheel before its own, taking the degrees in the direction they count up on the wheel of [@fig:hues]. It is weakest against one a quarter of the wheel ahead. The same hue, and the opposite hue, sit between. If either the move or the creature has no hue, there is no advantage either way. Because the wheel is a circle, no hue beats everything. In a battle the game tells you: "A strong hit!" or "A weak hit."
+When a move hits, its hue is set against the hue of the creature it strikes, and the blow is multiplied by a number between {{EFFECTIVENESS_MIN}} and {{EFFECTIVENESS_MAX}}. The wheel does the work, with no list of types to memorize. A move is strongest against a creature whose hue lies a quarter of the wheel before its own, taking the degrees in the direction they count up on the wheel of [@fig:hues]. It is weakest against one a quarter of the wheel ahead. The same hue, and the opposite hue, sit between. If either the move or the creature has no hue, there is no advantage either way. Because the wheel is a circle, no hue beats everything. In a battle the game tells you: "A strong hit!" or "A weak hit."
 
 Drawn as a ring of friends, the chart looks like [@fig:hb_hue_wheel_friends]: each arrow points at the creature that the one it leaves hits hardest.
 
@@ -51,7 +51,7 @@ A creature that wins earns experience, and when enough builds up its level rises
 
 ## Changing form
 
-Some kinds of creature have a form they grow into, and it is not won in a fight. It is earned by looking. A creature changes when two things are true. It has reached the level its next form asks for, if the form asks for one. And you have grown attuned to a region of its own colour: enough of that region's ground has reached the stage the form asks for, from Sketch to Metallic, as the chapter on waking places described. A region counts as of a creature's colour when the two hues lie within {{HUE_REACH}} degrees of each other on the wheel, and a creature with no hue never changes, because there is no colour of its own to come to know.
+Some kinds of creature have a form they grow into, and it is not won in a fight. It is earned by looking. A creature changes when two things are true. It has reached the level its next form asks for, if the form asks for one. And you have grown attuned to a region of its own color: enough of that region's ground has reached the stage the form asks for, from Sketch to Metallic, as the chapter on waking places described. A region counts as of a creature's color when the two hues lie within {{HUE_REACH}} degrees of each other on the wheel, and a creature with no hue never changes, because there is no color of its own to come to know.
 
 So a creature changes because you have come to know the place it belongs to, not because it has fought more. Nothing needs pressing. The game looks whenever something that feeds the rule might have moved: when you leave a battle, when a place reaches a new stage, and when a deed lights up a region. The region that counts can be on any map of the game, not only the one under your feet.
 

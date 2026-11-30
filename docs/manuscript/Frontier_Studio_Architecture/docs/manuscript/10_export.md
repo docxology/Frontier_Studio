@@ -12,14 +12,14 @@ writes the page an exported game runs and only the engine modules reachable from
 the imports of the type-stripped code. Because the player layer may not import the studio or the app ([@sec:layers]), nothing from either can be reached: the layer
 rule is what keeps the studio out of a shipped game. The project file is copied byte for byte, with the folders the game needs: maps, art,
 string tables and any other folder the project names. Recordings stay behind, as does the game's own build folder. The
-licence and notice of the repository travel with every export and are named in its credits. Nothing records a time and the
+license and notice of the repository travel with every export and are named in its credits. Nothing records a time and the
 walks are sorted, so two exports of the same project are byte for byte identical, which the gate checks for every game and
 every skeleton by exporting each twice.
 
 \begin{definition}[Export]\label{def:export}
 The \emph{export} of a project is a folder of plain files: the page the player runs, the modules of \texttt{src/} that are
 reachable from the player's entry point by following imports of the type-stripped code, the project file copied byte for byte, the folders the
-project names (maps, art, string tables), the licence and notice, and the credits written from the provenance records. Recordings and the game's own
+project names (maps, art, string tables), the license and notice, and the credits written from the provenance records. Recordings and the game's own
 build folder stay behind. The files are written sorted and no time is recorded.
 \end{definition}
 
@@ -40,7 +40,7 @@ it stops with a sentence on any import it cannot resolve. **Held in** `tools/exp
 twice and requires the two to be identical and to hold no studio code, and by `tests/export.test.ts`. **Not shown:** that an export plays in a real browser
 ([@sec:evidence-gaps]).
 
-![What a game export, a desktop folder and the public site contain. Left, an export: the page, the modules of the layers the player reaches, the project and its folders, the licence and the credits, and no studio. Middle, a desktop folder made from an export: one page, the credits, three launchers and a small server. Right, the public site: a landing page, each game's export under its own path, the studio built statically with its own copy of the games, and the licence. Note that no export carries any of the studio, and that the site is the only one of the three that holds the studio, built as a separate page.](../../output/figures/fig_ar_export.png){#fig:ar_export width=100%}
+![What a game export, a desktop folder and the public site contain. Left, an export: the page, the modules of the layers the player reaches, the project and its folders, the license and the credits, and no studio. Middle, a desktop folder made from an export: one page, the credits, three launchers and a small server. Right, the public site: a landing page, each game's export under its own path, the studio built statically with its own copy of the games, and the license. Note that no export carries any of the studio, and that the site is the only one of the three that holds the studio, built as a separate page.](../../output/figures/fig_ar_export.png){#fig:ar_export width=100%}
 
 ## The exported player {#sec:player}
 
@@ -102,7 +102,7 @@ cannot read what a record says, so it rests on people to record generated art as
 A second tool turns an export into a folder a player can keep and open by double-click. Browsers will not load module files
 from a local file, so the packager joins the exported modules into one classic script inside one page and answers the
 player's requests for project, maps, strings and art from a table in the page. The folder holds that page, the credits, the
-licence and notice, one launcher for each of three operating-system families and a small static server in plain Node. It is
+license and notice, one launcher for each of three operating-system families and a small static server in plain Node. It is
 not an installer or a signed application; its launchers have not been run, and the packaged page has run only in Node
 against stand-ins for the browser ([@sec:limitations]).
 
@@ -111,7 +111,7 @@ against stand-ins for the browser ([@sec:limitations]).
 One command builds the whole workshop as plain static files that any web host serves, so that people can play from a link
 with nothing to install. The site has a landing page that lists every game under `games/` with a picture, a paragraph and
 what it shows, read from the game's own folder, and says how to play; each game's export under its own path, with its
-licence, notice and credits, and a strip that links back to all games; the studio, built statically with its own copy of
+license, notice and credits, and a strip that links back to all games; the studio, built statically with its own copy of
 the games so the game picker works; and the license in a paragraph. The landing page and the credits pages are plain HTML with inline styles and no
 script, font or outside request, and every link and fetched address is relative, so the site works from the root of a host
 and from a sub-path. Two builds are byte for byte the same.
