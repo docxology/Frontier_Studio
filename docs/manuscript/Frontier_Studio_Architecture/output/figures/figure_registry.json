@@ -39,7 +39,7 @@
     "label": "fig:hues",
     "filename": "fig_hues.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "The hue wheel with the starter project's species and region signature hues placed on it; achromatic species sit in the centre."
+    "alt_text": "The hue wheel with the starter project's species and region signature hues placed on it; achromatic species sit in the center."
   },
   {
     "label": "fig:ar_cover",
@@ -57,13 +57,13 @@
     "label": "fig:ar_plate2",
     "filename": "fig_ar_plate2.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "Plate 2, the reveal contract on one page: the five ramps of reveal() on one exploration axis with the stage starts and the sight cap, real top-down tiles at twenty-one exploration values, the four lines of the colour function, and the invariants as checks run when the page is drawn."
+    "alt_text": "Plate 2, the reveal contract on one page: the five ramps of reveal() on one exploration axis with the stage starts and the sight cap, real top-down tiles at twenty-one exploration values, the four lines of the color function, and the invariants as checks run when the page is drawn."
   },
   {
     "label": "fig:ar_plate3",
     "filename": "fig_ar_plate3.png",
     "generated_by": "tools/manuscripts/figures.mjs",
-    "alt_text": "Plate 3, one state, three views, three games: each shipped game drawn by the top-down, chase and first-person views from one state at a radial reveal, with plan and elevation insets of each camera, the parity guarantee and the frame sizes."
+    "alt_text": "Plate 3, one state, three views, four games: each shipped game drawn by the top-down, chase and first-person views from one state at a radial reveal, with plan and elevation insets of each camera, the parity guarantee and the frame sizes."
   },
   {
     "label": "fig:ar_bands",

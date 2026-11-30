@@ -51,7 +51,7 @@ package is needed. Margins are narrow and the leading is loose.
 \setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
 \setsansfont{texgyrebonum}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
 
-% Headings in the display face and a warm colour, with room above them. No drop caps.
+% Headings in the display face and a warm color, with room above them. No drop caps.
 \makeatletter
 \renewcommand\section{\@startsection{section}{1}{\z@}{-4ex \@plus -1ex \@minus -.2ex}{2.4ex \@plus .2ex}{\sffamily\Large\bfseries\color{ember}}}
 \renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-3ex \@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}{\sffamily\large\bfseries\color{moss}}}

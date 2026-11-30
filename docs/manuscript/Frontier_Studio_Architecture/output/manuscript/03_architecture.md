@@ -7,7 +7,7 @@ plain data. Each claim says which file enforces it and what the check does not s
 ## The shape of a frame and a step {#sec:shape}
 
 A project is loaded into a game state. Input becomes an intent. The simulation advances the state in fixed steps and
-appends events to a queue. A view draws the state into a pixel frame, passing every colour through the reveal. Interface
+appends events to a queue. A view draws the state into a pixel frame, passing every color through the reveal. Interface
 layers draw over the finished frame, and sound and the stage-change pulses listen to the events. The studio wraps this loop
 with editors that change the project, and the loop reboots from the new project value ([@fig:frame]).
 
@@ -15,33 +15,34 @@ Three properties carry the paper. Everything a player changes is plain data, so 
 view is a function from that state to a frame, so it cannot reach into the step. And exploration is written only by the
 simulation.
 
-![The path of a frame and a step. Each box on the left reads from the one above it; the one writer, the step, has the orange outline. The boxes on the right are what meets the path: a recording replaces input, events leave the step for sound and pulses, a project boots the state, the reveal supplies every colour, and a frame digest compares pictures.](../../output/figures/fig_frame.png){#fig:frame width=80%}
+![The path of a frame and a step. Each box on the left reads from the one above it; the one writer, the step, has the orange outline. The boxes on the right are what meets the path: a recording replaces input, events leave the step for sound and pulses, a project boots the state, the reveal supplies every color, and a frame digest compares pictures.](../../output/figures/fig_frame.png){#fig:frame width=80%}
 
 ## Layers and their import rules {#sec:layers}
 
-The source under `src/` is 177 files, about 29330 lines, in 17 layers, one for each
+The source under `src/` is 228 files, about 39615 lines, in 18 layers, one for each
 folder. The layers and the imports each may make are the data of one table, and the claim about structure is a claim about
 that table ([@tbl:layers]; [@fig:layers]).
 
 | Layer | Files | May import | Headless | Holds |
 |----------|------|------------------------------------|---------|---------------------------------------|
-| `core` | 5 | nothing | yes | maths, randomness, colour |
+| `core` | 7 | nothing | yes | maths, randomness, color |
 | `reveal` | 8 | `core` | yes | the reveal contract |
-| `world` | 17 | `core`, `reveal` | yes | tiles, maps, exploration, sight |
-| `rules` | 9 | `core` | yes | creature, battle and growth rules |
-| `content` | 9 | `core`, `rules` | yes | project and map formats |
-| `sim` | 23 | `core`, `reveal`, `world`, `rules`, `content` | yes | state, step, scripts, replay |
-| `render` | 27 | `core`, `reveal`, `world`, `sim` | yes | frames, the three views |
-| `ui` | 14 | `core`, `reveal`, `sim`, `render` | yes | menus, dialogue, battle screen |
+| `world` | 20 | `core`, `reveal` | yes | tiles, maps, exploration, sight |
+| `rules` | 10 | `core` | yes | creature, battle and growth rules |
+| `content` | 11 | `core`, `rules` | yes | project and map formats |
+| `sim` | 25 | `core`, `reveal`, `world`, `rules`, `content` | yes | state, step, scripts, replay |
+| `render` | 30 | `core`, `reveal`, `world`, `sim` | yes | frames, the three views |
+| `gl` | 6 | `core`, `reveal`, `world`, `sim`, `render` | yes | an opt-in GPU drawing of the top-down ground |
+| `ui` | 20 | `core`, `reveal`, `sim`, `render` | yes | menus, dialogue, battle screen |
 | `input` | 7 | `sim` | no | devices into intents |
 | `settings` | 1 | `core`, `content`, `sim`, `render`, `input` | yes | the shared settings store |
-| `audio` | 6 | `core`, `reveal`, `world`, `sim` | no | sound as data, an engine |
-| `runtime` | 3 | `core`, `reveal`, `world`, `rules`, `content`, `sim` | yes | booting, saved games |
+| `audio` | 7 | `core`, `reveal`, `world`, `sim` | no | sound as data, an engine |
+| `runtime` | 4 | `core`, `reveal`, `world`, `rules`, `content`, `sim` | yes | booting, saved games |
 | `engine` | 1 | `core`, `reveal`, `world`, `rules`, `content`, `sim`, `render`, `runtime` | yes | the surface for outside programs |
 | `web` | 2 | `core`, `world`, `content`, `runtime` | no | loading and codecs |
-| `player` | 5 | every layer but `studio` and `app` | no | the exported game's page |
-| `studio` | 36 | every layer but `player` and `app` | no | the workshops |
-| `app` | 4 | every layer but `player` | no | the studio's page |
+| `player` | 7 | every layer but `studio` and `app` | no | the exported game's page |
+| `studio` | 56 | every layer but `player` and `app` | no | the workshops |
+| `app` | 6 | every layer but `player` | no | the studio's page |
 
 : The layers of `src/`, their size in files, the layers each may import, and whether each is headless. {#tbl:layers}
 
@@ -50,8 +51,8 @@ The same table is drawn as a diagram, with every arrow that another path already
 ![The layers and the imports each may make, drawn from the rule the gate enforces. An arrow points from a layer to a layer it may import from, and an arrow that another path already implies is left out. Note that every path leads down to `core`, and that the orange layers, which may use the browser, lie on the outer right-hand side.](../../output/figures/fig_layers.png){#fig:layers width=100%}
 
 \begin{definition}[Layers and the import order]\label{def:layers}
-Let \(L\) be the set of the 17 folders of \texttt{src/} listed in \texttt{tools/boundaries.mjs}. For a layer
-\(\ell \in L\) let \(\operatorname{imp}(\ell) \subseteq L\) be the layers it may import; the table has 87 pairs
+Let \(L\) be the set of the 18 folders of \texttt{src/} listed in \texttt{tools/boundaries.mjs}. For a layer
+\(\ell \in L\) let \(\operatorname{imp}(\ell) \subseteq L\) be the layers it may import; the table has 96 pairs
 \(\ell \to k\) with \(k \in \operatorname{imp}(\ell)\). A file of layer \(\ell\) \emph{keeps the import rule} when each relative
 import in it names a file of layer \(\ell\) itself or of a layer in \(\operatorname{imp}(\ell)\), names the file with the
 \texttt{.ts} ending, and no import names a package. Write \(k \preceq \ell\) when \(k = \ell\) or a chain
@@ -61,7 +62,7 @@ import in it names a file of layer \(\ell\) itself or of a layer in \(\operatorn
 \begin{proposition}[The layers are partially ordered]\label{prop:layer-order}
 The relation \(\to\) has no cycle, so \(\preceq\) is a partial order on \(L\). The layer \texttt{core} is its least element. The
 maximal elements are 3 layers, \texttt{engine}, \texttt{player} and \texttt{app}. The order is not the
-relation: \(\to\) is not transitive, and 18 pairs \(k \prec \ell\) are not direct imports. For example
+relation: \(\to\) is not transitive, and 20 pairs \(k \prec \ell\) are not direct imports. For example
 \texttt{ui} may import \texttt{sim} and \texttt{render} but not \texttt{world}, which lies below it through
 \texttt{sim}.
 \end{proposition}
@@ -81,7 +82,7 @@ depend on a layer above it: the reveal, which decides every picture, lies below 
 page, and cannot come to depend on one. The same order is what keeps the studio out of a shipped game (\propref{prop:export}).
 
 \begin{invariant}[Headless layers name no browser global]\label{inv:headless}
-Of the layers, 11 are headless: after comments are removed, no file of a headless layer names
+Of the layers, 12 are headless: after comments are removed, no file of a headless layer names
 \texttt{document}, \texttt{window}, \texttt{navigator}, \texttt{localStorage}, \texttt{requestAnimationFrame} or a type
 whose name begins with \texttt{HTML} and ends in \texttt{Element}. The other 6 layers may touch the page.
 \end{invariant}
@@ -92,19 +93,22 @@ headless layer runs in Node is therefore shown by the tests that load and run it
 invariant alone.
 
 \begin{proposition}[What the gate decides]\label{prop:gate}
-Let \(M(f)\) be the set of specifiers that the gate's import pattern matches in file \(f\): imports and re-exports whose
-\texttt{from} clause is on the line of the keyword, and dynamic imports with a literal specifier. The \texttt{layers} check of
-\texttt{tools/check.mjs} reports no problem if and only if every file under \texttt{src/} lies in a listed layer, every
-specifier in every \(M(f)\) is relative, ends in \texttt{.ts} and respects \defref{def:layers}, and every file of a headless layer
-satisfies \invref{inv:headless}.
+Let \(M(f)\) be the set of specifiers that the gate's import reader finds in file \(f\): every import and re-export, on one line
+or over many, every import of a module for its effects, and every dynamic import with a literal specifier. The \texttt{layers}
+check of \texttt{tools/check.mjs} reports no problem if and only if every file under \texttt{src/} lies in a listed layer, no
+dynamic import has a specifier that is not a literal, every specifier in every \(M(f)\) is relative, ends in \texttt{.ts} and
+respects \defref{def:layers}, and every file of a headless layer satisfies \invref{inv:headless}.
 \end{proposition}
 
-The statement is exactly as strong as the pattern. Of the 896 import and re-export statements of the tree,
-9 spread their list over several lines and put the \texttt{from} clause on a later one; the pattern does not match
-them. A stricter scan written for this paper, which reads those too, finds no violation among them, so the rule holds of the
-whole tree now. The gate would not notice a new multi-line import that broke it, and the exporter, which follows imports to find
-the files a game needs, reads the same single-line shape; the convention that keeps both sound is a comment at the top of the
-file that most needs it, and no check holds it.
+The statement is exactly as strong as the reader. The gate and the exporter, which follows imports to find the files a game
+needs, share one reader, a small tokenizer in `tools/imports.mjs` that skips comments, strings and templates and does not
+mistake a property named `import` for a statement. The tree has 1231 import and re-export statements, and the
+gate reads every one of them wherever its clause falls. **Held in** `tools/boundaries.mjs` and `tools/imports.mjs`. **Checked
+by** `tests/layers.test.ts`, which compares the reader with the imports that TypeScript's own pre-processor finds in every file
+of `src/` and `tests/`, and which shows that a forbidden import, a forbidden re-export, an outside package, a missing ending and
+a dynamic import with no literal file each fail the gate, split over lines or not. **Not shown:** that the tokenizer is a parser.
+It would mistake a regular expression it took for division, and the comparison with TypeScript holds only for the files that
+exist; and a file read at run time by a computed path, with no import, is outside the reader.
 
 The rule is a decision about what each layer may know, in the sense of Parnas [@parnas1972]. The reveal imports only the
 base, so the contract that decides every picture cannot depend on a map or a view; the rules layer imports only the base, so
@@ -113,7 +117,9 @@ world, so the limits on wall height that a map file may state are written in bot
 Because the headless layers run in Node, tests can draw all three views and compare pixels. Two layers exist for reuse.
 The `engine` layer is one file of re-exports that nothing under `src/` imports: a program of its own boots a game, steps it,
 draws it with any of the three views and replays it through that one module, and a test requires every export to be listed
-in the composing guide and every example in it to run. The `settings` layer is the one store that the studio page and the exported player share;
+in the composing guide and every example in it to run. The same module can be joined, type-stripped and unminified, into one
+importable file with one declaration file, built the same bytes twice, and a generated reference lists every export with its
+signature and whether it is stable or experimental; the gate fails when the reference differs from what the module says. The `settings` layer is the one store that the studio page and the exported player share;
 settings are presentation only, so they never enter the state, a save or a digest, with the single exception of turn speed,
 which scales the turn in the intent before the step.
 
@@ -138,15 +144,21 @@ A game is a project: plain JSON in a game folder ([@sec:games]). It carries a fo
 identifier and a name; the identifier is stored in recordings and the seed of the project's encounter rolls is a hash of it. The
 other fields are these, and [@fig:ar_project] shows them as the folder a game is.
 
-- **World and maps.** Authored, a list of map names with a start tile, or generated, a named generator with a seed. A map
+- **World and maps.** Authored, a list of map names with a start tile, or generated, a named generator (one of 4) with a seed. A map
   file has its own version, currently 1, with run-length coded layers named ground, objects, collision,
   regions and encounters, and entities, warps and optional heights.
-- **Regions and tilesets.** A map file lists its regions, each a name and a signature hue in degrees with an optional colour
-  order, mist tint and sky ([@sec:regions]). A tileset is tile kinds with flags for solid, wall, roofed and tall, optionally
+- **Regions and tilesets.** A map file lists its regions, each a name and a signature hue in degrees with an optional color
+  order, mist tint, sky and music ([@sec:regions]). A tileset is tile kinds with flags for solid, wall, roofed and tall, optionally
   bound to a drawn atlas.
-- **Rules, story and reveal.** Species, moves, items of 4 kinds, encounter tables and a starting party
+- **Rules, story and reveal.** Species, each with an optional sprite, moves, items of 4 kinds, encounter tables and a starting party
   ([@sec:simulation]); flags, counters, tasks and events with scripts ([@sec:story]); an optional tuning
   ([@sec:tuning]); and the languages that have string tables.
+- **Rules as data, difficulty and presentation.** An optional `rules` block sets any of the 8 rules a game may tune
+  (how far the player sees and how far a beacon reaches, the odds of an attunement, the level cap, the size of the party, the
+  experience curve, how hard the foe hits and how much a win gives), each with a validated range, and a list of at most
+  6 named difficulty presets that change those that are safe to change in the middle of a game. An optional
+  `presentation` block sets the frame size of each view, the colors of the menus and the dialogue, and the view a new game
+  starts in. A game that sets none of it plays and draws as it always did.
 
 ![A game is a folder. Left, the files of the starter game as they are on disk: the project, its maps, string tables, art with its provenance record, and recordings. Right, what booting does with them, in order: migrate, validate, check strings, check the reveal tuning, load the world. Note that the studio, the command line and the export all open the same folder, and that a problem stops the boot at the stage that found it.](../../output/figures/fig_ar_project.png){#fig:ar_project width=100%}
 
@@ -171,7 +183,7 @@ left untouched (`tests/project.test.ts`). They do not show that `validateProject
 value. A value that is not an object gets a problem, and the tests exercise malformed projects of many shapes, but nothing
 fuzzes the validator, so totality is a design aim that the tests support and do not establish. A reader who needs the problems
 of two stages at once must fix the first and boot again. An older format is migrated as it is opened. A saved game and a recording
-each carry a version, currently 1 and 2. The starter project, the one the figures draw, is
+each carry a version, currently 1 and 4. The starter project, the one the figures draw, is
 6 maps joined by warps, 9 regions, 12 species and 12 moves.
 
 ## Games and skeletons {#sec:games}
@@ -184,23 +196,26 @@ reads those, and an export carries none of them. The studio opens whichever game
 is a setting at the repository root; every tool takes a game as an identifier or a folder, through one resolver. A test
 requires that nothing under `src/` and no tool names a game.
 
-Two skeletons under `templates/`, `blank` and `first-route`, are only ever copied: the command that makes a game from a
+3 skeletons under `templates/`, `blank`, `first-route` and `no-battles`, are only ever copied: the command that makes a game from a
 skeleton or forks another game writes the new folder only when its project validates. `frontier coverage` reads a game
-folder and lists the 168 features of the format as used or unused, with where the first use is; the list is
+folder and lists the 172 features of the format as used or unused, with where the first use is; the list is
 derived from the schema, the step definitions and the runtime enumerations of entity and deed kinds, so it follows the format
-without a hand-kept table. The 3 games that ship are chosen to demonstrate different things ([@tbl:games]).
+without a hand-kept table. The 4 games that ship are chosen to demonstrate different things ([@tbl:games]).
 
 | Game | Maps | Species | Tasks | Languages | Features |
 |------------|--------|----------|--------|------------|-----------|
-| `starter` | 6 | 12 | 8 | 2 | 121 |
-| `saltwrack` | 3 | 6 | 3 | 2 | 93 |
-| `tickwood` | 5 | 12 | 7 | 3 | 166 |
+| `starter` | 6 | 12 | 8 | 2 | 122 |
+| `saltwrack` | 3 | 6 | 3 | 2 | 94 |
+| `tickwood` | 5 | 12 | 7 | 3 | 170 |
+| `cairnpost` | 3 | 0 | 3 | 2 | 70 |
 
-: The games that ship, counted from their folders. Languages include the default; features are of the 168 that the coverage command lists. {#tbl:games}
+: The games that ship, counted from their folders. Languages include the default; features are of the 172 that the coverage command lists. {#tbl:games}
 
 The starter is the long worked example, generated from a description kept beside it, and is the default game. Saltwrack is the
 short game written by hand with no build step; it touches each core system once and is the one to fork first. Tickwood is the
-feature showcase, with its own tileset art.
+feature showcase, with its own tileset art. Cairnpost has no battles: its species and moves are empty lists, it has no encounter
+and no challenger, and its verbs are walking, reading, delivering, striking and lighting. It shows that the reveal and the three
+views carry a game that is not a creature-collecting adventure, and it needed no change to the engine.
 
 Tickwood is where the three views meet the content: each of its shrines keeps its answer where only one view can read
 it, and the game's own checks hold that claim against the data, for instance that a first-person eye cannot see a rail that

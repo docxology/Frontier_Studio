@@ -2,13 +2,13 @@
 
 ![A shelf of curios, each with its label. Notice the creature on the lower shelf, shown four ways: unmet, seen, captured and mastered.](../../output/figures/fig_hb_vignette_shelf.png){#fig:hb_vignette_shelf width=100%}
 
-**Achromatic.** Having no hue. A creature or move with no colour gains and loses nothing by the hue chart.
+**Achromatic.** Having no hue. A creature or move with no color gains and loses nothing by the hue chart.
 
 **Attune.** To bring a wild creature into your lens in a battle, so that it comes with you.
 
 **Attunement.** How much of a region you know: the share of its tiles at Mono or later, shown as the percentage beside its name, with a bar of the stages.
 
-**Bag.** What you carry, with a count for each kind of item. In the Playtest it is a screen of the pause menu, and in a battle it is a row of the battle menu.
+**Bag.** What you carry, with a count for each kind of item. It is a screen of the pause menu, and in a battle it is a row of the battle menu.
 
 ![A lantern in the dark, and the moths that find it.](../../output/figures/fig_hb_spot_lantern_moth.png){#fig:hb_spot_lantern_moth width=60%}
 
@@ -16,7 +16,7 @@
 
 **Challenger.** A person who battles on sight, along the line they are facing.
 
-**Change of form.** A creature growing into another kind once it has reached the level that kind asks for and you have grown attuned to a region of its own colour. It keeps its level, its experience, its private bonus and the moves it knew.
+**Change of form.** A creature growing into another kind once it has reached the level that kind asks for and you have grown attuned to a region of its own color. It keeps its level, its experience, its private bonus and the moves it knew.
 
 **Chase view.** The view from a camera behind and above you, so that you are in the picture. It is steered like first person.
 
@@ -27,6 +27,8 @@
 **Corner map.** The small map in the upper left of the heads-up display, with north at the top. Tiles you do not know are a gray stipple.
 
 **Deed.** Something you did that the game counts as knowing a place: standing on a beacon, attuning a kind of creature for the first time, or finishing a region's task.
+
+**Difficulty.** A named preset, offered in Settings by a game that has some, that changes a few of the rules: how hard foes hit, how much a win gives, how far you see and how easily a creature is attuned.
 
 **Drawer.** The panel of the studio window, opened from its Settings button, that holds the comfort choices, the language, the volume and the keys.
 
@@ -42,25 +44,29 @@
 
 **Force, guard, pace, vigor.** A creature's 4 stats. Force gives a strike its power, guard turns a blow aside, pace decides who moves first and powers a surge, and vigor is how much it can take.
 
-**Fork.** A copy of a game that you rename and change, as the licence allows.
+**Fork.** A copy of a game that you rename and change, as the license allows.
 
-**From a link.** How a published game is played: as a page in a browser, with a start card, touch controls and a Settings screen, and with no heads-up display and no saved games.
+**From a link.** How a published game is played: as a page in a browser, with a start card, touch controls, a pause menu, a Settings screen and a saved game of its own.
 
 **Head bob.** A slight lift and fall of the horizon with each step in first person. It is off unless you turn it on.
 
-**Heads-up display.** The compass, corner map, region name and bar, and, in first person, the lens and the reticle. The Playtest draws it; a game played from a link does not.
+**Heads-up display.** The compass, corner map, region name and bar, and, in first person, the lens and the reticle, with the prompt. Both places draw it, and a game played from a link can put the prompt and the ground display away in Settings.
 
 **Hearth.** A place a maker has made for resting. Using one heals your party and makes it your rest point.
 
-**High contrast.** A choice, taken from your system, that thins the mist at every stage.
+**High contrast.** A choice, starting from your system's, that thins the mist at every stage.
 
-**Hue.** A colour as a place on the wheel, in degrees. The **hue chart** is that wheel used as the rule for strong and weak hits.
+**Hints.** The short lines a game played from a link shows in your first minute, each once: how to walk, how to see the other views, what you can use and the pause menu. Settings shows them again.
+
+**Hue.** A color as a place on the wheel, in degrees. The **hue chart** is that wheel used as the rule for strong and weak hits.
 
 **Index.** The list of every kind of creature, gray until met.
 
-**Interact.** To act on what you are facing: read, talk, take, open or look. The key is F, a pad's bottom button, or OK.
+**Interact.** To act on what you are facing: read, talk, take, open, close or look. The key is F, a pad's bottom button, or OK.
 
 **Item.** Something you carry. There are 4 kinds: a tonic mends vigor, a whetstone raises a stat for one battle, a lens filter improves your next attempt to attune, and a key is a thing the story looks for.
+
+**Journal.** The pause menu's list of the game's tasks, the open ones first, each with a hint when the game's maker has written one.
 
 **Knowledge of a kind.** How well you know a kind of creature: **unmet**, **seen**, **captured** or **mastered**. It only rises and decides how clearly the creature is drawn.
 
@@ -74,7 +80,7 @@
 
 **Party and store.** The creatures you carry, in an order you choose, and the place where more wait when the party is full.
 
-**Pause menu.** What Tab or P, a pad's Start or the touch Menu button opens. In the Playtest it holds the party, bag and index; in a game played from a link it holds Settings and Resume.
+**Pause menu.** What Tab or P, a pad's Start or the touch Menu button opens. It holds the party, bag, index, journal, storage, saving and settings, and a way back to the game.
 
 **Playtest.** The studio's window for playing a game, with every screen and tool.
 
@@ -88,7 +94,7 @@
 
 **Reduced motion.** A choice, starting from your system's, that stills the drifting mist and turns moves and pulses into gentle fades.
 
-**Region.** A named part of a map with its own signature colour.
+**Region.** A named part of a map with its own signature color.
 
 **Rest point.** Where you come back to after losing a battle: the last place you rested or, at first, where you began.
 
@@ -98,17 +104,19 @@
 
 **Scramble.** The last-resort strike of a creature with no uses left in any move.
 
-**Settings.** The choices that belong to you: the view at start, comfort, stage marks, language, volume and, in the studio, the keys.
+**Settings.** The choices that belong to you: the view at start, comfort, stage marks, contrast, what is laid over the picture, the keys, the difficulty when the game has presets, language and volume.
 
 **Sight.** Looking. It raises the ground around you up to the Mono stage and no further.
 
 **Sprint.** Walking faster while Shift is held, or while the touch pad is pushed to its edge.
 
-**Stage.** One of the 5 named degrees of knowing a place: **Unseen** (coarse, misted, gray), **Sketch** (sharper, nearly gray), **Mono** (full detail and one colour), **Spectrum** (the other colours open) and **Metallic** (full colour with a moving sheen).
+**Stage.** One of the 5 named degrees of knowing a place: **Unseen** (coarse, misted, gray), **Sketch** (sharper, nearly gray), **Mono** (full detail and one color), **Spectrum** (the other colors open) and **Metallic** (full color with a moving sheen).
 
-**Stage marks.** An optional pattern, different for each stage, that lets you read how well a place is known without colour.
+**Stage marks.** An optional pattern, different for each stage, that lets you read how well a place is known without color.
 
-**Start card.** The card a game played from a link shows before anything moves: "Tap or press any key to start". It comes back, asking you to continue, after the page was hidden.
+**Start card.** The card a game played from a link shows before anything moves: "Tap or press any key to start", or, when you have a saved game, an offer to continue it beside a New game button. It comes back, asking you to continue, after the page was hidden.
+
+**Storage.** The pause menu's page for the store: leave a member of the party there, or bring a stored creature back.
 
 **Studio.** The workshop for making these games. It is a web page with a set of workshops around a live game.
 

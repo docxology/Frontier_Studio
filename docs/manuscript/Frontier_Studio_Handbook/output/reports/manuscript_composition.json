@@ -1,94 +1,94 @@
 {
   "algorithm": "shared-combined-markdown-v1",
-  "binding_sha256": "9170233d61ccf016be993b064122b12381c98a7c1b6f020902859f7a9915c628",
+  "binding_sha256": "bc0812c3d4cb2214013c98e34931061a5b5d30ae8bfe2d1e2fb600cc2d44ab8a",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "9836b631780743a15a39045f30b91a67ad880dfefed61f3a2989b633b5ae3ed0",
-  "combined_size_bytes": 89957,
+  "combined_sha256": "c0ee60587b12862c68a74df1d8f3e2dfba1be182be636213129349293e9a4dec",
+  "combined_size_bytes": 102955,
   "input_root_kind": "hydrated",
   "ordered_inputs": [
     {
       "ordinal": 1,
       "path": "output/manuscript/00_preface.md",
-      "sha256": "38e2ff49f3c2e1dddcd03e574030cfda99d431c8d097edf3a6b94e1f7156e48d",
-      "size_bytes": 7396
+      "sha256": "86e185432c4768df141e2507e3dafb7f1312cdc6b26c8feccc424bbb4f0f26c7",
+      "size_bytes": 8719
     },
     {
       "ordinal": 2,
       "path": "output/manuscript/01_the_fog.md",
-      "sha256": "ecf82db49ef56cd8cde6ad80b85864b1472ee55335913868b623c256368b2b1a",
-      "size_bytes": 3347
+      "sha256": "1d534700af297a298f42c083b98f1a414d577ceb673b73bf1695c2e0f511dc60",
+      "size_bytes": 3423
     },
     {
       "ordinal": 3,
       "path": "output/manuscript/02_three_ways_of_seeing.md",
-      "sha256": "5c74b597a10735cdf4938ca15e0baca23d8e9a2b2fd0f667306e60713a2c5666",
-      "size_bytes": 7828
+      "sha256": "c59aa89837fdd486d3da9932ae60f67134f107efa305db5e7a956f8d3f67f14c",
+      "size_bytes": 8942
     },
     {
       "ordinal": 4,
       "path": "output/manuscript/03_five_stages.md",
-      "sha256": "9be7f6577df1b1c23743e1ee2a88ef3da5ee5990caa98025dcca0f28539cbb05",
-      "size_bytes": 6251
+      "sha256": "d2a71ddb7ed021c54176ce7f4a2609340e56550b23d5d35023d36085fd5a9366",
+      "size_bytes": 6223
     },
     {
       "ordinal": 5,
       "path": "output/manuscript/04_hues_and_creatures.md",
-      "sha256": "17aa6c2c457c193d47193b3a6d704af95258f35ee58920dbfd87885ecc617e68",
-      "size_bytes": 8514
+      "sha256": "9de390e5ea63007dac7597a75d9c2714f1c77bd92c7806cc3015767bd76467ca",
+      "size_bytes": 9165
     },
     {
       "ordinal": 6,
       "path": "output/manuscript/05_a_battle.md",
-      "sha256": "86ca7c77f97c5471fa65b337ba25d979e8de698e2b335491d253f35e1b360851",
-      "size_bytes": 6826
+      "sha256": "c0c381a1a2bd8a5279e4815d78006d6ef9b4bf813bc601e764af1d3b7650a1e5",
+      "size_bytes": 7255
     },
     {
       "ordinal": 7,
       "path": "output/manuscript/06_people_on_the_road.md",
-      "sha256": "138bacf4c36c904d8e8fed87186161cf869b4d7f4e379891af0b45901ffae44f",
-      "size_bytes": 5176
+      "sha256": "e19e1bbfc16eea72829a4ffaf3e46fceb48d6aae3fd8f95005002a47afd87cd7",
+      "size_bytes": 5719
     },
     {
       "ordinal": 8,
       "path": "output/manuscript/07_things_you_carry.md",
-      "sha256": "6dd687f16a900a3264d94d204901fc73403fea05c6eb65f37c84b7a714f2cd39",
-      "size_bytes": 4265
+      "sha256": "c9fb68b1d668cc687e4fe8c1ccd74b01fed7a7114563073e679615d532fbb6a7",
+      "size_bytes": 4559
     },
     {
       "ordinal": 9,
       "path": "output/manuscript/08_reading_the_screen.md",
-      "sha256": "11a96b3a36f264f4094c23d3fe86800d763d0ced0cd0c3c34ea374b2a3334084",
-      "size_bytes": 8085
+      "sha256": "8ccab9163bca094b92b6bdaf4d45db43492df1bc4d1938118616a6e67e18f1e9",
+      "size_bytes": 9857
     },
     {
       "ordinal": 10,
       "path": "output/manuscript/09_controls.md",
-      "sha256": "8eb8ceb28f9711199ca8e8543698c25448ba9d6c9b998d549f0f79f16f9134e5",
-      "size_bytes": 4776
+      "sha256": "1f2af8e5e6132fe33706e2c38dfe14528bb5b6954392df3f2c878e12ac7ff4b8",
+      "size_bytes": 5448
     },
     {
       "ordinal": 11,
       "path": "output/manuscript/10_playing_comfortably.md",
-      "sha256": "d5b2d1e909908549affb7b966ec5e5643bca3b645b9292a759b9116d959629cc",
-      "size_bytes": 7706
+      "sha256": "f827ce2fa583d4ebebe387ec7586476e71433327f9117a45aa954e81af457eac",
+      "size_bytes": 10143
     },
     {
       "ordinal": 12,
       "path": "output/manuscript/11_saving_and_returning.md",
-      "sha256": "440d83f91995fbacd6e768c0bf8d20200ebddc883dfea38490a175e8eb51c9d5",
-      "size_bytes": 4512
+      "sha256": "dbacbd16558aeb1a591f54889077c9faf2eb4373a66f0910b6d1e89f075e454a",
+      "size_bytes": 5276
     },
     {
       "ordinal": 13,
       "path": "output/manuscript/12_your_own_frontier.md",
-      "sha256": "6549d2494a2aab80bd9967f141f1190f8b3d7af162f4654f8846edb844309f73",
-      "size_bytes": 7524
+      "sha256": "fbbe273461c7e5817a3dc88f65ccf84a90f1ca0efcb39ae706d0931e2d29c7b7",
+      "size_bytes": 9633
     },
     {
       "ordinal": 14,
       "path": "output/manuscript/13_glossary.md",
-      "sha256": "0f80df3da909823271f2b6489aec1148699627bb1d3f27da53c6e62bacbb8382",
-      "size_bytes": 7640
+      "sha256": "4a5f2735f7f6664c8d9280533b5104d35adf7578745e45881c714dc4f102840e",
+      "size_bytes": 8482
     },
     {
       "ordinal": 15,
@@ -97,7 +97,7 @@
       "size_bytes": 31
     }
   ],
-  "ordered_inputs_sha256": "52cee0f772f0141f095ba52fc004be85001f3ad2683faa65e5d60e2b3a3b263f",
+  "ordered_inputs_sha256": "0f5f07f6c20dae492a135868228b5cf38494cf40dfef9037052b56d6c2215527",
   "project": "working/Frontier_Studio_Handbook",
   "schema_version": "template-manuscript-composition-v1"
 }
