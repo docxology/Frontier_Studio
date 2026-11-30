@@ -158,7 +158,7 @@ function figureFrame() {
     ['recording', 'intents and a digest', 'replay', true],
     ['events', 'sound and pulses read', 'queues', false],
     ['project', 'validated plain JSON', 'boots', true],
-    ['reveal()', 'one ramp for colour', 'colour', true],
+    ['reveal()', 'one ramp for color', 'colour', true],
     ['digest', 'golden frames compare', 'hash', false],
   ];
   const lx = left;

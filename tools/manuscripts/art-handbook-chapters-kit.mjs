@@ -52,7 +52,7 @@ export function grid(rows, legend) {
       const ch = row[x];
       if (ch === '.' || ch === ' ') continue;
       const c = legend[ch];
-      if (c === undefined) throw new Error(`grid: no colour for '${ch}'`);
+      if (c === undefined) throw new Error(`grid: no color for '${ch}'`);
       cells[y * w + x] = typeof c === 'string' ? hex(c) : c;
     }
   });

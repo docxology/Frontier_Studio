@@ -113,12 +113,12 @@ function colour() {
   const yB = 480;
 
   const steps = [
-    [0, yA, 'blue', '1  sample', ['the texture colour at the point, coordinates snapped to the texel count tau; while detail changes, the two nearest levels are mixed']],
+    [0, yA, 'blue', '1  sample', ['the texture color at the point, coordinates snapped to the texel count tau; while detail changes, the two nearest levels are mixed']],
     [1, yA, 'green', '2  hue window', ["h' = h_s + clamp(delta(h, h_s), -eta/2, eta/2)", 'the source hue is drawn toward the signature hue until it lies within half the open span']],
     [2, yA, 'orange', '3  saturation', [`s' = max(s, f) * sigma`, `f = ${tint} * (1 - eta / ${reveal(1).hueSpan})`, 'while few hues are open, grays take the signature hue']],
     [2, yB, 'purple', '4  lightness and glint', [`L' = 1/2 + (L - 1/2)(1 + ${contrast} M) + ${glint} M q^2`, 'L is lightness; clamped to zero and one; the glint only adds light', 'then back to red, green and blue']],
     [1, yB, 'blue', '5  mist', [`u' = u + (g - u) * clamp(${weight} mu + x, 0, 1)`, `g is the mist gray, ${gray} in each channel`, 'x is the view\'s own veil: distance, drifting noise']],
-    [0, yB, 'green', '6  pixel', ['the colour written to the frame', 'stage marks and a thinner mist, when switched on, act after this']],
+    [0, yB, 'green', '6  pixel', ['the color written to the frame', 'stage marks and a thinner mist, when switched on, act after this']],
   ];
   const rect4 = [];
   steps.forEach(([c, y, tone, title, body], i) => {

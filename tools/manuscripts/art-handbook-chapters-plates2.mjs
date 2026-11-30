@@ -1,7 +1,7 @@
 // The handbook's explanatory plates that are drawn by hand rather than from a screen: a creature at each level of knowing,
 // the friendly hue wheel, the five choices of a battle, hands (a keyboard, a pad and a phone), what is kept when you leave,
 // a game as a picnic basket, the four kinds of item, a tree at four levels of detail and a lantern with its moth.
-// Creatures and objects are the cast's pixel grids; the colour ramp is the game's own reveal.
+// Creatures and objects are the cast's pixel grids; the color ramp is the game's own reveal.
 
 import { applyReveal, reveal } from '../../src/reveal/reveal.ts';
 import { CAPTURED_VALUE, MASTERED_VALUE, SEEN_CEILING, SEEN_VALUE } from '../../src/rules/party.ts';
@@ -48,7 +48,7 @@ export function unknownCreature() {
     { label: 'unmet', words: 'never seen: a gray shape, its name hidden', value: 0, hue: null, name: '?????' },
     { label: 'seen', words: 'met once: still gray, but clearing', value: SEEN_VALUE, hue: null, name: pet.name },
     { label: 'seen often', words: 'each sighting adds a little, up to a ceiling', value: SEEN_CEILING, hue: null, name: pet.name },
-    { label: 'captured', words: 'held in your lens: it has its colour', value: CAPTURED_VALUE, hue: pet.hue, name: pet.name },
+    { label: 'captured', words: 'held in your lens: it has its color', value: CAPTURED_VALUE, hue: pet.hue, name: pet.name },
     { label: 'mastered', words: 'raised high: fully revealed, with a sheen', value: MASTERED_VALUE, hue: pet.hue, name: pet.name },
   ];
   const cw = 270;
@@ -155,13 +155,13 @@ export function hueWheel() {
   line(out, lx + 330, 190, lx + 372, 190, hsl(15, 0.75, 0.42), 6);
   arrowHead(out, lx + 378, 190, lx + 346, 190, hsl(15, 0.75, 0.42), 20);
   stamp(out, SPECIES.bellwren.sprite(), lx + 386, 150, 2);
-  paragraph(out, 'A move is strongest against a creature a quarter of the wheel before its own colour. The arrow points at the one it beats.', lx + 22, 236, 424, 2);
+  paragraph(out, 'A move is strongest against a creature a quarter of the wheel before its own color. The arrow points at the one it beats.', lx + 22, 236, 424, 2);
   card(out, lx, 390, 470, 200, C.moss);
   text(out, 'weak hit', lx + 22, 408, C.moss, 3);
   paragraph(out, 'The same move is weakest against the creature a quarter of the wheel ahead of it: follow the arrows the other way round.', lx + 22, 452, 424, 2);
   card(out, lx, 620, 470, 200, C.fogDark);
   text(out, 'even', lx + 22, 638, C.inkSoft, 3);
-  paragraph(out, 'The same colour, the opposite colour, and any creature or move with no colour are even. Because the wheel is a circle, no colour beats everything.', lx + 22, 682, 424, 2);
+  paragraph(out, 'The same color, the opposite color, and any creature or move with no color are even. Because the wheel is a circle, no color beats everything.', lx + 22, 682, 424, 2);
   return out;
 }
 
@@ -187,7 +187,7 @@ export function fiveChoices() {
       for (let k = 0; k < 5; k++) line(out, x + 30 + k * 4, y + 100 + k * 18, x + 100 - k * 2, y + 100 + k * 18, C.inkSoft, 5);
       for (let k = 0; k < 3; k++) ellipse(out, x + 34 + k * 14, y + 224 - k * 4, 9, 5, C.paper2);
     } },
-    { name: 'Attune', words: 'Bring the foe into your lens. A worn creature of the place\'s colour is easiest. Never hopeless, never certain.', foot: 'wild battles only', draw: (x, y) => {
+    { name: 'Attune', words: 'Bring the foe into your lens. A worn creature of the place\'s color is easiest. Never hopeless, never certain.', foot: 'wild battles only', draw: (x, y) => {
       glow(out, x + 135, y + 130, 120, hex('#fff0b0'), 0.5, 2);
       stamp(out, creature('slatewick'), x + 75, y + 70, 5, { level: 0.35, hue: null });
       ring(out, x + 135, y + 130, 98, 14, C.brassDark);

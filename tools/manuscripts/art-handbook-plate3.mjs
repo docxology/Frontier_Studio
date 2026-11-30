@@ -25,7 +25,7 @@ const LEVELS = REVEAL_STAGES.map((s, i) => {
   return next === undefined ? 0.97 : (from + DEFAULT_TUNING.stages[next.name]) / 2;
 });
 const NAMES = ['UNSEEN', 'SKETCH', 'MONO', 'SPECTRUM', 'METALLIC'];
-const NOTES = ['coarse, misted, and gray', 'edges return, no colour yet', 'sharp, clear, one colour', 'the whole wheel opens', 'a sheen that moves'];
+const NOTES = ['coarse, misted, and gray', 'edges return, no color yet', 'sharp, clear, one color', 'the whole wheel opens', 'a sheen that moves'];
 
 const PLAYER = { x: 8.5, y: 18.5, angle: Math.PI };
 

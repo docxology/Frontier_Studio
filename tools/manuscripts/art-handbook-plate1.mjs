@@ -213,7 +213,7 @@ function legend(f, x0, y0, cw, ch) {
     return next === undefined ? 1 : (from + DEFAULT_TUNING.stages[next.name]) / 2;
   });
   const names = ['UNSEEN', 'SKETCH', 'MONO', 'SPECTRUM', 'METALLIC'];
-  const notes = ['coarse, gray', 'a first guess', 'one colour', 'all colours', 'a living sheen'];
+  const notes = ['coarse, gray', 'a first guess', 'one color', 'all colors', 'a living sheen'];
   const panelW = 292;
   const panelH = 5 * (ch + 20) + 52;
   prect(f, x0 - 14, y0 - 14, panelW, panelH, INKB);

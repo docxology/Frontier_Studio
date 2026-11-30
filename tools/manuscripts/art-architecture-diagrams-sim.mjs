@@ -255,7 +255,7 @@ function replayLoop() {
   const W = 1500;
   const H = 760;
   const out = sheet(W, H);
-  caption(out, 'record, store, replay, compare: the loop that binds the behaviour to a digest');
+  caption(out, 'record, store, replay, compare: the loop that binds the behavior to a digest');
   const y = 130;
   const h = 190;
   const bw = 300;
@@ -271,7 +271,7 @@ function replayLoop() {
   arrow(out, [[rep.right + 3, rep.cy], [dig.left - 3, dig.cy]]);
   tag(out, 'play', (rep.right + dig.left) / 2, rep.cy - 22, { scale: 2 });
   // Compare.
-  const cmp = box(out, 790, 420, 300, 170, { tone: 'orange', title: 'compare', body: ['equal to the stored digest: the behaviour is what it was', 'different: it moved, first seen at the checkpoint that differs'], align: 'left' });
+  const cmp = box(out, 790, 420, 300, 170, { tone: 'orange', title: 'compare', body: ['equal to the stored digest: the behavior is what it was', 'different: it moved, first seen at the checkpoint that differs'], align: 'left' });
   arrow(out, [[dig.cx, dig.bottom + 3], [dig.cx, 505], [cmp.right + 3, 505]]);
   tag(out, 'the replayed digest', 1215, 505, { scale: 2 });
   arrow(out, [[rec.cx, rec.bottom + 3], [rec.cx, 505], [cmp.left - 3, 505]]);
