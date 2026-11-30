@@ -17,6 +17,7 @@ import { TUNES, expandTune, expandTunePass, tuneForRegion, tuneForRegionMusic, t
 import { DEFAULT_TUNING } from '../src/reveal/reveal.ts';
 import { createEventBus } from '../src/sim/events.ts';
 import { generateWorld } from '../src/world/generators/index.ts';
+import { gameIds } from '../tools/games.mjs';
 import { bootFromDisk } from './support/project.ts';
 import { generatedStarter, gamesRoot, readProject } from './support/project.ts';
 
@@ -354,7 +355,7 @@ test('the page hook-up checks the music of a region offline: its own, else the b
 // ---- The shipped games ------------------------------------------------------------------------
 
 test('every shipped game gives at least one region music, it is valid, and nothing in it can clip', () => {
-  const games = readdirSync(gamesRoot, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+  const games: string[] = gameIds();
   assert.ok(games.length >= 3, games.join(', '));
   for (const game of games) {
     let found = 0;

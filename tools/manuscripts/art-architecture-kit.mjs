@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LAYERS, HEADLESS } from '../boundaries.mjs';
 import { ROOT, walk } from '../lib.mjs';
+import { gameIds } from '../games.mjs';
 import { bootFromDisk } from '../../tests/support/project.ts';
 import { createFrame } from '../../src/render/frame.ts';
 import { drawChase } from '../../src/render/chase.ts';
@@ -258,11 +259,11 @@ export function layerStats() {
 }
 
 let gameCache = null;
-/** The folders under games/ with a project.json: name, maps, species, regions, tasks, tilesets, recordings, golden size. */
+/** The tracked folders under games/ with a project.json (`gameIds`): name, maps, species, regions, tasks, tilesets, recordings, golden size. */
 export function gameStats() {
   if (gameCache) return gameCache;
-  gameCache = readdirSync(join(ROOT, 'games'), { withFileTypes: true })
-    .filter(d => d.isDirectory() && existsSync(join(ROOT, 'games', d.name, 'project.json')))
+  // The games tracked in this repository only: a game kept in a repository of its own is not part of the paper's facts.
+  gameCache = gameIds().map(name => ({ name }))
     .map(d => {
       const project = JSON.parse(read(`games/${d.name}/project.json`));
       const maps = project.world?.maps ?? [];

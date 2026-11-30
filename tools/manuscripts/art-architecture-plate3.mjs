@@ -32,6 +32,8 @@ const RADIAL = { top: 1.04, slope: 0.1 };
 const radial = (x, y, s) => RADIAL.top - RADIAL.slope * Math.hypot(x + 0.5 - s.player.x, y + 0.5 - s.player.y);
 
 const FRAME = [360, 164];
+/** The most the rows of games may take, in pixels: four rows at the size above and what the page has to spare. Past four games the frames get shorter, so the plate keeps its size. */
+const ROWS_BUDGET = 4 * (28 + FRAME[1] + 10) + 22;
 const GAP = 22;
 const GRID_W = 3 * FRAME[0] + 2 * GAP;
 const GX = Math.round((PW - GRID_W) / 2);
@@ -198,19 +200,20 @@ export function drawPlate3() {
   plateFrame(f, 3, `ONE STATE, THREE VIEWS, ${countWord(games.length).toUpperCase()} GAMES`, `${games.length} games, one state each, drawn by the three real views`, 'frames drawn by drawTopDown, drawChase and drawFirstPerson; insets use CHASE, PLANE and HEIGHTS');
 
   // ---- column headers with insets ----
+  const frameSize = [FRAME[0], Math.min(FRAME[1], Math.floor(ROWS_BUDGET / games.length) - 38)];
   const colX = c => GX + c * (FRAME[0] + GAP);
   VIEW_ORDER.forEach((view, c) => {
     const x = colX(c);
     chip(f, `${c + 1}`, x, 182, P.white, ORANGE, 2, 5);
     label(f, VIEW_NAMES[view].toUpperCase(), x + 34, 182, P.ink, 3);
     label(f, VIEW_FUNCTIONS[view], x, 206, P.ink2, 2);
-    label(f, `shipped ${sizes[view][0]}x${sizes[view][1]}, here ${FRAME[0]}x${FRAME[1]}`, x, 228, P.gray, 2);
+    label(f, `shipped ${sizes[view][0]}x${sizes[view][1]}, here ${frameSize[0]}x${frameSize[1]}`, x, 228, P.gray, 2);
     insets(f, view, x, 252);
   });
 
   // ---- one row for each game ----
   const rowTop = 252 + INSET[1] + 30 + 6;
-  const rowH = 28 + FRAME[1] + 10;
+  const rowH = 28 + frameSize[1] + 10;
   games.forEach((g, r) => {
     const y = rowTop + r * rowH;
     const state = prepare(g.id, { player: SPOTS[g.id], e: radial });
@@ -218,14 +221,14 @@ export function drawPlate3() {
     label(f, `${plural(g.maps, 'map')}, ${plural(g.species, 'species').replace('speciess', 'species')}, ${plural(g.regions, 'region')}${g.ownTuning ? ', its own reveal tuning' : ''}`, GX + tw(g.name.toUpperCase(), 2) + 18, y, P.gray, 2);
     labelR(f, `${state.world.current} at ${state.player.x}, ${state.player.y}`, GX + GRID_W, y, P.ink2, 2);
     VIEW_ORDER.forEach((view, c) => {
-      const frame = render(state, view, FRAME);
+      const frame = render(state, view, frameSize);
       const x = colX(c);
-      stretch(f, frame, x, y + 24, FRAME[0], FRAME[1]);
-      outline(f, x - 2, y + 22, FRAME[0] + 4, FRAME[1] + 4, P.ink, 2);
+      stretch(f, frame, x, y + 24, frameSize[0], frameSize[1]);
+      outline(f, x - 2, y + 22, frameSize[0] + 4, frameSize[1] + 4, P.ink, 2);
       if (c > 0) {
         const gx = x - GAP / 2 - 6;
-        fill(f, gx, y + 24 + FRAME[1] / 2 - 5, 12, 3, P.ink);
-        fill(f, gx, y + 24 + FRAME[1] / 2 + 2, 12, 3, P.ink);
+        fill(f, gx, y + 24 + frameSize[1] / 2 - 5, 12, 3, P.ink);
+        fill(f, gx, y + 24 + frameSize[1] / 2 + 2, 12, 3, P.ink);
       }
     });
   });

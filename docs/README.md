@@ -111,6 +111,7 @@ When a fact changes, change its owner and check the documents that link to it.
 | The three views, the chase camera, how the player switches views | [TRIPLE_VIEW.md](TRIPLE_VIEW.md) |
 | Which language and view an exported game starts in | [PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Text in more than one language" |
 | The public site and how it is published | [EXPORT.md](EXPORT.md) |
+| A game kept in a repository of its own (a submodule): which games the gate counts, pressing it out, publishing and tagging it | [EXPORT.md](EXPORT.md), "A game in its own repository" |
 | The licence | [DECISIONS.md](DECISIONS.md) (D-01), [../LICENSE](../LICENSE) |
 | Every test file and what its area covers | [TESTING.md](TESTING.md) |
 | The path from a clone to a first change | [CONTRIBUTING.md](CONTRIBUTING.md) (the rules it points to are [../AGENTS.md](../AGENTS.md)) |

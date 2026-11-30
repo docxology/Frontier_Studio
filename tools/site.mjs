@@ -158,6 +158,9 @@ export function repositoryAddress(root = ROOT) {
 
 // ---- What each game says about itself ------------------------------------------------------------------------------
 
+/** The folder of a game: the one the caller names (a game kept in another place, pressed out), else games/<id>. */
+const folderOf = (id, dir) => (dir === undefined ? join(ROOT, GAMES, id) : resolve(dir));
+
 const MARKDOWN_LINK = /\[([^\]]+)\]\([^)]*\)/g;
 /** Sentences that point elsewhere (in the README, or at a path or a file) are no use on a landing page. */
 const POINTS_ELSEWHERE = /\b(this page|below|here|operate|folder)\b|\.md\b|\(see\b|\b\w+\/\w+\//i;
@@ -196,8 +199,8 @@ const listOf = items => (items.length <= 1 ? items.join('') : `${items.slice(0, 
  * What the landing page says of a game: its name, its description (the first paragraph of its README, else a sentence
  * made of its data), and what it shows, all read from the game's own folder; nothing here knows a game by name.
  */
-export function gameInfo(id) {
-  const dir = join(ROOT, GAMES, id);
+export function gameInfo(id, folderDir) {
+  const dir = folderOf(id, folderDir);
   const folder = readProjectFolder(dir);
   if (folder.stored === null) throw new SiteError(folder.problems.map(p => `${GAMES}/${id}: ${p}`));
   const { project } = bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings });
@@ -235,8 +238,8 @@ function filmRecordingOf(dir) {
 }
 
 /** A game booted from its folder, as `{ project, maps, atlases, state }`; a game with a problem is a SiteError. */
-function bootGame(id) {
-  const folder = readProjectFolder(join(ROOT, GAMES, id));
+function bootGame(id, dir) {
+  const folder = readProjectFolder(folderOf(id, dir));
   if (folder.stored === null) throw new SiteError(folder.problems.map(p => `${GAMES}/${id}: ${p}`));
   const { project, state } = bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings });
   return { project, maps: folder.maps, atlases: folder.atlases, state };
@@ -258,8 +261,8 @@ export function filmOf(id) {
 }
 
 /** The picture a pasted link shows, as PNG bytes: the top-down view from the start, every place explored, as wide as link previews are drawn. */
-export function shareOf(id) {
-  const { state } = bootGame(id);
+export function shareOf(id, dir) {
+  const { state } = bootGame(id, dir);
   state.field.values.fill(1);
   state.view = 'topdown';
   const frame = createFrame(SHARE_SIZE[0], SHARE_SIZE[1]);
@@ -268,8 +271,8 @@ export function shareOf(id) {
 }
 
 /** The icon of an installed game, `size` pixels square, as PNG bytes: the middle of its explored top-down picture, enlarged without smoothing. */
-export function iconOf(id, size) {
-  const { state } = bootGame(id);
+export function iconOf(id, size, dir) {
+  const { state } = bootGame(id, dir);
   state.field.values.fill(1);
   state.view = 'topdown';
   const side = 160;
@@ -281,8 +284,8 @@ export function iconOf(id, size) {
 }
 
 /** The picture of a game as PNG bytes: the top-down view from the start, drawn by the real view, with every place explored (`explored` 1) or none (0). */
-export function pictureOf(id, explored) {
-  const folder = readProjectFolder(join(ROOT, GAMES, id));
+export function pictureOf(id, explored, dir) {
+  const folder = readProjectFolder(folderOf(id, dir));
   if (folder.stored === null) throw new SiteError(folder.problems.map(p => `${GAMES}/${id}: ${p}`));
   const { state } = bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings });
   state.field.values.fill(explored);
@@ -519,11 +522,12 @@ export function aboutPage({ repo = null, studio = true } = {}) {
 const CREDITS_STYLE = 'body{margin:0;padding:1.2rem;background:#111;color:#e6e4de;font:16px/1.6 ui-sans-serif,system-ui,sans-serif}a{color:#8cc4f5}code{font:14px ui-monospace,monospace}main{max-width:46rem;margin:0 auto}ul{padding-left:1.2rem}li{margin:.5rem 0}a:focus-visible{outline:3px solid #f3b45a}';
 
 /** A game's credits as a page: the same words as CREDITS.md, which a browser would offer to download instead of showing. */
-export function creditsPage(c, back) {
+export function creditsPage(c, back, note = '') {
   const entry = e => `<li><code>${esc(e.file)}</code><br>Origin: ${esc(e.origin)}<br>Author: ${esc(e.author)}<br>Terms: ${esc(e.terms)}</li>`;
   const body = [
     ...c.folders.map(f => `<h2><code>${esc(f.folder)}/</code></h2><ul>${f.files.map(entry).join('')}</ul>`),
     `<h2>Engine</h2><p>Bundled with the Frontier Studio engine.</p><ul>${c.engine.map(entry).join('')}</ul>`,
+    ...(note === '' ? [] : [note]),
   ].join('\n');
   return `<!doctype html>
 <html lang="en">
@@ -563,8 +567,8 @@ const HEAD_MARKER = '<!-- site-head -->';
 const WORKER_MARKER = '<!-- site-worker -->';
 
 /** The tags that let a game be installed, shown when its link is pasted, and have a home-screen icon. `siteUrl` (with its closing slash) is the address the whole site is served at, or null when it is not known. */
-export function headTags(info, siteUrl) {
-  const share = siteUrl === null ? `../../${info.share}` : `${siteUrl}${info.share}`;
+export function headTags(info, siteUrl, { share: sharePath, pageUrl } = {}) {
+  const share = sharePath ?? (siteUrl === null ? `../../${info.share}` : `${siteUrl}${info.share}`);
   const tags = [
     '<link rel="manifest" href="./manifest.webmanifest">',
     `<link rel="icon" href="./icons/icon-${ICON_SIZES[0]}.png" type="image/png">`,
@@ -573,7 +577,7 @@ export function headTags(info, siteUrl) {
     '<meta property="og:type" content="website">',
     `<meta property="og:title" content="${esc(info.name)}">`,
     `<meta property="og:description" content="${esc(info.description)}">`,
-    ...(siteUrl === null ? [] : [`<meta property="og:url" content="${siteUrl}${GAMES}/${info.id}/">`]),
+    ...(pageUrl !== undefined ? [`<meta property="og:url" content="${pageUrl}">`] : siteUrl === null ? [] : [`<meta property="og:url" content="${siteUrl}${GAMES}/${info.id}/">`]),
     `<meta property="og:image" content="${share}">`,
     `<meta property="og:image:width" content="${SHARE_SIZE[0]}">`,
     `<meta property="og:image:height" content="${SHARE_SIZE[1]}">`,
@@ -593,13 +597,13 @@ if ('serviceWorker' in navigator) addEventListener('load', function () {
 `;
 
 /** The game's own page, with the bar that links back to the site above it (never over the game), its name as the title, the credits page for its credits link, the tags that make it installable and shareable, and the worker. */
-function sitePlayerPage(html, info, siteUrl) {
+export function sitePlayerPage(html, info, siteUrl, { bar = true, share, pageUrl } = {}) {
   const name = info.name;
-  let out = insertAt(html, BAR_MARKER, `<nav id="site-bar" aria-label="Site"><a href="../../index.html">&larr; All games</a><span>${esc(name)}</span></nav>`, 'player.html');
-  out = insertAt(out, HEAD_MARKER, headTags(info, siteUrl), 'player.html');
+  let out = bar ? insertAt(html, BAR_MARKER, `<nav id="site-bar" aria-label="Site"><a href="../../index.html">&larr; All games</a><span>${esc(name)}</span></nav>`, 'player.html') : html;
+  out = insertAt(out, HEAD_MARKER, headTags(info, siteUrl, { share, pageUrl }), 'player.html');
   out = insertAt(out, WORKER_MARKER, WORKER_SCRIPT, 'player.html');
   if (!out.includes('</style>')) throw new SiteError('player.html has no style element for the site bar.');
-  out = out.replace('</style>', () => `${BAR_STYLE}\n</style>`);
+  if (bar) out = out.replace('</style>', () => `${BAR_STYLE}\n</style>`);
   if (!out.includes('<title>Game</title>')) throw new SiteError("player.html's title is not 'Game'; the site sets the title of each game's page.");
   out = out.replace('<title>Game</title>', () => `<title>${esc(name)}</title>`);
   if (!out.includes('href="./CREDITS.md"')) throw new SiteError("player.html's credits link is not ./CREDITS.md; the site points it at the credits page.");
@@ -701,6 +705,27 @@ function writeFile(root, rel, data) {
   writeFileSync(target, data);
 }
 
+/**
+ * What turns an exported game into a page that plays from a link and installs: its own page (title, tags, worker script, the credits page for
+ * its credits link), the licence and notice, the manifest and the icons, written into `gameOut` over the export. `bar` is the strip that links
+ * back to a site above it; a game served from the root of a branch has none. `share` and `pageUrl` are the share picture's and the page's own
+ * address when they are not where a site puts them. `creditsNote` is extra HTML for the credits page. The worker is written by `writeWorkerFile`, last.
+ */
+export function dressGame(gameOut, info, { siteUrl = null, dir, bar = true, share, pageUrl, creditsNote = '' } = {}) {
+  writeFileSync(join(gameOut, 'index.html'), sitePlayerPage(readFileSync(join(gameOut, 'index.html'), 'utf8'), info, siteUrl, { bar, share, pageUrl }));
+  writeFileSync(join(gameOut, 'credits.html'), creditsPage(credits(folderOf(info.id, dir)), 'index.html', creditsNote));
+  for (const file of ['LICENSE', 'NOTICE']) writeFileSync(join(gameOut, file), readFileSync(join(ROOT, file)));
+  // The game on a phone's home screen and with no connection: a manifest and icons, in the game's own folder.
+  writeFile(gameOut, 'manifest.webmanifest', manifestOf(info));
+  for (const size of ICON_SIZES) writeFile(gameOut, `icons/icon-${size}.png`, iconOf(info.id, size, dir));
+}
+
+/** The game's worker, written last: it lists every file of the folder but `leave` (paths or folders under it) and is versioned by their digest. */
+export function writeWorkerFile(gameOut, id, leave = []) {
+  const kept = walk(gameOut).filter(f => !leave.some(l => f === l || f.startsWith(`${l}/`)));
+  writeFile(gameOut, WORKER, workerOf(id, versionOf(gameOut, kept), ['./', ...kept]));
+}
+
 /** Every file under the output folder but the marker, sorted. */
 const siteFiles = out => walk(out);
 
@@ -717,26 +742,19 @@ export function buildSite(outDir, options = {}) {
   const unknown = ids.filter(id => !known.includes(id));
   if (unknown.length > 0) throw new SiteError(`no such game: ${unknown.join(', ')}. The games are: ${known.join(', ') || 'none'}.`);
   if (ids.length === 0) throw new SiteError('there is no game to put on the site.');
-  const infos = ids.map(gameInfo); // reads every game first, so a game with a problem stops the build before the folder is emptied
+  const infos = ids.map(id => gameInfo(id)); // reads every game first, so a game with a problem stops the build before the folder is emptied
   const out = prepareOutDir(outDir);
 
   for (const info of infos) {
     const gameOut = join(out, GAMES, info.id);
     exportGame(join(ROOT, GAMES, info.id), gameOut);
-    writeFileSync(join(gameOut, 'index.html'), sitePlayerPage(readFileSync(join(gameOut, 'index.html'), 'utf8'), info, siteUrl));
-    writeFileSync(join(gameOut, 'credits.html'), creditsPage(credits(join(ROOT, GAMES, info.id)), 'index.html'));
-    for (const file of ['LICENSE', 'NOTICE']) writeFileSync(join(gameOut, file), readFileSync(join(ROOT, file)));
+    dressGame(gameOut, info, { siteUrl, dir: join(ROOT, GAMES, info.id) });
     writeFile(out, info.picture, pictureOf(info.id, 1));
     writeFile(out, info.unseen, pictureOf(info.id, 0));
     writeFile(out, info.share, shareOf(info.id));
     const film = filmOf(info.id);
     if (film !== null) writeFile(out, info.film, film);
-    // The game on a phone's home screen and with no connection: a manifest, icons and a worker, in the game's own folder.
-    writeFile(gameOut, 'manifest.webmanifest', manifestOf(info));
-    for (const size of ICON_SIZES) writeFile(gameOut, `icons/icon-${size}.png`, iconOf(info.id, size));
-    // The worker is written last: it lists every other file of the folder and is versioned by their digest.
-    const kept = walk(gameOut);
-    writeFile(gameOut, WORKER, workerOf(info.id, versionOf(gameOut, kept), ['./', ...kept]));
+    writeWorkerFile(gameOut, info.id);
   }
 
   if (options.studio !== false) {

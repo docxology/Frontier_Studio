@@ -185,3 +185,51 @@ What Node cannot show, and a person must check in a real browser on the publishe
 This tool never contacts GitHub and publishes nothing. `--branch-tree <dir>` builds the site into `<dir>` as it should appear at the root of a `gh-pages` branch and prints the commands a person would run from a new temporary clone: clone with `--no-checkout`, switch to `gh-pages` (made as an orphan branch the first time), remove what the branch held, copy the folder in, `git add --all`, one commit, and an ordinary push of that branch. Each publish is one more commit on the branch, so nothing is forced; your working copy is never touched. Then, in the repository's Settings, Pages, set Build and deployment to "Deploy from a branch", with the branch `gh-pages` and the folder `/ (root)`. The site is at `https://<user>.github.io/<repository>/` a minute later.
 
 **The site is public even when the repository is private.** A Pages site is readable by anyone who has its address, whatever the visibility of the repository that publishes it, unless the owner's plan offers access control for Pages. Whether a private repository can publish Pages at all depends on the owner's plan. The pages carry the game files, the credits and the licence, so check them before you publish, and note that the manuscripts' PDFs and a source link (a private repository answers "not found" to visitors) are part of what goes out. This repository's own site is published this way, at <https://docxology.github.io/Frontier_Studio/>. A browser that opens a page while a publish is still spreading may miss a file; the player says so and a reload cures it.
+
+## A game in its own repository
+
+A game may live in a git repository of its own and be incubated in the studio: the folder `games/<id>/` is then a git submodule. The studio uses it to make and test the game, and the game's own repository (its source, its recordings, its pages) is what a person who only wants to play it, or to fork it without the studio, sees. `frontier press` is how that repository gets something playable. The first game to live this way is `goldilocks`; nothing in the studio is written for it.
+
+### The submodule
+
+Git records the folder in `.gitmodules`, one `path = games/<id>` line for each such game, and not in the studio's tree. A checkout made without the submodule fetched, and the `git archive` that `npm run ci` exports, have an empty `games/<id>/` folder. The studio reads `.gitmodules` itself (`incubatedGameIds` in `tools/games.mjs`; it parses the file and never runs git), so adding the entry is the only change that makes a game incubated, and a folder with no `project.json` is not a game. A game is in one of three states, and the studio treats the first two as tracked or not and the third as absent:
+
+| State | `gameIds()` (the games the gate, the manuscripts, the golden frames, the recordings checks, the static build and the site count) | `presentGameIds()` (the studio's picker, every command) |
+|---|---|---|
+| No `.gitmodules` entry, files present: an ordinary game | lists it | lists it |
+| Entry, files present: the submodule fetched | does not | lists it, marked `incubated` in the index of games the development server answers |
+| Entry, empty folder: not fetched | does not | does not; `frontier list` and a command that names it say `git submodule update --init games/<id>` |
+
+So the gate gives the same result with the game fetched and without it: the studio does not test the game, does not count it in the manuscripts' numbers and does not publish it on its site. The game's own checks are `frontier test <id>`, run in the studio with the submodule fetched. Every command (`validate`, `test`, `render`, `serve`, `studio`, `export`, `package`, `press`, `new --from`) works on an incubated game whose files are present. The studio's documents do not link into the folder, and `doc-links.mjs` does not read its Markdown, so the folder's own links are the game's to keep.
+
+### Working on it
+
+Work in the submodule as in any repository: its own branches, commits and pushes. The game's `build/` imports the studio's sources by relative path, so the build, the checks and the playthrough plan run only inside a studio checkout that has the game mounted; after a change that alters how the game plays, regenerate its recordings (`frontier playthrough <id>`) and run `frontier test <id>` before committing in the game's repository. A change to the studio that alters a game's recordings is the studio's to report to the game's owner: the studio's gate does not run it. A new commit of the game is recorded in the studio only when the studio commits the submodule's new pointer.
+
+### Pressing it out
+
+```text
+node tools/frontier.mjs press <game> <outDir> [--url <address>] [--studio-commit <sha>]
+```
+
+`press` writes what the game's own repository needs to be played without the studio, in one folder laid out to be served from the root of a branch:
+
+- the standalone export (what `frontier export` writes: `index.html`, the engine modules, `project.json`, `maps/`, `art/`, `strings/`, `CREDITS.md`, `credits.json`, `LICENSE` and `NOTICE`), dressed the way the site dresses each game: a worker `sw.js` that keeps the game for offline play, `manifest.webmanifest` and `icons/`, the tags that show the game when its link is pasted, a `share.png`, a `credits.html` (the credits page, with the game's own `CREDITS.md`, if it has one, shown below the asset credits) and `.nojekyll`. There is no strip that links to a site above it. See "Installing and playing offline" above for what each file does; the worker keeps the game's files and leaves out `desktop/` and `press.json`;
+- `desktop/`, the folder that opens by double click (what `frontier package` writes);
+- `press.json`, the index: the game's id, name and version, the studio commit, the address when `--url` was given, and every other file with its size and its SHA-256 digest.
+
+The version is the line of the game's `VERSION` file (`0.1.0`), or null when it has none; a line that is not a version is refused. The studio commit is `--studio-commit`, else the commit of the studio checkout (`git rev-parse HEAD`), else null (a clean export of a commit has no `.git`). `--url` is the address the folder will be served at, with a closing slash: the page's address and its share picture are then absolute, as link previews need; without it the picture is named by a relative path. Nothing records a time and the walks are sorted, so the same game, version and studio commit press to the same bytes.
+
+The output folder must be empty, or hold a `press.json` (a folder an earlier press wrote): a press replaces the files that index lists and leaves everything else, so a worktree of the pages branch keeps its `.git` and a `CNAME`. A folder that is not empty and holds no `press.json`, one that overlaps the game's folder, the studio or any of its tracked folders, a game with an asset that has no provenance record, and a bad `--url`, `--studio-commit` or version are refused with a sentence and nothing written. Nothing is written until the whole press has succeeded.
+
+### Publishing the pressed folder, and tagging a version
+
+The press never contacts GitHub and publishes nothing. To publish a game's pages, from a checkout of the game's own repository:
+
+1. Make a worktree of its pages branch, **outside the studio tree**: a folder under `games/` is the studio's, and `press` refuses it (and a pressed folder there, holding a `project.json`, would be taken for a game). From the game's folder, with a path beside the studio checkout (`<pages>` below, for example `../goldilocks-pages`; a relative path is read from the folder the command runs in), `git worktree add --orphan -b gh-pages <pages>` (or the equivalent for your git: an orphan branch the first time, `git worktree add <pages> gh-pages` after), or simply an empty folder.
+2. Press into that same folder, from the studio checkout that has the game mounted: `node tools/frontier.mjs press <id> <pages> --url https://<owner>.github.io/<repository>/` (use an absolute path for `<pages>` if the two commands run in different folders).
+3. In `<pages>`, `git add --all`, one commit, and an ordinary push of the branch. In the repository's Settings, Pages, set Build and deployment to "Deploy from a branch", branch `gh-pages`, folder `/ (root)`. The game plays from `https://<owner>.github.io/<repository>/`, installs on a phone and starts offline after one visit; `desktop/game.html` opens from a downloaded copy with no server.
+
+To release a version: change `VERSION` in the game's repository, commit, tag that commit (`v0.1.0`), press again, and commit the pressed folder on the pages branch. `press.json` then names the version and the studio commit it was made with, so a published page can be matched to both. As for the site, a Pages site is public even when its repository is private; check what the pressed folder holds before publishing it.
+
+`tests/press.test.ts` presses a game into temporary folders and checks the layout, the index, two presses being the same bytes, the pressed root passing the site's link, offline and boot checks (the folder is put at `games/<id>/` of a stand-in site for those checks, without `desktop/` and the index), the desktop folder being `package`'s byte for byte, and each refusal; `tests/games.test.ts` holds the three states of an incubated game with fixture roots (a temporary folder with a fake `.gitmodules`), never real git state.

@@ -5,6 +5,12 @@
 // repository root: { "defaultGame": "<id>" }. The index of games the studio shows is made here too, so
 // the development server and the static build agree.
 //
+// A game may live in a repository of its own and be mounted under games/ as a git submodule (an incubated game,
+// docs/EXPORT.md "A game in its own repository"). `.gitmodules` says which folders those are; this file parses it
+// (it never runs git). The studio's own gate, manuscripts, golden frames, recordings and public site count only the
+// games tracked in this repository (`gameIds`), so they give the same result with and without the submodule fetched;
+// the picker and every command still work on an incubated game whose files are present (`presentGameIds`).
+//
 //   node tools/games.mjs            print the index of games as JSON
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -16,6 +22,8 @@ export const TEMPLATES = 'templates';
 export const CONFIG_FILE = 'studio.json';
 /** The index the studio fetches, as a path inside the served tree; it is never a file on disk. */
 export const INDEX_PATH = 'games/index.json';
+/** The file git keeps the submodules in. */
+export const GITMODULES = '.gitmodules';
 
 const isDir = path => existsSync(path) && statSync(path).isDirectory();
 const isGame = dir => isDir(dir) && existsSync(join(dir, 'project.json'));
@@ -36,11 +44,52 @@ export function studioConfig(root = ROOT) {
 /** The id of the game tools open when none is named, from studio.json. */
 export const defaultGame = (root = ROOT) => studioConfig(root).defaultGame;
 
-/** The folder of every game, by id, sorted: each folder under games/ that holds a project.json. */
-export function gameIds(root = ROOT) {
+/**
+ * The ids of the games kept in repositories of their own (git submodules), sorted: each `path = games/<id>` line of
+ * `.gitmodules`, whether or not the submodule has been fetched. A path outside games/ or below a game is not one. Nothing
+ * here runs git, so a clean export of a commit (no .git folder) reads the same file with the same answer.
+ */
+export function incubatedGameIds(root = ROOT) {
+  const file = join(root, GITMODULES);
+  if (!existsSync(file)) return [];
+  const ids = new Set();
+  for (const raw of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = /^\s*path\s*=\s*(.*?)\s*(?:[#;].*)?$/.exec(raw);
+    if (m === null) continue;
+    const parts = m[1].replace(/^"|"$/g, '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '').split('/');
+    if (parts.length === 2 && parts[0] === GAMES && parts[1] !== '' && parts[1] !== '.' && parts[1] !== '..') ids.add(parts[1]);
+  }
+  return [...ids].sort();
+}
+
+/** True when the game's folder is a submodule according to `.gitmodules`. */
+export const isIncubated = (id, root = ROOT) => incubatedGameIds(root).includes(id);
+
+/** Every folder under games/ that holds a project.json, by id, sorted: the games a person can open, incubated ones included. A folder with no project.json (a submodule not fetched, a stray folder) is absent. */
+export function presentGameIds(root = ROOT) {
   const dir = join(root, GAMES);
   if (!isDir(dir)) return [];
   return readdirSync(dir).filter(name => isGame(join(dir, name))).sort();
+}
+
+/**
+ * The games tracked in this repository, by id, sorted: the present games that are not incubated. This is the list the gate,
+ * the manuscripts, the golden frames, the recordings checks, the static build and the public site use.
+ */
+export function gameIds(root = ROOT) {
+  const incubated = new Set(incubatedGameIds(root));
+  return presentGameIds(root).filter(id => !incubated.has(id));
+}
+
+/** The incubated games whose files are not there (the submodule is not fetched), sorted. */
+export function absentGameIds(root = ROOT) {
+  const present = new Set(presentGameIds(root));
+  return incubatedGameIds(root).filter(id => !present.has(id));
+}
+
+/** One line a person should read about an incubated game that is not there, or null when there is none. */
+export function absentNote(id, root = ROOT) {
+  return absentGameIds(root).includes(id) ? `${id} is a game in its own repository (a git submodule, ${GITMODULES}) and its folder is empty: run \`git submodule update --init games/${id}\` to fetch it.` : null;
 }
 
 /** The folder a game id stands for. */
@@ -59,13 +108,15 @@ export function templateIds(root = ROOT) {
  */
 export function resolveGame(arg, { root = ROOT, required = true } = {}) {
   if (arg === undefined || arg === null || arg === '') {
-    if (required) throw new Error(`a game is needed: a folder or an id from games/ (${gameIds(root).join(', ') || 'none yet'}).`);
+    if (required) throw new Error(`a game is needed: a folder or an id from games/ (${presentGameIds(root).join(', ') || 'none yet'}).`);
     arg = defaultGame(root);
   }
   const asPath = resolve(String(arg));
   if (isGame(asPath)) return { id: basename(asPath), dir: asPath };
   if (isGame(gameDir(arg, root))) return { id: String(arg), dir: gameDir(arg, root) };
-  throw new Error(`'${arg}' is not a game folder or a game id. The games are: ${gameIds(root).join(', ') || 'none'}.`);
+  const absent = absentNote(String(arg), root);
+  if (absent !== null) throw new Error(absent);
+  throw new Error(`'${arg}' is not a game folder or a game id. The games are: ${presentGameIds(root).join(', ') || 'none'}.`);
 }
 
 /** The recordings a game folder holds: file names under recordings/, sorted. */
@@ -74,9 +125,15 @@ export function recordingFiles(dir) {
   return isDir(rec) ? readdirSync(rec).filter(n => n.endsWith('.json')).sort() : [];
 }
 
-/** The index of games the studio lists: { format, default, games: [{ id, name, path }] }, sorted by id. */
-export function gamesIndex(root = ROOT) {
-  const games = gameIds(root).map(id => {
+/**
+ * The index of games the studio lists: { format, default, games: [{ id, name, path }] }, sorted by id. By default it holds the
+ * games tracked here, as the static build and the site write it; with `incubated` it also holds the incubated games whose
+ * files are present (each marked `incubated: true`), as the development server and the studio's picker list them.
+ */
+export function gamesIndex(root = ROOT, { incubated = false } = {}) {
+  const tracked = new Set(gameIds(root));
+  const ids = incubated ? presentGameIds(root) : [...tracked];
+  const games = ids.map(id => {
     // A folder whose project.json does not parse (mid-edit, mid-fork) is listed under its id; `frontier list` reports the problem.
     let stored = null;
     try {
@@ -85,7 +142,7 @@ export function gamesIndex(root = ROOT) {
       if (!(error instanceof SyntaxError)) throw error;
     }
     const name = stored !== null && typeof stored.name === 'string' && stored.name !== '' ? stored.name : id;
-    return { id, name, path: `${GAMES}/${id}/` };
+    return { id, name, path: `${GAMES}/${id}/`, ...(tracked.has(id) ? {} : { incubated: true }) };
   });
   return { format: 1, default: defaultGame(root), games };
 }

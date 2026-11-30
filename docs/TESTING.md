@@ -45,7 +45,7 @@ entries.
 | The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `playtest-display`, `diagnostics`, `export-workshop`, `studio-api`, `new-game-wizard`, `doctor`, `story-graph`, `guide`, `rules-workshop`, `studio-sprites` |
 | Projects and the format | `project`, `new-game`, `handbook`, `manuscripts` |
 | Games and composing | `games`, `starter`, `playthrough`, `playthrough-views`, `playthrough-driver`, `coverage`, `composing`, `engine` |
-| Export and the command line | `export`, `package`, `site`, `site-offline`, `film`, `cli`, `toolchain`, `layers`, `gate` |
+| Export and the command line | `export`, `package`, `press`, `site`, `site-offline`, `film`, `cli`, `toolchain`, `layers`, `gate` |
 
 Some pairs are worth telling apart. `chase` tests the chase camera and its picture; `triple-view` tests everything around the three views that is not a picture: the switch, the keys, recordings, saves and settings. `creature` tests the project format's creature fields; `creatures` tests the creature workshop. `battle` tests the rules as pure functions, `battles` the battle inside the simulation, `battle-screen` and `battle3d` how it is shown. `map` tests the map file and its coding, `map-model` the map workshop's commands, `map-workshop` the workshop's page code. `generators` runs a thousand seeds of each generator that promises a connected world (a start on open ground, one beacon in each region, every beacon reachable). `strings` tests the text keys and the interface tables, and `interface-strings` a project's own interface words, which it checks against Tickwood's French.
 
@@ -55,7 +55,7 @@ Each workshop has a model, a pure module whose every edit is a command that undo
 
 ### Tests that run a process or use a folder
 
-`cli`, `composing`, `engine`, `gate`, `manuscripts`, `map`, `new-game`, `package`, `problems`, `site`, `studio-api` and `toolchain` start `node` as a child process on the tools. `cli` asks the studio's and the player's request handlers (`tools/serve.mjs`) for pages with stand-in requests, so no test opens a port. `cli`, `coverage`, `engine`, `export`, `export-workshop`, `games`, `handbook`, `manuscripts`, `map`, `new-game`, `new-game-wizard`, `package`, `player-page`, `player-saves`, `player-screens`, `player-hints`, `player-access`, `playthrough-views`, `site`, `strings`, `studio-api` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
+`cli`, `composing`, `engine`, `gate`, `manuscripts`, `map`, `new-game`, `package`, `press`, `problems`, `site`, `studio-api` and `toolchain` start `node` as a child process on the tools. `cli` asks the studio's and the player's request handlers (`tools/serve.mjs`) for pages with stand-in requests, so no test opens a port. `cli`, `coverage`, `engine`, `export`, `export-workshop`, `games`, `handbook`, `manuscripts`, `map`, `new-game`, `new-game-wizard`, `package`, `player-page`, `player-saves`, `player-screens`, `player-hints`, `player-access`, `playthrough-views`, `site`, `strings`, `studio-api` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
 
 ### Tests that read the documents
 

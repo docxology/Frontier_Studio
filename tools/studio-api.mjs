@@ -23,7 +23,7 @@ import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { LANGUAGE_CODE } from '../src/content/strings.ts';
-import { defaultGame, gameDir, gameIds, gamesIndex, templateIds } from './games.mjs';
+import { defaultGame, gameDir, gamesIndex, presentGameIds, templateIds } from './games.mjs';
 import { ROOT, walk } from './lib.mjs';
 
 /** The kinds of export the workshop offers, and the folder each is written to (in the output folder), by game id. */
@@ -85,7 +85,7 @@ const isObject = v => typeof v === 'object' && v !== null && !Array.isArray(v);
  * and a folder somewhere else are all refused with the list of games there are.
  */
 function gameOf(root, id) {
-  const ids = gameIds(root);
+  const ids = presentGameIds(root);
   if (typeof id !== 'string' || !ids.includes(id)) throw new ApiError(400, `'${String(id)}' is not a game under games/. The games are: ${ids.join(', ') || 'none'}.`);
   return { id, dir: gameDir(id, root) };
 }
@@ -173,7 +173,7 @@ async function writeExport(root, outRoot, game, kind) {
 }
 
 async function newGameOptions(root) {
-  return { ok: true, templates: templateIds(root), games: gamesIndex(root).games.map(({ id, name }) => ({ id, name })), defaultLanguage: 'en' };
+  return { ok: true, templates: templateIds(root), games: gamesIndex(root, { incubated: true }).games.map(({ id, name }) => ({ id, name })), defaultLanguage: 'en' };
 }
 
 /** Makes games/<id> with `newGame`, from a skeleton or as a fork of a game under games/. The caller names no folder. */
@@ -185,7 +185,7 @@ async function makeGame(root, body) {
   if (name !== undefined && (typeof name !== 'string' || name.trim() === '' || name.length > 80)) problems.push('The name is text of 1 to 80 characters.');
   if ((template === undefined) === (from === undefined)) problems.push('Name exactly one of a skeleton (template) and a game to fork (from).');
   if (template !== undefined && !templateIds(root).includes(template)) problems.push(`'${String(template)}' is not a skeleton. The skeletons are: ${templateIds(root).join(', ')}.`);
-  if (from !== undefined && !gameIds(root).includes(from)) problems.push(`'${String(from)}' is not a game under games/. The games are: ${gameIds(root).join(', ') || 'none'}.`);
+  if (from !== undefined && !presentGameIds(root).includes(from)) problems.push(`'${String(from)}' is not a game under games/. The games are: ${presentGameIds(root).join(', ') || 'none'}.`);
   if (languages !== undefined) {
     if (!Array.isArray(languages) || languages.length > 8 || !languages.every(l => typeof l === 'string' && LANGUAGE_CODE.test(l))) problems.push('The other languages are up to 8 codes such as es or pt-br.');
     else if (new Set(languages).size !== languages.length) problems.push('A language is listed twice.');
@@ -209,7 +209,7 @@ async function makeGame(root, body) {
 export function studioApi({ root = ROOT, outRoot = join(root, 'out') } = {}) {
   const busy = new Set();
   const routes = {
-    'GET /_studio/status': async () => ({ ok: true, defaultGame: defaultGame(root), games: gameIds(root) }),
+    'GET /_studio/status': async () => ({ ok: true, defaultGame: defaultGame(root), games: presentGameIds(root) }),
     'GET /_studio/export/check': async (_req, url) => checkExport(root, outRoot, gameOf(root, url.searchParams.get('game'))),
     'POST /_studio/export/write': async req => {
       const body = await readJson(req);
