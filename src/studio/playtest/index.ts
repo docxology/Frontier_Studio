@@ -226,7 +226,8 @@ function createSession(ctx: WorkshopContext): Session {
 
   // The dialogue box overlays whichever view is showing; Enter, Space or E advances it.
   let advanceHeld = false;
-  window.addEventListener('keydown', e => { if (attached && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE')) advanceHeld = true; });
+  let advanceTapped = false; // a press shorter than a frame is still a press: it is kept until one step has seen it
+  window.addEventListener('keydown', e => { if (attached && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE')) { advanceHeld = true; advanceTapped = true; } });
   window.addEventListener('keyup', e => { if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') advanceHeld = false; });
   const stepBox = (advance: boolean, dt: number) => {
     if (!dialogue) return;
@@ -410,7 +411,8 @@ function createSession(ctx: WorkshopContext): Session {
         advance(battle.shape(attached ? intent : IDLE, STEP));
         if (attached) watch?.step(game.state, STEP, dialogue !== null || menu !== null || isBusy(game.state) || game.state.battle !== null, intent.interact === true && faced);
         if (attached) autosave.tick(game, STEP);
-        stepBox(attached && (advanceHeld || ui.advance), STEP);
+        stepBox(attached && (advanceHeld || advanceTapped || ui.advance), STEP);
+        advanceTapped = false;
         notices.release(attached && !dialogue && !menu && !isBusy(game.state) && game.state.battle === null, lines => { remake = () => openDialogue(lines, views.slot(need().state.view).frame.width); dialogue = remake(); });
       }
       owed -= STEP;
