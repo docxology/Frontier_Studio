@@ -8,18 +8,22 @@
 //   test <game>                         validate, strings, art provenance, every recording replayed against
 //                                       its digest, and the checks the folder declares (games/<id>/checks.mjs)
 //   play <game> <recording>             replay one recording (a file, or a name in the game's recordings/)
+//   doctor <game>                       whether the game can be finished, found without playing: an order that lights every beacon and
+//                                       finishes every task, or what can never happen and why (src/studio/doctor.ts)
 //   playthrough <game> [--view topdown|chase|firstperson] [--check] [--verbose]
 //                                       regenerate the game's recordings from its plan (playthrough.mjs)
 //   render <game> --view topdown|chase|firstperson [--map NAME] [--x N --y N --angle RADIANS]
 //          [--explore 0..1 | --explore sight [--steps N]] [--time HOURS] [--size WxH] --out file.png
+//   film <game> <recording> [--view topdown|chase|firstperson] [--from STEP] [--to STEP] [--every STEPS] [--size WxH]
+//        [--stills N] [--out file.png]  replay a recording and write an animated PNG of it and a strip of stills beside it
 //   serve <game> [--port N]             serve the exported player of the game
 //   studio <game> [--port N]            serve the studio opened on the game
 //   export <game> [outDir]              a standalone game (default out/<id>)
 //   package <game> [outDir]             a desktop folder (default out/<id>-desktop)
-//   site [outDir] [--check] [--branch-tree dir] [--repo url|none]
+//   site [outDir] [--check] [--branch-tree dir] [--repo url|none] [--url address]
 //                                       the public site: every game, the studio, the licence (default dist/site)
 //   build <game> [--check]              run the game's own build, when it has one (build/build.mjs); --check writes nothing
-//   new <template> <id> | new --from <game> <id> [--name "Name"] [--out dir]
+//   new <template> <id> | new --from <game> <id> [--name "Name"] [--languages es,fr] [--hue 0..359] [--out dir]
 //   fork <game> <id> [--name "Name"]    new --from <game> <id>
 //   list                                every game under games/, one line each
 //   engine [outDir]                     the engine as one ES module and one .d.ts for programs outside the repository (default dist/engine)
@@ -44,7 +48,7 @@ class CliError extends Error {
   }
 }
 
-const VALUE_FLAGS = new Set(['view', 'x', 'y', 'angle', 'explore', 'size', 'out', 'steps', 'time', 'port', 'from', 'name', 'map', 'branch-tree', 'repo']);
+const VALUE_FLAGS = new Set(['view', 'x', 'y', 'angle', 'explore', 'size', 'out', 'steps', 'time', 'port', 'from', 'name', 'map', 'branch-tree', 'repo', 'languages', 'hue', 'to', 'every', 'stills', 'url']);
 const SWITCHES = new Set(['json', 'check', 'verbose']);
 
 /** `{ positional, flags }`; the switches (`--json`, `--check`, `--verbose`) take no value, every other flag takes one. */
@@ -104,7 +108,7 @@ async function boot(dir) {
   const folder = readProjectFolder(dir);
   if (folder.stored === null) throw new CliError(await explained(folder.problems));
   try {
-    return { ...bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings }), maps: folder.maps, strings: folder.strings, stored: folder.stored, readProblems: folder.problems };
+    return { ...bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings }), maps: folder.maps, atlases: folder.atlases, strings: folder.strings, stored: folder.stored, readProblems: folder.problems };
   } catch (error) {
     if (error instanceof ProjectError) throw new CliError(await explained([...folder.problems, ...error.problems]));
     throw error;
@@ -241,6 +245,39 @@ async function play({ positional }) {
   return out;
 }
 
+/** `film <game> <recording>`: the recording as an animated PNG and a strip of stills (tools/film.mjs). */
+async function filmCommand({ positional, flags }) {
+  const { id, dir } = game(positional);
+  const { project, maps, atlases } = await boot(dir);
+  const { FilmError, DEFAULT_STILLS, defaultOut, writeFilm } = await import('./film.mjs');
+  const file = recordingPath(id, dir, positional[1]);
+  let recording;
+  try {
+    recording = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    throw new CliError({ path: positional[1], message: `cannot read the recording: ${error.code ?? error.message}` });
+  }
+  let size;
+  if (flags.size !== undefined) {
+    const m = /^(\d+)x(\d+)$/.exec(flags.size);
+    if (!m || Number(m[1]) < 1 || Number(m[2]) < 1) throw new CliError(`--size must look like 240x160, not '${flags.size}'`);
+    size = [Number(m[1]), Number(m[2])];
+  }
+  const stills = number(flags, 'stills') ?? DEFAULT_STILLS;
+  if (!Number.isInteger(stills) || stills < 0) throw new CliError('--stills is a whole number of stills, 0 for none');
+  const out = flags.out ?? defaultOut(id, positional[1]);
+  try {
+    const done = writeFilm({ project, maps, atlases }, recording, out, { view: flags.view, from: number(flags, 'from'), to: number(flags, 'to'), every: number(flags, 'every'), size, stills });
+    return {
+      ok: true, game: id, ...done,
+      text: `wrote ${flags.out ?? out} (${done.frames} frames of ${done.width}x${done.height}, steps ${done.from} to ${done.to} of ${done.total}, one frame every ${done.every}, ${done.bytes} bytes)${done.strip ? ` and ${done.strip}` : ''}`,
+    };
+  } catch (error) {
+    if (error instanceof FilmError) throw new CliError(error.problems);
+    throw error;
+  }
+}
+
 async function info({ positional }) {
   const { dir } = game(positional);
   const { project, maps } = await boot(dir);
@@ -283,6 +320,17 @@ async function warningsCommand({ positional }) {
   const { warnings } = await import('../src/studio/problems.ts');
   const list = await explained(warnings(stored, maps, strings).map(w => ({ path: w.path, message: w.message })));
   return { ok: true, warnings: list, text: list.length === 0 ? 'no warnings' : list.map(problemText).join('\n') };
+}
+
+/** `doctor <game>`: an order of goals that lights every beacon and finishes every task, found without playing, or what can never happen. */
+async function doctorCommand({ positional }) {
+  const { id, dir } = game(positional);
+  const { project, maps } = await boot(dir);
+  const { diagnose, diagnosisText } = await import('../src/studio/doctor.ts');
+  const d = diagnose(project, maps);
+  const out = { ok: d.findings.length === 0, game: id, checked: d.checked, totals: d.totals, order: d.order, findings: d.findings, stuck: [...d.stuck], text: diagnosisText(d) };
+  if (!out.ok) out.problems = d.findings.map(f => ({ path: f.path, message: f.message }));
+  return out;
 }
 
 async function test({ positional }) {
@@ -351,7 +399,7 @@ async function exportCommand({ positional }) {
 async function siteCommand({ positional, flags }) {
   const { SiteError, siteCommand: run } = await import('./site.mjs');
   try {
-    const result = await run({ outDir: positional[0], check: flags.check === true, branchTree: flags['branch-tree'], repo: flags.repo });
+    const result = await run({ outDir: positional[0], check: flags.check === true, branchTree: flags['branch-tree'], repo: flags.repo, url: flags.url });
     if (result.problems) throw new CliError(result.problems);
     return result;
   } catch (error) {
@@ -394,18 +442,26 @@ function created(result) {
   return { ok: true, dir: result.dir, id: result.dir.split('/').pop(), text: `created ${result.dir}` };
 }
 
+/** `--languages es,fr` as a list of codes and `--hue 200` as a number; undefined when the option is absent. */
+function newOptions(flags) {
+  const languages = flags.languages === undefined ? undefined : flags.languages.split(',').map(l => l.trim()).filter(l => l !== '');
+  const hue = number(flags, 'hue');
+  return { languages, hue };
+}
+
 async function newCommand({ positional, flags }) {
   const { newGame } = await import('./new-game.mjs');
   const out = flags.out ? resolve(flags.out) : undefined;
-  if (flags.from !== undefined) return created(newGame({ from: flags.from, id: positional[0], name: flags.name, out }));
+  const more = newOptions(flags);
+  if (flags.from !== undefined) return created(newGame({ from: flags.from, id: positional[0], name: flags.name, out, ...more }));
   if (positional.length !== 2) throw new CliError(`usage: new <template> <id> | new --from <game> <id>. The templates are: ${templateIds().join(', ')}.`);
-  return created(newGame({ template: positional[0], id: positional[1], name: flags.name, out }));
+  return created(newGame({ template: positional[0], id: positional[1], name: flags.name, out, ...more }));
 }
 
 async function fork({ positional, flags }) {
   const { newGame } = await import('./new-game.mjs');
-  if (positional.length !== 2) throw new CliError('usage: fork <game> <id> [--name "Name"]');
-  return created(newGame({ from: positional[0], id: positional[1], name: flags.name, out: flags.out ? resolve(flags.out) : undefined }));
+  if (positional.length !== 2) throw new CliError('usage: fork <game> <id> [--name "Name"] [--languages es,fr] [--hue 0..359]');
+  return created(newGame({ from: positional[0], id: positional[1], name: flags.name, out: flags.out ? resolve(flags.out) : undefined, ...newOptions(flags) }));
 }
 
 /** Starts a server and answers at once with its address; the process stays up while the server listens. */
@@ -442,7 +498,7 @@ async function engineCommand({ positional }) {
 }
 
 const COMMANDS = {
-  validate, info, warnings: warningsCommand, test, play, playthrough: playthroughCommand, render, list,
+  validate, info, warnings: warningsCommand, doctor: doctorCommand, test, play, film: filmCommand, playthrough: playthroughCommand, render, list,
   export: exportCommand, package: packageCommand, site: siteCommand, engine: engineCommand, build: buildCommand, new: newCommand, fork, serve: serveCommand, studio: studioCommand,
   coverage: async args => (await import('./coverage.mjs')).coverageCommand(args, { CliError }),
 };

@@ -11,6 +11,7 @@ You need a checkout of this repository, Node 24 or newer, and `npm ci` run once.
 Each step gives two ways to do the same thing, because the studio's workshops and your editor change the same data.
 
 - **By hand or with an agent.** Edit the JSON files and run the command line tools. Every step of this track was run in order against a scratch copy, and the output shown is what the tools printed. The tools print absolute paths; they are shown here relative to the checkout. They also write `ExperimentalWarning` lines about type stripping to stderr; these are not problems and are left out. The number of files an export reports depends on the engine's size, so it is written as `N`.
+- **In the guide.** The studio follows part one (steps 1 to 7) itself: a card under the rail, **Guide**, shows the step you are on in the words of this page, opens the workshop to use, names the control, checks the open project and says what is still missing. Each check is a function of the project (`src/studio/guide/steps.ts`), so the guide moves on when the project is right, not when you press a button. Its text is the paragraph headed **In the guide** under each of the steps; the two are held equal by a test.
 - **In the studio.** Describes what the workshops do, taken from reading the code that builds them. This track has not been walked through in a browser. Where the studio cannot do a step, the step says so and the by-hand way is the only one.
 
 If you only do one track, do the by-hand one. The studio's Save writes the same files you edit.
@@ -22,6 +23,8 @@ The exported page has not been served or opened in a browser either. The exporte
 ## Part one: a first route
 
 ### Step 1: a blank project
+
+**In the guide.** Start from a blank project. Open the Game list in the header, choose New game…, name your game and start it from the blank skeleton. The guide goes on when the studio holds a valid game of your own.
 
 **By hand or with an agent.** Make a game from the `blank` skeleton, then check it. A game is named by its id; `first-route` means `games/first-route`.
 
@@ -103,6 +106,8 @@ The studio has nine workshops, listed in the rail on the left; the ninth, Export
 
 ### Step 2: lay out a route
 
+**In the guide.** Bend the path. In Maps, choose the layer Ground and the value 1 path, and paint with the Brush: east along the middle row, north up a short climb, then east again. The guide goes on when the route turns.
+
 The field is open grass with one straight path. You will bend the path: east along the middle row, north up a short climb, then east again toward the beacon.
 
 A map is five layers of rows. In the layer `ground`, each row is a string of runs: `0x14` is fourteen cells of tile kind 0, and `1` is one cell of kind 1. The tile kinds are numbered by their order in the tileset: 0 grass, 1 path, 2 tallgrass, 3 water, 4 tree, 5 rock, 6 sand, 7 beacon. Rows are counted from 0 at the top. A row must add up to 24 cells.
@@ -151,6 +156,8 @@ The player still starts at column 3, row 8, which is on the path, so nothing els
 
 ### Step 3: put the beacon at the end of it
 
+**In the guide.** Move the beacon to the end of the route. In Maps choose the layer Objects, choose None and click the beacon where it stands, then choose 7 beacon and click the tile at the end of the path, past the bend. The guide goes on when the story doctor finds the beacon can be reached.
+
 A beacon is a tile of kind `beacon` in the `objects` layer, the layer for things that stand on the ground. The value 255 means no object. The blank map has its beacon at the east end of the old straight path, at column 20, row 8. Move it to the end of the new route, at column 21, row 4.
 
 Walking onto a beacon lights it. While the player stands on it, it raises the exploration of every tile around it, to full near the beacon and less further out. That is how a region earns its full colour ([REVEAL.md](../REVEAL.md), "Deeds").
@@ -190,6 +197,8 @@ exported N files into out/first-route
 **In the studio.** In the **Maps** workshop choose the layer **Objects**. Choose `None`, and click the beacon's old tile (column 20, row 8) to take it away. Then choose `7 beacon` and click column 21, row 4. The status line under the canvas shows the column and row of the tile under the pointer, with what the ground, object, collision, region and encounter zone are there.
 
 ### Step 4: three creatures
+
+**In the guide.** Make three creatures. In Moves press Add a move until the game has three moves, and in Creatures press New species until it has three species, giving each a move of its own hue. The guide goes on when there are three of each.
 
 A creature is a species in `project.json`. The blank project has one, `wisp`, which has no hue. You will add two more, each with a move of its own hue, so there are three species: `wisp`, `fernkin` and `tidepip`. Species and moves are separate lists. A species names the moves it starts with by id.
 
@@ -273,6 +282,8 @@ One difference matters for the next step. In the studio a new move or species ge
 
 ### Step 5: let the player meet them
 
+**In the guide.** Let the player meet them. In Maps paint a patch of tall grass, then give the same tiles a zone number on the layer Encounters. In Encounters make a table for that zone with the creatures that live there. The guide has a button that gives the player a creature to begin with, because no workshop does. The guide goes on when all four are done.
+
 Creatures are met in tall grass. Two things make that happen: the map says where, and the project says what lives there. A cell of the map's `encounters` layer holds a zone number, 0 for none. The project's `encounters` list has one table for each zone number: the chance of a meeting each time a tile is entered, and the species that can turn up with the levels they can have. `start.party` is what the player carries from the beginning; the species there start out captured.
 
 You will make a patch of tall grass south of the path, call it zone 1, and let it hold `fernkin` and `tidepip`. The player starts with `wisp`.
@@ -343,9 +354,11 @@ exported N files into out/first-route
 
 A `weight` of 3 against 1 makes `fernkin` three times as likely as `tidepip` when a meeting happens. The rolls are seeded from the project's id, so the same walk gives the same meetings every time.
 
-**In the studio.** Painting the grass and the zone works: in **Maps**, choose the layer **Ground** and value `2 tallgrass` for the patch, then the layer **Encounters** and the zone number 1 for the same cells. Turn on **Encounters** under **Show** to see the zones tinted. The tables are edited in the **Encounters** workshop ([encounters.md](encounters.md)), which also walks a seeded stretch of ground and lists what it met. No workshop edits `start.party`: it is written by hand as above, and the studio picks the change up the next time you open the folder.
+**In the studio.** Painting the grass and the zone works: in **Maps**, choose the layer **Ground** and value `2 tallgrass` for the patch, then the layer **Encounters** and the zone number 1 for the same cells. Turn on **Encounters** under **Show** to see the zones tinted. The tables are edited in the **Encounters** workshop ([encounters.md](encounters.md)), which also walks a seeded stretch of ground and lists what it met. No workshop edits `start.party`: it is written by hand as above, and the studio picks the change up the next time you open the folder; the guide has a button, **Give the player a first creature**, that writes it for you as one undoable step.
 
 ### Step 6: walk it
+
+**In the guide.** Walk it. Open the Playtest, follow the path to the beacon and stand on it. The guide goes on when the Playtest has lit a beacon.
 
 Both tracks end in the same place: you walk from the start to the beacon, and the grass and the beacon do what they should.
 
@@ -366,6 +379,8 @@ At the start the picture shows a clear circle of ground around the player, all i
 **In the studio.** Open the **Playtest** workshop. It boots the open project and runs it. Walk with W, A, S, D or the arrow keys (V steps through the three views, top-down, chase and first person, and 1, 2 and 3 choose one). Walking is tile to tile from above; in the chase view and first person the player turns and walks freely. From above, a press toward a way you are not facing turns you, a press toward the way you face steps. Follow the path to the beacon and stand on it, and watch the inspector at the right: the exploration value and the stage rise, and **Beacons lit** changes from 0 of 1 to 1 of 1. Walk into the tall grass and now and then a wild battle begins: fight, switch, run, attune to capture, or use the bag. Press Tab or P for the pause menu. The **Tools** panel in the inspector lets you light every beacon or make the whole map known to see the finished look. [playtest.md](playtest.md) lists all of it.
 
 ### Step 7: export the game
+
+**In the guide.** Export the game. Save the project, then open Export and press Check. The guide goes on when the project is saved, valid and the story doctor finds nothing that can never happen.
 
 You exported after every step; this is the last one of part one, and the one that counts.
 

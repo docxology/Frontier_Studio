@@ -143,7 +143,7 @@ describe('a build of one game', () => {
     assert.match(html, /prefers-color-scheme:dark/);
     assert.match(html, /name="viewport"/);
     assert.match(html, /:focus-visible/);
-    assert.match(html, /alt="The opening area of Saltwrack/);
+    assert.match(html, /alt="A short film of Saltwrack/, 'the card is a film (P-11), described in words');
     const about = read(built.out, 'about.html');
     assert.match(about, /Apache License 2\.0/);
     assert.match(about, /proprietary/);
@@ -165,7 +165,8 @@ describe('the landing page', () => {
     for (const info of infos) {
       assert.ok(html.includes(`href="games/${info.id}/index.html"`), `${info.id} has no Play link`);
       assert.ok(html.includes(`Play ${info.name}`));
-      assert.ok(html.includes(`src="pictures/${info.id}.png"`));
+      assert.ok(html.includes(`src="pictures/${info.id}-film.png"`), `${info.id}: the card moves`);
+      assert.ok(html.includes(`srcset="pictures/${info.id}.png"`), `${info.id}: and holds still, as the picture, for a person who asked for less motion`);
       assert.ok(info.description.length > 40 && !/\.md\b/.test(info.description), `${info.id}: ${info.description}`);
       assert.ok(info.facts.length >= 3);
       for (const fact of info.facts) assert.ok(html.includes(fact.replace(/&/g, '&amp;')), fact);

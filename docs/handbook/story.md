@@ -56,6 +56,12 @@ The table on the right lists every declared name with its kind, starting value a
 
 **Warnings** are things that are legal but probably not meant: a name that is never set (so it keeps its starting value), a name that is never read, a task whose condition reads a name that is not declared (so it can never be done), and an event with no steps. Each goes to its place when chosen. Errors are reported by the validation panel in the header; the selected item also lists the ones that belong to it, under each step and under a heading such as **2 problems here**.
 
+## The graph
+
+The buttons **Editor** and **Graph** above the middle of the page choose what it shows. The graph draws the whole story at once: a box for every flag, counter, task and event of the project, and for the items, beacons and people or things with scripts that set or read them, with an arrow for each place a name is set or read. An arrow runs from what sets a name to the name, and from the name to what reads it, so a chain of causes reads from left to right: boxes are placed in columns by the longest chain of causes behind them. A task is also the name `task:<id>`, so one box is both. Each flag, task and event appears once, however many places use it.
+
+A box drawn with a dashed outline and a `!` is something the story doctor found can never happen: a task that waits for an item nothing gives, an event that waits for a person no route reaches, a flag nothing sets ([CLI.md](../CLI.md), "doctor", says how it reasons; `frontier doctor` says why for each). Choosing a box, by click or with Enter or Space after Tab has brought it into focus, opens its editor and switches back to the editor; an item or a beacon has no editor of its own and opens the first place it is used. The graph is read from the project, so an edit shows the next time it is opened. It is a picture of what is there; it cannot be dragged or edited.
+
 ## Steps
 
 A script is a list of steps, run in order. Each step has a kind chosen from a list, a short description, its fields (a star marks a required one) and an optional **Only when…** condition that skips the step unless it holds. **Up**, **Down** and **Remove** move and delete a step; **Add a step**, with a kind beside it, adds one at the end. The fifteen kinds, in the order the list offers them:

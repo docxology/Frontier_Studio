@@ -6,6 +6,8 @@
 // in model.ts, tested in Node.
 
 import type { Workshop, WorkshopContext } from '../workshop.ts';
+import { type GraphNode, graphCounts, storyGraph } from './graph.ts';
+import { graphLegend, renderGraph } from './graphView.ts';
 import {
   COMPARES, STEP_KINDS, STEP_ORDER, TRIGGER_KINDS, TRIGGER_ORDER,
   type CrossRef, type FieldSpec, type Loc, type Selection, type StepName, type StoryContext, type TriggerName,
@@ -17,6 +19,8 @@ import {
 
 interface StoryUi {
   selected: Selection | null;
+  /** What the middle shows: the editor of the selected thing, or the story drawn as a graph (S-21). */
+  view?: 'editor' | 'graph';
   /** The last thing the Playtest said about a run, shown when the workshop is shown again. */
   note: string;
 }
@@ -594,6 +598,51 @@ function mountStory(host: HTMLElement, ctx: WorkshopContext): () => void {
     side.replaceChildren(...kids);
   };
 
+  // ---- The graph ------------------------------------------------------------------------
+
+  /** Open the editor of what a node stands for; a node with no editor of its own (an item, a beacon) goes to the first place it is used. */
+  const chooseNode = (node: GraphNode): void => {
+    ui.view = 'editor';
+    if (node.select) {
+      ui.selected = node.select;
+      render();
+    } else if (node.focus !== null) goTo(node.focus);
+    else render();
+  };
+
+  const viewTabs = (): HTMLElement => {
+    const tabs = el('div', 'story-tabs');
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', 'What to show');
+    for (const [id, label] of [['editor', 'Editor'], ['graph', 'Graph']] as const) {
+      const b = button(label, () => { ui.view = id; render(); }, (ui.view ?? 'editor') === id ? 'active' : '');
+      b.setAttribute('aria-pressed', String((ui.view ?? 'editor') === id));
+      tabs.append(b);
+    }
+    return tabs;
+  };
+
+  const graphPanel = (): HTMLElement => {
+    const panel = el('div', 'story-graph-panel');
+    const graph = storyGraph(store.value, store.maps);
+    const counts = graphCounts(graph);
+    const stuck = graph.nodes.filter(n => n.stuck).length;
+    panel.append(el('h2', '', 'The story as a graph'));
+    panel.append(el('p', 'story-blurb dim', `${counts.flag + counts.counter} flags and counters, ${counts.task} tasks, ${counts.event} events and ${counts.entity} people or things with scripts, joined by what sets and reads them. An arrow runs from what sets a name to the name, and from the name to what reads it. Choose a box to open its editor.`));
+    panel.append(el('p', stuck > 0 ? 'story-message' : 'dim', stuck > 0 ? `${stuck} ${stuck === 1 ? 'box is' : 'boxes are'} marked: the story doctor found ${stuck === 1 ? 'it' : 'them'} can never happen. \`node tools/frontier.mjs doctor\` says why.` : 'The story doctor found nothing that can never happen.'));
+    const legend = el('ul', 'story-legend');
+    for (const k of graphLegend()) {
+      const li = el('li');
+      li.append(el('span', `story-swatch story-swatch-${k.kind}`), ` ${k.text}`);
+      legend.append(li);
+    }
+    panel.append(legend);
+    const host = el('div', 'story-graph-host');
+    renderGraph(host, graph, { select: chooseNode, current: ui.selected === null ? null : ui.selected.kind === 'entity' ? `entity:${ui.selected.map}/${ui.selected.id}` : ui.selected.kind === 'flag' ? `flag:${ui.selected.id}` : `${ui.selected.kind}:${ui.selected.id}` });
+    panel.append(host);
+    return panel;
+  };
+
   // ---- Putting it together --------------------------------------------------------------
 
   /** Select what a focus path belongs to and bring the part it names into view. */
@@ -638,6 +687,7 @@ function mountStory(host: HTMLElement, ctx: WorkshopContext): () => void {
     if (reveal !== undefined) {
       const wanted = selectionFor(store.value, store.maps, reveal);
       if (wanted) ui.selected = wanted;
+      ui.view = 'editor';
     }
     if (ui.selected === null || !exists(ui.selected)) {
       const first = events[0] ? ({ kind: 'event', id: events[0].id } as const) : tasks[0] ? ({ kind: 'task', id: tasks[0].id } as const) : null;
@@ -657,7 +707,7 @@ function mountStory(host: HTMLElement, ctx: WorkshopContext): () => void {
       message.textContent = ui.note;
       ui.note = '';
     }
-    main.replaceChildren(panel, message);
+    main.replaceChildren(viewTabs(), ...(ui.view === 'graph' ? [graphPanel()] : [panel]), message);
     if (reveal !== undefined) {
       const focus = reveal;
       reveal = undefined;
