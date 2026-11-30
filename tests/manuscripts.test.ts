@@ -389,3 +389,21 @@ test('the facts command line prints tokens and checks', () => {
   assert.equal(unknown.status, 2);
   assert.equal(run('--nonsense').status, 2);
 });
+
+test('a config is released only with a record, and unreleased only without one', () => {
+  for (const name of names()) {
+    const real = readFileSync(join(sourceDir(name), 'config.yaml'), 'utf8');
+    const dir = temp();
+    try {
+      const problems = (cfg: string): string[] => { writeFileSync(join(dir, 'config.yaml'), cfg); return configProblems(name, dir); };
+      assert.deepEqual(problems(real), [], 'the config as it stands');
+      const blank = real.replace(/^(\s*(?:last_published_version|doi|version_doi|version_record):\s*)"[^"]*"/gm, '$1""');
+      assert.ok(problems(blank).some(p => /must be a DOI/.test(p)), 'released with no DOI is refused');
+      assert.deepEqual(problems(blank.replace('release_status: "released"', 'release_status: "unreleased"')), [], 'unreleased with empty fields is fine');
+      assert.ok(problems(real.replace('release_status: "released"', 'release_status: "unreleased"')).some(p => /must be empty/.test(p)), 'unreleased with a record is refused');
+      assert.ok(problems(real.replace('release_status: "released"', 'release_status: "soon"')).some(p => /release_status is soon/.test(p)));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});

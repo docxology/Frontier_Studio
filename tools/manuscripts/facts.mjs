@@ -96,6 +96,14 @@ const declaredTests = text => (text.match(/^\s*(?:it|test)(?:\.\w+)?\(/gm) ?? []
  * Every fact, in the order the tokens are listed. Each is `fact(key, value, source)`; the value is a
  * string. The source is a short note on where it is read from, printed by --table.
  */
+/** The publication fields of a manuscript's config.yaml that a release fills in; each is '' until then. */
+export function publicationOf(name, dir = sourceDir(name)) {
+  const path = join(dir, 'config.yaml');
+  const cfg = existsSync(path) ? readFileSync(path, 'utf8') : '';
+  const field = key => (cfg.match(new RegExp(`^\\s*${key}:\\s*"([^"]*)"`, 'm')) || [])[1] ?? '';
+  return { release_status: field('release_status'), last_published_version: field('last_published_version'), doi: field('doi'), version_doi: field('version_doi'), version_record: field('version_record') };
+}
+
 export function computeFacts() {
   const out = [];
   const fact = (key, value, source) => {
@@ -107,6 +115,13 @@ export function computeFacts() {
   const pkg = readJson('package.json');
   fact('version', pkg.version, 'package.json version');
   fact('nodeMinimum', read('.node-version').trim().split('.')[0], '.node-version (major)');
+
+  // A released manuscript's DOIs, from its own config: the one for all versions, and the one of this version.
+  for (const name of names()) {
+    const pub = publicationOf(name);
+    if (pub.doi) fact(`${name}Doi`, pub.doi, `publication.doi in the ${name} manuscript's config.yaml (all versions)`);
+    if (pub.version_doi) fact(`${name}VersionDoi`, pub.version_doi, `publication.version_doi in the ${name} manuscript's config.yaml`);
+  }
 
   // The reveal: src/reveal/reveal.ts and the golden file that pins it.
   const t = DEFAULT_TUNING;
@@ -456,8 +471,16 @@ export function configProblems(name, dir = sourceDir(name)) {
     if (!found.length) out.push(`${label}: ${field} is missing`);
     for (const v of found) if (v !== '{{VERSION}}' && v !== version) out.push(`${label}: ${field} ${v || '(empty)'} must be {{VERSION}} (or equal package.json ${version})`);
   }
-  const status = (cfg.match(/^\s*release_status:\s*"?([^"\s#]*)"?/m) || [])[1];
-  if (status !== 'unreleased') out.push(`${label}: release_status is ${status ?? 'missing'}; it is unreleased until a release has a record`);
+  // A release has a record: `released` needs the version it published, both DOIs and the record's address; `unreleased` has none of them.
+  const pub = publicationOf(name, dir);
+  const DOI = /^10\.\d{4,9}\/\S+$/;
+  if (pub.release_status === 'released') {
+    if (pub.last_published_version !== version) out.push(`${label}: release_status is released, but last_published_version is ${pub.last_published_version || '(empty)'} and package.json is ${version}`);
+    for (const key of ['doi', 'version_doi']) if (!DOI.test(pub[key])) out.push(`${label}: release_status is released, so ${key} must be a DOI; it is ${pub[key] || '(empty)'}`);
+    if (!/^https:\/\/\S+$/.test(pub.version_record)) out.push(`${label}: release_status is released, so version_record must be the record's address`);
+  } else if (pub.release_status === 'unreleased') {
+    for (const key of ['last_published_version', 'doi', 'version_doi', 'version_record']) if (pub[key] !== '') out.push(`${label}: release_status is unreleased, so ${key} must be empty; a release has a record`);
+  } else out.push(`${label}: release_status is ${pub.release_status || 'missing'}; it is unreleased until a release has a record, then released`);
   if (!/^\s*-\s*name:\s*"Daniel Ari Friedman"/m.test(cfg)) out.push(`${label}: the author is Daniel Ari Friedman`);
   if (!/^\s*title:\s*"[^"]+"/m.test(cfg)) out.push(`${label}: a title is missing`);
   return out;

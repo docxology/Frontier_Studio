@@ -1,6 +1,6 @@
 # Availability {#sec:availability}
 
-This paper describes version {{VERSION}} of Frontier Studio, which is unreleased. The games are playable in a browser, with
+This paper describes version {{VERSION}} of Frontier Studio. It is archived at <https://doi.org/{{ARCHITECTURE_VERSION_DOI}}>, and <https://doi.org/{{ARCHITECTURE_DOI}}> always leads to its newest version. Its companion, *The Frontier Handbook*, tells the same games to the person holding the controls, and is archived at <https://doi.org/{{HANDBOOK_DOI}}>. The games are playable in a browser, with
 nothing to install, at <https://docxology.github.io/Frontier_Studio/>: the page lists every game and each plays from its link
 on a computer or a phone. The source repository is private; the source is available from the author. All of it is under the
 {{LICENCE_NAME}}: the studio, the engine, the tools, the documents, and the games, art, text and data under `games/` and
