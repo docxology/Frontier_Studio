@@ -83,6 +83,10 @@ node tools/frontier.mjs new --from starter <new-id>
 
 A fork takes the project, maps, art, strings and a fresh README, with the new id and name. It does not take the recordings, `build/`, `playthrough.mjs` or `checks.mjs`, which belong to this game.
 
+## Balance
+
+The party begins with one level 3 creature, and the first meadow's wild creatures reach level 5. The project's `rules` set `foeDamage` to 80 ([PROJECT_FORMAT.md](../../docs/PROJECT_FORMAT.md#rules)), so every opposing hit deals four fifths of its damage; the value is `RULES` in `build/content.mjs`. A plain playthrough loses rarely and a lost battle stays possible. `node tools/frontier.mjs playthrough starter --check` prints the counts for each view.
+
 ## Changing it
 
 The new maps, creatures, items, tasks, events and the Spanish are generated, so edit the description under `build/` and run `node tools/frontier.mjs build starter` (the same as `node games/starter/build/build.mjs`); `--check` says whether the files on disk match. After a change that alters how the game plays, regenerate the whole-game recordings with `node tools/frontier.mjs playthrough starter`. The tile atlas is drawn by `node games/starter/build/draw-tiles.mjs`. Art saved from the studio is canvas-encoded and must not be committed over `art/frontier-tiles.png`, which `tests/atlas.test.ts` requires to be byte-identical to that drawing.

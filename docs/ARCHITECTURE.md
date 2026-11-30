@@ -100,7 +100,7 @@ Each layer folder has its own guide, indexed in [../src/README.md](../src/README
   1. does only battle work while a battle is on (a view switch, the player's choice, the confirm that leaves a finished battle) and returns, so the world stands still;
   2. freezes movement while a script runs;
   3. switches the view if asked;
-  4. moves the player: from above by tile steps (`src/sim/walk.ts`), on the ground freely with sliding along walls, refusing tiles that are solid, held by a blocking entity or too high to climb (`canStepTo` in `src/world/heights.ts`);
+  4. moves the player: from above by tile steps (`src/sim/walk.ts`), on the ground freely with sliding along walls, refusing tiles that are solid, held by a blocking entity or a cliff, a rise of two or more levels (`canStepTo` in `src/world/heights.ts`);
   5. raises exploration over the tiles sight reaches, up to the sight cap (`observeSight` in `src/world/exploration.ts`);
   6. lights a beacon under the player and requests its deed;
   7. applies the requested deeds (`src/sim/deeds.ts`);

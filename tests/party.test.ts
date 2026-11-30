@@ -118,7 +118,7 @@ test('the starter boots with its starting party and Mistling captured', () => {
 });
 
 test('start.party is validated: a species that exists, a level in range, at most six', () => {
-  const stored = readProject().stored;
+  const { rules: _ownRules, ...stored } = readProject().stored as Record<string, unknown>;
   const bad = (party: unknown) => validateProject({ ...stored, start: { party } }, ['sample'], undefined).map(p => p.path);
   assert.deepEqual(bad([{ species: 'nothing', level: 3 }]), ['start.party[0].species']);
   assert.deepEqual(bad([{ species: 'mistling', level: 0 }]), ['start.party[0].level']);

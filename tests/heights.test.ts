@@ -124,17 +124,21 @@ test('a rise of two steps is a cliff that stops the view, one step is not', () =
   assert.ok(!seen(map, visibleTiles(map, 1, 4, 10), 8, 4), 'two steps up does');
 });
 
-test('ledges: a step down is allowed up to the limit, a climb never, and top-down walking follows', () => {
+test('ledges: a step down is allowed up to the limit, a step up by one level only, and top-down walking follows', () => {
   const map = build((_set, _block, _wall, level) => {
-    for (let y = 0; y < H; y++) for (let x = 0; x < 8; x++) level(x, y, 1); // the west half is one step up
-    for (let x = 0; x < 3; x++) level(x, 12, 4); // a high shelf at the west edge of row 12, next to the lower ground at x = 3.. which is level 1
+    for (let y = 0; y < H; y++) for (let x = 0; x < 8; x++) level(x, y, 2); // the west half is two steps up
+    for (let x = 0; x < 3; x++) level(x, 12, 5); // a high shelf at the west edge of row 12, next to the lower ground at x = 3.. which is level 2
+    level(10, 3, 1); // a one-level ledge on the lower ground
   });
-  assert.equal(levelAt(map, 3, 3), 1);
-  assert.equal(canStepTo(map, 7.5, 3.5, 8.5, 3.5), true, 'down one level');
-  assert.equal(canStepTo(map, 8.5, 3.5, 7.5, 3.5), false, 'a climb is refused');
+  assert.equal(levelAt(map, 3, 3), 2);
+  assert.equal(canStepTo(map, 7.5, 3.5, 8.5, 3.5), true, 'down two levels');
+  assert.equal(canStepTo(map, 8.5, 3.5, 7.5, 3.5), false, 'a climb of two levels is a cliff');
   assert.equal(canStepTo(map, 7.5, 3.5, 6.5, 3.5), true, 'the same level');
-  assert.equal(canStepTo(map, 2.5, 12.5, 3.5, 12.5), false, 'three levels is a cliff: 4 down to 1');
+  assert.equal(canStepTo(map, 2.5, 12.5, 3.5, 12.5), false, 'three levels is a cliff: 5 down to 2');
+  assert.equal(canStepTo(map, 9.5, 3.5, 10.5, 3.5), true, 'one level up is a step');
+  assert.equal(canStepTo(map, 10.5, 3.5, 9.5, 3.5), true, 'and one level down');
   assert.equal(HEIGHTS.maxDrop, 2);
+  assert.equal(HEIGHTS.maxRise, 1);
 
   const state = gameOn(map);
   place(state, 7, 3);
@@ -143,13 +147,31 @@ test('ledges: a step down is allowed up to the limit, a climb never, and top-dow
   place(state, 8, 3, Math.PI);
   state.player.walkCtl = undefined;
   hold(state, { axisX: -1 }, 60);
-  assert.equal(tileOf(state).x, 8, 'walking back west toward the ledge does not climb it');
+  assert.equal(tileOf(state).x, 8, 'walking back west toward the two-level ledge does not climb it');
   assert.ok(Math.abs(state.player.x - 8.5) < 1e-6, 'the player stays on the tile centre');
 });
 
-test('first-person walking drops off a ledge and does not climb it, and a fence is a wall for walking', () => {
+test('top-down walking climbs a one-level ledge and is refused at a two-level one', () => {
+  const map = build((_set, _block, _wall, level) => {
+    for (let x = 6; x < W; x++) {
+      level(x, 8, 1); // a plateau one level up
+      level(x, 9, 2); // a cliff face two levels up
+    }
+  });
+  const state = gameOn(map);
+  place(state, 5, 8);
+  hold(state, { axisX: 1 }, 40);
+  assert.ok(tileOf(state).x >= 6, 'stepped up onto the one-level plateau');
+  place(state, 5, 9);
+  state.player.walkCtl = undefined;
+  hold(state, { axisX: 1 }, 60);
+  assert.equal(tileOf(state).x, 5, 'a rise of two levels is refused');
+});
+
+test('first-person walking drops off a ledge, climbs a step and does not climb a cliff, and a fence is a wall for walking', () => {
   const map = build((_set, block, wall, level) => {
-    for (let y = 0; y < H; y++) for (let x = 0; x < 8; x++) level(x, y, 1);
+    for (let y = 0; y < H; y++) for (let x = 0; x < 8; x++) level(x, y, 2);
+    for (let y = 0; y < H; y++) level(15, y, 1);
     block(12, 8);
     wall(12, 8, 2);
   });
@@ -161,6 +183,10 @@ test('first-person walking drops off a ledge and does not climb it, and a fence 
   state.player.angle = Math.PI;
   hold(state, { axisY: -1 }, 200);
   assert.ok(state.player.x >= 8 - 1e-9, 'did not climb back onto the ledge');
+  place(state, 13, 3);
+  state.player.angle = 0;
+  hold(state, { axisY: -1 }, 120);
+  assert.ok(state.player.x > 15, 'climbed the one-level step');
   place(state, 10, 8);
   state.player.angle = 0;
   hold(state, { axisY: -1 }, 200);

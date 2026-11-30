@@ -13,8 +13,9 @@
 // the ground the observer stands on. A fence of half a tile is seen over; a wall one tile tall is not,
 // unless the observer stands a step higher; a rise of two steps is a cliff and stops the view too.
 //
-// Walking: a step to a tile one or more levels higher is refused (it cannot be climbed); a step down by up
-// to `maxDrop` levels is allowed (a ledge can be jumped); a longer drop is a cliff and is refused.
+// Walking: a step up by `maxRise` levels (one, half a tile) is allowed, so stairs and ledges need no
+// warp; a rise of two or more is a cliff and is refused. A step down by up to `maxDrop` levels is
+// allowed (a ledge can be jumped); a longer drop is a cliff and is refused.
 // Whether a tile is blocked at all stays `solidAt`: height does not make a tile solid.
 
 import { inBounds, kindAt, type WorldMap } from './map.ts';
@@ -28,6 +29,8 @@ export const HEIGHTS = {
   eye: 0.5,
   /** The most levels a walker can step down. */
   maxDrop: 2,
+  /** The most levels a walker can step up: one level is a stair or a ledge, two is a cliff. */
+  maxRise: 1,
   /** The highest wall height a map file may give, in quarters (ten tiles). */
   maxWall: 40,
   /** The highest ground level a map file may give. */
@@ -65,7 +68,7 @@ export function stopsSight(map: WorldMap, x: number, y: number, eye: number): bo
 export function canStepTo(map: WorldMap, fx: number, fy: number, tx: number, ty: number): boolean {
   if (map.levels === undefined) return true;
   const drop = levelAt(map, Math.floor(fx), Math.floor(fy)) - levelAt(map, Math.floor(tx), Math.floor(ty));
-  return drop >= 0 && drop <= HEIGHTS.maxDrop;
+  return drop >= -HEIGHTS.maxRise && drop <= HEIGHTS.maxDrop;
 }
 
 /** What a ray of the first-person view meets, in tiles relative to the eye (up is positive). */

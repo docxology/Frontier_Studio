@@ -13,7 +13,7 @@ The world as data and pure queries: tiles, maps, regions, the exploration field,
 | `regions.ts` | Soft region borders: a continuous position gets a hue that slides toward the neighbouring region's hue across `BLEND_TILES` tiles. |
 | `exploration.ts` | `ExplorationField`, one value in [0, 1] per tile (the only input the reveal reads), `observe`, `observeSight`, `bloom`, `coverage`. |
 | `sight.ts` | Symmetric shadow casting: `visibleTiles`, the tiles seen from a tile, and `eyeVisibleTiles`, the wider set an eye anywhere in the tile could see, which first person draws from; the last result is cached on the field. |
-| `heights.ts` | Optional wall heights and ground levels: low fences the eye sees over, ledges, cliffs; `canStepTo`, `stopsSight`, `createRayHeights`. |
+| `heights.ts` | Optional wall heights and ground levels: low fences the eye sees over, steps up of one level, ledges, cliffs; `canStepTo`, `stopsSight`, `createRayHeights`. |
 | `deeds.ts` | Deeds (a beacon, a first capture, a finished task) and `applyDeed`, the only code that raises exploration past the sight cap. |
 | `attunement.ts` | How much of each region has reached each reveal stage (`attunement`, `attunementAll`). |
 | `entities.ts` | Signs, people, items, creatures in the open and doors: `EntityDef` (stored), `Entity` (live), facings, challenger blocks, blocking (an open door does not block) and interaction reach, and the `opens`, `open` and `swing` of a door that opens. |
