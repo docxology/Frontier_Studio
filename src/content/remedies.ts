@@ -66,6 +66,10 @@ export const WARNINGS = {
   'warn-unreachable': { area: 'world', test: /cannot be reached/, remedy: 'Add a warp, or a warp step in a script, that leads to the map from the start map, or remove the map from the world.' },
   'warn-tileset-unused': { area: 'tilesets', test: /^No map uses the tileset/, remedy: 'Use the tileset in a map, or delete it.' },
   'warn-region-empty': { area: 'map-regions', test: /^No tile of .* belongs to the region/, remedy: 'Paint tiles with the region, or delete the region from the map.' },
+  'warn-task-stuck': { area: 'tasks', test: /^The task '[^']*' can never be done/, remedy: 'Give the player a way to meet the condition: the message names what is missing (an item nothing gives, a flag nothing sets, a place with no route); or change the condition.' },
+  'warn-event-stuck': { area: 'events', test: /^The event '[^']*' can never run/, remedy: 'Make what the event waits for possible (the message says what is missing), or delete the event.' },
+  'warn-beacon-stuck': { area: 'map', test: /^The beacon at \(\d+, \d+\) of '[^']*' has no walkable route/, remedy: 'Open a way to the beacon: move or unlock the thing the message names that shuts it in, or paint a path; or paint the beacon somewhere the player can walk.' },
+  'warn-map-sealed': { area: 'world', test: /^The map '[^']*' has no walkable route in/, remedy: 'Open a way to the warp that leads to the map (see what the message says shuts it in), or add another warp or a warp step that does not depend on it.' },
   'warn-hue-clash': { area: 'map-regions', test: /hard to tell apart/, remedy: 'Move one of the two hues further round the wheel, as the message suggests.' },
 } as const;
 export type WarningRule = keyof typeof WARNINGS;

@@ -274,6 +274,10 @@ Every problem and every warning has a code, `<area>/<rule>`, and a one-sentence 
 | `warn-unreachable` | `world` | Add a warp, or a warp step in a script, that leads to the map from the start map, or remove the map from the world. |
 | `warn-tileset-unused` | `tilesets` | Use the tileset in a map, or delete it. |
 | `warn-region-empty` | `map-regions` | Paint tiles with the region, or delete the region from the map. |
+| `warn-task-stuck` | `tasks` | Give the player a way to meet the condition: the message names what is missing (an item nothing gives, a flag nothing sets, a place with no route); or change the condition. |
+| `warn-event-stuck` | `events` | Make what the event waits for possible (the message says what is missing), or delete the event. |
+| `warn-beacon-stuck` | `map` | Open a way to the beacon: move or unlock the thing the message names that shuts it in, or paint a path; or paint the beacon somewhere the player can walk. |
+| `warn-map-sealed` | `world` | Open a way to the warp that leads to the map (see what the message says shuts it in), or add another warp or a warp step that does not depend on it. |
 | `warn-hue-clash` | `map-regions` | Move one of the two hues further round the wheel, as the message suggests. |
 
 ## The map file

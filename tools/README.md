@@ -22,14 +22,15 @@ The command-line tools: the gate, local CI, the build, export and packaging, the
 | `package/bundle.mjs` | Turns the export's ES modules and data files into one classic script; anything outside its small fixed import shape is an error. |
 | `package/launchers.mjs` | The fixed text of the launcher scripts and the folder's `README.txt`. |
 | `package/serve.template.mjs` | The tiny static server copied into the desktop folder as `serve.mjs`; listens on 127.0.0.1 only. |
-| `frontier.mjs` | One command line that operates any game folder, for agents and people: `validate`, `info`, `warnings`, `test`, `play`, `playthrough`, `render`, `serve`, `studio`, `export`, `package`, `site`, `build`, `new` (from a skeleton, or `--from <game>`), `fork`, `list` and `coverage`. |
+| `frontier.mjs` | One command line that operates any game folder, for agents and people: `validate`, `info`, `warnings`, `doctor`, `film`, `test`, `play`, `playthrough`, `render`, `serve`, `studio`, `export`, `package`, `site`, `build`, `new` (from a skeleton, or `--from <game>`), `fork`, `list` and `coverage`. |
 | `games.mjs`, `games.d.mts` | Where games live (`games/<id>/`), `resolveGame` (an id or a folder to a game), the default game from `studio.json`, and the index of games the studio lists. |
 | `coverage.mjs` | Which features of the format a game uses, derived from the schema and the story definitions so the list cannot go stale (a region with music of its own is one of the features); `frontier coverage [game]` prints one game's list or a table of every game, with `--json`. |
 | `game-test.mjs` | The checks `frontier test` runs on a game folder: project, strings, art records, every recording replayed, the playthrough plan, and the game's own `checks.mjs`. |
 | `playthrough/` | The scripted player that plays a whole game from a plan the game supplies (`games/<id>/playthrough.mjs`): `index.mjs` runs the plan and writes one recording per view the plan lists, `goals.mjs` holds the goal builders (walk, talk, challenge, train; a challenge or a training takes the encounter zone to train in), `driver.mjs` the path-finding (which follows a warp to a tile of the same map), interaction, dialogue, battle and rest policies and the recorder. |
 | `new-game.mjs` | Makes a game under `games/` from a skeleton under `templates/` or as a fork of any game, validated before it is written, with a README for the new id. |
 | `project.mjs`, `project.d.mts` | Reading a game folder from disk for the tools and tests, with its type declarations. |
-| `png.mjs`, `png.d.mts` | PNG reading and writing, re-exported from `tests/support/png.ts`, with declarations. |
+| `png.mjs`, `png.d.mts` | PNG reading and writing, re-exported from `tests/support/png.ts`, and the animated PNG (`encodeApng`, `decodeApng`: a first frame, then the box that changed in each later one), with declarations. |
+| `film.mjs` | Films a recording (`frontier film`, and the cards of the public site): replays it and draws it as it goes into an animated PNG and a strip of stills, deterministically, and refuses a recording that no longer ends in its digest. |
 | `lib.mjs` | Shared by the tools: `ROOT`, `walk`, `isMain`, and the Node and toolchain pin checks. |
 | `bake-map.mjs` | Runs a world generator and writes the result as a map file of a game, keeping hand-authored entities, warps, zones, stamps and heights from an existing file. |
 | `paint-encounters.mjs` | Paints encounter zones onto a map's encounter layer from the ground kind and region. |

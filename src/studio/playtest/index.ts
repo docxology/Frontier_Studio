@@ -528,6 +528,11 @@ function createSession(ctx: WorkshopContext): Session {
     audioState: () => sound.state(),
     /** The stage-change pulses alive now (R-10): `__frontier.moments()`. */
     moments: () => moments.active(),
+    /** Q-20: what the guide reads, `__frontier.played()`: the beacons lit on every map of the running game and the tasks done; null before a game is running. */
+    played() {
+      const state = game?.state;
+      return state ? { lit: Object.values(state.world.maps).reduce((n, slot) => n + slot.litBeacons.size, 0), tasks: [...state.progress.done] } : null;
+    },
     info() {
       const { state } = need();
       return { view: state.view, player: { ...state.player }, exploration: valueAt(state.field, Math.floor(state.player.x), Math.floor(state.player.y)), lit: state.litBeacons.size };

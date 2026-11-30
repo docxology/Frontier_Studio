@@ -8,7 +8,7 @@ The game is drawn three ways from one simulation: top-down, chase (a camera behi
 
 ## Start here
 
-1. [Tutorial: your first route](tutorial.md). From a blank project to a small game with one route, three creatures and a beacon, exported. It is meant to fit in a first hour.
+1. [Tutorial: your first route](tutorial.md). From a blank project to a small game with one route, three creatures and a beacon, exported. It is meant to fit in a first hour. The studio's **Guide**, a card under the workshop rail, follows its first seven steps in place and checks each against your project.
 2. [Designing for the reveal](designing-for-the-reveal.md). Read it before you draw: art that reads in gray, in one hue and in full colour; choosing and ordering hues for neighbouring regions; pacing deeds so colour stays a reward.
 3. [The starter game](starter-game.md). A whole small game, start to ending: its maps, a dozen creatures, six people to battle, eight tasks, the two puzzles that use one view each, how it is built from a description and how a recording of the whole game is made. Two other games ship beside it, and [games/README.md](../../games/README.md) says how the three differ and which to fork.
 

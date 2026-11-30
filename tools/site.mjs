@@ -5,11 +5,13 @@
 //
 //   node tools/site.mjs [outDir]                  default dist/site
 //   node tools/site.mjs --check                   build into a temporary folder and verify it
+//   node tools/site.mjs --url <address>           the address the site will be served at, for the share pictures' absolute addresses
 //   node tools/site.mjs --branch-tree <dir>       build into <dir> as the root of a gh-pages branch, and print how to publish it
 //
 // `node tools/frontier.mjs site ...` is the same command. This tool never contacts GitHub and never publishes anything.
 
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, posix, resolve, sep } from 'node:path';
@@ -17,11 +19,12 @@ import { ROOT, isMain, requireNode, walk } from './lib.mjs';
 import { build } from './build.mjs';
 import { buildEngine } from './engine-bundle.mjs';
 import { credits, exportGame } from './export.mjs';
-import { GAMES, defaultGame, gameIds } from './games.mjs';
+import { filmFiles, filmRecording } from './film.mjs';
+import { GAMES, defaultGame, gameIds, recordingFiles } from './games.mjs';
 import { names as manuscriptNames, MANUSCRIPTS, pdfFile } from './manuscripts/paths.mjs';
 import { readProjectFolder } from './project.mjs';
 import { catalog, coverageOf } from './coverage.mjs';
-import { encodePng } from './png.mjs';
+import { decodePng, encodePng } from './png.mjs';
 import { atlasNames, bootProject, mapNames } from '../src/runtime/boot.ts';
 import { languageNames } from '../src/content/strings.ts';
 import { createFrame } from '../src/render/frame.ts';
@@ -43,6 +46,14 @@ const MARKER_TEXT = JSON.stringify({ generator: 'frontier-studio site', format: 
 /** Where the picture of each game is written, relative to the site root. */
 const PICTURES = 'pictures';
 const PICTURE_SIZE = [240, 160];
+/** The picture a pasted link shows, as the 1.91 to 1 picture link previews are drawn for, and the icons of the installed game. */
+const SHARE_SIZE = [600, 315];
+const ICON_SIZES = [192, 512];
+/**
+ * The film on each game's card (P-11): the first CARD_FILM.steps steps of the game's own playthrough, a frame every
+ * CARD_FILM.every steps, drawn small (a film of noise-like reveal detail is heavy, and the card shows it at a third of the page).
+ */
+export const CARD_FILM = { steps: 1440, every: 30, size: [144, 96] };
 
 /** Raised when the site cannot be built; `problems` are sentences, and nothing was written unless the message says so. */
 export class SiteError extends Error {
@@ -209,9 +220,64 @@ export function gameInfo(id) {
     facts,
     picture: `${PICTURES}/${id}.png`,
     unseen: `${PICTURES}/${id}-unseen.png`,
+    share: `${PICTURES}/${id}-share.png`,
+    // A game with no recording has no film, and its card shows the two still pictures instead.
+    film: filmRecordingOf(dir) === null ? null : `${PICTURES}/${id}-film.png`,
     play: `${GAMES}/${id}/index.html`,
     studio: `studio/index.html?game=${id}`,
   };
+}
+
+/** The recording a game's card is filmed from: its `playthrough.json`, else the first recording it has (by name), else null. */
+function filmRecordingOf(dir) {
+  const names = recordingFiles(dir);
+  return names.includes('playthrough.json') ? 'playthrough.json' : (names[0] ?? null);
+}
+
+/** A game booted from its folder, as `{ project, maps, atlases, state }`; a game with a problem is a SiteError. */
+function bootGame(id) {
+  const folder = readProjectFolder(join(ROOT, GAMES, id));
+  if (folder.stored === null) throw new SiteError(folder.problems.map(p => `${GAMES}/${id}: ${p}`));
+  const { project, state } = bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings });
+  return { project, maps: folder.maps, atlases: folder.atlases, state };
+}
+
+/**
+ * The film of a game's card as animated PNG bytes (tools/film.mjs): its playthrough replayed from the start, drawn from above.
+ * Null when the game has no recording. A recording that no longer replays to its digest is a SiteError, not a film of something else.
+ */
+export function filmOf(id) {
+  const dir = join(ROOT, GAMES, id);
+  const name = filmRecordingOf(dir);
+  if (name === null) return null;
+  const game = bootGame(id);
+  const recording = JSON.parse(readFileSync(join(dir, 'recordings', name), 'utf8'));
+  const film = filmRecording(game, recording, { view: 'topdown', from: 0, to: Math.min(CARD_FILM.steps, recording.runs.reduce((n, run) => n + run[0], 0)), every: CARD_FILM.every, size: CARD_FILM.size });
+  if (!film.matches) throw new SiteError(`${GAMES}/${id}/recordings/${name} does not replay to its stored digest, so its film would show something else; \`node tools/frontier.mjs test ${id}\` says more.`);
+  return filmFiles(film, { stills: 0 }).film;
+}
+
+/** The picture a pasted link shows, as PNG bytes: the top-down view from the start, every place explored, as wide as link previews are drawn. */
+export function shareOf(id) {
+  const { state } = bootGame(id);
+  state.field.values.fill(1);
+  state.view = 'topdown';
+  const frame = createFrame(SHARE_SIZE[0], SHARE_SIZE[1]);
+  drawTopDown(state, frame);
+  return encodePng(frame);
+}
+
+/** The icon of an installed game, `size` pixels square, as PNG bytes: the middle of its explored top-down picture, enlarged without smoothing. */
+export function iconOf(id, size) {
+  const { state } = bootGame(id);
+  state.field.values.fill(1);
+  state.view = 'topdown';
+  const side = 160;
+  const frame = createFrame(side, side);
+  drawTopDown(state, frame);
+  const data = new Uint8ClampedArray(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) data.set(frame.data.subarray(((Math.floor((y * side) / size)) * side + Math.floor((x * side) / size)) * 4, ((Math.floor((y * side) / size)) * side + Math.floor((x * side) / size)) * 4 + 4), (y * size + x) * 4);
+  return encodePng({ width: size, height: size, data });
 }
 
 /** The picture of a game as PNG bytes: the top-down view from the start, drawn by the real view, with every place explored (`explored` 1) or none (0). */
@@ -327,6 +393,7 @@ section{padding:2.2rem 0;border-top:1px solid var(--line)}
 .card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:.7rem;overflow:hidden;box-shadow:var(--shadow);height:100%}
 .shot{position:relative;aspect-ratio:3/2;background:var(--unseen);margin:0}
 .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.shot picture{display:contents}
 .shot .seen{-webkit-mask-image:linear-gradient(100deg,transparent 18%,#000 62%);mask-image:linear-gradient(100deg,transparent 18%,#000 62%)}
 .card .body{display:flex;flex-direction:column;gap:.7rem;padding:1rem 1.1rem 1.2rem;flex:1}
 .card h3{font:700 1.3rem/1.2 var(--serif);margin:0}
@@ -397,7 +464,9 @@ ${c.rows.map(row).join('\n')}
 export function landingPage(infos, { repo = null, manuscripts = [], studio = true } = {}) {
   const first = infos.find(i => i.id === defaultGame()) ?? infos[0];
   const cards = infos.map(i => `<li class="card">
-<figure class="shot"><img src="${i.unseen}" alt="" width="240" height="160" loading="lazy"><img class="seen" src="${i.picture}" alt="The opening area of ${esc(i.name)} from above, fully explored: coarse and gray at the left, sharp and in colour at the right." width="240" height="160" loading="lazy"></figure>
+${i.film === null
+    ? `<figure class="shot"><img src="${i.unseen}" alt="" width="240" height="160" loading="lazy"><img class="seen" src="${i.picture}" alt="The opening area of ${esc(i.name)} from above, fully explored: coarse and gray at the left, sharp and in colour at the right." width="240" height="160" loading="lazy"></figure>`
+    : `<figure class="shot"><picture><source media="(prefers-reduced-motion: reduce)" srcset="${i.picture}"><img class="film" src="${i.film}" alt="A short film of ${esc(i.name)} being played, from above: the ground starts gray and coarse and sharpens into colour where the player walks." width="${CARD_FILM.size[0]}" height="${CARD_FILM.size[1]}" loading="lazy"></picture></figure>`}
 <div class="body">
 <h3>${esc(i.name)}</h3>
 <p>${esc(i.description)}</p>
@@ -477,6 +546,8 @@ ${body}
 
 // ---- The pieces of a build -----------------------------------------------------------------------------------------
 
+/** The worker's file name, in the game's folder. */
+export const WORKER = 'sw.js';
 const BAR_MARKER = '<!-- site-bar -->';
 const LINK_MARKER = '<!-- site-link -->';
 const BAR_STYLE = '#site-bar{position:fixed;top:0;left:0;right:0;height:var(--bar);display:flex;align-items:center;gap:1rem;padding:0 12px;background:#101114;color:#e6e4de;font:15px/1 ui-sans-serif,system-ui,sans-serif;z-index:5}#site-bar a{display:inline-flex;align-items:center;min-height:44px;color:#f3d58a}#site-bar a:focus-visible{outline:3px solid #fff;outline-offset:-3px}#site-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b9b9c0}:root{--bar:44px}';
@@ -487,15 +558,140 @@ function insertAt(html, marker, text, where) {
   return html.replace(marker, () => text);
 }
 
-/** The game's own page, with the bar that links back to the site above it (never over the game), its name as the title, and the credits page for its credits link. */
-function sitePlayerPage(html, name) {
+const HEAD_MARKER = '<!-- site-head -->';
+const WORKER_MARKER = '<!-- site-worker -->';
+
+/** The tags that let a game be installed, shown when its link is pasted, and have a home-screen icon. `siteUrl` (with its closing slash) is the address the whole site is served at, or null when it is not known. */
+export function headTags(info, siteUrl) {
+  const share = siteUrl === null ? `../../${info.share}` : `${siteUrl}${info.share}`;
+  const tags = [
+    '<link rel="manifest" href="./manifest.webmanifest">',
+    `<link rel="icon" href="./icons/icon-${ICON_SIZES[0]}.png" type="image/png">`,
+    `<link rel="apple-touch-icon" href="./icons/icon-${ICON_SIZES[0]}.png">`,
+    `<meta name="description" content="${esc(info.description)}">`,
+    '<meta property="og:type" content="website">',
+    `<meta property="og:title" content="${esc(info.name)}">`,
+    `<meta property="og:description" content="${esc(info.description)}">`,
+    ...(siteUrl === null ? [] : [`<meta property="og:url" content="${siteUrl}${GAMES}/${info.id}/">`]),
+    `<meta property="og:image" content="${share}">`,
+    `<meta property="og:image:width" content="${SHARE_SIZE[0]}">`,
+    `<meta property="og:image:height" content="${SHARE_SIZE[1]}">`,
+    `<meta property="og:image:alt" content="The opening area of ${esc(info.name)} from above, fully explored.">`,
+    '<meta name="twitter:card" content="summary_large_image">',
+  ];
+  return tags.join('\n');
+}
+
+/** The script that registers the game's worker, where the browser has workers (a secure address); a failure is said in the console, and the game plays as before. */
+const WORKER_SCRIPT = `<script>
+// Keep the game on this device, so that it starts with no connection after one visit (sw.js lists exactly the files it keeps).
+if ('serviceWorker' in navigator) addEventListener('load', function () {
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function (error) { console.error('The game could not be kept for offline play: ' + error); });
+});
+</script>
+`;
+
+/** The game's own page, with the bar that links back to the site above it (never over the game), its name as the title, the credits page for its credits link, the tags that make it installable and shareable, and the worker. */
+function sitePlayerPage(html, info, siteUrl) {
+  const name = info.name;
   let out = insertAt(html, BAR_MARKER, `<nav id="site-bar" aria-label="Site"><a href="../../index.html">&larr; All games</a><span>${esc(name)}</span></nav>`, 'player.html');
+  out = insertAt(out, HEAD_MARKER, headTags(info, siteUrl), 'player.html');
+  out = insertAt(out, WORKER_MARKER, WORKER_SCRIPT, 'player.html');
   if (!out.includes('</style>')) throw new SiteError('player.html has no style element for the site bar.');
   out = out.replace('</style>', () => `${BAR_STYLE}\n</style>`);
   if (!out.includes('<title>Game</title>')) throw new SiteError("player.html's title is not 'Game'; the site sets the title of each game's page.");
   out = out.replace('<title>Game</title>', () => `<title>${esc(name)}</title>`);
   if (!out.includes('href="./CREDITS.md"')) throw new SiteError("player.html's credits link is not ./CREDITS.md; the site points it at the credits page.");
   return out.replace('href="./CREDITS.md"', 'href="./credits.html"');
+}
+
+/** The web app manifest of a game: what a phone needs to put it on the home screen and start it full screen from there, inside the game's own folder. */
+export function manifestOf(info) {
+  const short = info.name.length <= 12 ? info.name : info.name.slice(0, 12).trim();
+  return JSON.stringify({
+    name: info.name,
+    short_name: short,
+    description: info.description,
+    id: './',
+    start_url: './index.html',
+    scope: './',
+    display: 'fullscreen',
+    display_override: ['fullscreen', 'standalone'],
+    orientation: 'any',
+    background_color: '#000000',
+    theme_color: '#000000',
+    icons: ICON_SIZES.map(size => ({ src: `icons/icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png', purpose: 'any' })),
+  }, null, 2) + '\n';
+}
+
+/** The version of a game's files: a digest of their names and bytes, so any change to any file is a new version. `files` are paths under `root`, without the worker itself. */
+export function versionOf(root, files) {
+  const hash = createHash('sha256');
+  for (const file of [...files].sort()) {
+    const bytes = readFileSync(join(root, file));
+    hash.update(`${file}\0${bytes.length}\0`);
+    hash.update(bytes);
+  }
+  return hash.digest('hex').slice(0, 16);
+}
+
+/** The prefix of every cache the worker of game `id` makes, so it can tell its own old caches from anything else's. */
+export const cachePrefix = id => `frontier:${id}:`;
+
+/**
+ * The worker of a game, a file of its own folder. It keeps exactly `files` (paths relative to the game's folder, so relative to its
+ * scope), in a cache named for the game and `version`; serves a same-origin GET inside the scope from that cache, else from the
+ * network without keeping it; never keeps anything else; and on activating deletes the caches of the game's earlier versions.
+ */
+export function workerOf(id, version, files) {
+  return `// The worker of the game ${id}, written by tools/site.mjs. It keeps exactly the files listed below, so the game starts with no
+// connection after one visit. The version is a digest of those files: a new build of the site with any file changed is a new
+// version, which fills a cache of its own, takes over, and deletes the old one. Nothing outside this folder is ever kept.
+'use strict';
+const GAME = ${JSON.stringify(id)};
+const VERSION = ${JSON.stringify(version)};
+const PREFIX = ${JSON.stringify(cachePrefix(id))};
+const CACHE = PREFIX + VERSION;
+const FILES = ${JSON.stringify(files)};
+
+const scope = self.registration.scope;
+const inScope = (url) => url.origin === new URL(scope).origin && url.href.startsWith(scope);
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const requests = FILES.map((file) => new Request(new URL(file, scope), { cache: 'reload' }));
+    for (const request of requests) if (!inScope(new URL(request.url))) throw new Error('the game ' + GAME + ' lists ' + request.url + ', which is outside its folder');
+    const cache = await caches.open(CACHE);
+    await cache.addAll(requests);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET' || !inScope(new URL(request.url))) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const kept = await cache.match(request, { ignoreSearch: true });
+    return kept || fetch(request);
+  })());
+});
+`;
+}
+
+/** The address the site is served at when the repository is on GitHub: its project page, with a closing slash; null for any other repository or none. */
+export function pagesAddress(repo) {
+  const m = repo === null ? null : /^https:\/\/github\.com\/([^/]+)\/([^/]+)$/.exec(repo);
+  if (!m) return null;
+  const owner = m[1].toLowerCase();
+  return m[2].toLowerCase() === `${owner}.github.io` ? `https://${owner}.github.io/` : `https://${owner}.github.io/${m[2]}/`;
 }
 
 function writeFile(root, rel, data) {
@@ -510,10 +706,11 @@ const siteFiles = out => walk(out);
 /**
  * Builds the site into `outDir` (emptied first; refused when it is not empty and not a previous site build, or overlaps
  * the repository). Returns `{ out, files, bytes, games, repo }`. Options: `repo` (an address, or null for none; default
- * the repository's own), `games` (ids to include; default every game), `studio` (default true), `manuscripts` (default true).
+ * the repository's own), `url` (the address the site is served at, with a closing slash, which the share pictures are named by; default the project page of a GitHub repository, else none), `games` (ids to include; default every game), `studio` (default true), `manuscripts` (default true).
  */
 export function buildSite(outDir, options = {}) {
   const repo = options.repo === undefined ? repositoryAddress() : options.repo;
+  const siteUrl = options.url === undefined ? pagesAddress(repo) : options.url;
   const ids = options.games ?? gameIds();
   const known = gameIds();
   const unknown = ids.filter(id => !known.includes(id));
@@ -525,11 +722,20 @@ export function buildSite(outDir, options = {}) {
   for (const info of infos) {
     const gameOut = join(out, GAMES, info.id);
     exportGame(join(ROOT, GAMES, info.id), gameOut);
-    writeFileSync(join(gameOut, 'index.html'), sitePlayerPage(readFileSync(join(gameOut, 'index.html'), 'utf8'), info.name));
+    writeFileSync(join(gameOut, 'index.html'), sitePlayerPage(readFileSync(join(gameOut, 'index.html'), 'utf8'), info, siteUrl));
     writeFileSync(join(gameOut, 'credits.html'), creditsPage(credits(join(ROOT, GAMES, info.id)), 'index.html'));
     for (const file of ['LICENSE', 'NOTICE']) writeFileSync(join(gameOut, file), readFileSync(join(ROOT, file)));
     writeFile(out, info.picture, pictureOf(info.id, 1));
     writeFile(out, info.unseen, pictureOf(info.id, 0));
+    writeFile(out, info.share, shareOf(info.id));
+    const film = filmOf(info.id);
+    if (film !== null) writeFile(out, info.film, film);
+    // The game on a phone's home screen and with no connection: a manifest, icons and a worker, in the game's own folder.
+    writeFile(gameOut, 'manifest.webmanifest', manifestOf(info));
+    for (const size of ICON_SIZES) writeFile(gameOut, `icons/icon-${size}.png`, iconOf(info.id, size));
+    // The worker is written last: it lists every other file of the folder and is versioned by their digest.
+    const kept = walk(gameOut);
+    writeFile(gameOut, WORKER, workerOf(info.id, versionOf(gameOut, kept), ['./', ...kept]));
   }
 
   if (options.studio !== false) {
@@ -559,13 +765,13 @@ export function buildSite(outDir, options = {}) {
 
   const files = siteFiles(out);
   const bytes = files.reduce((n, f) => n + statSync(join(out, f)).size, 0);
-  return { out, files, bytes, games: ids, repo };
+  return { out, files, bytes, games: ids, repo, url: siteUrl };
 }
 
 // ---- The check -----------------------------------------------------------------------------------------------------
 
 const TAG = /<(\w+)\b([^>]*)>/g;
-const ATTRIBUTE = /\s(href|src|action|poster|data)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+const ATTRIBUTE = /\s(href|src|srcset|action|poster|data)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 const ID_ATTRIBUTE = /\sid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 const NETWORK_API = /\b(XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\b/;
 const stripComments = code => code.replace(/\/\*[\s\S]*?\*\/|(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
@@ -668,6 +874,80 @@ export function sameFolder(a, b) {
   return x.filter(f => !readFileSync(join(a, f)).equals(readFileSync(join(b, f)))).map(f => `the two builds differ in ${f}`);
 }
 
+/** The files a game's worker keeps, as its own text lists them (relative to the game's folder), or null when the text has no such list. */
+export function keptFiles(workerText) {
+  const m = /^const FILES = (\[.*\]);$/m.exec(workerText);
+  if (!m) return null;
+  const list = JSON.parse(m[1]);
+  return Array.isArray(list) && list.every(f => typeof f === 'string') ? list : null;
+}
+
+/**
+ * What a game's offline play and installation must hold (Q-16), as sentences for each thing that does not: the worker keeps exactly the
+ * files the build wrote to the game's folder (and the folder's own address, which the browser asks for when the game is opened), is
+ * versioned by their digest, and reaches for nothing outside the site; the manifest starts the game inside its folder with icons that
+ * exist and are the size they say; the page links the manifest and registers the worker; the share picture exists, and an absolute
+ * address in the page's tags is under the address the site is built for. `url` is that address, or null when none was given.
+ */
+export function offlineProblems(out, ids, { url = null } = {}) {
+  const problems = [];
+  for (const id of ids) {
+    const dir = join(out, GAMES, id);
+    const at = `${GAMES}/${id}`;
+    if (!existsSync(join(dir, WORKER))) {
+      problems.push(`${at}/${WORKER} is not there; the game cannot start with no connection`);
+      continue;
+    }
+    const text = readFileSync(join(dir, WORKER), 'utf8');
+    const files = walk(dir).filter(f => f !== WORKER);
+    const kept = keptFiles(text);
+    if (kept === null) problems.push(`${at}/${WORKER} does not list the files it keeps`);
+    else {
+      const want = ['./', ...files];
+      for (const f of want) if (!kept.includes(f)) problems.push(`${at}/${WORKER} does not keep ${f}, which the build wrote, so it would be missing with no connection`);
+      for (const f of kept) if (!want.includes(f)) problems.push(`${at}/${WORKER} keeps ${f}, which the build did not write`);
+      if (new Set(kept).size !== kept.length) problems.push(`${at}/${WORKER} lists a file twice`);
+    }
+    const version = /^const VERSION = "([0-9a-f]+)";$/m.exec(text)?.[1];
+    if (version !== versionOf(dir, files)) problems.push(`${at}/${WORKER}: its version is not the digest of the files it keeps (${versionOf(dir, files)}), so a changed file would not replace the cached copy`);
+    if (!text.includes(`const PREFIX = ${JSON.stringify(cachePrefix(id))};`)) problems.push(`${at}/${WORKER}: its caches are not named ${cachePrefix(id)}<version>, so it could not tell its own old ones`);
+    const outside = stripComments(text).match(/importScripts|XMLHttpRequest|WebSocket|EventSource|sendBeacon|https?:\/\//);
+    if (outside) problems.push(`${at}/${WORKER} mentions ${outside[0]}, which reaches outside the game's folder`);
+    // The manifest.
+    try {
+      const manifest = JSON.parse(readFileSync(join(dir, 'manifest.webmanifest'), 'utf8'));
+      if (manifest.scope !== './' || manifest.start_url !== './index.html' || !files.includes('index.html')) problems.push(`${at}/manifest.webmanifest does not start the game inside its own folder (scope './', start_url './index.html')`);
+      for (const k of ['name', 'short_name', 'background_color', 'theme_color', 'display']) if (typeof manifest[k] !== 'string' || manifest[k] === '') problems.push(`${at}/manifest.webmanifest has no ${k}`);
+      for (const icon of manifest.icons ?? []) {
+        if (!files.includes(icon.src)) problems.push(`${at}/manifest.webmanifest names the icon ${icon.src}, which is not in the folder`);
+        else {
+          const png = decodePng(readFileSync(join(dir, icon.src)));
+          if (icon.sizes !== `${png.width}x${png.height}`) problems.push(`${at}/manifest.webmanifest says ${icon.src} is ${icon.sizes}, and it is ${png.width}x${png.height}`);
+        }
+      }
+      const sizes = (manifest.icons ?? []).map(i => i.sizes);
+      for (const size of ICON_SIZES) if (!sizes.includes(`${size}x${size}`)) problems.push(`${at}/manifest.webmanifest has no ${size}x${size} icon, which a phone needs to install the game`);
+    } catch (error) {
+      if (!(error instanceof SyntaxError) && error.code !== 'ENOENT') throw error;
+      problems.push(`${at}/manifest.webmanifest ${error.code === 'ENOENT' ? 'is not there' : 'is not valid JSON'}`);
+    }
+    // The page.
+    const html = readFileSync(join(dir, 'index.html'), 'utf8');
+    if (!html.includes('<link rel="manifest" href="./manifest.webmanifest">')) problems.push(`${at}/index.html does not link its manifest`);
+    if (!html.includes(`register('./${WORKER}'`)) problems.push(`${at}/index.html does not register ${WORKER}`);
+    const tag = name => new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)">`).exec(html)?.[1];
+    for (const k of ['og:title', 'og:description', 'og:image', 'description']) if (!tag(k)) problems.push(`${at}/index.html has no ${k} tag, so a pasted link would not show the game`);
+    const image = tag('og:image');
+    if (image) {
+      const rel = /^https?:\/\//.test(image) ? (url !== null && image.startsWith(url) ? image.slice(url.length) : null) : posix.normalize(posix.join(at, image));
+      if (rel === null) problems.push(`${at}/index.html: og:image ${image} is not under the address the site is built for${url === null ? ' (none was given)' : ` (${url})`}`);
+      else if (!existsSync(join(out, rel))) problems.push(`${at}/index.html: og:image ${image} is not in the site (${rel})`);
+    }
+    for (const m of html.matchAll(/<meta [^>]*content="(https?:\/\/[^"]*)"/g)) if (url === null || !m[1].startsWith(url)) problems.push(`${at}/index.html has an absolute address ${m[1]} that is not under the address the site is built for`);
+  }
+  return problems;
+}
+
 /**
  * Boots the entry page of each game of the site folder `out` in Node, against stand-ins for the browser, at the
  * address a sub-path host would give it (tests/support/player-page.ts), and reports what stops it: a failure shown
@@ -695,6 +975,14 @@ export async function bootProblems(out, ids) {
         const first = p.canvas.drawn[0];
         if (!first || first.lit === 0) problems.push(`${at}: the game drew no first frame`);
         else if (p.start.hidden || !/start/i.test(p.start.textContent)) problems.push(`${at}: the first frame has no visible "tap to start"`);
+        // Everything the page asked for while it booted must be a file the worker keeps, or the game would not start with no connection.
+        const kept = existsSync(join(gameDir, WORKER)) ? keptFiles(readFileSync(join(gameDir, WORKER), 'utf8')) : null;
+        if (kept !== null) {
+          for (const raw of p.fetched) {
+            const file = posix.normalize(posix.join(posix.dirname(page), decodeURI(raw.split('?')[0].split('#')[0]))).slice(`${GAMES}/${id}/`.length);
+            if (!kept.includes(file)) problems.push(`${at}: the game asked for ${raw} (${file}), which its worker does not keep, so it would not start with no connection`);
+          }
+        }
         p.start.dispatch('click', {});
         const drawn = p.canvas.drawn.length;
         p.run(30);
@@ -724,7 +1012,7 @@ export async function checkSite(options = {}) {
     const problems = [];
     const have = new Set(built.files);
     for (const f of options.studio === false ? ROOT_FILES.filter(f => !f.startsWith('studio/')) : ROOT_FILES) if (!have.has(f) && !(f === MARKER && existsSync(join(a, MARKER)))) problems.push(`the site has no ${f}`);
-    for (const id of built.games) for (const f of [`${GAMES}/${id}/index.html`, `${GAMES}/${id}/LICENSE`, `${GAMES}/${id}/NOTICE`, `${GAMES}/${id}/credits.html`, `${GAMES}/${id}/CREDITS.md`, `${GAMES}/${id}/project.json`, built.files.includes(`${PICTURES}/${id}.png`) ? '' : `${PICTURES}/${id}.png`]) if (f && !have.has(f)) problems.push(`the site has no ${f}`);
+    for (const id of built.games) for (const f of [`${GAMES}/${id}/index.html`, `${GAMES}/${id}/${WORKER}`, `${GAMES}/${id}/manifest.webmanifest`, `${GAMES}/${id}/LICENSE`, `${GAMES}/${id}/NOTICE`, `${GAMES}/${id}/credits.html`, `${GAMES}/${id}/CREDITS.md`, `${GAMES}/${id}/project.json`, built.files.includes(`${PICTURES}/${id}.png`) ? '' : `${PICTURES}/${id}.png`]) if (f && !have.has(f)) problems.push(`the site has no ${f}`);
     problems.push(...sameFolder(a, b));
     problems.push(...linkProblems(a, { repo: built.repo }));
     const landing = readFileSync(join(a, 'index.html'), 'utf8');
@@ -744,6 +1032,7 @@ export async function checkSite(options = {}) {
       }
       if (!index.games.some(g => g.id === index.default)) problems.push(`studio/${GAMES}/index.json names the default game ${index.default}, which it does not list`);
     }
+    problems.push(...offlineProblems(a, built.games, { url: built.url }));
     problems.push(...(await bootProblems(a, built.games)));
     return { problems, files: built.files.length, bytes: built.bytes };
   } finally {
@@ -792,11 +1081,18 @@ const mb = bytes => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
  * The `site` command: `{ ok, ..., text, problems? }`. Options: `{ check, branchTree, repo }`; `outDir` is the folder to build into.
  * Used by `frontier site`, which wraps a failure in its own error type, and by this file's own command line.
  */
-export async function siteCommand({ outDir, check = false, branchTree, repo }) {
+export async function siteCommand({ outDir, check = false, branchTree, repo, url }) {
   // An address typed here goes into public pages: credentials in it are dropped, and a value that is no address is refused.
   const address = repo === undefined || repo === 'none' ? null : publicAddress(repo);
   if (repo !== undefined && repo !== 'none' && address === null) throw new SiteError(`--repo ${repo} is not an http(s) or git address; pass an address, or "none" for no source link.`);
-  const options = repo === undefined ? {} : { repo: address };
+  let siteUrl;
+  if (url !== undefined) {
+    // The address the site is served at, with a closing slash, goes into the share tags of the game pages; it is an address, not a credential.
+    const parsed = /^https?:\/\/[^\s/?#@]+(\/[^\s?#]*)?$/.test(url) ? url : null;
+    if (parsed === null) throw new SiteError(`--url ${url} is not an http(s) address; pass the address the site will be served at, such as https://example.github.io/frontier/`);
+    siteUrl = parsed.endsWith('/') ? parsed : `${parsed}/`;
+  }
+  const options = { ...(repo === undefined ? {} : { repo: address }), ...(siteUrl === undefined ? {} : { url: siteUrl }) };
   if (check) {
     const result = await checkSite(options);
     if (result.problems.length > 0) return { ok: false, problems: result.problems.map(message => ({ path: '', message })), text: `the site has ${count(result.problems.length, 'problem')}` };
@@ -812,11 +1108,11 @@ export async function siteCommand({ outDir, check = false, branchTree, repo }) {
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   const value = name => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
-  const flagValues = new Set(['--branch-tree', '--repo']);
+  const flagValues = new Set(['--branch-tree', '--repo', '--url']);
   const positional = args.filter((a, i) => !a.startsWith('--') && !flagValues.has(args[i - 1]));
   let code = 0;
   try {
-    const result = await siteCommand({ outDir: positional[0], check: args.includes('--check'), branchTree: value('--branch-tree'), repo: value('--repo') });
+    const result = await siteCommand({ outDir: positional[0], check: args.includes('--check'), branchTree: value('--branch-tree'), repo: value('--repo'), url: value('--url') });
     console.log(result.text);
     for (const p of result.problems ?? []) console.error(p.message);
     code = result.ok ? 0 : 1;

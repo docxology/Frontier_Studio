@@ -34,6 +34,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `deeds.test.ts` | Deeds: a beacon, a capture and a task through the one path that raises exploration. |
 | `detail.test.ts` | Detail without popping: neighbouring levels, continuous across a boundary in top-down and first person, blend or dither by project. |
 | `diagnostics.test.ts` | The bounded error list and the global handlers that fill it. |
+| `doctor.test.ts` | The story doctor (F-17): an order of goals found without playing for every shipped game, a fixture whose key is locked behind the door it opens (the task and the missing item are named), blocking doors, one-way drops, flags nothing sets, the findings as warnings of the validation panel and `frontier doctor`. |
 | `encounters-workshop.test.ts` | The Encounters workshop's model: commands, odds, coverage, warnings, the seeded walk. |
 | `encounters.test.ts` | Encounter rolls: frequencies match weights, step chance, determinism. |
 | `engine.test.ts` | The engine as one file: a script outside the repository boots a game, steps it and draws all three views from the bundle alone and agrees with the source, two builds are the same bytes, the `.d.ts` compiles for a strict consumer, every export is stable or experimental in `docs/COMPOSING.md` and the gate fails when a stable one goes, and `docs/API.md` is what the source says. |
@@ -42,12 +43,14 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `export.test.ts` | The export: reachable modules, no studio or app code, provenance, determinism, the exported game boots. |
 | `field.test.ts` | The exploration sampler: exact at tile centres, continuous between, used by top-down and first person. |
 | `figures.test.ts` | Figure sprites: facing, walk frame, the reveal, sorting by the feet, tall tiles. |
+| `film.test.ts` | P-11: the animated PNG encoder and decoder round-trip exactly and write the same bytes twice; a film is the replay drawn as it goes (the same file twice, only for a recording that still ends in its digest), the strip of stills, `--from`, `--to`, `--every`, `--view` and `frontier film`. |
 | `games.test.ts` | Where games live and the default in `studio.json`, how a game is named, the index of games the studio lists and the static build writes, every game folder complete with a README, and that nothing under `src/` or in `tools/` names a game. |
 | `gate.test.ts` | The gate: its list of checks, per-check times and total against the budget in `docs/TESTING.md`, its fixed order of lines, the figures drawn once per process; and `docs/CONTRIBUTING.md`: five commands to a green gate, real commands and links. |
 | `generators.test.ts` | The generator registry and its validation; `islands`, `cave` and `town` over a thousand seeds each: the same map twice, an open start, a beacon in each region, every beacon reachable. |
 | `golden.test.ts` | Stored frames and digests in `tests/golden/` against fresh renders. |
 | `growth-play.test.ts` | Change of form in play: when it happens, that it is told, deterministic and saved. |
 | `growth.test.ts` | Levelling across levels, change of form, items, the bag screen. |
+| `guide.test.ts` | Q-20: the guide that follows the first-route tutorial: the seven steps, the handbook page holding the same words, each step's check turning from missing to done as the tutorial is walked with the studio's own commands, the button that gives the player a first creature, and the page driven through the stand-in page. |
 | `handbook.test.ts` | The handbook against the code: the tutorial project, its steps, the pages it promises. |
 | `heights.test.ts` | Wall heights and ground levels: sight over fences, ledges and cliffs, walking, relief from above. |
 | `hud.test.ts` | The first-person heads-up display: gray in unknown ground, read-only. |
@@ -105,9 +108,11 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `settings.test.ts` | Key bindings and the settings store with a fake storage. |
 | `single-writer.test.ts` | Every view, overlay, menu and heads-up display of every game, in each view and in three states, drawn from a state that throws on any write; a view that writes fails. |
 | `sight.test.ts` | Symmetric sight: walls block, water does not. |
+| `site-offline.test.ts` | Q-16 and P-11 on the public site: each game's worker run in Node against stand-ins for the Cache API and the network (what it keeps, serving with no network, nothing outside the folder kept, a new build replacing the old cache and only it), the manifest, icons and share tags, the offline check, and the animated card of each game. |
 | `site.test.ts` | The public site: the output folder's refusals, a one-game build (static, relative, deterministic, with the licence, a picture and the back link), the landing page listing every game, the check finding each kind of fault, and the publishing commands. |
 | `starter.test.ts` | What the starter is made of: the files on disk are what `games/starter/build/build.mjs` writes, the hand-made core is kept, every place can be walked to. |
 | `storage.test.ts` | Saved games in storage: slots, autosave, export and import, migration, every failure. |
+| `story-graph.test.ts` | S-21: the story as a graph: every flag, task and event of each shipped game once with an edge for each place it is set or read, what the doctor finds marked, and the drawing driven through the stand-in page (a box is a button, choosing it opens its editor). |
 | `story-workshop.test.ts` | The Dialogue and events workshop's model, cross-references and step forms, and the map of a task, a deed step and a beacon condition. |
 | `strings.test.ts` | Languages: keys, tables, stale and missing keys, interface words, accented letters, a Spanish game. |
 | `studio-api.test.ts` | The studio's local routes: loopback only, games by id under `games/`, the check, and an export, desktop folder and site byte for byte the command line's; making a game. |

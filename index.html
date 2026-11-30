@@ -143,6 +143,24 @@
   .newgame-failure, .newgame-problems { color: #f0b4a8; font-size: 13px; }
   .newgame-problems { margin: 0 0 10px; padding-left: 18px; }
   /* end S-18 */
+  /* Q-20: the guide (src/studio/guide/index.ts), a card under the rail */
+  #guide { margin: 14px 12px 0; }
+  .guide h2 { margin: 0 0 6px; }
+  .guide h3 { font-size: 13px; margin: 8px 0 4px; }
+  .guide h4 { font-size: 11px; color: var(--dim); margin: 8px 0 4px; font-weight: 600; }
+  .guide p { margin: 4px 0; font-size: 12px; }
+  .guide-steps { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 2px; }
+  .guide-step { display: flex; align-items: baseline; gap: 4px; font-size: 12px; border-left: 3px solid var(--line); padding-left: 6px; }
+  .guide-step.guide-now { border-left-color: var(--accent); }
+  .guide-step.guide-done { border-left-color: #9ed39a; }
+  .guide-pick { border: 0; padding: 2px 4px; text-align: left; }
+  .guide-pick[aria-pressed="true"] { text-decoration: underline; }
+  .guide-mark { color: var(--dim); font-size: 11px; }
+  .guide-card { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; background: var(--ink); }
+  .guide-card button { margin: 4px 4px 4px 0; padding: 3px 10px; font-size: 12px; }
+  .guide-missing { margin: 0; padding-left: 16px; font-size: 12px; color: #f0b4a8; }
+  .guide-ok { color: #9ed39a; }
+  /* end Q-20 */
   /* S-17: the Export workshop (src/studio/export/index.ts) */
   .export { padding: 18px 22px 28px; max-width: 880px; }
   .export h2 { margin: 0 0 8px; font-size: 18px; }
@@ -409,6 +427,30 @@
   .story-run { border-color: var(--accent); }
   @media (max-width: 1300px) { .story { grid-template-columns: 220px minmax(0, 1fr); } .story-side { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); } }
   @media (max-width: 900px) { .story { grid-template-columns: 1fr; } }
+  /* The story graph (S-21) */
+  .story-tabs { display: flex; gap: 6px; margin: 0 0 10px; }
+  .story-tabs button.active { border-color: var(--accent); background: #2b2e36; }
+  .story-graph-host { overflow: auto; max-height: calc(100vh - 260px); border: 1px solid var(--line); border-radius: 4px; padding: 8px; background: var(--ink); }
+  .story-graph { display: block; }
+  .story-node { cursor: pointer; }
+  .story-node rect { fill: var(--panel); stroke: var(--dim); stroke-width: 1.5; }
+  .story-node text { fill: var(--text); font: 12px ui-monospace, monospace; pointer-events: none; }
+  .story-node-event rect { stroke: var(--mono); }
+  .story-node-task rect { stroke: var(--metal); stroke-width: 2.5; }
+  .story-node-entity rect { stroke: var(--sketch); }
+  .story-node-item rect, .story-node-beacon rect { stroke: var(--metal); }
+  .story-node.story-stuck rect { stroke: #f0b4a8; stroke-dasharray: 5 3; }
+  .story-node.story-stuck text { fill: #f0b4a8; }
+  .story-node.story-chosen rect { fill: #2b2e36; stroke: var(--accent); stroke-width: 3; }
+  .story-node:focus-visible rect, .story-node:hover rect { stroke: var(--accent); stroke-width: 3; }
+  .story-node:focus { outline: none; }
+  .story-edge { fill: none; stroke: var(--dim); stroke-width: 1.2; opacity: 0.8; }
+  .story-edge-reads { stroke-dasharray: 2 3; }
+  .story-arrowhead { fill: var(--dim); }
+  .story-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; margin: 6px 0 10px; }
+  .story-swatch { display: inline-block; width: 18px; height: 10px; border: 2px solid var(--dim); border-radius: 5px; vertical-align: middle; }
+  .story-swatch-event, .story-swatch-task { border-radius: 2px; }
+  .story-swatch-stuck { border-color: #f0b4a8; border-style: dashed; }
   /* End of Story workshop */
 </style>
 </head>
@@ -434,6 +476,7 @@
   <nav class="rail" aria-label="Workshops">
     <h2>Workshops</h2>
     <ul id="workshops"></ul>
+    <div id="guide" aria-label="Guide"></div>
   </nav>
   <section id="workshop" aria-label="Workshop"></section>
 </main>

@@ -97,6 +97,7 @@ The Playtest installs `window.__frontier` so the game can be driven without a vi
 | `save`, `load`, `saves`, `deleteSave`, `exportSave`, `importSave` | The save slots (above). |
 | `overlay(name, on)`, `brush(x, y, radius, value)`, `timeScale(n)`, `singleStep()`, `sideBySide(on, view)`, `beacon(x, y, lit)`, `known(known)`, `flag(id, value)`, `startBattle(species, level)` | The tools, each refused while recording. |
 | `language(code)` | Show the game in another language for this session ([settings.md](settings.md)). |
+| `played()` | What the studio's guide reads: the beacons lit on every map of the running game and the tasks done, or null before a game runs. |
 | `errors()`, `transition()`, `moments()`, `audioCheck(cue)`, `audioCheckRegion(region)`, `audioState()` | What went wrong; the view move or the stage pulses now alive; and the sound. |
 
 ## Sound

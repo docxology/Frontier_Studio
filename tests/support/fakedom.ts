@@ -115,7 +115,7 @@ export function installFakeDom() {
   const g = globalThis as any;
   const saved = { document: g.document, window: g.window, Option: g.Option, ImageData: g.ImageData, raf: g.requestAnimationFrame, caf: g.cancelAnimationFrame };
   const window: Record<string, unknown> = {};
-  g.document = { createElement: (tag: string) => new FakeElement(tag) };
+  g.document = { createElement: (tag: string) => new FakeElement(tag), createElementNS: (_ns: string, tag: string) => new FakeElement(tag) };
   g.window = window;
   g.Option = FakeOption;
   g.ImageData = class {

@@ -9,6 +9,7 @@ import { reachableMaps } from '../content/warp-targets.ts';
 import { adjacentHueClashes, clashMessage } from '../reveal/access.ts';
 import { missingStrings, languagesOf, type StringTables } from '../content/strings.ts';
 import { missingInterfaceStrings } from '../ui/strings.ts';
+import { diagnose } from './doctor.ts';
 
 /** Where a problem lives: the workshop that owns it (null when none does) and a name a person can read. */
 export interface Placement {
@@ -131,7 +132,8 @@ export function meetableSpecies(project: Project, maps: Readonly<Record<string, 
  * Things that are legal but probably not meant. Only what the current format can show:
  * moves no species knows or learns, species with no move of their own hue, species no one can meet, maps no one can reach
  * (no warp or warp step leads to them from the start map), tilesets no map uses, and
- * regions no tile belongs to, and, for each language the project declares, the project text and the interface
+ * regions no tile belongs to, what the story doctor finds can never happen (a task, an event, a beacon or a map the player can have no
+ * route to, F-17: src/studio/doctor.ts), and, for each language the project declares, the project text and the interface
  * words that language has no translation for (they show in the default language, or in English, Q-08). `strings`
  * are the project's string tables by language code; left out, the languages are not checked. Paths follow the same rules as problems.
  */
@@ -185,6 +187,8 @@ export function warnings(project: Project, maps: Readonly<Record<string, unknown
   project.tilesets.forEach((t, i) => {
     if (!usedTilesets.has(t.id)) warn(`tilesets[${i}]`, `No map uses the tileset '${t.id}'.`);
   });
+  // A map no warp leads to is said above; the doctor adds the maps whose way in is shut, and everything that depends on a thing the player cannot reach.
+  for (const f of diagnose(project, maps).findings) if (f.kind !== 'map' || reachable.has(f.id)) warn(f.path, f.message);
   return out;
 }
 

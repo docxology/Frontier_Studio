@@ -16,6 +16,7 @@ import { createSettingsStore } from '../settings/store.ts';
 import { mountSettingsPanel } from './settingsPanel.ts';
 import { NEW_GAME_VALUE } from './newGame.ts';
 import { mountNewGame } from './newGamePanel.ts';
+import { mountGuide } from '../studio/guide/index.ts';
 
 const diagnostics = createDiagnostics();
 installGlobalHandlers(window, diagnostics, (entry) => showFailure(entry.message));
@@ -132,7 +133,16 @@ async function main(): Promise<void> {
   applyLanguage();
 
   mountDiagnosticsPanel(document.getElementById('diagnostics') ?? (() => { throw new Error("index.html has no element with the id 'diagnostics'"); })(), diagnostics);
-  mountShell({ store, workshops: WORKSHOPS, settings, mountSettings: (host) => mountSettingsPanel(host, settings, window, () => store.value as { languages?: Languages }) });
+  const shell = mountShell({ store, workshops: WORKSHOPS, settings, mountSettings: (host) => mountSettingsPanel(host, settings, window, () => store.value as { languages?: Languages }) });
+  // Q-20: the guide follows the first-route tutorial in the rail; what the Playtest has seen comes through its console hooks.
+  const titles = new Map(WORKSHOPS.map(w => [w.id, w.title]));
+  mountGuide(document.getElementById('guide') ?? (() => { throw new Error("index.html has no element with the id 'guide'"); })(), {
+    store,
+    select: (id) => shell.select(id),
+    played: () => (window as unknown as { __frontier?: { played?: () => { lit: number; tasks: string[] } | null } }).__frontier?.played?.() ?? null,
+    every: (fn, ms) => void window.setInterval(fn, ms),
+    title: (id) => titles.get(id) ?? id,
+  });
 }
 
 main().catch(showFailure);
