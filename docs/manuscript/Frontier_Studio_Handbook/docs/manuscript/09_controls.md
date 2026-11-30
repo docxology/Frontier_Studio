@@ -16,7 +16,7 @@ There are three ways to play: a keyboard (with a mouse, if you like), a gamepad,
 | Sprint | Shift | press the left stick, or the left bumper | push the left pad to its edge |
 | Step through the views | V | tap the top of the four buttons | tap Switch view |
 | Choose a view | `1` above, `2` chase, `3` first person | hold the top button and press the left bumper (above), the right bumper (chase) or the right trigger (first person) | hold Switch view, then slide to a view and let go |
-| Look up and down, in first person | the mouse, up or down | right stick, up or down | none |
+| Look up and down, in first person | the mouse, up or down; R and C, or Page Up and Page Down | right stick, up or down | drag up or down on the right half |
 | Interact: read, talk, take, open, look | F | the bottom button | OK |
 | Confirm, and turn a dialogue page | Enter, Space or E | the bottom button | OK |
 | Move in a menu, a battle or a list | W, A, S, D or the arrow keys | d-pad or left stick | the left pad |

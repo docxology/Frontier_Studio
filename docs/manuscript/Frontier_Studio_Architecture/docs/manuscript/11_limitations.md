@@ -48,7 +48,7 @@ ramps relative to one another is checked on a grid with a hair either side of ev
 
 **Heights are partial.** Walls draw at their height, low fences are seen over and cover the feet of what stands behind them, the
 player looks up and down in first person, sight and walking use ground levels (a step up of one level, a step down of more), and the map workshop paints heights. But the eye
-moves to a new level at once rather than gliding; the playtest overlays do not know about heights; and challenger sight ignores them.
+moves to a new level at once rather than gliding. The playtest overlays mark ground levels and wall heights, and a challenger's sight stops where the player's would.
 
 **The reveal does not reach everything.** A region's color order and tinted mist reach tiles, sprites and figures; the studio previews use the plain symmetric window and
 the plain mist.
@@ -58,7 +58,7 @@ does for French, and without one it shows English menus. The pause menu's world 
 
 **Balance.** The starter tunes the damage of the opposing side down in its own rules, and its recorded playthroughs now lose almost no battles; the other games' balance rests on their own playthroughs and nothing more.
 
-**The GPU drawing is partial and unseen.** An opt-in drawing of the top-down ground in WebGL matches the reference frames within the stated tolerance when its shader is evaluated in Node, and falls back to the CPU view for stage marks, a region's color order and tinted mist. The chase and first-person views have no GPU drawing, no page switches to it at run time, and it has not run on a GPU.
+**The GPU drawing is partial and unseen.** An opt-in drawing of the top-down ground in WebGL matches the reference frames within the stated tolerance when its shader is evaluated in Node, and falls back to the CPU view for stage marks, a region's color order and tinted mist. A Settings row turns it on in the exported player and the Playtest, and the row says why when the CPU view draws instead. The chase and first-person views have no GPU drawing, and it has not run on a GPU.
 
 ## Future work {#sec:future}
 

@@ -64,7 +64,7 @@ each species and the rest point, in an order that does not depend on how their k
 \end{definition}
 
 The state digest compares simulation states and covers a stated subset of the state, so equal digests are necessary and not sufficient for equal states:
-the party, the storage, the book of knowledge and the rest point are inside it for a recording of format {{RECORDING_FORMAT}}, so a change in battles or growth that moves only them is seen, but presentation state (the camera's pitch, how far a door has swung) is outside it by design, and the digest sees whether a door of the map being played is open only through what that changes. The parts that
+the party, the storage, the book of knowledge and the rest point are inside it for a recording of format {{RECORDING_FORMAT}}, so a change in battles or growth that moves only them is seen, but presentation state (the camera's pitch, how far a door has swung) is outside it by design; from format {{RECORDING_FORMAT}} the digest also holds which doors of the map being played stand open. The parts that
 are joined only when present are what keeps a game that never uses them digesting as it always did, and a recording of an older format digests without the parts that format {{RECORDING_FORMAT}} added. The frame digest, a `SHA-256` of the size and the bytes, compares pictures. **Held in**
 `src/sim/replay.ts`, `src/sim/script.ts` (`storyDigest`) and `src/sim/worldsave.ts` (`worldDigest`). **Checked by** the test that the digest sees the player, the
 view, the field and the lit beacons (`tests/replay.test.ts`) and the tests of the other joined parts. **Not shown:** that the digest sees every part that matters; that is why
