@@ -415,22 +415,35 @@ const DRAW = {
   ...ARCHITECTURE_DIAGRAMS,
 };
 
-/** Every figure as `name -> PNG bytes`. A figure drawn here but not listed in figure-files.mjs, or listed and not drawn, is an error. */
-export function drawFigures() {
+let drawnOnce = null;
+let digestsOnce = null;
+
+/**
+ * Every figure as `name -> PNG bytes`. A figure drawn here but not listed in figure-files.mjs, or listed and not drawn, is an error.
+ * Drawing takes seconds and the sources cannot change inside one process, so the figures are drawn once per process and shared:
+ * the facts check, every digest of the sources and the tests that need the pictures all read the same bytes. `fresh` draws them
+ * again without touching what is shared, for the one test that asks whether a second drawing gives the same bytes.
+ */
+export function drawFigures({ fresh = false } = {}) {
+  if (!fresh && drawnOnce) return new Map(drawnOnce);
   const listed = Object.keys(FIGURES).sort().join();
   const drawn = Object.keys(DRAW).sort().join();
   if (listed !== drawn) throw new Error(`figure-files.mjs lists ${listed} but figures.mjs draws ${drawn}`);
-  return new Map(Object.keys(DRAW).map(name => [name, encodePng(DRAW[name]())]));
+  const all = new Map(Object.keys(DRAW).map(name => [name, encodePng(DRAW[name]())]));
+  if (!fresh) drawnOnce = all;
+  return new Map(all);
 }
 
-/** SHA-256 of each figure's size and pixels, by file name: what the figure shows, independent of how the PNG is compressed. */
+/** SHA-256 of each figure's size and pixels, by file name: what the figure shows, independent of how the PNG is compressed. Computed once per process, from the shared drawing. */
 export function figureDigests() {
+  if (digestsOnce) return { ...digestsOnce };
   const out = {};
   for (const [name, bytes] of drawFigures()) {
     const png = decodePng(bytes);
     out[name] = createHash('sha256').update(`${png.width}x${png.height}\0`).update(png.data).digest('hex');
   }
-  return out;
+  digestsOnce = out;
+  return { ...out };
 }
 
 /** Write a manuscript's figures (figure-files.mjs says which are whose) and their Template reference entries into `dir`; with no `lane`, every figure. */

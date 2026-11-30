@@ -191,6 +191,63 @@ The studio also shows warnings, from `warnings()` in `src/studio/problems.ts`. A
 
 Headless code cannot read files, so whoever boots a project reads the map files and passes them in: `bootProject(project, { maps: { meadow: parsedFile } })`. `mapNames(project)` lists which. The page fetches them; tests and tools read them from disk through `tests/support/project.ts`.
 
+### Problem codes
+
+Every problem and every warning has a code, `<area>/<rule>`, and a one-sentence remedy. The command line prints them under the problem (`frontier validate`, `frontier warnings`, and any command that boots a game; with `--json` they are the `code`, `remedy` and `doc` of each problem), and the studio's problem panel shows them under each row; a row is a button that opens the workshop that owns the item, at the field it names. The **area** is the part of a project the path points into and says where this document, or [SCRIPTS.md](SCRIPTS.md), describes it; the **rule** is the kind of mistake the message describes. `src/content/remedies.ts` holds both lists and `tests/problems.test.ts` holds this section to them: every code has a remedy and a link that resolves.
+
+| Area | Where it points | Described in |
+|---|---|---|
+| `project` | The project itself | [PROJECT_FORMAT.md#top-level-fields](PROJECT_FORMAT.md#top-level-fields) |
+| `languages` | Languages | [PROJECT_FORMAT.md#text-in-more-than-one-language](PROJECT_FORMAT.md#text-in-more-than-one-language) |
+| `strings` | String tables | [PROJECT_FORMAT.md#text-in-more-than-one-language](PROJECT_FORMAT.md#text-in-more-than-one-language) |
+| `world` | The world | [PROJECT_FORMAT.md#the-world](PROJECT_FORMAT.md#the-world) |
+| `regions` | Regions | [PROJECT_FORMAT.md#regions](PROJECT_FORMAT.md#regions) |
+| `tilesets` | Tilesets | [PROJECT_FORMAT.md#tilesets](PROJECT_FORMAT.md#tilesets) |
+| `moves` | Moves | [PROJECT_FORMAT.md#moves](PROJECT_FORMAT.md#moves) |
+| `species` | Species | [PROJECT_FORMAT.md#species](PROJECT_FORMAT.md#species) |
+| `items` | Items | [PROJECT_FORMAT.md#items](PROJECT_FORMAT.md#items) |
+| `encounters` | Encounters | [PROJECT_FORMAT.md#encounters](PROJECT_FORMAT.md#encounters) |
+| `start` | The starting party | [PROJECT_FORMAT.md#starting-party](PROJECT_FORMAT.md#starting-party) |
+| `reveal` | Reveal tuning | [PROJECT_FORMAT.md#reveal-tuning](PROJECT_FORMAT.md#reveal-tuning) |
+| `flags` | Flags and counters | [SCRIPTS.md#flags-and-counters](SCRIPTS.md#flags-and-counters) |
+| `tasks` | Tasks | [SCRIPTS.md#tasks](SCRIPTS.md#tasks) |
+| `events` | Events and steps | [SCRIPTS.md#steps](SCRIPTS.md#steps) |
+| `map` | A map file | [PROJECT_FORMAT.md#the-map-file](PROJECT_FORMAT.md#the-map-file) |
+| `map-regions` | The regions of a map | [PROJECT_FORMAT.md#regions](PROJECT_FORMAT.md#regions) |
+| `map-entities` | The entities of a map | [PROJECT_FORMAT.md#entities](PROJECT_FORMAT.md#entities) |
+| `map-warps` | The warps of a map | [PROJECT_FORMAT.md#warps](PROJECT_FORMAT.md#warps) |
+
+| Rule | How to fix it |
+|---|---|
+| `file` | Check that the file exists, can be read and holds valid JSON (a trailing comma or a missing quote is the usual cause). |
+| `format` | Set the format to the number the message gives, or open the project in the studio, which upgrades an older file. |
+| `unknown-field` | Delete the field, or correct its spelling; only the fields the format reference lists are read. |
+| `unknown-reference` | Name something that exists: correct the spelling, or add the thing it names (a move, species, flag, item, map or tileset) where the project declares it. |
+| `duplicate` | Give each its own id or place; they are unique within their list. |
+| `blocked` | Move it to a tile the player can stand on, or change the tile so it is not solid. |
+| `world-kind` | Keep to one kind of world: a generated world has a generator and no maps, an authored world has maps and no generator. |
+| `stale-translation` | Delete the key from the table, or restore the text that uses it; no text in the project has this key. |
+| `language-list` | Make `languages` and the `strings/` folder agree: add the missing table, or remove the language or the table that has no partner. |
+| `mismatch` | Make the name inside the file the name the project lists for it, or list the file under the name it has. |
+| `hue-less` | Give the species a hue that a region has, or take the change of form that needs one out. |
+| `choice` | Use one of the values the message lists. |
+| `range` | Bring the number inside the range the message names. |
+| `needs` | Add the part the message says is needed; this kind of thing cannot work without it. |
+| `id-format` | Write it in lowercase letters, digits and hyphens, starting with a letter (a language code is like en or pt-br). |
+| `grid` | Give the layer one row for each row of the map, each a string of runs such as "3x7 4"; saving the map from the Maps workshop writes it correctly. |
+| `shape` | Replace the value with one of the shape the message describes (text, a number, true or false, a list or an object, as the format reference gives for this field). |
+| `other` | Read the message, then the part of the format reference this area links to, and correct the field it names. |
+
+| Warning | Area | How to fix it |
+|---|---|---|
+| `warn-unused` | `moves` | Give a species the move (as one it starts with or learns), or delete the move if it is not wanted. |
+| `warn-own-hue` | `species` | Add a move of the creature's own hue to its moves, or change its hue. |
+| `warn-unmeetable` | `species` | Put the species in an encounter table, a starting party, a challenger's party or a battle step, or let an earlier form grow into it. |
+| `warn-unreachable` | `world` | Add a warp, or a warp step in a script, that leads to the map from the start map, or remove the map from the world. |
+| `warn-tileset-unused` | `tilesets` | Use the tileset in a map, or delete it. |
+| `warn-region-empty` | `map-regions` | Paint tiles with the region, or delete the region from the map. |
+| `warn-hue-clash` | `map-regions` | Move one of the two hues further round the wheel, as the message suggests. |
+
 ## The map file
 
 One authored map, plain JSON, at `games/<id>/maps/<name>.json`.

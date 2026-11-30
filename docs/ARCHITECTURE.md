@@ -180,9 +180,10 @@ No build step while working. Node runs `.ts` files by stripping types, so source
 |---|---|
 | `serve.mjs` | Serves the repository on `127.0.0.1` (port 5173, or `PORT`, or an argument), strips types on the way out and answers the index of games; also serves an exported game. |
 | `build.mjs` | Strips types file by file into `dist/`; nothing is bundled. |
-| `check.mjs` | The gate. A check that cannot run prints `skip`, which is never a pass. Each check is in [CLI.md](CLI.md), "The gate". |
+| `check.mjs` | The gate, its independent checks run side by side. A check that cannot run prints `skip`, which is never a pass. Each check is in [CLI.md](CLI.md), "The gate". |
 | `ci.mjs` | The gate on a clean export of one commit, refusing any skip. `.githooks/pre-push` runs it for each commit pushed. |
-| `boundaries.mjs`, `provenance.mjs`, `schema.mjs`, `doc-links.mjs`, `issues.mjs` | The gate's own checks, usable alone: layer rules, provenance records, the generated `docs/project.schema.json`, relative links in the Markdown, the backlog and its GitHub issues. |
+| `boundaries.mjs`, `imports.mjs`, `provenance.mjs`, `schema.mjs`, `doc-links.mjs`, `issues.mjs`, `api-docs.mjs` | The gate's own checks, usable alone: layer rules, provenance records, the generated `docs/project.schema.json`, relative links in the Markdown, the backlog and its GitHub issues. |
+| `engine-bundle.mjs` | The engine as one ES module and one `.d.ts` for programs outside the repository ([COMPOSING.md](COMPOSING.md)). |
 | `frontier.mjs` | One command line that operates any game folder without a browser ([CLI.md](CLI.md)). |
 | `new-game.mjs`, `export.mjs`, `package/`, `site.mjs` | Make a game from a skeleton or fork one, write a standalone game, turn it into a desktop folder, build the public site ([EXPORT.md](EXPORT.md)). |
 | `games.mjs`, `game-test.mjs`, `playthrough/` | Where games live and which is the default, the checks `frontier test` runs on a game folder, and the scripted player that plays a whole game from the plan the game supplies. |

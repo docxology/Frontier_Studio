@@ -220,7 +220,9 @@ test('the bibliography reader finds every entry key and ignores comments and str
 
 test('the figures are drawn, are real pictures, and come out the same bytes twice', () => {
   const a: Map<string, Buffer> = drawFigures();
-  const b: Map<string, Buffer> = drawFigures();
+  const b: Map<string, Buffer> = drawFigures({ fresh: true }); // a second, independent drawing: the first is the one every digest shares
+  const shared: Map<string, Buffer> = drawFigures();
+  for (const [name, bytes] of a) assert.equal(shared.get(name), bytes, `${name} is drawn once per process and shared, not drawn again`);
   assert.deepEqual([...a.keys()].sort(), Object.keys(FIGURES).sort());
   const dir = temp();
   try {

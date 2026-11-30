@@ -8,20 +8,32 @@ The studio is one program built on the engine, and so is the exported player and
 
 `src/engine/index.ts` re-exports, from the layers that own them, what a program needs to run a game. It adds no code of its own. The engine layer is headless (it names no browser global), so everything below runs in Node.
 
-| Need | Exports |
-|---|---|
-| Read and check a project | `validateProject`, `migrate`, `checkStrings`, `mapNames`, `atlasNames` |
-| Boot a game | `bootProject` (stored project and its files in; `{ project, state }` out; a `ProjectError` listing every problem otherwise), `newGame` |
-| Step it | `step(state, intent, dt)`, `IDLE`, `REPLAY_DT` (the fixed step of 1/60 s) |
-| Draw it | `createFrame`, `drawTopDown`, `drawChase`, `drawFirstPerson`; `state.view` names the view in use |
-| Record and replay | `record`, `replay`, `digest`, `stepCount`, `checkRecording`, `restart`, `ReplayError` |
-| The reveal | `reveal`, `stageOf`, `REVEAL_STAGES`, `DEFAULT_TUNING` ([REVEAL.md](REVEAL.md)) |
-| Worlds | `generateWorld`, `generatorNames` |
-| Seeded randomness | `createRng` |
+Each name is stable or experimental. A **stable** export keeps its name and meaning: it is not removed or renamed without a new major version of the repository, and the gate fails when one disappears. An **experimental** export may change its signature or go away in any change; it is listed so that a program can use it knowingly. [API.md](API.md) lists every export with its signature, its one-line comment and its stability, written from the source. Types are listed in the same table, after the functions and values of their row.
 
-`state.view` is one of three names, topdown, chase and firstperson. Each has its own function, drawn with the same `createFrame` and state ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)).
+| Need | Stable | Experimental |
+|---|---|---|
+| Read and check a project | `validateProject`, `mapNames`, `atlasNames`, `Project` | `migrate`, `checkStrings` |
+| Boot a game | `bootProject`, `newGame`, `ProjectError`, `ProjectFiles` | |
+| Step it | `step`, `IDLE`, `REPLAY_DT`, `GameState`, `Intent`, `ViewMode` | |
+| Draw it | `createFrame`, `drawTopDown`, `drawChase`, `drawFirstPerson`, `Frame`, `View`, `ViewOptions` | |
+| Record and replay | `record`, `replay`, `digest`, `ReplayError`, `Recorder`, `Recording`, `ReplayResult` | `checkRecording`, `restart`, `stepCount` |
+| The reveal | `reveal` | `stageOf`, `REVEAL_STAGES`, `DEFAULT_TUNING` |
+| Worlds | | `generateWorld`, `generatorNames` |
+| Seeded randomness | `createRng` | |
 
-Reading files is not part of the engine, because headless code cannot read them: `tools/project.mjs` (`readProjectFolder`) reads a game folder in Node, `tools/games.mjs` (`resolveGame`) turns an id or a folder into one, and a browser fetches the same files (`src/app/main.ts`). Exporting is a tool too: `tools/export.mjs`.
+`bootProject` takes the stored project and its files and returns `{ project, state }`, or throws a `ProjectError` listing every problem; `newGame` makes a game that has not yet taken a step. `step(state, intent, dt)` advances the simulation; `REPLAY_DT` is the fixed step of 1/60 s. `state.view` names the view in use, one of three names, topdown, chase and firstperson; each has its own draw function, called with the same `createFrame` and state ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)). The reveal is in [REVEAL.md](REVEAL.md).
+
+Reading files is not part of the engine, because headless code cannot read files: `tools/project.mjs` (`readProjectFolder`) reads a game folder in Node, `tools/games.mjs` (`resolveGame`) turns an id or a folder into one, and a browser fetches the same files (`src/app/main.ts`). Exporting is a tool too: `tools/export.mjs`.
+
+### One file for programs outside the repository
+
+`node tools/frontier.mjs engine [outDir]` (default `dist/engine`) writes the engine as `frontier-engine.js`, one ES module with no dependencies, and `frontier-engine.d.ts`, its types. The modules reachable from `src/engine/index.ts` are type-stripped and joined; nothing is minified and nothing is dated, so two builds are byte for byte the same. The public site carries the same two files in `engine/`, beside the studio ([EXPORT.md](EXPORT.md), "A public site"). A program elsewhere imports the one file and reads its own game folder:
+
+```js
+import { IDLE, REPLAY_DT, bootProject, createFrame, drawTopDown, step } from './frontier-engine.js';
+```
+
+`tools/engine-bundle.mjs` makes it, and refuses a source it cannot join (an import cycle, a default export, a dynamic import). `tests/engine.test.ts` boots a game folder, steps it and draws a frame from the bundle alone, in a folder outside the repository.
 
 ## Examples
 

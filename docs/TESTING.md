@@ -13,6 +13,10 @@ npm run typecheck                         types of src/ and tests/
 
 The tests use only `node:test` and `node:assert/strict`; there is no test framework and no browser. They are TypeScript that Node runs by stripping types, so the same rules as `src/` apply: erasable syntax only, and imports name their file with the `.ts` ending. `tsconfig.json` includes `tests/`, so the type check covers them. The gate runs the suite as its `tests` check and requires at least one passing test and no failure ([CLI.md](CLI.md), "The gate").
 
+Gate budget: 60 seconds.
+
+The gate prints the time of each check and its total; the budget above is what that total should stay under on a development machine, and the gate says `OVER BUDGET` when a run goes past it. The checks run side by side, so the total is close to the slowest single check (the test suite), not the sum of them; the figures of the manuscripts are drawn once per process and shared by every digest and test in it (`drawFigures` in `tools/manuscripts/figures.mjs`; `fresh` asks for a second, independent drawing). A test that takes more than a few seconds says why.
+
 The clean-export gate passes on Node `v24.0.0`, the version verified against
 [`.node-version`](../.node-version), with no failed or skipped checks.
 The CLI test recognises the floor runtime's type-stripping warning and
@@ -38,8 +42,8 @@ entries.
 | Languages | `strings`, `completions` |
 | The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics` |
 | Projects and the format | `project`, `new-game`, `handbook`, `manuscripts` |
-| Games and composing | `games`, `starter`, `playthrough`, `playthrough-views`, `playthrough-driver`, `coverage`, `composing` |
-| Export and the command line | `export`, `package`, `player-page`, `site`, `cli`, `toolchain` |
+| Games and composing | `games`, `starter`, `playthrough`, `playthrough-views`, `playthrough-driver`, `coverage`, `composing`, `engine` |
+| Export and the command line | `export`, `package`, `player-page`, `site`, `cli`, `toolchain`, `layers`, `gate` |
 
 Some pairs are worth telling apart. `chase` tests the chase camera and its picture; `triple-view` tests everything around the three views that is not a picture: the switch, the keys, recordings, saves and settings. `creature` tests the project format's creature fields; `creatures` tests the creature workshop. `battle` tests the rules as pure functions, `battles` the battle inside the simulation, `battle-screen` and `battle3d` how it is shown. `map` tests the map file and its coding, `map-model` the map workshop's commands, `map-workshop` the workshop's page code.
 
@@ -49,11 +53,11 @@ Each workshop has a model, a pure module whose every edit is a command that undo
 
 ### Tests that run a process or use a folder
 
-`cli`, `composing`, `manuscripts`, `new-game`, `package`, `site` and `toolchain` start `node` as a child process on the tools. `cli` asks the studio's and the player's request handlers (`tools/serve.mjs`) for pages with stand-in requests, so no test opens a port. `cli`, `coverage`, `export`, `games`, `handbook`, `manuscripts`, `new-game`, `package`, `player-page`, `playthrough-views`, `site`, `strings` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
+`cli`, `composing`, `engine`, `gate`, `manuscripts`, `new-game`, `package`, `problems`, `site` and `toolchain` start `node` as a child process on the tools. `cli` asks the studio's and the player's request handlers (`tools/serve.mjs`) for pages with stand-in requests, so no test opens a port. `cli`, `coverage`, `engine`, `export`, `games`, `handbook`, `manuscripts`, `new-game`, `package`, `player-page`, `playthrough-views`, `site`, `strings` and `toolchain` write into temporary folders (`mkdtemp` under the operating system's temporary folder) and remove them afterwards.
 
 ### Tests that read the documents
 
-A few tests hold a document to the code, so a change to one needs the other: `audio.reveal` checks the Sound table of [REVEAL.md](REVEAL.md) against the constants; `composing` runs the examples of [COMPOSING.md](COMPOSING.md) and requires every export of the engine to be listed there; `project` checks that `docs/project.schema.json` is the file `tools/schema.mjs` would write; `strings` checks that [PROJECT_FORMAT.md](PROJECT_FORMAT.md) states the font's limits (non-Latin scripts, right-to-left text, combining marks); `studio` checks that every planned workshop names a backlog entry that exists; and `handbook` checks the handbook against the code and the files it describes (that the tutorial's project validates, boots, can be walked to its beacon and exports; that the numbers it shows are recomputed; that every `node tools/...` command it quotes names a tool and options that exist and, for `frontier`, a command listed in the first column of [CLI.md](CLI.md); and that every relative link in the documents resolves).
+A few tests hold a document to the code, so a change to one needs the other: `audio.reveal` checks the Sound table of [REVEAL.md](REVEAL.md) against the constants; `composing` runs the examples of [COMPOSING.md](COMPOSING.md) and requires every export of the engine to be listed there; `engine` requires each to be marked stable or experimental there and [API.md](API.md) to be what the source says; `problems` requires the tables of "Problem codes" in [PROJECT_FORMAT.md](PROJECT_FORMAT.md) to be what `src/content/remedies.ts` has; `gate` requires [CONTRIBUTING.md](CONTRIBUTING.md) to name real commands, links and the Node floor; `project` checks that `docs/project.schema.json` is the file `tools/schema.mjs` would write; `strings` checks that [PROJECT_FORMAT.md](PROJECT_FORMAT.md) states the font's limits (non-Latin scripts, right-to-left text, combining marks); `studio` checks that every planned workshop names a backlog entry that exists; and `handbook` checks the handbook against the code and the files it describes (that the tutorial's project validates, boots, can be walked to its beacon and exports; that the numbers it shows are recomputed; that every `node tools/...` command it quotes names a tool and options that exist and, for `frontier`, a command listed in the first column of [CLI.md](CLI.md); and that every relative link in the documents resolves).
 
 ## Support code
 

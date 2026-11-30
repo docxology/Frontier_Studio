@@ -11,7 +11,7 @@ The workshops that edit a project, and what they share: the store that holds the
 | `store.ts` | The open project: value, validation problems, dirty flag, map files, string tables, art and provenance, subscribers; `serialiseProject`, `parseProject`. |
 | `commands.ts` | Undo and redo: every edit is a command with pure `apply` and `revert`; the stack groups steps, bounds history and clears on opening another project. |
 | `shell.ts` | The header (project, dirty marker, validation, Open, Save, Settings), the rail of workshops and the host a workshop mounts into. |
-| `problems.ts` | The validation panel: `classify` sends a problem path to its workshop, `warnings` finds what is legal but doubtful (species no one can meet, touching regions whose hues clash), `renderProblems`. |
+| `problems.ts` | The validation panel: `classify` sends a problem path to its workshop, `warnings` finds what is legal but doubtful (species no one can meet, touching regions whose hues clash), `renderProblems`, which shows under each row its code and how to fix it ([PROJECT_FORMAT.md](../../docs/PROJECT_FORMAT.md), "Problem codes") and makes the row a button that opens the workshop at the field the path names. |
 | `identity.ts` | The studio's accent colours, taken from the open project's region hues; gray until it has some. |
 | `files.ts` | Opening and saving a single `project.json`, with the File System Access API where there is one and a file input and download elsewhere. |
 | `folder.ts` | Opening and saving a project as a folder (project, maps, art, string tables); reads and writes only. |

@@ -102,7 +102,7 @@ npm run check
 | `node tools/doc-links.mjs` | Checks that every relative link in the Markdown resolves. |
 | `npm run backlog` | Parses and checks the backlog without touching GitHub. |
 
-Enable the pre-push hook once per clone with `git config core.hooksPath .githooks`; it runs the clean-export gate for every commit pushed. Nothing runs on hosted runners. How to work in the repository is [AGENTS.md](AGENTS.md).
+Enable the pre-push hook once per clone with `git config core.hooksPath .githooks`; it runs the clean-export gate for every commit pushed. Nothing runs on hosted runners. New here? [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) takes a clone to a green gate in five commands and to a first change; the rules for working in the repository are [AGENTS.md](AGENTS.md).
 
 ## Where things are
 
@@ -128,6 +128,7 @@ The documents that matter first:
 - [docs/DECISIONS.md](docs/DECISIONS.md): what is settled and what is still open.
 - [docs/manuscript/README.md](docs/manuscript/README.md): the two manuscripts, a technical paper and a player's handbook, and how they are rendered.
 - [docs/BACKLOG.md](docs/BACKLOG.md): every planned piece of work, mirrored as GitHub issues ([docs/ISSUES.md](docs/ISSUES.md) maps keys to numbers); [TODO.md](TODO.md) names the next ones.
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): from a clone to a green gate and a first change.
 - [AGENTS.md](AGENTS.md): how to work in this repository.
 
 ## Licence

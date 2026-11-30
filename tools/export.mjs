@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import nodeModule from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
+import { scanImports } from './imports.mjs';
 import { ROOT, isMain, requireNode, walk } from './lib.mjs';
 import { toJs } from './build.mjs';
 import { atlasNames } from '../src/runtime/boot.ts';
@@ -23,7 +24,6 @@ export const ENTRY = 'src/player/main.ts';
  * of its text and its notice, which travel with every export and every desktop folder.
  */
 export const LICENCE = { name: 'Apache License 2.0', identifier: 'Apache-2.0', files: ['LICENSE', 'NOTICE'] };
-const IMPORT = /(?:^|\n)\s*(?:import|export)\b[^'"\n]*?from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
 
 const strip = text => nodeModule.stripTypeScriptTypes(text, { mode: 'strip' });
 
@@ -37,9 +37,9 @@ export function reachable(entry = ENTRY, root = ROOT) {
     const file = join(root, rel);
     if (!existsSync(file)) throw new Error(`${rel} is imported but does not exist.`);
     seen.add(rel);
-    const code = strip(readFileSync(file, 'utf8')).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
-    for (const m of code.matchAll(IMPORT)) {
-      const spec = m[1] || m[2] || m[3];
+    // The reader the layer gate uses too (tools/imports.mjs).
+    for (const { spec } of scanImports(strip(readFileSync(file, 'utf8')))) {
+      if (spec === null) throw new Error(`${rel} has a dynamic import that names no literal file, so the export cannot follow it.`);
       if (!spec.startsWith('.')) throw new Error(`${rel} imports '${spec}'; exported games have no outside dependencies.`);
       if (!spec.endsWith('.ts')) throw new Error(`${rel}: '${spec}' must name its file with the .ts ending.`);
       queue.push(posix.normalize(posix.join(dirname(rel), spec)));
@@ -172,10 +172,9 @@ export function checkExport(projectDir) {
     for (const f of files) {
       if (/^src\/(studio|app)\//.test(f)) problems.push(`${f} must not ship in an exported game`);
       if (!f.endsWith('.js')) continue;
-      const code = readFileSync(join(a, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
-      for (const m of code.matchAll(IMPORT)) {
-        const spec = m[1] || m[2] || m[3];
-        if (spec.endsWith('.ts')) problems.push(`${f} still imports ${spec}`);
+      for (const { spec } of scanImports(readFileSync(join(a, f), 'utf8'))) {
+        if (spec === null) problems.push(`${f} has a dynamic import that names no literal file`);
+        else if (spec.endsWith('.ts')) problems.push(`${f} still imports ${spec}`);
         else if (spec.startsWith('.') && !emitted.has(posix.normalize(posix.join(dirname(f), spec)))) problems.push(`${f} imports ${spec}, which was not exported`);
       }
     }

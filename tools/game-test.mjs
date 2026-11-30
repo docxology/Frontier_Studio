@@ -15,6 +15,7 @@ import { ReplayError, replay, stepCount } from '../src/sim/replay.ts';
 import { ProjectError, bootProject } from '../src/runtime/boot.ts';
 import { MigrationError, migrate } from '../src/content/migrate.ts';
 import { validateProject } from '../src/content/project.ts';
+import { explain } from '../src/content/remedies.ts';
 import { checkStrings } from '../src/content/strings.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 import { recordingFiles } from './games.mjs';
@@ -40,7 +41,7 @@ export function loadGame(dir) {
     }
     if (migrated !== null) {
       const found = validateProject(migrated, generatorNames(), folder.maps);
-      problems.push(...found.map(p => `${p.path || '(project)'}: ${p.message}`));
+      problems.push(...found.map(p => { const k = explain(p); return `${p.path || '(project)'}: ${p.message} [${k.code}] ${k.remedy} See docs/${k.doc}.`; }));
       if (found.length === 0) {
         try {
           booted = bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings });

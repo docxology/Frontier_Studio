@@ -13,7 +13,8 @@ This page indexes every document under `docs/`, the handbook in `docs/handbook/`
 | Understand the three views | [TRIPLE_VIEW.md](TRIPLE_VIEW.md) |
 | Put the games on a public site | [EXPORT.md](EXPORT.md), "A public site" |
 | Read the technical paper or the player's handbook | [Manuscripts](manuscript/README.md) |
-| Use the engine from your own program, or extend it | [COMPOSING.md](COMPOSING.md) |
+| Use the engine from your own program, or extend it | [COMPOSING.md](COMPOSING.md), then [API.md](API.md) |
+| Make a first change | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Change the code | [../AGENTS.md](../AGENTS.md), then [TESTING.md](TESTING.md) |
 
 ## Design
@@ -36,9 +37,11 @@ This page indexes every document under `docs/`, the handbook in `docs/handbook/`
 | [PROJECT_FORMAT.md](PROJECT_FORMAT.md) | Every field of a project and of a map file, text in more than one language, skeletons and new games, and migrations. |
 | [project.schema.json](project.schema.json) | The project format as a JSON Schema, generated from `src/content/schema.ts` by `tools/schema.mjs`. |
 | [CLI.md](CLI.md) | Every program under `tools/` and every npm script: the `frontier` command line that operates any game folder (each command, its options and its exit status), the gate and each of its checks, local CI and the pre-push hook, the tools that re-record, the manuscript tools. |
-| [COMPOSING.md](COMPOSING.md) | The supported surface for using the engine without the studio, with examples a test runs, and the extension points: a new view, tile kind, script step, world generator, workshop or generated game. |
+| [COMPOSING.md](COMPOSING.md) | The supported surface for using the engine without the studio, which of its names are stable and which experimental, the one-file bundle, with examples a test runs, and the extension points: a new view, tile kind, script step, world generator, workshop or generated game. |
+| [API.md](API.md) | Every export of the engine with its signature, its one-line comment and whether it is stable or experimental, written from `src/engine/index.ts` by `tools/api-docs.mjs`. |
 | [EXPORT.md](EXPORT.md) | What an export writes and what the exported player does, the provenance and credits it carries, the desktop folder made from it, and the public static site and how it is published. |
 | [PERFORMANCE.md](PERFORMANCE.md) | The frame budget, how it is measured, what was measured for the three views, and why the renderers are fast. |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | The path from a clone to a first change: five commands to a green gate, how to pick an issue, the shape of a change, re-recording golden frames and recordings, rendering the manuscripts. The rules themselves are [../AGENTS.md](../AGENTS.md). |
 | [TESTING.md](TESTING.md) | How the tests are organised and run (every test file, by area), their shared support code, and the stored references: the golden frames, the reveal table, the recordings and the parity references. |
 
 ## Plans
@@ -108,4 +111,6 @@ When a fact changes, change its owner and check the documents that link to it.
 | The public site and how it is published | [EXPORT.md](EXPORT.md) |
 | The licence | [DECISIONS.md](DECISIONS.md) (D-01), [../LICENSE](../LICENSE) |
 | Every test file and what its area covers | [TESTING.md](TESTING.md) |
+| The path from a clone to a first change | [CONTRIBUTING.md](CONTRIBUTING.md) (the rules it points to are [../AGENTS.md](../AGENTS.md)) |
+| The engine's exports, their signatures and stability | [API.md](API.md), written from the source; which are stable: [COMPOSING.md](COMPOSING.md) |
 | What each workshop's screen offers | the workshop's page in the [handbook](handbook/README.md) |

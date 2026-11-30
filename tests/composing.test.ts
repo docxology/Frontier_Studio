@@ -10,6 +10,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as engine from '../src/engine/index.ts';
+// @ts-expect-error plain JavaScript tool module without declarations
+import { engineSurface } from '../tools/engine-bundle.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const DOC = readFileSync(join(ROOT, 'docs', 'COMPOSING.md'), 'utf8');
@@ -30,10 +32,10 @@ examples.forEach((code, n) => {
   });
 });
 
-test('every name the document lists as part of the supported surface is exported by src/engine/index.ts, and nothing else is', () => {
+test('every name the document lists as part of the supported surface is exported by src/engine/index.ts, types included, and nothing else is', () => {
   const table = DOC.split('## The supported surface')[1]!.split('\n## ')[0]!.split('\n').filter(l => l.startsWith('|')).join('\n');
   const listed = new Set([...table.matchAll(/`(\w+)(?:\(|`)/g)].map(m => m[1]!).filter(n => /^[A-Za-z_]+$/.test(n)));
-  const exported = new Set(Object.keys(engine));
+  const exported = new Set([...Object.keys(engine), ...(engineSurface() as { types: string[] }).types]); // a type leaves no runtime name, so the source's own list names them
   for (const name of exported) assert.ok(listed.has(name), `${name} is exported but not listed in docs/COMPOSING.md`);
   for (const name of listed) assert.ok(exported.has(name), `${name} is listed but not exported`);
 });

@@ -4,9 +4,12 @@ The command-line tools: the gate, local CI, the build, export and packaging, the
 
 | File | What it is |
 |------|------------|
-| `check.mjs` | The gate (`npm run check`): toolchain pin, layer rules, asset and game-art provenance, backlog, schema, string tables, manuscripts, document links, skeletons, `frontier test` on every game, tests, build, export, types. Prints `ok`, `FAIL` or `skip`; exits non-zero on a `FAIL`. |
+| `check.mjs` | The gate (`npm run check`): toolchain pin, layer rules, asset and game-art provenance, backlog, schema, string tables, manuscripts, document links, the engine reference and its stability marks, skeletons, `frontier test` on every game, tests, build, export, types. The slow checks run in worker processes at the same time as the quick ones; it prints `ok`, `FAIL` or `skip` in a fixed order, then the time of each check and the total against the budget in `docs/TESTING.md`; exits non-zero on a `FAIL`. `--list` and `--only <id>...` name and choose checks. |
 | `ci.mjs` | Local CI (`npm run ci`): runs the gate on a clean export of one commit and refuses any skipped check; `--rev` picks the commit, `--receipt-dir` writes a receipt. `.githooks/pre-push` calls it for every commit pushed. |
 | `boundaries.mjs` | The layer table (`LAYERS`, `HEADLESS`) and `checkBoundaries`, which the gate runs on every `.ts` file in `src/`. |
+| `imports.mjs` | `scanImports`: the one reader of imports and re-exports, a small tokenizer that sees a statement split over lines, shared by `boundaries.mjs` and `export.mjs`; and the tokenizer itself, which `engine-bundle.mjs` uses to join modules. |
+| `engine-bundle.mjs` | The engine as one file (`frontier engine [outDir]`): the modules reachable from `src/engine/index.ts` joined into `frontier-engine.js`, an ES module, with `frontier-engine.d.ts`; deterministic. Also reads the engine's surface and the stable or experimental marks of `docs/COMPOSING.md`, and `checkEngine`, the gate's check of them. |
+| `api-docs.mjs` | Writes `docs/API.md` from `src/engine/index.ts` through the TypeScript compiler (every export, its signature, its one-line comment, its stability); `--check` fails when the file is stale. |
 | `doc-links.mjs` | Checks that every relative link in the root's Markdown files, under `docs/` (a manuscript's rendered output excepted) and in the guides under `games/` resolves; prints each broken link. |
 | `provenance.mjs` | The provenance record check, shared by the gate (`assets/`, `games/*/art/`), `frontier test` and the exporter. |
 | `schema.mjs` | Writes `docs/project.schema.json` from `src/content/schema.ts`; `--check` fails when the tracked file is stale. |
@@ -39,7 +42,7 @@ The command-line tools: the gate, local CI, the build, export and packaging, the
 | `manuscripts/facts.mjs` | The one source of every number the manuscripts print, as `{{TOKEN}}`s computed from the code and data; `--check` fails on a typed number, an unknown token or figure, or an uncited reference; `--hydrate` writes the sections with tokens replaced; `--digest`, `--stamp` and `--stale` bind a rendered PDF to its sources. |
 | `manuscripts/facts-architecture.mjs` | The numbers only the architecture manuscript states, as facts for `facts.mjs`, each read from the code, data or test that owns it. |
 | `manuscripts/measure.mjs`, `manuscripts/measurements.json` | Records the frame times the architecture manuscript states (on demand, because timing depends on the machine) and the committed record the manuscript's tokens read. |
-| `manuscripts/figures.mjs`, `manuscripts/figure-files.mjs` | Draws the manuscripts' figures with the repository's own views and curves; `figure-files.mjs` lists the figures a manuscript may place. |
+| `manuscripts/figures.mjs`, `manuscripts/figure-files.mjs` | Draws the manuscripts' figures with the repository's own views and curves, once per process (the drawing is shared by every digest and test in it); `figure-files.mjs` lists the figures a manuscript may place. |
 | `manuscripts/hydrate.py` | Replaces the tokens in a manuscript's sections, run on the template's interpreter. |
 | `manuscripts/franchise.sha256` | The digest list that `facts.mjs --check` uses to refuse names of existing commercial games. |
 | `issues.mjs` | Reads `docs/BACKLOG.md`, checks it, and with `--apply` creates or updates the GitHub issues; `--map` writes `docs/ISSUES.md`. |
@@ -48,6 +51,6 @@ The command-line tools: the gate, local CI, the build, export and packaging, the
 
 - A game's own build, art drawing, playthrough plan and checks live in its folder (`games/<id>/build/`, `playthrough.mjs`, `checks.mjs`), not here; the studio's tools stay game-neutral, and `tests/games.test.ts` fails a tool that names a game.
 
-- A new check goes in `check.mjs` as one `run(name, fn)` line whose function returns a sentence per problem; `ci.mjs` then covers it too.
+- A new check goes in `check.mjs` as one entry of `CHECKS` (an id, the line it prints, `slow: true` when it deserves a process of its own, and a `run` that returns a sentence per problem); `ci.mjs` then covers it too, and `docs/CLI.md` names it.
 - `boundaries.mjs` and `docs/ARCHITECTURE.md` change together.
 - Markdown files under `src/`, `tools/` and `tests/` are not read by `doc-links.mjs`, so check their links by hand.
