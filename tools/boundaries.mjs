@@ -3,6 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
+import { scanImports } from './imports.mjs';
 import { ROOT, walk } from './lib.mjs';
 
 /** Each layer and the layers it may import from. */
@@ -30,7 +31,6 @@ export const LAYERS = {
 export const HEADLESS = ['core', 'reveal', 'world', 'rules', 'content', 'sim', 'render', 'ui', 'settings', 'runtime', 'engine'];
 
 const BROWSER_ONLY = /\b(document|window|navigator|localStorage|requestAnimationFrame|HTML[A-Za-z]*Element)\b/;
-const IMPORT = /(?:^|\n)\s*(?:import|export)\b[^'"\n]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
 
 /** Every violation found, as readable sentences. */
 export function checkBoundaries(root = ROOT) {
@@ -46,8 +46,12 @@ export function checkBoundaries(root = ROOT) {
     const text = readFileSync(join(src, rel), 'utf8');
     const code = text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
     if (HEADLESS.includes(layer) && BROWSER_ONLY.test(code)) problems.push(`src/${rel}: the ${layer} layer must not touch the browser (${code.match(BROWSER_ONLY)[0]})`);
-    for (const m of code.matchAll(IMPORT)) {
-      const spec = m[1] || m[2];
+    // The same reader the export walk uses (tools/imports.mjs): an import split over lines is seen like any other.
+    for (const { spec, line } of scanImports(text)) {
+      if (spec === null) {
+        problems.push(`src/${rel}:${line}: a dynamic import names no literal file, so the layer rules cannot follow it`);
+        continue;
+      }
       if (!spec.startsWith('.')) {
         problems.push(`src/${rel}: imports '${spec}'; src/ has no outside dependencies`);
         continue;

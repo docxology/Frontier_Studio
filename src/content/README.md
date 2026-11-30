@@ -14,6 +14,7 @@ What a game made in the studio consists of, as plain data, and the checks that s
 | `warps.ts` | The stored shape of a map's `warps` and its check (`checkWarpShapes`). |
 | `warp-targets.ts` | The references of warps that need the whole project (`checkWarpTargets`), and `reachableMaps`. |
 | `strings.ts` | Text in more than one language: every key a project holds (`stringKeys`), `translate`, `resolveLanguage`, and the checks for missing and stale keys in a table. |
+| `remedies.ts` | What to do about a problem: `explain` gives every problem and warning a code (`<area>/<rule>`), one sentence on how to fix it and the document heading that describes the thing; `KINDS` enumerates every kind, and `problemCodesMarkdown` writes the tables of [PROJECT_FORMAT.md](../../docs/PROJECT_FORMAT.md), "Problem codes". |
 | `migrate.ts` | Opening an older project: a chain of `STEPS`, one per format version, never changing the original value. |
 
 ## Before you change it

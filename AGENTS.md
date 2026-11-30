@@ -4,6 +4,8 @@ This file owns how to work in the repository: the rules every change follows, th
 
 ## Start here
 
+A person new to the repository starts with [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md), which takes a clone to a green gate and a first change in a few steps; this file stays the owner of the rules it points back to.
+
 1. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/REVEAL.md](docs/REVEAL.md). They are short and everything depends on them.
 2. Pick work from [TODO.md](TODO.md), which names the next issues in order. Each issue is self-contained: it says what it owns, what blocks it, and how to tell it is done.
 3. Run `npm ci` once, then `npm run check` before and after your change. It must print no `FAIL` and no `skip` line.

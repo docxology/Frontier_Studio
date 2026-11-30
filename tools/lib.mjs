@@ -126,3 +126,10 @@ export function checkToolchain(root = ROOT) {
   for (const name of Object.keys(pkg.dependencies ?? {})) if (pkg.dependencies[name] !== entry.dependencies?.[name]) problems.push(`package-lock.json is out of date for dependency ${name}; run npm install.`);
   return problems;
 }
+
+/** The gate's time budget in seconds, as docs/TESTING.md states it on a line `Gate budget: N seconds.` */
+export function gateBudgetSeconds(root = ROOT) {
+  const m = /^Gate budget: (\d+) seconds\./m.exec(readFileSync(join(root, 'docs', 'TESTING.md'), 'utf8'));
+  if (!m) throw new Error('docs/TESTING.md has no line "Gate budget: N seconds." for the gate to compare its total with.');
+  return Number(m[1]);
+}

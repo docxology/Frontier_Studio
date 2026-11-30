@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, posix, resolve, sep } from 'node:path';
 import { ROOT, isMain, requireNode, walk } from './lib.mjs';
 import { build } from './build.mjs';
+import { buildEngine } from './engine-bundle.mjs';
 import { credits, exportGame } from './export.mjs';
 import { GAMES, defaultGame, gameIds } from './games.mjs';
 import { names as manuscriptNames, MANUSCRIPTS, pdfFile } from './manuscripts/paths.mjs';
@@ -528,6 +529,7 @@ export function buildSite(outDir, options = {}) {
     for (const id of known) for (const entry of readdirSync(join(studioOut, GAMES, id))) if (entry.endsWith('.mjs')) rmSync(join(studioOut, GAMES, id, entry));
     const studioPage = join(studioOut, 'index.html');
     writeFileSync(studioPage, insertAt(readFileSync(studioPage, 'utf8'), LINK_MARKER, '<a href="../index.html" class="dim">All games</a>', 'index.html'));
+    buildEngine(join(out, 'engine')); // the engine as one module and its types, beside the studio, for programs that import it
   }
 
   const manuscripts = [];

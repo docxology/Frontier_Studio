@@ -4,6 +4,7 @@
 
 import { decodeMap, validateMap } from '../content/map.ts';
 import { type Problem, type Project, isGenerated } from '../content/project.ts';
+import { explain } from '../content/remedies.ts';
 import { reachableMaps } from '../content/warp-targets.ts';
 import { adjacentHueClashes, clashMessage } from '../reveal/access.ts';
 
@@ -21,6 +22,10 @@ export interface Row extends Placement {
   readonly severity: Severity;
   readonly path: string;
   readonly message: string;
+  /** The kind of problem (`<area>/<rule>`), one sentence on how to fix it, and the document and heading that describe the thing (src/content/remedies.ts). */
+  readonly code: string;
+  readonly remedy: string;
+  readonly doc: string;
 }
 
 export interface Group {
@@ -66,6 +71,12 @@ export function classify(problem: Problem): Placement {
       return { workshop: 'story', label: t.length < 2 ? 'Tasks' : t.length < 3 ? `Task ${num(t[1])}` : `Task ${num(t[1])}: ${rest.join('.')}` };
     case 'events':
       return { workshop: 'story', label: t.length < 2 ? 'Events' : t.length < 3 ? `Event ${num(t[1])}` : `Event ${num(t[1])}: ${rest.join('.')}` };
+    case 'encounters': {
+      const table = `Encounter table ${num(t[1])}`;
+      if (t.length < 2) return { workshop: 'encounters', label: 'Encounters' };
+      if (rest[0] === 'entries' && rest[1] !== undefined) return { workshop: 'encounters', label: `${table}, entry ${num(rest[1])}${rest.length > 2 ? `: ${rest.slice(2).join('.')}` : ''}` };
+      return { workshop: 'encounters', label: rest.length > 0 ? `${table}: ${rest.join('.')}` : table };
+    }
     case 'reveal':
       return { workshop: 'palette', label: t.length > 1 ? `Reveal: ${t.slice(1).join('.')}` : 'Reveal' };
     default:
@@ -164,7 +175,7 @@ export function warnings(project: Project, maps: Readonly<Record<string, unknown
 
 /** Problems and warnings as panel rows, placed. Errors come first. */
 export function rows(problems: readonly Problem[], warns: readonly Problem[] = []): Row[] {
-  const placed = (list: readonly Problem[], severity: Severity): Row[] => list.map(p => ({ ...classify(p), severity, path: p.path, message: p.message }));
+  const placed = (list: readonly Problem[], severity: Severity): Row[] => list.map(p => { const k = explain(p); return { ...classify(p), severity, path: p.path, message: p.message, code: k.code, remedy: k.remedy, doc: k.doc }; });
   return [...placed(problems, 'error'), ...placed(warns, 'warning')];
 }
 
@@ -212,17 +223,25 @@ export function renderProblems(host: HTMLElement, options: PanelOptions): void {
       const li = el('li');
       const path = el('code', row.path || '(root)');
       const text = [`${row.severity === 'error' ? 'Problem' : 'Warning'}: ${row.label}. `, path, ` ${row.message}`];
+      const fix = el('div');
+      fix.style.cssText = 'font-size: 12px; opacity: 0.85; margin: 2px 0 6px;';
+      fix.setAttribute('data-code', row.code);
+      fix.append(`Fix: ${row.remedy} `, el('code', row.code), ' ', el('code', `docs/${row.doc}`));
       if (row.workshop === null) li.append(...text);
       else {
         const workshop = row.workshop;
         const b = el('button') as HTMLButtonElement;
         b.type = 'button';
         b.style.cssText = 'all: inherit; cursor: pointer; text-align: left; text-decoration: underline;';
-        b.dataset.severity = row.severity;
+        b.setAttribute('data-severity', row.severity);
+        b.setAttribute('data-workshop', workshop);
+        b.setAttribute('data-focus', row.path);
+        b.title = `Open ${options.titles.get(workshop) ?? workshop}, at ${row.label}`;
         b.append(...text);
         b.addEventListener('click', () => options.open(workshop, row.path));
         li.append(b);
       }
+      li.append(fix);
       list.append(li);
     }
     host.append(title, list);

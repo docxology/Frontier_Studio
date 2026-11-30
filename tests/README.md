@@ -35,12 +35,14 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `diagnostics.test.ts` | The bounded error list and the global handlers that fill it. |
 | `encounters-workshop.test.ts` | The Encounters workshop's model: commands, odds, coverage, warnings, the seeded walk. |
 | `encounters.test.ts` | Encounter rolls: frequencies match weights, step chance, determinism. |
+| `engine.test.ts` | The engine as one file: a script outside the repository boots a game, steps it and draws all three views from the bundle alone and agrees with the source, two builds are the same bytes, the `.d.ts` compiles for a strict consumer, every export is stable or experimental in `docs/COMPOSING.md` and the gate fails when a stable one goes, and `docs/API.md` is what the source says. |
 | `entities.test.ts` | Entities in map files: validation paths, interaction, drawing through the reveal, saves. |
 | `events.test.ts` | The event bus: order, subscriptions, and stage crossings once per tile and stage. |
 | `export.test.ts` | The export: reachable modules, no studio or app code, provenance, determinism, the exported game boots. |
 | `field.test.ts` | The exploration sampler: exact at tile centres, continuous between, used by top-down and first person. |
 | `figures.test.ts` | Figure sprites: facing, walk frame, the reveal, sorting by the feet, tall tiles. |
 | `games.test.ts` | Where games live and the default in `studio.json`, how a game is named, the index of games the studio lists and the static build writes, every game folder complete with a README, and that nothing under `src/` or in `tools/` names a game. |
+| `gate.test.ts` | The gate: its list of checks, per-check times and total against the budget in `docs/TESTING.md`, its fixed order of lines, the figures drawn once per process; and `docs/CONTRIBUTING.md`: five commands to a green gate, real commands and links. |
 | `generators.test.ts` | The generator registry and its validation. |
 | `golden.test.ts` | Stored frames and digests in `tests/golden/` against fresh renders. |
 | `growth-play.test.ts` | Change of form in play: when it happens, that it is told, deterministic and saved. |
@@ -52,6 +54,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `interact.test.ts` | One definition of the target: top-down and first person agree, reach, blockers, the reticle and prompt. |
 | `interface-input.test.ts` | Interface actions from keyboard, gamepad and touch, pulses, and `routeUi`. |
 | `knowledge.test.ts` | A sprite from gray to one hue to full colour with knowledge. |
+| `layers.test.ts` | The one import reader shared by the layer gate and the export walk: imports and re-exports split over lines, words that only look like imports, agreement with the TypeScript compiler on every file, and a forbidden multi-line import that fails the gate. |
 | `manuscripts.test.ts` | The manuscripts' tools (`tools/manuscripts/`): every token holds what its source gives, the check passes on both manuscripts and fails on a fixture that breaks each rule, the figures come out the same bytes twice, hydration leaves no token behind. The render itself is not run here. |
 | `map-model.test.ts` | The map editor's model: every action is a command and undoes exactly. |
 | `map-view.test.ts` | Where the map sits on the canvas and what the editor draws. |
@@ -75,7 +78,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `playthrough-driver.test.ts` | The scripted player follows a same-map warp in its search, and trains in the encounter zone a challenge names. |
 | `playthrough-views.test.ts` | The scripted player in each of the three views (top-down, chase, first person): each recording replays to its digest, and a view that is none of them is refused. |
 | `playthrough.test.ts` | The starter's whole-game recordings: well-formed, replay to their digests, the game finished from above and on the ground, and the playthrough tool makes them again from the game's plan byte for byte. |
-| `problems.test.ts` | The validation panel's routing, warnings and grouping. |
+| `problems.test.ts` | The validation panel's routing, warnings and grouping, and the code, remedy and link of every kind of problem (`src/content/remedies.ts`): the list of kinds, the classification of real problems, the panel, and the command line's text. |
 | `project-folder.test.ts` | Opening a project folder: needed files, assembling, what Save writes. |
 | `project.test.ts` | Migration of older project formats. |
 | `regions.test.ts` | Soft region borders on the hue wheel. |

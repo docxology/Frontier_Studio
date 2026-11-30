@@ -2,7 +2,7 @@
 //
 //   node tools/frontier.mjs <command> <game folder or id> [options]
 //
-//   validate <game>                     check the project, its maps, strings and art
+//   validate <game>                     check the project, its maps, strings and art; each problem has a code and a fix
 //   info <game>                         what the game holds
 //   warnings <game>                     the studio's warnings (things valid but probably unintended)
 //   test <game>                         validate, strings, art provenance, every recording replayed against
@@ -22,6 +22,7 @@
 //   new <template> <id> | new --from <game> <id> [--name "Name"] [--out dir]
 //   fork <game> <id> [--name "Name"]    new --from <game> <id>
 //   list                                every game under games/, one line each
+//   engine [outDir]                     the engine as one ES module and one .d.ts for programs outside the repository (default dist/engine)
 //   coverage [game]                     which features of the format a game uses; with no game, every game against every feature
 //
 // A game id means games/<id>. Every subcommand takes --json: one JSON object on stdout and nothing else.
@@ -81,16 +82,31 @@ function game(positional) {
   }
 }
 
+/** Problems of a project with their code, how to fix them and where the format document describes the thing (src/content/remedies.ts). */
+async function explained(problems) {
+  const { explain } = await import('../src/content/remedies.ts');
+  return problems.map(p => {
+    const { code, remedy, doc } = explain(p);
+    return { ...p, code, remedy, doc: `docs/${doc}` };
+  });
+}
+
+/** One problem as the lines a terminal shows: the place and what is wrong, then, when it has a code, how to fix it. */
+function problemText(p) {
+  const head = `${p.path ? `${p.path}: ` : ''}${p.message}`;
+  return p.code ? `${head}\n    [${p.code}] ${p.remedy} See ${p.doc}.` : head;
+}
+
 /** Boots a game folder, or throws a CliError listing every problem. */
 async function boot(dir) {
   const { readProjectFolder } = await import('./project.mjs');
   const { bootProject, ProjectError } = await import('../src/runtime/boot.ts');
   const folder = readProjectFolder(dir);
-  if (folder.stored === null) throw new CliError(folder.problems);
+  if (folder.stored === null) throw new CliError(await explained(folder.problems));
   try {
     return { ...bootProject(folder.stored, { maps: folder.maps, atlases: folder.atlases, strings: folder.strings }), maps: folder.maps, stored: folder.stored, readProblems: folder.problems };
   } catch (error) {
-    if (error instanceof ProjectError) throw new CliError([...folder.problems, ...error.problems]);
+    if (error instanceof ProjectError) throw new CliError(await explained([...folder.problems, ...error.problems]));
     throw error;
   }
 }
@@ -100,7 +116,7 @@ async function boot(dir) {
 async function validate({ positional }) {
   const { dir } = game(positional);
   const { project, readProblems } = await boot(dir);
-  if (readProblems.length > 0) throw new CliError(readProblems);
+  if (readProblems.length > 0) throw new CliError(await explained(readProblems));
   return { ok: true, project: project.id, name: project.name, format: project.format, game: project.id, text: `${positional[0]} is a valid project (${project.id}).` };
 }
 
@@ -265,8 +281,8 @@ async function warningsCommand({ positional }) {
   const { dir } = game(positional);
   const { stored, maps } = await boot(dir);
   const { warnings } = await import('../src/studio/problems.ts');
-  const list = warnings(stored, maps).map(w => ({ path: w.path, message: w.message }));
-  return { ok: true, warnings: list, text: list.length === 0 ? 'no warnings' : list.map(w => `${w.path ? `${w.path}: ` : ''}${w.message}`).join('\n') };
+  const list = await explained(warnings(stored, maps).map(w => ({ path: w.path, message: w.message })));
+  return { ok: true, warnings: list, text: list.length === 0 ? 'no warnings' : list.map(problemText).join('\n') };
 }
 
 async function test({ positional }) {
@@ -413,9 +429,21 @@ async function studioCommand({ positional, flags }) {
   return { ok: true, game: id, url, text: `the studio, open on ${id}, at ${url}  (Ctrl-C to stop)`, server };
 }
 
+/** `engine [outDir]`: the bundle of the engine (tools/engine-bundle.mjs). */
+async function engineCommand({ positional }) {
+  const { buildEngine } = await import('./engine-bundle.mjs');
+  const out = resolve(positional[0] ?? join('dist', 'engine'));
+  try {
+    const { js, dts } = buildEngine(out);
+    return { ok: true, out, files: [js, dts], text: `wrote ${js} and ${dts}` };
+  } catch (error) {
+    throw new CliError(error.message);
+  }
+}
+
 const COMMANDS = {
   validate, info, warnings: warningsCommand, test, play, playthrough: playthroughCommand, render, list,
-  export: exportCommand, package: packageCommand, site: siteCommand, build: buildCommand, new: newCommand, fork, serve: serveCommand, studio: studioCommand,
+  export: exportCommand, package: packageCommand, site: siteCommand, engine: engineCommand, build: buildCommand, new: newCommand, fork, serve: serveCommand, studio: studioCommand,
   coverage: async args => (await import('./coverage.mjs')).coverageCommand(args, { CliError }),
 };
 
@@ -428,7 +456,7 @@ export async function main(argv, write = line => process.stdout.write(line + '\n
   const fail = error => {
     const problems = error instanceof CliError ? error.problems : [{ path: '', message: error?.stack ?? String(error) }];
     if (json) write(JSON.stringify({ ok: false, problems }));
-    else for (const p of problems) process.stderr.write(`error: ${p.path ? `${p.path}: ` : ''}${p.message}\n`);
+    else for (const p of problems) process.stderr.write(`error: ${problemText(p)}\n`);
     return 1;
   };
   try {
@@ -442,7 +470,7 @@ export async function main(argv, write = line => process.stdout.write(line + '\n
     if (json) write(JSON.stringify({ command, ...data }));
     else {
       write(text);
-      for (const p of data.problems ?? []) process.stderr.write(`error: ${p.path ? `${p.path}: ` : ''}${p.message}\n`);
+      for (const p of data.problems ?? []) process.stderr.write(`error: ${problemText(p)}\n`);
     }
     return result.ok === false ? 1 : 0;
   } catch (error) {
