@@ -1,0 +1,3 @@
+[submodule "games/goldilocks"]
+	path = games/goldilocks
+	url = https://github.com/FractiAI/goldilocks-frontier-game.git
