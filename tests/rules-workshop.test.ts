@@ -24,6 +24,7 @@ import { readProject } from './support/project.ts';
 const open = (edit?: (stored: Record<string, any>) => void) => {
   const { stored, maps } = readProject();
   const copy = structuredClone(stored);
+  delete copy.rules; // the starter tunes its own rules (Q-12); these tests start from the engine's
   edit?.(copy);
   return createProjectStore(copy, generatorNames(), structuredClone(maps));
 };
