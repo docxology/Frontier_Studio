@@ -8,7 +8,12 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { CONFIG_FILE, GAMES, INDEX_PATH, defaultGame, gameDir, gameIds, gamesIndex, recordingFiles, resolveGame, studioConfig, templateIds } from '../tools/games.mjs';
+import { Readable } from 'node:stream';
+// @ts-expect-error plain JavaScript tool module without declarations
+import { checkDocLinks } from '../tools/doc-links.mjs';
+import { CONFIG_FILE, GAMES, GITMODULES, INDEX_PATH, absentGameIds, defaultGame, gameDir, gameIds, gamesIndex, incubatedGameIds, presentGameIds, recordingFiles, resolveGame, studioConfig, templateIds } from '../tools/games.mjs';
+// @ts-expect-error plain JavaScript tool module without declarations
+import { studioHandler } from '../tools/serve.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { build } from '../tools/build.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
@@ -79,6 +84,109 @@ test('the games found and the skeletons found are read from the folders', () => 
     assert.deepEqual(gameIds(temp()), []);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/** A fixture root with games `own` (tracked) and `away` (a submodule), `.gitmodules` text as given, and the files of `away` present or not. */
+function incubatedRoot(modules: string | null, awayPresent: boolean): string {
+  const root = temp();
+  writeFileSync(join(root, 'studio.json'), JSON.stringify({ defaultGame: 'own' }));
+  mkdirSync(join(root, 'games', 'own'), { recursive: true });
+  writeFileSync(join(root, 'games', 'own', 'project.json'), JSON.stringify({ name: 'Own' }));
+  mkdirSync(join(root, 'games', 'away'), { recursive: true });
+  if (awayPresent) writeFileSync(join(root, 'games', 'away', 'project.json'), JSON.stringify({ name: 'Away' }));
+  if (modules !== null) writeFileSync(join(root, GITMODULES), modules);
+  return root;
+}
+const MODULES = '[submodule "games/away"]\n\tpath = games/away\n\turl = https://example.org/away.git\n';
+
+test('.gitmodules says which games live in a repository of their own: only `path = games/<id>` counts, whatever the spelling', () => {
+  const root = temp();
+  try {
+    assert.deepEqual(incubatedGameIds(root), [], 'no .gitmodules, no incubated game');
+    writeFileSync(join(root, GITMODULES), [
+      '# a comment', '[submodule "a"]', '\tpath = games/zeta', '\turl = u',
+      '[submodule "named differently from its path"]', 'path=games/alpha/ # trailing slash and comment',
+      '[submodule "crlf"]\r', '  path = games/crlf\r',
+      '[submodule "dotted"]', 'path = ./games/dotted',
+      '[submodule "outside"]', 'path = tools/vendor', '[submodule "deep"]', 'path = games/zeta/sub', '[submodule "games"]', 'path = games', '[submodule "up"]', 'path = games/..',
+      '[submodule "not a path"]', 'url = games/never', '; path = games/commented',
+    ].join('\n'));
+    assert.deepEqual(incubatedGameIds(root), ['alpha', 'crlf', 'dotted', 'zeta']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('an incubated game is tracked by nobody here, in each of its three states, and still works when its files are there', () => {
+  const states = [
+    { name: 'no .gitmodules entry, files present (an ordinary game)', modules: null, present: true, tracked: ['away', 'own'], here: ['away', 'own'], absent: [], index: ['away', 'own'] },
+    { name: 'entry, files present (the submodule fetched)', modules: MODULES, present: true, tracked: ['own'], here: ['away', 'own'], absent: [], index: ['own'] },
+    { name: 'entry, empty folder (a checkout or archive without the submodule)', modules: MODULES, present: false, tracked: ['own'], here: ['own'], absent: ['away'], index: ['own'] },
+  ];
+  for (const state of states) {
+    const root = incubatedRoot(state.modules, state.present);
+    try {
+      assert.deepEqual(gameIds(root), state.tracked, state.name);
+      assert.deepEqual(presentGameIds(root), state.here, state.name);
+      assert.deepEqual(absentGameIds(root), state.absent, state.name);
+      assert.deepEqual(gamesIndex(root).games.map(g => g.id), state.tracked, `${state.name}: the static index lists the tracked games`);
+      assert.deepEqual(gamesIndex(root, { incubated: true }).games.map(g => g.id), state.here, `${state.name}: the picker lists the games there`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('the picker marks an incubated game, a command opens it, and one that is not fetched says how to fetch it', () => {
+  const present = incubatedRoot(MODULES, true);
+  const empty = incubatedRoot(MODULES, false);
+  try {
+    assert.deepEqual(gamesIndex(present, { incubated: true }).games, [
+      { id: 'away', name: 'Away', path: 'games/away/', incubated: true },
+      { id: 'own', name: 'Own', path: 'games/own/' },
+    ]);
+    assert.deepEqual(resolveGame('away', { root: present }), { id: 'away', dir: join(present, 'games', 'away') });
+    assert.throws(() => resolveGame('away', { root: empty }), /away is a game in its own repository .* its folder is empty: run `git submodule update --init games\/away`/);
+    assert.throws(() => resolveGame('nothing', { root: empty }), /'nothing' is not a game folder or a game id\. The games are: own\./);
+  } finally {
+    rmSync(present, { recursive: true, force: true });
+    rmSync(empty, { recursive: true, force: true });
+  }
+});
+
+test('the document links of an incubated game are its own: the studio reads the Markdown of a tracked game and not of a submodule', () => {
+  for (const [modules, broken] of [[null, 1], [MODULES, 0]] as const) {
+    const root = incubatedRoot(modules, true);
+    try {
+      writeFileSync(join(root, 'games', 'away', 'README.md'), '[nowhere](../../docs/nothing.md)\n');
+      writeFileSync(join(root, 'games', 'own', 'README.md'), '[fine](project.json)\n');
+      assert.equal(checkDocLinks(root).length, broken, modules === null ? 'a tracked game\'s broken link is found' : 'a submodule\'s is not the studio\'s to find');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+/** What the studio's request handler answers for a path, as the page's `fetch` would see it. */
+async function answer(root: string, path: string): Promise<unknown> {
+  let text = '';
+  const res = { writeHead() {}, end(body: string | Uint8Array) { text = Buffer.from(body).toString('utf8'); } };
+  await studioHandler(root)(Object.assign(Readable.from([]), { url: path, method: 'GET', headers: { host: '127.0.0.1:5173' } }), res);
+  return JSON.parse(text);
+}
+
+test('the development server lists an incubated game whose files are present, so the picker opens it; the studio\'s status and a missing folder agree', async () => {
+  const present = incubatedRoot(MODULES, true);
+  const empty = incubatedRoot(MODULES, false);
+  try {
+    const picker = await answer(present, '/games/index.json') as { games: { id: string; incubated?: boolean }[] };
+    assert.deepEqual(picker.games.map(g => [g.id, g.incubated ?? false]), [['away', true], ['own', false]]);
+    assert.deepEqual(((await answer(present, '/_studio/status')) as { games: string[] }).games, ['away', 'own']);
+    assert.deepEqual(((await answer(empty, '/games/index.json')) as { games: { id: string }[] }).games.map(g => g.id), ['own']);
+  } finally {
+    rmSync(present, { recursive: true, force: true });
+    rmSync(empty, { recursive: true, force: true });
   }
 });
 

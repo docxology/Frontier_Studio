@@ -282,7 +282,7 @@ test('the pictures that count the games count the games on disk: captions, postc
   assert.ok(FIGURES['fig_hb_three_games.png'].toLowerCase().startsWith(GAMES), 'the postcards caption starts with the number of games');
   assert.ok(FIGURES['fig_ar_plate3.png'].includes(`three views, ${GAMES} games`), 'the plate 3 caption names the number of games');
   for (const [name, caption] of Object.entries(FIGURES) as [string, string][]) assert.ok(!/\bthree games\b/i.test(caption) || ids.length === 3, `${name}: its caption says three games`);
-  // The postcards throw when a game has none (or one is for a game that is gone); drawing them proves there is one for each game.
+  // The postcards make one for every game on disk (a hand-made card, else one from the game's own data) and skip a hand-made card whose game is not tracked; drawing them proves it is so.
   const postcards = threeGames();
   assert.equal(postcards.width, 1500);
   // Plate 3 throws when its rows do not fit above its footer; drawing it proves they do.

@@ -378,7 +378,8 @@ describe('frontier serve and studio', () => {
     const index = await ask(studio, '/games/index.json');
     assert.equal(index.status, 200);
     assert.match(index.type!, /application\/json/);
-    assert.deepEqual(JSON.parse(index.body), gamesIndex());
+    // The studio's picker lists every game that is there, an incubated one included; the static build lists the tracked games (games.test.ts).
+    assert.deepEqual(JSON.parse(index.body), gamesIndex(undefined, { incubated: true }));
     assert.equal((await ask(studio, '/games/starter/project.json')).status, 200);
     const main = await ask(studio, '/src/app/main.ts');
     assert.equal(main.status, 200);

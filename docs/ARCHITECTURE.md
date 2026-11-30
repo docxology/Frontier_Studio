@@ -200,7 +200,7 @@ No build step while working. Node runs `.ts` files by stripping types, so source
 | `boundaries.mjs`, `imports.mjs`, `provenance.mjs`, `schema.mjs`, `doc-links.mjs`, `issues.mjs`, `api-docs.mjs` | The gate's own checks, usable alone: layer rules, provenance records, the generated `docs/project.schema.json`, relative links in the Markdown, the backlog and its GitHub issues. |
 | `engine-bundle.mjs` | The engine as one ES module and one `.d.ts` for programs outside the repository ([COMPOSING.md](COMPOSING.md)). |
 | `frontier.mjs` | One command line that operates any game folder without a browser ([CLI.md](CLI.md)). |
-| `new-game.mjs`, `export.mjs`, `package/`, `site.mjs` | Make a game from a skeleton or fork one, write a standalone game, turn it into a desktop folder, build the public site ([EXPORT.md](EXPORT.md)). |
+| `new-game.mjs`, `export.mjs`, `package/`, `press.mjs`, `site.mjs` | Make a game from a skeleton or fork one, write a standalone game, turn it into a desktop folder, press a game out for its own repository, build the public site ([EXPORT.md](EXPORT.md)). |
 | `games.mjs`, `game-test.mjs`, `playthrough/` | Where games live and which is the default, the checks `frontier test` runs on a game folder, and the scripted player that plays a whole game from the plan the game supplies. |
 | `coverage.mjs` | Which features of the format a game uses. |
 | `bake-map.mjs`, `paint-encounters.mjs` | Turn a generated world into a map file, paint encounter zones onto a map. |

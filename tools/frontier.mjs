@@ -20,6 +20,9 @@
 //   studio <game> [--port N]            serve the studio opened on the game
 //   export <game> [outDir]              a standalone game (default out/<id>)
 //   package <game> [outDir]             a desktop folder (default out/<id>-desktop)
+//   press <game> <outDir> [--url address] [--studio-commit sha]
+//                                       everything a game's own repository needs to be played without the studio: the export
+//                                       as the root of a branch (offline worker, manifest, icons) and desktop/ (the package)
 //   site [outDir] [--check] [--branch-tree dir] [--repo url|none] [--url address]
 //                                       the public site: every game, the studio, the licence (default dist/site)
 //   build <game> [--check]              run the game's own build, when it has one (build/build.mjs); --check writes nothing
@@ -37,7 +40,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { ROOT, isMain, requireNode } from './lib.mjs';
-import { GAMES, gameIds, recordingFiles, resolveGame, templateIds } from './games.mjs';
+import { GAMES, absentGameIds, absentNote, incubatedGameIds, presentGameIds, recordingFiles, resolveGame, templateIds } from './games.mjs';
 
 /** Thrown for anything an agent should hear about; carries the list of problems. */
 class CliError extends Error {
@@ -48,7 +51,7 @@ class CliError extends Error {
   }
 }
 
-const VALUE_FLAGS = new Set(['view', 'x', 'y', 'angle', 'explore', 'size', 'out', 'steps', 'time', 'port', 'from', 'name', 'map', 'branch-tree', 'repo', 'languages', 'hue', 'to', 'every', 'stills', 'url']);
+const VALUE_FLAGS = new Set(['view', 'x', 'y', 'angle', 'explore', 'size', 'out', 'steps', 'time', 'port', 'from', 'name', 'map', 'branch-tree', 'repo', 'languages', 'hue', 'to', 'every', 'stills', 'url', 'studio-commit']);
 const SWITCHES = new Set(['json', 'check', 'verbose']);
 
 /** `{ positional, flags }`; the switches (`--json`, `--check`, `--verbose`) take no value, every other flag takes one. */
@@ -366,7 +369,8 @@ async function playthroughCommand({ positional, flags }) {
 
 async function list() {
   const { loadGame } = await import('./game-test.mjs');
-  const ids = gameIds();
+  const ids = presentGameIds();
+  const incubated = new Set(incubatedGameIds());
   const games = ids.map(id => {
     const dir = join(ROOT, GAMES, id);
     const loaded = loadGame(dir);
@@ -375,11 +379,12 @@ async function list() {
     const maps = Array.isArray(stored.world?.maps) ? stored.world.maps.length : 1;
     const recordings = recordingFiles(dir).length;
     const status = loaded.problems.length === 0 ? 'valid' : `${loaded.problems.length} problem${loaded.problems.length === 1 ? '' : 's'}`;
-    return { id, name: stored.name ?? id, status, ok: loaded.problems.length === 0, maps, species: names(stored.species), recordings, readme: existsSync(join(dir, 'README.md')) };
+    return { id, name: stored.name ?? id, status, ok: loaded.problems.length === 0, maps, species: names(stored.species), recordings, readme: existsSync(join(dir, 'README.md')), ...(incubated.has(id) ? { incubated: true } : {}) };
   });
   const width = Math.max(0, ...ids.map(i => i.length));
-  const text = games.length === 0 ? 'no games under games/' : games.map(g => `${g.id.padEnd(width)}  ${g.name}: ${g.status}, ${g.maps} map${g.maps === 1 ? '' : 's'}, ${g.species} species, ${g.recordings} recording${g.recordings === 1 ? '' : 's'}${g.readme ? '' : ', no README'}`).join('\n');
-  return { ok: true, games, text };
+  const text = games.length === 0 ? 'no games under games/' : games.map(g => `${g.id.padEnd(width)}  ${g.name}: ${g.status}, ${g.maps} map${g.maps === 1 ? '' : 's'}, ${g.species} species, ${g.recordings} recording${g.recordings === 1 ? '' : 's'}${g.readme ? '' : ', no README'}${g.incubated ? ', in its own repository (a git submodule; not part of the studio\'s gate)' : ''}`).join('\n');
+  const absent = absentGameIds();
+  return { ok: true, games, ...(absent.length > 0 ? { absent } : {}), text: [text, ...absent.map(id => absentNote(id))].join('\n') };
 }
 
 async function exportCommand({ positional }) {
@@ -391,6 +396,20 @@ async function exportCommand({ positional }) {
     return { ok: true, game: id, out, files: files.length, text: `exported ${files.length} files into ${out}` };
   } catch (error) {
     if (error instanceof ExportError) throw new CliError(error.problems);
+    throw error;
+  }
+}
+
+/** `press <game> <outDir>`: the game as its own repository's playable root (tools/press.mjs). */
+async function pressCommand({ positional, flags }) {
+  const { id, dir } = game(positional);
+  if (positional[1] === undefined) throw new CliError('usage: press <game> <outDir> [--url <address>] [--studio-commit <sha>]');
+  const { pressGame, PressError } = await import('./press.mjs');
+  try {
+    const { out, files, bytes, index } = pressGame(dir, resolve(positional[1]), { url: flags.url, studioCommit: flags['studio-commit'] });
+    return { ok: true, game: id, out, files: files.length, bytes, version: index.game.version, studioCommit: index.studio.commit, text: `pressed ${files.length} files (${bytes} bytes) into ${out}: version ${index.game.version ?? 'none (no VERSION file)'}, studio commit ${index.studio.commit ?? 'unknown'}; serve it from the root of a branch, and open desktop/game.html to play without a server` };
+  } catch (error) {
+    if (error instanceof PressError) throw new CliError(error.problems);
     throw error;
   }
 }
@@ -499,7 +518,7 @@ async function engineCommand({ positional }) {
 
 const COMMANDS = {
   validate, info, warnings: warningsCommand, doctor: doctorCommand, test, play, film: filmCommand, playthrough: playthroughCommand, render, list,
-  export: exportCommand, package: packageCommand, site: siteCommand, engine: engineCommand, build: buildCommand, new: newCommand, fork, serve: serveCommand, studio: studioCommand,
+  export: exportCommand, package: packageCommand, press: pressCommand, site: siteCommand, engine: engineCommand, build: buildCommand, new: newCommand, fork, serve: serveCommand, studio: studioCommand,
   coverage: async args => (await import('./coverage.mjs')).coverageCommand(args, { CliError }),
 };
 

@@ -286,20 +286,36 @@ export function pauseSettings() {
 
 // ---- The preface: the games, a postcard from each --------------------------------------------------------------------------------------
 
+/**
+ * A postcard for a tracked game that has none of its own, made from the game's own data: where it starts, what its README opens with,
+ * whether anything in it can fight. The hand-made cards are for the games the paper tells of; a game added to the repository still
+ * gets a card, so the pictures count the games on disk and need no row for a newcomer.
+ */
+function defaultCard(id) {
+  const project = JSON.parse(readFileSync(join(gameDir(id), 'project.json'), 'utf8'));
+  const readme = readFileSync(join(gameDir(id), 'README.md'), 'utf8');
+  const first = readme.split(/\n\s*\n/).map(b => b.trim()).find(b => b !== '' && !/^(#|\||[-*] |```|>|<)/.test(b)) ?? project.name;
+  const words = `${first.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '').replace(/\s+/g, ' ').split(/[:;.]/)[0].trim()}.`;
+  return { game: id, map: project.world.start.map, at: { x: project.world.start.x, y: project.world.start.y }, angle: 0, view: 'chase', note: project.species.length === 0 ? 'no battles' : 'another game', words, level: 0.7, mascot: LANTERN };
+}
+
 export function threeGames() {
-  const W = 150;
-  const H = 94;
-  const cards = [
+  const ids = gameIds();
+  const hand = [
     { game: 'starter', map: 'meadow', at: { x: 11, y: 19 }, angle: -Math.PI / 2, view: 'chase', note: 'the long one', words: 'A whole small country with a lamp to begin, and an ending, in two languages.', level: 0.78, mascot: creature('puddlekin') },
     { game: 'saltwrack', map: 'strand', at: { x: 5, y: 10 }, angle: -Math.PI / 2, view: 'firstperson', note: 'the short one', words: 'A tidal coast where each place has a puzzle for a different view, and a bell that waits.', level: 0.7, mascot: creature('kettleback') },
     { game: 'tickwood', map: 'hollow', at: { x: 9, y: 24 }, angle: -Math.PI / 2, view: 'topdown', note: 'the showcase', words: 'A forest that grew over a machine, shrines that hide their answers, and a great wheel that has stopped.', level: 0.75, mascot: creature('bellwren') },
     { game: 'cairnpost', map: 'lowpost', at: { x: 4, y: 12 }, angle: 0, view: 'chase', note: 'no battles', words: 'A ridge of dark lamp stations to relight by walking, reading and delivering, with nobody to fight.', level: 0.7, mascot: LANTERN },
   ];
-  const ids = gameIds();
-  if (cards.length !== ids.length || cards.some(c => !ids.includes(c.game))) throw new Error(`the postcards are for ${cards.map(c => c.game).join(', ')} but the games on disk are ${ids.join(', ')}`);
+  // The hand-made cards in their own order, then one made from its data for each other game on disk.
+  const cards = [...hand.filter(c => ids.includes(c.game)), ...ids.filter(id => !hand.some(c => c.game === id)).map(defaultCard)];
   const out = page(`${countWord(cards.length)} games to begin with`);
-  const cw = 336;
-  const gap = 26;
+  // Four cards fill the page at the size the paper shows; more are drawn smaller, so the page is the same width for any number of games.
+  const many = cards.length > 4;
+  const W = many ? 120 : 150;
+  const H = many ? 75 : 94;
+  const cw = many ? 276 : 336;
+  const gap = many ? 18 : 26;
   const x0 = Math.round((PW - (cards.length * cw + (cards.length - 1) * gap)) / 2);
   cards.forEach((c, i) => {
     const x = x0 + i * (cw + gap);

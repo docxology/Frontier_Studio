@@ -1,5 +1,5 @@
 // Every relative link in the Markdown documents must point at a file or folder that exists.
-// The documents are the root's own Markdown files, source under docs/ and the guides in games/. Links to a web
+// The documents are the root's own Markdown files, source under docs/ and the guides in games/ (not those of a game kept in a repository of its own, which is not part of this tree and answers for its own links). Links to a web
 // address, to a place in the same page (#section) and links inside code are left alone; the
 // part of a link after # or ? is dropped before the path is looked up.
 //
@@ -10,6 +10,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { ROOT, isMain, requireNode, walk } from './lib.mjs';
 import { FIGURES, FIGURE_PREFIX } from './manuscripts/figure-files.mjs';
 import { names, projectDir, sourceDir } from './manuscripts/paths.mjs';
+import { incubatedGameIds } from './games.mjs';
 
 const manuscriptSources = new Set(names().map(name => relative(ROOT, sourceDir(name))));
 const manuscriptOutputs = names().map(name => `${relative(ROOT, join(projectDir(name), 'output'))}/`);
@@ -22,7 +23,8 @@ export function docFiles(root = ROOT) {
     ? walk(join(root, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`)
       .filter(f => !manuscriptOutputs.some(output => f.startsWith(output)))
     : [];
-  const games = existsSync(join(root, 'games')) ? walk(join(root, 'games')).filter(f => f.endsWith('.md')).map(f => `games/${f}`) : [];
+  const incubated = new Set(incubatedGameIds(root));
+  const games = existsSync(join(root, 'games')) ? walk(join(root, 'games')).filter(f => f.endsWith('.md') && !incubated.has(f.split('/')[0])).map(f => `games/${f}`) : [];
   return [...top, ...docs, ...games].sort();
 }
 

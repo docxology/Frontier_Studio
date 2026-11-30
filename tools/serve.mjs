@@ -1,6 +1,6 @@
 // Servers. The development server serves the repository as it is and strips types from .ts files on
 // the way out, so there is no build step while working; it also answers games/index.json from the
-// games folder (tools/games.mjs), the same index the static build writes, and the few local routes the Export workshop
+// games folder (tools/games.mjs), the index the static build writes plus any incubated game whose files are present, and the few local routes the Export workshop
 // and the new-game wizard call (tools/studio-api.mjs). The player server serves an exported game from a temporary folder.
 //
 //   node tools/serve.mjs [port]      the studio, default 5173, or PORT
@@ -65,7 +65,7 @@ export function studioHandler(root = ROOT, { outRoot } = {}) {
     api ??= (await import('./studio-api.mjs')).studioApi({ root, ...(outRoot === undefined ? {} : { outRoot }) });
     return api(req, res);
   };
-  return createHandler(root, { strip: true, dynamic: { [INDEX_PATH]: () => JSON.stringify(gamesIndex(root)) }, api: answer });
+  return createHandler(root, { strip: true, dynamic: { [INDEX_PATH]: () => JSON.stringify(gamesIndex(root, { incubated: true })) }, api: answer });
 }
 
 /** The player's request handler: the files of an export folder, as they are. */
