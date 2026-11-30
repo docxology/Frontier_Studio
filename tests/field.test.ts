@@ -97,3 +97,21 @@ test('both views fade across the edge of the known world instead of stepping at 
   drawFirstPerson(state, fp);
   assert.ok(fp.data.some(v => v !== 0));
 });
+
+test('smoothReveal builds one parameter object per level and texel count, for any texel count, and agrees with the lookup', () => {
+  const smooth = smoothReveal(DEFAULT_TUNING);
+  for (const texels of [2, 4, 8, 16]) {
+    const tile = { ...reveal(0.2, DEFAULT_TUNING), texels };
+    for (let i = 0; i <= 200; i++) {
+      const e = i / 200;
+      const p = smooth(e, tile);
+      assert.equal(smooth(e, tile), p, 'the same object again');
+      assert.equal(p.texels, texels);
+      assert.deepEqual({ ...p, texels: 0 }, { ...reveal(Math.round(e * 1024) / 1024, DEFAULT_TUNING), texels: 0 });
+    }
+  }
+  const odd = { ...reveal(0.2, DEFAULT_TUNING), texels: 6 };
+  assert.equal(smooth(0.5, odd).texels, 6);
+  assert.equal(smooth(0.5, odd), smooth(0.5, odd));
+  assert.notEqual(smooth(0.5, odd), smooth(0.5, { ...odd, texels: 4 }));
+});

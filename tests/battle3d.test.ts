@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { battleLayout } from '../src/render/battle.ts';
-import { drawStagedBattle, stageOf, stagedLayout } from '../src/render/battle3d.ts';
+import { drawStagedBattle, drawStagedWorld, ownFeet, stageOf, stagedLayout, staging } from '../src/render/battle3d.ts';
 import { createFrame, type Frame } from '../src/render/frame.ts';
 import { kindAt } from '../src/world/map.ts';
 import { createCreature } from '../src/rules/creature.ts';
@@ -128,4 +128,71 @@ test('a wall in front pulls the boards in rather than putting one inside it', ()
     if (s.foe.depth < s.own.depth + 1.1 - 1e-9 || s.foe.depth < 4) shortened++;
   }
   assert.ok(shortened > 0, 'some direction has a wall near enough to matter');
+});
+
+// ---- The smallest frames (C-10) ----
+
+const boxes = (w: number, h: number): { name: string; x: number; y: number; width: number; height: number }[] => {
+  const l = stagedLayout(w, h);
+  const flat = battleLayout(w, h);
+  return [{ name: 'foe plate', ...l.foe.plate }, { name: 'own plate', ...l.own.plate }, { name: 'message box', ...flat.message }, { name: 'menu', ...flat.menu }];
+};
+
+/** The pixels a creature covers in the staged world alone (no plates, message or menu): where the frame differs from the same world without it. */
+const creaturePixels = (state: GameState, scene: ReturnType<typeof battleScene>, w: number, h: number, side: 'foe' | 'own'): number[] => {
+  const both = createFrame(w, h);
+  const without = createFrame(w, h);
+  drawStagedWorld(both, scene, state);
+  drawStagedWorld(without, { ...scene, [side]: scene[side] && { ...scene[side]!, vigor: 0 } }, state);
+  const out: number[] = [];
+  for (let i = 0; i < both.data.length; i += 4) if (both.data[i] !== without.data[i] || both.data[i + 1] !== without.data[i + 1] || both.data[i + 2] !== without.data[i + 2]) out.push(i / 4);
+  return out;
+};
+
+test('no box of the battle covers a creature, at the frames the views draw, in the open and against walls', () => {
+  const state = start('firstperson');
+  const screen = openBattleScreen(state);
+  const { map, player } = state;
+  for (const [view, w, h] of [['firstperson', 320, 200], ['chase', 320, 200]] as const) {
+    state.view = view;
+    const scene = battleScene(screen, state, w, h);
+    const rects = boxes(w, h);
+    let places = 0;
+    let wallsNear = 0;
+    for (let ty = 3; ty < map.height - 3; ty += 5) for (let tx = 3; tx < map.width - 3; tx += 9) {
+      if (kindAt(map, tx, ty).wall) continue;
+      for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        Object.assign(player, { x: tx + 0.5, y: ty + 0.5, angle });
+        const lookingAt = staging(state, w, h).state.player.angle;
+        if (lookingAt !== angle) wallsNear++;
+        for (const side of ['foe', 'own'] as const) {
+          const pixels = creaturePixels(state, scene, w, h, side);
+          assert.ok(pixels.length > 40, `${view}: the ${side} creature shows at (${tx}, ${ty}) facing ${angle} (${pixels.length} pixels)`);
+          for (const i of pixels) {
+            const x = i % w;
+            const y = Math.floor(i / w);
+            const under = rects.find(r => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height);
+            assert.equal(under, undefined, `${view}: the ${side} creature at (${tx}, ${ty}) facing ${angle} reaches the ${under?.name} at pixel (${x}, ${y})`);
+          }
+        }
+        places++;
+      }
+    }
+    assert.ok(places > 20, `${places} places were tried`);
+    assert.ok(wallsNear > 0, 'some of them had a wall near enough that the staging looks another way');
+  }
+});
+
+test('staging another way leaves the player and the battle as they were, and a clear run keeps the player\'s own facing', () => {
+  const state = start('firstperson');
+  const { player } = state;
+  Object.assign(player, { x: 30.5, y: 18.5, angle: 0 });
+  assert.equal(staging(state, 320, 200).state, state, 'with a free run ahead the state is the player\'s own');
+  Object.assign(player, { x: 3.5, y: 18.5, angle: Math.PI });
+  const before = JSON.stringify([state.player, state.battle]);
+  const turned = staging(state, 320, 200);
+  assert.notEqual(turned.state.player.angle, Math.PI, 'a wall just ahead: the staging looks another way');
+  assert.equal(JSON.stringify([state.player, state.battle]), before);
+  const feet = ownFeet(turned.stage, 200);
+  assert.ok(feet <= battleLayout(320, 200).message.y, `its feet (${feet}) clear the message box`);
 });

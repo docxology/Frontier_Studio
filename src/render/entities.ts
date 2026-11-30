@@ -4,11 +4,13 @@
 // Real sprites replace these later; the layer boundaries and the reveal do not change.
 
 import type { Rgb } from '../core/color.ts';
+import { withPalette } from '../reveal/order.ts';
 import { applyReveal, reveal } from '../reveal/reveal.ts';
 import { facedEntity } from '../sim/interact.ts';
 import type { GameState } from '../sim/state.ts';
 import type { Entity } from '../world/entities.ts';
 import { valueAt } from '../world/exploration.ts';
+import { regionAt } from '../world/map.ts';
 import { hueAt } from '../world/regions.ts';
 import { cameraOrigin } from './camera.ts';
 import { type Frame, put } from './frame.ts';
@@ -29,7 +31,7 @@ const fillOf = (e: Entity): Rgb => FILLS[e.kind] ?? OTHER;
 function revealed(state: GameState, e: Entity): (c: Rgb) => Rgb {
   const tx = Math.floor(e.x);
   const ty = Math.floor(e.y);
-  const p = reveal(valueAt(state.field, tx, ty), state.tuning);
+  const p = withPalette(reveal(valueAt(state.field, tx, ty), state.tuning), regionAt(state.map, tx, ty));
   const hue = hueAt(state.map, e.x, e.y);
   return c => applyReveal(c, p, hue);
 }

@@ -71,6 +71,8 @@ export function drawFromEye(state: GameState, frame: Frame, options: ViewOptions
   const sky = skyAt(map, Math.floor(player.x), Math.floor(player.y));
   const roofs = hasRoofs(map);
   const heights = hasHeights(map) ? createRayHeights(map, eye.x, eye.y, own ? undefined : eyeHeight) : null;
+  // Where a low strip (a fence) is drawn, its depth, per pixel, for the boards to be hidden by (P-09).
+  const lowDepth = heights ? new Float32Array(w * h).fill(Infinity) : undefined;
 
   // Per screen row, the same for every column: the sky colour (as frame floats) above the horizon, and below it the ground distance, its haze ramp and its mist body.
   const skyRow = new Float64Array(h * 3);
@@ -217,7 +219,7 @@ export function drawFromEye(state: GameState, frame: Frame, options: ViewOptions
         data[o + 3] = 255;
       }
     }
-    if (heights && heights.lowCount > 0) drawLowStrips(state, frame, x, rayX, rayY, heights, revealAt, options, eye, own ? undefined : horizon);
+    if (heights && heights.lowCount > 0) drawLowStrips(state, frame, x, rayX, rayY, heights, revealAt, options, eye, own ? undefined : horizon, lowDepth);
   }
-  drawBoards(state, frame, wallDepth, { ...options, eye, figures });
+  drawBoards(state, frame, wallDepth, { ...options, eye, figures, lowDepth });
 }

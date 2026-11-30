@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HEIGHT_LIMITS, MapError, decodeMap, encodeMap, validateMap, type MapFile } from '../src/content/map.ts';
-import { drawChase } from '../src/render/chase.ts';
+import { chaseCamera, chaseEntities, drawChase } from '../src/render/chase.ts';
+import { eyeAt } from '../src/render/eye.ts';
 import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { createFrame, type Frame } from '../src/render/frame.ts';
+import { stripRows } from '../src/render/lowwall.ts';
 import { ledgeShadowPx, wallShadowPx } from '../src/render/relief.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
 import { IDLE, type GameState } from '../src/sim/state.ts';
 import { createGame, step } from '../src/sim/step.ts';
 import { worldFromMap, type MapSource } from '../src/world/authored.ts';
+import { type EntityDef, createEntity } from '../src/world/entities.ts';
 import { createField, observeSight, valueAt } from '../src/world/exploration.ts';
 import { HEIGHTS, canStepTo, createRayHeights, eyeZ, hasHeights, levelAt, stopsSight, topZ, wallHeightAt } from '../src/world/heights.ts';
 import { kindAt, solidAt, type WorldMap } from '../src/world/map.ts';
@@ -428,4 +431,66 @@ test('a map file may carry heights: validated, decoded, encoded, and absent in o
 test('the limits a map file enforces are the ones the world layer holds', () => {
   assert.equal(HEIGHT_LIMITS.maxWall, HEIGHTS.maxWall);
   assert.equal(HEIGHT_LIMITS.maxLevel, HEIGHTS.maxLevel);
+});
+
+// ---- Boards and low fences (P-09) ----
+
+/** Rows of column `x` that differ between two frames. */
+const changedRows = (a: Frame, b: Frame, x: number): number[] => {
+  const rows: number[] = [];
+  for (let y = 0; y < a.height; y++) {
+    const i = (y * a.width + x) * 4;
+    if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2]) rows.push(y);
+  }
+  return rows;
+};
+/** The middle of the columns where two frames differ, or -1 where they do not. */
+const middleColumn = (a: Frame, b: Frame): number => {
+  const cols: number[] = [];
+  for (let x = 0; x < a.width; x++) if (changedRows(a, b, x).length > 0) cols.push(x);
+  return cols.length === 0 ? -1 : cols[Math.floor(cols.length / 2)]!;
+};
+
+test('a half-tile fence covers the lower rows of a person behind it and not their head, in first person and in chase', () => {
+  // A fence at (5, 9), half a tile tall. The player stands at (2.5, 8.5) looking east; a person stands at (7.5, 10.5), off to the
+  // side a little so the chase view's own figure does not cover them, on the line from the player and from the chase camera
+  // through the fence's tile.
+  const fenced = build((_set, block, wall) => {
+    block(5, 9);
+    wall(5, 9, 2);
+  });
+  const open = build(() => {});
+  const person = { ...createEntity({ id: 'walker', kind: 'person', x: 0, y: 0 } satisfies EntityDef), x: 7.5, y: 10.5 };
+  const scene = (map: WorldMap, entities: readonly typeof person[]): GameState => {
+    const state = gameOn(map);
+    place(state, 2, 8, 0);
+    state.field.values.fill(1);
+    state.entities.push(...entities);
+    return state;
+  };
+  for (const [name, view] of [['first person', drawFirstPerson], ['chase', drawChase]] as const) {
+    const [w, h] = [160, 100];
+    const draw = (map: WorldMap, entities: readonly typeof person[]): Frame => {
+      const f = createFrame(w, h);
+      view(scene(map, entities), f);
+      return f;
+    };
+    const withFence = draw(fenced, [person]);
+    const x = middleColumn(withFence, draw(fenced, []));
+    assert.ok(x >= 0, `${name}: the person is drawn above the fence`);
+    const rows = changedRows(withFence, draw(fenced, []), x);
+    // Where the fence's strip is in that column, from the camera's own numbers.
+    const state = scene(fenced, [person]);
+    const camera = name === 'chase' ? chaseCamera(state, {}, h) : undefined;
+    const eye = camera?.eye ?? eyeAt(state.player.x, state.player.y, state.player.angle);
+    const horizon = h / 2 + (camera?.shift ?? 0);
+    const span = createRayHeights(fenced, eye.x, eye.y, camera === undefined ? undefined : eye.height).span(5, 9);
+    const fence = stripRows(span.top, span.bottom, 5 - eye.x, h, horizon);
+    const first = Math.ceil(fence.from);
+    const last = Math.ceil(fence.to);
+    assert.ok(rows.length > 0 && rows.every(y => y < first), `${name}: only rows above the fence's top (${first}) show the person; got ${rows[0]} to ${rows[rows.length - 1]}`);
+    // The same person with no fence is drawn on through the fence's rows: it is the fence that covers them.
+    const bare = draw(open, [person]);
+    assert.ok(changedRows(bare, draw(open, []), x).some(y => y >= first && y < last), `${name}: without the fence the person is drawn in those rows`);
+  }
 });

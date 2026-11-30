@@ -9,7 +9,12 @@ import { rgbToHsl, type Rgb } from '../src/core/color.ts';
 import { hash } from '../src/core/rng.ts';
 import { type BoardTexel, drawBoards } from '../src/render/billboard.ts';
 import { drawFirstPerson } from '../src/render/firstperson.ts';
+import { haze } from '../src/render/atmosphere.ts';
 import { type Frame, createFrame } from '../src/render/frame.ts';
+import { mistExtra } from '../src/reveal/mist.ts';
+import { withPalette } from '../src/reveal/order.ts';
+import { applyReveal, reveal } from '../src/reveal/reveal.ts';
+import { hueAt } from '../src/world/regions.ts';
 import { bootProject } from '../src/runtime/boot.ts';
 import type { GameState } from '../src/sim/state.ts';
 import { createGame } from '../src/sim/step.ts';
@@ -250,4 +255,65 @@ test('a roofed kind and a region sky are read from the project and its map, and 
   assert.deepEqual(validateMap(broken).map(p => p.path), ['regions[1].sky.dusk', 'regions[1].sky.top']);
   project.tilesets[0].kinds[0].roofed = 'yes';
   assert.ok(validateProject(project).some(p => p.path === 'tilesets[0].kinds[0].roofed'));
+});
+
+// ---- Boards are revealed as the ground under them is (R-11, R-12) ----
+
+const PERSON = { id: 'p', x: 7.5, y: 6.5 };
+const CENTRE = { x: W / 2, y: H / 2 + 8 };
+
+/** What a board of one colour shows at its centre pixel, from the reveal's own functions and nothing the view computed. */
+const expectedCentre = (state: GameState, colour: Rgb, e: number): Rgb => {
+  const region = state.map.regionTable[0]!;
+  const p = withPalette(reveal(e, state.tuning), region);
+  const depth = PERSON.x - state.player.x;
+  const c = applyReveal(colour, p, hueAt(state.map, PERSON.x, PERSON.y), 0, haze(depth, e) + mistExtra(p, PERSON.x, PERSON.y, state.time, {}, depth, 1));
+  return [c[0] * 255, c[1] * 255, c[2] * 255];
+};
+
+test('a board in a region with a colour order and a tinted mist is drawn with that order and tint', () => {
+  const region: Region = { id: 0, name: 'r', hue: 100, order: { mode: 'clockwise' }, mist: { hue: 220, strength: 0.3 } };
+  let differed = 0;
+  for (const e of [0.35, 0.45, 0.7, 0.8]) {
+    const marked = game(world(OPEN, [region]), { x: 2.5, y: 6.5, angle: 0 }, [PERSON]);
+    marked.field.values.fill(e);
+    const plain = game(world(OPEN), { x: 2.5, y: 6.5, angle: 0 }, [PERSON]);
+    plain.field.values.fill(e);
+    const colour: Rgb = [0.9, 0.2, 0.7];
+    const a = draw(marked, solid(colour)).frame;
+    const b = draw(plain, solid(colour)).frame;
+    const got = px(a, CENTRE.x, CENTRE.y);
+    const want = expectedCentre(marked, colour, e);
+    for (let k = 0; k < 3; k++) assert.ok(Math.abs(got[k]! - want[k]!) < 1.01, `e ${e}, channel ${k}: ${got[k]} against ${want[k]}`);
+    if (!same(got, px(b, CENTRE.x, CENTRE.y))) differed++;
+  }
+  assert.ok(differed >= 2, 'the order changes the board where hues are opening, and the tint where the veil is thin');
+});
+
+test('a board changes detail as smoothly as the ground: a step of its tile\'s exploration moves no pixel much more than the ground', () => {
+  // A board whose picture is a smooth ramp, solid all over: a coarser level is a staircase of it, so the two levels differ nearly everywhere.
+  const checker: BoardTexel = (_s, _e, u, v) => [0.15 + 0.7 * u, 0.15 + 0.7 * v, 0.5];
+  const map = world(OPEN);
+  const jump = (draw1: (e: number) => Frame): number => {
+    let before = draw1(0);
+    let worst = 0;
+    for (let i = 1; i <= 120; i++) {
+      const now = draw1((0.29 * i) / 120);
+      for (let k = 0; k < now.data.length; k++) if (k % 4 !== 3) worst = Math.max(worst, Math.abs(now.data[k]! - before.data[k]!));
+      before = now;
+    }
+    return worst;
+  };
+  const board = (e: number): Frame => {
+    const state = game(map, { x: 2.5, y: 6.5, angle: 0 }, [PERSON]);
+    state.field.values.fill(e);
+    return draw(state, checker).frame;
+  };
+  const ground = (e: number): Frame => {
+    const state = game(map, { x: 2.5, y: 6.5, angle: 0 });
+    state.field.values.fill(e);
+    return draw(state).frame;
+  };
+  // Judged against twice the ground's own step (a floor of 2 bytes for rounding); drawn at the hard stage steps the board jumps about ten times more.
+  assert.ok(jump(board) <= 2 * Math.max(2, jump(ground)), `a board steps ${jump(board)} bytes at most, the ground ${jump(ground)}`);
 });

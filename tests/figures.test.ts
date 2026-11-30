@@ -9,6 +9,10 @@ import { STRIDE, facingOf, figureSprite, walkFrame } from '../src/render/figures
 import { type Frame, createFrame } from '../src/render/frame.ts';
 import { drawEntitiesTopDown } from '../src/render/entities.ts';
 import { TILE_PX, drawTopDown } from '../src/render/topdown.ts';
+import { withPalette } from '../src/reveal/order.ts';
+import { applyReveal, reveal } from '../src/reveal/reveal.ts';
+import { valueAt } from '../src/world/exploration.ts';
+import { hueAt } from '../src/world/regions.ts';
 import { bootProject } from '../src/runtime/boot.ts';
 import { digest } from '../src/sim/replay.ts';
 import { IDLE, type GameState } from '../src/sim/state.ts';
@@ -345,4 +349,36 @@ test('sprite lists are checked: names, both ways to say west, and the player\'s 
   delete old.player;
   delete old.tilesets[0].atlas.sprites;
   assert.equal(spritesFor(bootProject(old, { maps, atlases: readProject().atlases }).state.map), undefined);
+});
+
+test('a figure in a region with a colour order and a tinted mist is drawn with that order, as the ground under it is', () => {
+  const { state } = bootFromDisk();
+  explored(state, 0.7);
+  state.entities.length = 0;
+  const region = state.map.regionTable[0]!;
+  Object.assign(region, { order: { mode: 'clockwise' }, mist: { hue: 220, strength: 0.3 } });
+  const art = spritesFor(state.map)!;
+  const hero = art.sprites.get(art.player!)!;
+  const facing = facingOf(state.player.angle);
+  const sprite = figureSprite(hero, facing, walkFrame(state.player.walk ?? 0, hero.frames[facing].length));
+  const { left, top } = cameraOrigin(state, W, H, TILE_PX);
+  const px = Math.round((state.player.x - left) * TILE_PX - sprite.width / 2);
+  const py = Math.round((state.player.y - top) * TILE_PX - sprite.height / 2);
+  const marked = render(state);
+  Object.assign(region, { order: undefined, mist: undefined });
+  const plain = render(state);
+  const e = valueAt(state.field, Math.floor(state.player.x), Math.floor(state.player.y));
+  const p = withPalette({ ...reveal(e, state.tuning), mist: 0 }, { order: { mode: 'clockwise' }, mist: { hue: 220, strength: 0.3 } });
+  let checked = 0;
+  let differed = 0;
+  for (let y = 0; y < sprite.height; y++) for (let x = 0; x < sprite.width; x++) {
+    const at = (y * sprite.width + x) * 4;
+    if (sprite.data[at + 3] !== 255) continue;
+    const want = applyReveal([sprite.data[at]! / 255, sprite.data[at + 1]! / 255, sprite.data[at + 2]! / 255], p, hueAt(state.map, state.player.x, state.player.y));
+    const got = pixel(marked, px + x, py + y);
+    for (let k = 0; k < 3; k++) assert.ok(Math.abs(got[k]! - want[k]! * 255) < 1.01, `figure pixel (${x}, ${y}), channel ${k}`);
+    checked++;
+    if (got.some((v, k) => v !== pixel(plain, px + x, py + y)[k])) differed++;
+  }
+  assert.ok(checked > 20 && differed > 0, `${checked} opaque pixels checked, ${differed} changed by the order`);
 });

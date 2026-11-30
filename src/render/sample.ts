@@ -47,23 +47,34 @@ export function flatAround(field: ExplorationField, tx: number, ty: number): boo
 }
 
 const LEVELS = 1024;
+/** Texel counts a reveal gives (2, 4, 8, 16) take a slot each in the per-level table; any other count falls back to a map. */
+const SLOTS = 4;
 
 /**
  * Reveal parameters for a sampled exploration value, with the texel count of the tile the pixel is in.
  * The value is rounded to 1/1024 so a frame reuses a few thousand parameter objects instead of
  * making one per pixel; callers must not change what it returns. `lookup` is the view's own reveal
  * lookup (thinned mist and all), so a smoothed pixel is revealed exactly as a tile of that value would be.
+ *
+ * The parameters of one (level, texel count) pair are built once and found again by index, not by
+ * hashing: a ragged edge asks for a new level at nearly every pixel, so the lookup is on the hot path.
  */
 export function smoothReveal(tuning: RevealTuning = DEFAULT_TUNING, lookup: (e: number) => RevealParams = e => reveal(e, tuning)): (e: number, tile: RevealParams) => RevealParams {
-  const memo = new Map<number, RevealParams>();
+  const table: (RevealParams | undefined)[] = new Array((LEVELS + 1) * SLOTS);
+  const other = new Map<number, RevealParams>();
   return (e, tile) => {
     const level = Math.round(Math.min(1, Math.max(0, e)) * LEVELS);
-    const key = level * 32 + tile.texels;
-    let p = memo.get(key);
-    if (p === undefined) {
-      p = { ...lookup(level / LEVELS), texels: tile.texels };
-      memo.set(key, p);
+    const texels = tile.texels;
+    const slot = texels === 2 ? 0 : texels === 4 ? 1 : texels === 8 ? 2 : texels === 16 ? 3 : -1;
+    if (slot >= 0) {
+      const at = level * SLOTS + slot;
+      let p = table[at];
+      if (p === undefined) table[at] = p = { ...lookup(level / LEVELS), texels };
+      return p;
     }
+    const key = level * 1024 + texels;
+    let p = other.get(key);
+    if (p === undefined) other.set(key, (p = { ...lookup(level / LEVELS), texels }));
     return p;
   };
 }

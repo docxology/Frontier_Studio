@@ -81,7 +81,14 @@ Stored frames catch what property tests cannot: a wall in the wrong place, a cha
 - an exploration level from `LEVELS`, spread across the stages and filled over the whole map, so each reveal stage is on screen;
 - one of the places in `PLACES`, on the starter's road, each looking a different way;
 
-and `EXTRA_CHASE` adds scenes of the chase view alone, each with its own place, level and options and a `why` that says what it would catch (a wall behind pulling the boom in, a person ahead and to the left, a held horizon).
+`EXTRA_CHASE` adds scenes of the chase view alone, each with its own place, level and options and a `why` that says what it would catch (a wall behind pulling the boom in, a person ahead and to the left, a held horizon), and `FIXTURE_SCENES` adds four scenes drawn in all three views from the small fixed worlds of `fixtureState` in `tests/support/project.ts` (24 by 16, a ring of trees, stripes of ground three tiles wide; none belongs to a game, so a game can change without moving them), each with a `why`:
+
+| Scene (`fixture-<name>-<view>`) | World | What it would catch |
+|---|---|---|
+| `edge` | one region | a ragged edge between known and unknown ground with partly known tiles either side: the mist, saturation and hue must fade across the tile edge (`sampleField`), not step |
+| `order` | two regions by rows, the lower with a colour order and a tinted mist, a person in each | the ground, the figures and the boards opening the same hues in the same order, and the tint showing on the veil, on a field that rises across every stage |
+| `relief` | wall heights and ground levels, a person behind a half-tile fence and one in front | the fence covering the lower rows of the person behind it and not their head, a two-tile wall, the steps of ground |
+| `marks` | one region, stage marks on | dots, bars, diagonals and crosshatch each on their own stage, on tiles, walls and ground |
 
 Every scene boots a fresh starter, sets the field, the clock, the player and the view, and draws one frame. A grid scene is named `<view>-e<level as three digits>-<place>`, for example `topdown-e030-west`. A frame's digest is the SHA-256 of its size and every byte. `tests/golden/digests.json` holds the digest of each scene, and `tests/golden/<scene>.png` holds each frame for the eye.
 
@@ -89,7 +96,7 @@ Every scene boots a fresh starter, sets the field, the clock, the player and the
 
 `node tools/golden.mjs` runs the same comparison outside the suite; `node tools/golden.mjs --record` re-renders and replaces every digest and PNG ([CLI.md](CLI.md)). Re-record only when you changed a view, a texture or the reveal on purpose, and look at the PNGs that changed before committing them. Never replace the starter's own art with a PNG saved from the studio ([CLI.md](CLI.md), `draw-tiles`).
 
-The scenes use a uniform field and, apart from the chase scene that holds the horizon fixed, the default drawing options, so none shows how exploration is smoothed between tiles of different value or the stage marks, and the colour order, tinted mist and heights appear only if the starter has them. Tests of those features check them directly (`field`, `reveal-order`, `mist`, `heights`, `access`).
+The grid and the chase extras use a uniform field and, apart from the chase scene that holds the horizon fixed, the default drawing options, which is why `FIXTURE_SCENES` exist: they show the smoothed edge, the order and tint, heights and the stage marks that those cannot. Tests of those features also check them directly (`field`, `reveal-order`, `mist`, `heights`, `access`).
 
 `tests/cli.test.ts` renders with `tools/frontier.mjs` the place, exploration and clock of some scenes and requires the PNG to equal the stored one byte for byte, so the command line and the tests draw the same pictures.
 

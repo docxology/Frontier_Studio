@@ -72,3 +72,39 @@ export function blendDetail(out: Float64Array, d: Detail, u: number, v: number, 
   out[1] = out[1]! + (OTHER[1]! - out[1]!) * d.w;
   out[2] = out[2]! + (OTHER[2]! - out[2]!) * d.w;
 }
+
+/** The coverage of a thing at a quantized (u, v), 0 where it is see-through and 1 where it is solid, with its colour written into `out` wherever the coverage is above 0. */
+export type CoverageSampler = (out: Float64Array, u: number, v: number) => number;
+
+const OTHER_COVER = new Float64Array(3);
+
+/**
+ * `blendDetail` for a thing with see-through parts (a sprite on a board): the same two levels and the same weight, so a
+ * thing changes detail as smoothly as the ground under it. Returns how much of the pixel the thing covers, from 0 to 1.
+ * A pixel solid at both levels takes `blendDetail`'s colour exactly; where only one level is solid the coverage is the
+ * weighted share (so the outline grows in or out with the weight instead of snapping) and the colour is that level's.
+ * In dither mode one level is picked per pixel, as `blendDetail` does, and its own coverage is returned.
+ */
+export function blendCoverage(out: Float64Array, d: Detail, u: number, v: number, sample: CoverageSampler): number {
+  if (d.dither) {
+    const finer = d.w > BAYER[((Math.floor(v * 16) & 3) << 2) | (Math.floor(u * 16) & 3)]!;
+    const t = finer ? d.b : d.a;
+    return sample(out, quantize(u, t), quantize(v, t));
+  }
+  const ca = sample(out, quantize(u, d.a), quantize(v, d.a));
+  const cb = sample(OTHER_COVER, quantize(u, d.b), quantize(v, d.b));
+  if (ca === 1 && cb === 1) {
+    out[0] = out[0]! + (OTHER_COVER[0]! - out[0]!) * d.w;
+    out[1] = out[1]! + (OTHER_COVER[1]! - out[1]!) * d.w;
+    out[2] = out[2]! + (OTHER_COVER[2]! - out[2]!) * d.w;
+    return 1;
+  }
+  const wa = (1 - d.w) * ca;
+  const wb = d.w * cb;
+  const total = wa + wb;
+  if (total <= 0) return 0;
+  out[0] = (out[0]! * wa + OTHER_COVER[0]! * wb) / total;
+  out[1] = (out[1]! * wa + OTHER_COVER[1]! * wb) / total;
+  out[2] = (out[2]! * wa + OTHER_COVER[2]! * wb) / total;
+  return total;
+}

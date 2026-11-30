@@ -13,11 +13,11 @@ Frames and everything drawn into them: the three views (top-down, chase and firs
 | `chase.ts` | The chase view: the same raycaster seen from a camera behind and above the player (`chaseCamera`, a pure function of position and facing, pulled in by a boom against walls), the player drawn as a figure in the lower middle, and `drawChase`. |
 | `textures.ts` | `tileColor`: the one answer to what a tile looks like, shared by all three views. |
 | `atlas.ts` | Sampling drawn tile art, with auto-tiling edge masks; procedural textures are the fallback. |
-| `sample.ts` | Smooth exploration between tile centres, so mist, saturation and hue fade across an edge instead of stepping. |
+| `sample.ts` | Smooth exploration between tile centres, so mist, saturation and hue fade across an edge instead of stepping, and the parameters for a sampled value found by index. |
 | `camera.ts` | The top-down camera, clamped to the map and centred on a small one, and `fitFrame`, the whole-pixel window scale. |
 | `figures.ts` | The player and the things on the map drawn from the atlas's sprites with a facing and a walk frame (`drawFiguresTopDown`); `figureSprite` and `walkFrame` also pick the sprite the chase view draws for the player. |
 | `entities.ts` | Plain markers for things: `drawEntitiesTopDown`, which `figures.ts` uses for a thing whose sprite the atlas does not supply, and `drawEntitiesFirstPerson`, a flat board on the ground. |
-| `billboard.ts` | The ground views: each entity as a board on the ground, drawn far to near and clipped against the wall depths. |
+| `billboard.ts` | The ground views: each entity as a board on the ground, drawn far to near and clipped against the wall depths and the depth of the low strips, revealed as the ground under it is (region palette, blended detail). |
 | `atmosphere.ts` | What fills the ground views where there is no wall: the distance haze, the region's sky, the ceiling over a roofed tile. |
 | `lowwall.ts` | The ground views (first person and chase) on maps with heights: every wall the eye sees over (a low fence) on a ray drawn as a strip, the farthest first, in front of what lies beyond. |
 | `relief.ts` | Top-down on maps with heights: the lip on a step up, the shadow below it, the shadow south of a tall wall. |
@@ -28,9 +28,9 @@ Frames and everything drawn into them: the three views (top-down, chase and firs
 | `prompt.ts` | The interaction prompt (key and verb) for the target `sim/interact.ts` names. |
 | `moments.ts` | The overlay that shows a stage change: a ring from above, a band on the ground in first person and, from the chase camera, in the chase view, a soft lift. |
 | `battle.ts` | The flat battle picture: plates, message box, menu, and `battleLayout`, a function of the frame size alone. |
-| `battle3d.ts` | The same battle staged on the ground, from the player's eyes in first person or from the chase camera in the chase view: both creatures as boards, the world behind them. |
+| `battle3d.ts` | The same battle staged on the ground, from the player's eyes in first person or from the chase camera in the chase view: both creatures as boards, the world behind them. `staging` picks the way the staging looks so the player's creature clears the message box and both are seen; `drawStagedWorld` is the world and boards alone. |
 | `worldmap.ts` | The world map: every tile of the map in one picture, through the reveal. |
-| `sprite.ts` | `Sprite`, a small picture with transparency, and `drawSprite`, which applies the reveal at a given knowledge. |
+| `sprite.ts` | `Sprite`, a small picture with transparency, and `drawSprite`, which applies the reveal at a given knowledge: blended between levels of detail and in its region's colour order and mist. |
 | `text.ts` | Text drawn with the bitmap font, with word wrapping; text is interface and does not pass through the reveal. |
 | `font.ts` | The bitmap font as data: printable ASCII, the accented Latin letters of Spanish, French, German, Portuguese and Italian, the ligatures oe and ae in both cases and the ordinal indicators; the header of the module says what is still not covered. |
 
