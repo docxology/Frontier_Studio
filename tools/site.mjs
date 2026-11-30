@@ -1,5 +1,5 @@
 // The public site: every game under games/ as a page that plays from a link, a landing page that lists them,
-// the studio's static build, the licence, and (when they have been rendered) the two manuscripts.
+// the studio's static build, the license, and (when they have been rendered) the two manuscripts.
 // Plain static files, all links relative, so the folder works from the root of a host or from a sub-path such
 // as https://<user>.github.io/<repo>/. Deterministic: sorted, no times, so two builds are byte for byte the same.
 //
@@ -208,7 +208,7 @@ export function gameInfo(id) {
   const used = features.filter(f => f.count > 0).length;
   const others = folder.stored.languages?.others ?? [];
   const facts = [
-    `${count(mapCount, 'map')} and ${count(regions.length, 'region')}, each coming back in its own colour as you explore`,
+    `${count(mapCount, 'map')} and ${count(regions.length, 'region')}, each coming back in its own color as you explore`,
     `${count(project.species.length, 'creature species', 'creature species')} and ${count(project.moves.length, 'move')}`,
     ...(others.length > 0 ? [`Playable in ${listOf([folder.stored.languages.default, ...others].map(languageName))}`] : []),
     `Uses ${used} of ${features.length} features of the project format`,
@@ -347,7 +347,7 @@ const viewWords = view => viewInfo(view).label.toLowerCase(); // the registry's 
 /** A small, deterministic hash of two integers, 0 to 255. */
 const cell = (x, y) => (Math.imul(x * 73856093 ^ y * 19349663, 2654435761) >>> 24) & 255;
 
-/** The decorative band: coarse gray squares that turn to colour from left to right, the reveal as a picture. Hidden from assistive technology. */
+/** The decorative band: coarse gray squares that turn to color from left to right, the reveal as a picture. Hidden from assistive technology. */
 function banner() {
   const cols = 48;
   const rows = 5;
@@ -418,7 +418,7 @@ footer a{display:inline-block;padding:.3rem 0}
 
 /** One page of the site: head, banner, header with the main links, `main` content and the footer. `up` is the path from this page back to the site root, `''` at the root. */
 function page({ title, description, main, up = '', repo, note = '', studio = true }) {
-  const nav = [['index.html#games', 'Games'], ['index.html#how', 'How to play'], ...(studio ? [['studio/index.html', 'The studio']] : []), ['about.html', 'About and licence']].map(([href, label]) => `<li><a href="${up}${href}">${label}</a></li>`).join('');
+  const nav = [['index.html#games', 'Games'], ['index.html#how', 'How to play'], ...(studio ? [['studio/index.html', 'The studio']] : []), ['about.html', 'About and license']].map(([href, label]) => `<li><a href="${up}${href}">${label}</a></li>`).join('');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -436,7 +436,7 @@ ${banner()}
 <main id="main">
 ${main}
 </main>
-<footer><div class="wrap"><ul><li><a href="${up}LICENSE">Licence (Apache 2.0)</a></li><li><a href="${up}NOTICE">Notice</a></li><li><a href="${up}about.html">About</a></li>${repo ? `<li><a href="${esc(repo)}">Source repository</a></li>` : ''}</ul><p>Frontier Studio is free software. Its games are original, and every file carries its credit.${note}</p></div></footer>
+<footer><div class="wrap"><ul><li><a href="${up}LICENSE">License (Apache 2.0)</a></li><li><a href="${up}NOTICE">Notice</a></li><li><a href="${up}about.html">About</a></li>${repo ? `<li><a href="${esc(repo)}">Source repository</a></li>` : ''}</ul><p>Frontier Studio is free software. Its games are original, and every file carries its credit.${note}</p></div></footer>
 </body>
 </html>
 `;
@@ -466,8 +466,8 @@ export function landingPage(infos, { repo = null, manuscripts = [], studio = tru
   const first = infos.find(i => i.id === defaultGame()) ?? infos[0];
   const cards = infos.map(i => `<li class="card">
 ${i.film === null
-    ? `<figure class="shot"><img src="${i.unseen}" alt="" width="240" height="160" loading="lazy"><img class="seen" src="${i.picture}" alt="The opening area of ${esc(i.name)} from above, fully explored: coarse and gray at the left, sharp and in colour at the right." width="240" height="160" loading="lazy"></figure>`
-    : `<figure class="shot"><picture><source media="(prefers-reduced-motion: reduce)" srcset="${i.picture}"><img class="film" src="${i.film}" alt="A short film of ${esc(i.name)} being played, from above: the ground starts gray and coarse and sharpens into colour where the player walks." width="${CARD_FILM.size[0]}" height="${CARD_FILM.size[1]}" loading="lazy"></picture></figure>`}
+    ? `<figure class="shot"><img src="${i.unseen}" alt="" width="240" height="160" loading="lazy"><img class="seen" src="${i.picture}" alt="The opening area of ${esc(i.name)} from above, fully explored: coarse and gray at the left, sharp and in color at the right." width="240" height="160" loading="lazy"></figure>`
+    : `<figure class="shot"><picture><source media="(prefers-reduced-motion: reduce)" srcset="${i.picture}"><img class="film" src="${i.film}" alt="A short film of ${esc(i.name)} being played, from above: the ground starts gray and coarse and sharpens into color where the player walks." width="${CARD_FILM.size[0]}" height="${CARD_FILM.size[1]}" loading="lazy"></picture></figure>`}
 <div class="body">
 <h3>${esc(i.name)}</h3>
 <p>${esc(i.description)}</p>
@@ -477,8 +477,8 @@ ${i.film === null
 </li>`).join('\n');
   const main = `<div class="wrap">
 <div class="hero">
-<h1><span>Worlds</span> that sharpen and colour as you explore.</h1>
-<p>Frontier Studio is a free workshop for making creature-collecting adventure games, and the engine that runs them. In every game made with it, a place is gray and coarse until you have been there. Explore it and it sharpens, clears and takes on colour.</p>
+<h1><span>Worlds</span> that sharpen and color as you explore.</h1>
+<p>Frontier Studio is a free workshop for making exploration games, creature-collecting adventures among them, and the engine that runs them. In every game made with it, a place is gray and coarse until you have been there. Explore it and it sharpens, clears and takes on color.</p>
 <p>The games below play right here, in your browser, from this page. There is nothing to install, no account and no download.</p>
 <div class="actions">${first ? `<a class="button" href="${first.play}">Play ${esc(first.name)}</a>` : ''}<a class="button plain" href="#games">See all the games</a></div>
 </div>
@@ -491,7 +491,7 @@ ${cards}
 </div></section>
 <section id="how" aria-labelledby="how-h"><div class="wrap">
 <h2 id="how-h">How to play</h2>
-<p class="note">Each game opens with a card over its first picture. Tap it, or press any key, to begin. Walk up to people and things and interact with them; a place you have been to is sharper and more colourful than one you have not. You can see the same world three ways, and switching changes only the camera: from above (top-down), from behind your character (chase) and through their eyes (first person).</p>
+<p class="note">Each game opens with a card over its first picture. Tap it, or press any key, to begin. Walk up to people and things and interact with them; a place you have been to is sharper and more colorful than one you have not. You can see the same world three ways, and switching changes only the camera: from above (top-down), from behind your character (chase) and through their eyes (first person).</p>
 ${controlsHtml()}
 </div></section>
 <section id="studio" aria-labelledby="studio-h"><div class="wrap">
@@ -500,20 +500,20 @@ ${studio ? '<p class="note">The workshop that made these games is on this site t
 ${manuscripts.length > 0 ? `<p class="note">${['', 'A manuscript describes', 'Two manuscripts describe'][manuscripts.length] ?? `${manuscripts.length} manuscripts describe`} how it is built and how to use it: ${manuscripts.map(m => `<a href="${m.path}">${esc(m.title)} (PDF)</a>`).join(' and ')}.</p>` : ''}
 ${repo ? `<p class="note">The source, the documents and the tools are in the <a href="${esc(repo)}">source repository</a>.</p>` : ''}
 </div></section>`;
-  return page({ title: 'Frontier Studio: play the games', description: 'Frontier Studio is a free workshop and engine for creature-collecting adventure games whose worlds sharpen and colour as you explore. Play the games in your browser.', main, repo, studio });
+  return page({ title: 'Frontier Studio: play the games', description: 'Frontier Studio is a free workshop and engine for exploration games whose worlds sharpen and color as you explore. Play the games in your browser.', main, repo, studio });
 }
 
-/** The licence page. */
+/** The license page. */
 export function aboutPage({ repo = null, studio = true } = {}) {
   const main = `<div class="wrap">
 <div class="hero">
-<h1>About and licence</h1>
-<p>Frontier Studio is licensed under the <strong>Apache License 2.0</strong>. That covers the studio, the engine, the tools, the documents, and the games, art, text and data that come with it. You may use, copy, change and share all of it, and you may fork it and build on it, including into a proprietary product: the licence asks only that you keep the licence and the notice with what you pass on and say what you changed, and it grants the patent rights that go with the code. A game you make with the studio is yours; only the engine files it ships carry these terms, and the game's credits say so.</p>
-<p>Read the full <a href="LICENSE">licence</a> and the <a href="NOTICE">notice</a>. Each game's folder holds a copy of both, and a credits page that names the origin, author and terms of every file it ships.</p>
+<h1>About and license</h1>
+<p>Frontier Studio is licensed under the <strong>Apache License 2.0</strong>. That covers the studio, the engine, the tools, the documents, and the games, art, text and data that come with it. You may use, copy, change and share all of it, and you may fork it and build on it, including into a proprietary product: the license asks only that you keep the license and the notice with what you pass on and say what you changed, and it grants the patent rights that go with the code. A game you make with the studio is yours; only the engine files it ships carry these terms, and the game's credits say so.</p>
+<p>Read the full <a href="LICENSE">license</a> and the <a href="NOTICE">notice</a>. Each game's folder holds a copy of both, and a credits page that names the origin, author and terms of every file it ships.</p>
 <p>This site is public: anyone with the link can read and play it.${repo ? ` The <a href="${esc(repo)}">source repository</a> has everything it was built from.` : ''}</p>
 </div>
 </div>`;
-  return page({ title: 'About and licence: Frontier Studio', description: 'Frontier Studio is free software under the Apache License 2.0; forks, including proprietary ones, are welcome.', main, repo, studio });
+  return page({ title: 'About and license: Frontier Studio', description: 'Frontier Studio is free software under the Apache License 2.0; forks, including proprietary ones, are welcome.', main, repo, studio });
 }
 
 const CREDITS_STYLE = 'body{margin:0;padding:1.2rem;background:#111;color:#e6e4de;font:16px/1.6 ui-sans-serif,system-ui,sans-serif}a{color:#8cc4f5}code{font:14px ui-monospace,monospace}main{max-width:46rem;margin:0 auto}ul{padding-left:1.2rem}li{margin:.5rem 0}a:focus-visible{outline:3px solid #f3b45a}';

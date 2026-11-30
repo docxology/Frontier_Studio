@@ -240,7 +240,8 @@ export function record(project: Project, state: GameState): Recorder {
       else if (fight !== 0) runs.push([1, i.axisX, i.axisY, i.turn, toggle, look, sprint, act, ok, fight]);
       else if (act !== 0 || ok !== 0) runs.push([1, i.axisX, i.axisY, i.turn, toggle, look, sprint, act, ok]);
       else runs.push(look !== 0 || sprint !== 0 ? [1, i.axisX, i.axisY, i.turn, toggle, look, sprint] : [1, i.axisX, i.axisY, i.turn, toggle]);
-      step(state, i, REPLAY_DT);
+      // Pitch is the eye's tilt, view state the recording does not hold; the live game still tilts while recording.
+      step(state, intent.pitch ? { ...i, pitch: intent.pitch } : i, REPLAY_DT);
     },
     stop() {
       stopped = true;

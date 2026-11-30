@@ -151,6 +151,10 @@ test('pitch is not recorded and not saved', () => {
   const recording = recorder.stop();
   assert.ok(recording.runs.every(r => r.length <= 11), 'no run holds a pitch');
   assert.ok(JSON.stringify(recording).indexOf('pitch') < 0);
+  assert.ok((booted.state.player.pitch ?? 0) > 0, 'the live game still tilts while it is recorded');
+  const plain = record(project, bootFromDisk().state);
+  for (let i = 0; i < 30; i++) plain.step({ ...IDLE, setView: i === 0 ? 'firstperson' : undefined });
+  assert.deepEqual(plain.stop(), recording, 'the recording is the one made without looking');
   const state = lookingAtTree();
   state.player.pitch = 0.3;
   assert.equal(JSON.stringify(saveGame(state, { id: 'x' })).includes('pitch'), false);
