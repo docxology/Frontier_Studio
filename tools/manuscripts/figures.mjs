@@ -11,7 +11,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { LAYERS, HEADLESS } from '../boundaries.mjs';
 import { ROOT, isMain, requireNode, walk } from '../lib.mjs';
-import { decodePng, encodePng } from '../png.mjs';
+import { encodePng } from '../png.mjs';
 import { bootFromDisk } from '../../tests/support/project.ts';
 import { hslToRgb } from '../../src/core/color.ts';
 import { DEFAULT_TUNING, REVEAL_STAGES, reveal } from '../../src/reveal/reveal.ts';
@@ -415,33 +415,45 @@ const DRAW = {
   ...ARCHITECTURE_DIAGRAMS,
 };
 
+let pixelsOnce = null;
 let drawnOnce = null;
 let digestsOnce = null;
+
+const checkListed = () => {
+  const listed = Object.keys(FIGURES).sort().join();
+  const drawn = Object.keys(DRAW).sort().join();
+  if (listed !== drawn) throw new Error(`figure-files.mjs lists ${listed} but figures.mjs draws ${drawn}`);
+};
+
+/** Every figure's pixels, drawn once per process: the digests hash these, and the PNG bytes are encoded from them. */
+function drawnPixels() {
+  if (!pixelsOnce) {
+    checkListed();
+    pixelsOnce = new Map(Object.keys(DRAW).map(name => [name, DRAW[name]()]));
+  }
+  return pixelsOnce;
+}
 
 /**
  * Every figure as `name -> PNG bytes`. A figure drawn here but not listed in figure-files.mjs, or listed and not drawn, is an error.
  * Drawing takes seconds and the sources cannot change inside one process, so the figures are drawn once per process and shared:
- * the facts check, every digest of the sources and the tests that need the pictures all read the same bytes. `fresh` draws them
- * again without touching what is shared, for the one test that asks whether a second drawing gives the same bytes.
+ * the facts check, every digest of the sources and the tests that need the pictures all read the same drawing. `fresh` draws and
+ * encodes them again without touching what is shared, for the one test that asks whether a second drawing gives the same bytes.
  */
 export function drawFigures({ fresh = false } = {}) {
   if (!fresh && drawnOnce) return new Map(drawnOnce);
-  const listed = Object.keys(FIGURES).sort().join();
-  const drawn = Object.keys(DRAW).sort().join();
-  if (listed !== drawn) throw new Error(`figure-files.mjs lists ${listed} but figures.mjs draws ${drawn}`);
-  const all = new Map(Object.keys(DRAW).map(name => [name, encodePng(DRAW[name]())]));
+  checkListed();
+  const source = fresh ? new Map(Object.keys(DRAW).map(name => [name, DRAW[name]()])) : drawnPixels();
+  const all = new Map([...source].map(([name, pixels]) => [name, encodePng(pixels)]));
   if (!fresh) drawnOnce = all;
   return new Map(all);
 }
 
-/** SHA-256 of each figure's size and pixels, by file name: what the figure shows, independent of how the PNG is compressed. Computed once per process, from the shared drawing. */
+/** SHA-256 of each figure's size and pixels, by file name: what the figure shows, independent of how the PNG is compressed. Computed once per process, from the shared drawing's pixels (no PNG is encoded and read back just to be hashed). */
 export function figureDigests() {
   if (digestsOnce) return { ...digestsOnce };
   const out = {};
-  for (const [name, bytes] of drawFigures()) {
-    const png = decodePng(bytes);
-    out[name] = createHash('sha256').update(`${png.width}x${png.height}\0`).update(png.data).digest('hex');
-  }
+  for (const [name, png] of drawnPixels()) out[name] = createHash('sha256').update(`${png.width}x${png.height}\0`).update(png.data).digest('hex');
   digestsOnce = out;
   return { ...out };
 }

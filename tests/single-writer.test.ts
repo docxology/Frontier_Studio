@@ -113,19 +113,6 @@ function drawEverything(state: GameState, project: Project): string[] {
     mark('moments');
   }
 
-  // The move between this view and each of the others, as a move and as a cross-fade.
-  for (const other of VIEW_ORDER) {
-    if (other === view) continue;
-    drawTransition(state, createFrame(width, height), { ...retarget(null, other, false, view)!, t: 0.5 });
-    drawTransition(state, createFrame(width, height), { ...retarget(null, other, true, view)!, t: 0.5 });
-  }
-  mark('transitions');
-
-  // The world map, as a picture and as a screen.
-  drawWorldMap(createFrame(width, height), state);
-  drawWorldMapScreen(createFrame(width, height), state);
-  mark('world map');
-
   // The battle, flat and staged, and the battle screen's own steps.
   if (state.battle !== null) {
     const session = createBattleSession(() => state);
@@ -139,6 +126,34 @@ function drawEverything(state: GameState, project: Project): string[] {
     drawStagedBattle(createFrame(width, height), scene, state);
     mark('battle');
   }
+
+  return drawn;
+}
+
+/**
+ * What is drawn from a game state whatever view it is in: the moves between the views, the world map, the pause menu and
+ * its screens, a dialogue box and the studio's pictures of all three views. None of it reads `state.view` (the draws above are the ones that do), so
+ * it is drawn once for each state, in the first view's test, and not again in the others: it is the same read of the same
+ * frozen state, and a view-keyed repeat only multiplied the time.
+ */
+function drawViewFree(state: GameState, project: Project): string[] {
+  const drawn: string[] = [];
+  const mark = (what: string): void => { drawn.push(what); };
+  const { width, height } = VIEWS[state.view]!;
+
+  // The move between each two views. A move draws both of its ends from the state whatever view the state is in, and at its
+  // middle (t = 0.5) it is the same picture in either direction, so each pair is drawn once. The cross-fade (reduced motion)
+  // reads the state through the very same two ends and only blends the two frames, so one pair stands for all three.
+  VIEW_ORDER.forEach((from, i) => {
+    for (const to of VIEW_ORDER.slice(i + 1)) drawTransition(state, createFrame(width, height), { ...retarget(null, to, false, from)!, t: 0.5 });
+  });
+  drawTransition(state, createFrame(width, height), { ...retarget(null, VIEW_ORDER[1]!, true, VIEW_ORDER[0])!, t: 0.5 });
+  mark('transitions');
+
+  // The world map, as a picture and as a screen.
+  drawWorldMap(createFrame(width, height), state);
+  drawWorldMapScreen(createFrame(width, height), state);
+  mark('world map');
 
   // The pause menu and each of its screens, with its changes turned away: the menu's own changes go through
   // src/sim/menu-actions.ts, which is the simulation's, and are not drawn.
@@ -177,16 +192,25 @@ function drawEverything(state: GameState, project: Project): string[] {
   return drawn;
 }
 
+/** The cases of each game, built once and shared by the three views' tests: the played case replays a stretch of the game's own session, which is the dearest part of building them. */
+const casesCache = new Map<string, Case[]>();
+const casesFor = (id: string, project: Project, maps: unknown): Case[] => {
+  let cases = casesCache.get(id);
+  if (!cases) casesCache.set(id, (cases = casesOf(id, project, newGame(project, maps as never))));
+  return cases;
+};
+
 for (const id of gameIds() as string[]) {
   const { stored, maps } = readProject(id);
   const project = stored as Project;
   for (const view of VIEW_ORDER) {
     test(`${id}: every view, overlay, menu and heads-up display draws from a frozen state, in the ${view} view`, () => {
-      const base = newGame(project, maps as never);
-      for (const { name, state } of casesOf(id, project, base)) {
+      for (const { name, state } of casesFor(id, project, maps)) {
         state.view = view;
         const drawn = drawEverything(frozen(state), project);
-        assert.ok(drawn.includes('menu') && drawn.includes('heads-up display') && drawn.includes('transitions'), `${id} ${view} ${name}: drew ${drawn.join(', ')}`);
+        if (view === VIEW_ORDER[0]) drawn.push(...drawViewFree(frozen(state), project));
+        const need = view === VIEW_ORDER[0] ? ['transitions', 'menu', 'world map', 'dialogue', 'reveal workshop'] : [];
+        assert.ok(['heads-up display', ...need].every(what => drawn.includes(what)), `${id} ${view} ${name}: drew ${drawn.join(', ')}`);
       }
     });
   }
