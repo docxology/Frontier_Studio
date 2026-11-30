@@ -10,7 +10,7 @@ import { describe, it } from 'node:test';
 import { decodePng } from './support/png.ts';
 // @ts-expect-error the tools are plain .mjs without types
 import { MARKER, SiteError, aboutPage, bootProblems, buildSite, controls, firstParagraph, gameInfo, landingPage, linkProblems, outDirProblems, pictureOf, publicAddress, publishInstructions, sameFolder, trackedFolders } from '../tools/site.mjs';
-import { gameIds } from '../tools/games.mjs';
+import { gameIds, incubatedGameIds, presentGameIds } from '../tools/games.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const REPO = 'https://example.org/someone/frontier';
@@ -311,6 +311,27 @@ describe('publishing, which this tool only describes', () => {
       assert.match(refused.stderr, /overlaps src\//);
     } finally {
       rmSync(tree, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('incubated games on the site', () => {
+  it('are refused by name unless asked for, and built when asked and present', () => {
+    const present = (incubatedGameIds() as string[]).filter(id => (presentGameIds() as string[]).includes(id));
+    const out = temp();
+    try {
+      // A game that is not tracked here is no game of the site, with or without its files.
+      assert.throws(() => buildSite(out, { ...one, games: ['no-such-incubated-game'], incubated: true }), SiteError);
+      for (const id of present) {
+        assert.throws(() => buildSite(out, { ...one, games: [id] }), (e: unknown) => e instanceof SiteError && /no such game/.test((e as Error).message), id);
+        const built = buildSite(out, { ...one, games: [id], incubated: true });
+        assert.deepEqual(built.games, [id]);
+        assert.ok(existsSync(join(out, 'games', id, 'index.html')), `${id} has no page`);
+      }
+      // Asking for incubated games never drops a tracked one.
+      for (const id of gameIds() as string[]) assert.ok((presentGameIds() as string[]).includes(id), id);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
     }
   });
 });
