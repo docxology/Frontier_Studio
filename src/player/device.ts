@@ -4,7 +4,7 @@
 // nothing.
 
 import { keyLabel, schemeOf, type Bindings } from '../input/bindings.ts';
-import { PAD, PAD_NAMES, PAD_VIEW_CHOICE } from '../input/gamepad.ts';
+import { PAD, PAD_NAMES, padViewChoice } from '../input/gamepad.ts';
 import { PAD_UI } from '../input/interface.ts';
 import { TOUCH_UI_BUTTONS } from '../input/touch.ts';
 import type { ViewMode } from '../sim/state.ts';
@@ -39,7 +39,7 @@ export function hintWords(device: HintDevice, bindings: Bindings, view: ViewMode
     walk: (scheme === 'topdown' ? ['up', 'left', 'down', 'right'] : ['forward', 'strafeLeft', 'back', 'strafeRight']).map(first).join(' '),
     view: device === 'pad' ? PAD_NAMES[PAD.toggle]! : device === 'touch' ? switchView : 'V',
     interact: interactLabel(device, bindings, view),
-    choose: Object.keys(PAD_VIEW_CHOICE).map(i => PAD_NAMES[Number(i)]!).join(', '),
+    choose: Object.keys(padViewChoice()).map(i => PAD_NAMES[Number(i)]!).join(', '),
     menu: device === 'pad' ? PAD_NAMES[PAD_UI.menu]! : device === 'touch' ? touchLabel('menu') : MENU_OPEN_KEYS.map(keyLabel).join(' / '),
   };
 }

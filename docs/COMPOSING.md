@@ -21,7 +21,7 @@ Each name is stable or experimental. A **stable** export keeps its name and mean
 | Worlds | | `generateWorld`, `generatorNames` |
 | Seeded randomness | `createRng` | |
 
-`bootProject` takes the stored project and its files and returns `{ project, state }`, or throws a `ProjectError` listing every problem; `newGame` makes a game that has not yet taken a step. `step(state, intent, dt)` advances the simulation; `REPLAY_DT` is the fixed step of 1/60 s. `state.view` names the view in use, one of three names, topdown, chase and firstperson; each has its own draw function, called with the same `createFrame` and state ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)). The reveal is in [REVEAL.md](REVEAL.md).
+`bootProject` takes the stored project and its files and returns `{ project, state }`, or throws a `ProjectError` listing every problem; `newGame` makes a game that has not yet taken a step. `step(state, intent, dt)` advances the simulation; `REPLAY_DT` is the fixed step of 1/60 s. `state.view` names the view in use, one of the registered views (the shipped three are topdown, chase and firstperson; `VIEW_ORDER` in `src/sim/view.ts` lists them); each has its own draw function, called with the same `createFrame` and state ([TRIPLE_VIEW.md](TRIPLE_VIEW.md)). The reveal is in [REVEAL.md](REVEAL.md).
 
 Reading files is not part of the engine, because headless code cannot read files: `tools/project.mjs` (`readProjectFolder`) reads a game folder in Node, `tools/games.mjs` (`resolveGame`) turns an id or a folder into one, and a browser fetches the same files (`src/app/main.ts`). Exporting is a tool too: `tools/export.mjs`.
 
@@ -178,10 +178,22 @@ Each is a real place in the repository where one new thing is added by writing a
 
 A view is a `View` from `src/render/frame.ts`: `(state, frame, options?) => void`. It reads the state and never changes it, and everything it draws goes through `reveal()` and `applyReveal()` ([REVEAL.md](REVEAL.md)).
 
-1. Write `src/render/<name>.ts` exporting the draw function, beside `topdown.ts`, `chase.ts` and `firstperson.ts`.
-2. Add the mode to `ViewMode` and `VIEW_ORDER` in `src/sim/state.ts` (the cycle and `viewNamed` follow from them; its key is in `VIEW_KEYS` in `src/input/keyboard.ts`), give it a number in `viewBit` and `VIEW_CODE` in `src/sim/replay.ts`, and let `step` in `src/sim/step.ts` move the player in it. A fact about the world (what blocks, what can be interacted with) belongs in `src/sim`, never in the view; `tests/parity.test.ts` checks that views agree.
-3. Register the drawer and its frame size where views are chosen: the `VIEWS` table in `src/player/main.ts` and the `VIEWS` table in `src/studio/playtest/index.ts`. A program of your own creates a frame with `createFrame` and calls the function on it, as above.
-4. Add the view to `VIEWS` in `tests/golden/scenes.ts` and record the frames ([TESTING.md](TESTING.md)); teach `src/render/transition.ts` the moves to and from it; re-export the function from `src/engine/index.ts`.
+A view is one entry in a registry, not a change to a list in five places. Write the draw function in `src/render/<name>.ts` and register it once:
+
+```ts
+registerView(
+  { name: 'side', label: 'Side-on', keys: 'A D to walk', size: { width: 200, height: 120 }, steer: 'tile', family: 'other', nearness: 0.5, code: 4, bit: 3 },
+  { draw: drawSide },
+);
+```
+
+`registerView` (`src/render/views.ts`) adds the facts to the simulation's registry (`defineView` in `src/sim/view.ts`, which is the one file that writes the names `topdown`, `chase` and `firstperson`) and the drawing to the render one. Nothing else changes: the view joins the cycle of the switch and `viewNamed`, gets the next number key and the picker's entry in the player and the Playtest, takes its frame from `createViewSet` (a game's `presentation.frames` may resize it), is chosen by `setView` and recorded, and is moved to and from by the transition (a cross-fade, unless its `family` is one the transition has a geometry for). `tests/support/side-view.ts` is exactly this, in a test.
+
+- `name` is what recordings, saves, settings and the page address carry. `code` (1 to 255) is the number a recording's eleventh entry holds and `bit` the number the replay digest holds for it; both are written to files and never reused for another view, which `defineView` refuses.
+- `steer` is `tile` (the player walks from tile to tile, as from above) or `free` (turn and walk). `family` says which shared treatment the view gets: `map` (the overlays, the pulse from above), `behind` (the chase camera's staging, field of view and fixed horizon), `eyes` (the first-person display, head bob and pitch) or `other`, which gets the plain treatment everywhere.
+- `hud` in the drawing is the heads-up display or prompt drawn over the picture; `standsUp` says the view writes each column's wall depth for the entity pass.
+- A fact about the world (what blocks, what can be interacted with) belongs in `src/sim`, never in the view; `tests/parity.test.ts` checks that views agree. Everything the view draws goes through `reveal()` and `applyReveal()`.
+- Add the view to `tests/golden/scenes.ts` and record the frames ([TESTING.md](TESTING.md)) when it ships with the engine; export the function from `src/engine/index.ts`. `tests/view-registry.test.ts` holds the registry to all of this.
 
 ### A new tile kind
 

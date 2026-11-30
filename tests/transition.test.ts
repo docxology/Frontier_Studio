@@ -7,16 +7,17 @@ import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { createFrame, type Frame } from '../src/render/frame.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
 import {
-  REDUCED_SECONDS, TRANSITION_SECONDS, VIEW_SIZE, type Transition, advanceTransition, blendOf, createTransitionController, drawTransition,
+  REDUCED_SECONDS, TRANSITION_SECONDS, type Transition, advanceTransition, blendOf, createTransitionController, drawTransition,
   facingRotation, resample, retarget,
 } from '../src/render/transition.ts';
 import { SIGHT_CAP } from '../src/reveal/reveal.ts';
 import { digest } from '../src/sim/replay.ts';
 import { IDLE, VIEW_ORDER, type GameState, type Intent, type ViewMode } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
+import { viewInfo } from '../src/sim/view.ts';
 import { bootFromDisk } from './support/project.ts';
 
-const sizeOf = (mode: ViewMode): Frame => createFrame(VIEW_SIZE[mode].width, VIEW_SIZE[mode].height);
+const sizeOf = (mode: ViewMode): Frame => createFrame(viewInfo(mode).size.width, viewInfo(mode).size.height);
 const game = (): GameState => bootFromDisk().state;
 const move = (from: ViewMode, to: ViewMode, t: number, reduced = false): Transition => ({ from, to, t, reduced });
 const plain = (state: GameState, mode: ViewMode): Frame => {

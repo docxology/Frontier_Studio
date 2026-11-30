@@ -3,10 +3,11 @@
 // or overlays.ts. The playtest page (index.ts) hands in a port and hooks four calls into its loop.
 
 import type { Project } from '../../content/project.ts';
-import { createFrame, type Frame, type View } from '../../render/frame.ts';
-import { drawChaseHud, drawHud } from '../../render/hud.ts';
+import { createFrame, type Frame } from '../../render/frame.ts';
+import type { ViewSlot } from '../../render/views.ts';
 import { REPLAY_DT } from '../../sim/replay.ts';
-import { VIEW_ORDER, nextView, viewNamed, type GameState, type ViewMode } from '../../sim/state.ts';
+import type { GameState, ViewMode } from '../../sim/state.ts';
+import { VIEW_ORDER, nextView, tileView, viewInfo, viewNamed } from '../../sim/view.ts';
 import { drawOverlays, isOverlayName, OVERLAY_LABELS, OVERLAY_NAMES, type OverlayName } from './overlays.ts';
 import {
   brushTiles, checkRecordingText, checkTimeScale, clientToFrame, fillExploration, framePixelToTile, lineTiles, orThrow,
@@ -27,12 +28,9 @@ export interface PlaytestPort {
   /** Make `state` the running game's state (a recording in progress is dropped). */
   replaceState(state: GameState): void;
   canvas: HTMLCanvasElement;
-  view(mode: ViewMode): { readonly draw: View; readonly frame: Frame };
+  view(mode: ViewMode): ViewSlot;
   reducedMotion(): boolean;
 }
-
-/** What the picker calls each view. */
-const VIEW_NAMES: Readonly<Record<ViewMode, string>> = { topdown: 'Top-down', chase: 'Chase', firstperson: 'First person' };
 
 export type ClickMode = 'none' | 'teleport' | 'brush' | 'light' | 'clear';
 
@@ -179,7 +177,7 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
   let sideChoice: ViewMode | 'next' = 'next';
   const sidePick = el('select');
   sidePick.setAttribute('aria-label', 'The second view');
-  for (const [value, text] of [['next', 'Next in the cycle'], ...VIEW_ORDER.map(v => [v, VIEW_NAMES[v]] as const)] as const) {
+  for (const [value, text] of [['next', 'Next in the cycle'], ...VIEW_ORDER.map(v => [v, viewInfo(v).label] as const)] as const) {
     const option = el('option');
     option.value = value;
     option.textContent = text;
@@ -339,8 +337,9 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
   // Clicks on the main canvas. Mouse and pen only: touch is the walking pad's.
   const tileAt = (e: PointerEvent): { x: number; y: number } | null => {
     const g = port.game();
-    if (!g || g.state.view !== 'topdown') return null;
-    const frame = port.view('topdown').frame;
+    const tiles = tileView();
+    if (!g || tiles === null || g.state.view !== tiles) return null;
+    const frame = port.view(tiles).frame;
     const p = clientToFrame(port.canvas.getBoundingClientRect(), frame, e.clientX, e.clientY);
     return p && framePixelToTile(g.state, frame, p.x, p.y);
   };
@@ -482,9 +481,8 @@ export function createToolsPanel(port: PlaytestPort): ToolsPanel {
       if (!sideFrame || sideFrame.width !== v.frame.width || sideFrame.height !== v.frame.height) sideFrame = createFrame(v.frame.width, v.frame.height);
       const options = { reducedMotion: port.reducedMotion() };
       v.draw(state, sideFrame, options);
-      if (other === 'firstperson') drawHud(sideFrame, state, options);
-      else if (other === 'chase') drawChaseHud(sideFrame, state, options);
-      else drawOverlays(sideFrame, state, overlays, { view: 'topdown' });
+      if (viewInfo(other).family === 'map') drawOverlays(sideFrame, state, overlays, { view: other });
+      else v.hud?.(sideFrame, state, options);
       if (sideCanvas.width !== sideFrame.width || sideCanvas.height !== sideFrame.height) {
         sideCanvas.width = sideFrame.width;
         sideCanvas.height = sideFrame.height;

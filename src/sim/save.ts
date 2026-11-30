@@ -34,7 +34,7 @@ export interface SaveData extends SavedWorld {
   /** Deeds requested and not yet applied. Absent in older saves and when there are none. */
   readonly deeds?: readonly Deed[];
   /** Where each entity stands and faces. Absent in saves made before entities; the map's own list is used then. */
-  readonly entities?: readonly { readonly id: string; readonly x: number; readonly y: number; readonly facing: number; readonly hidden?: boolean }[];
+  readonly entities?: readonly { readonly id: string; readonly x: number; readonly y: number; readonly facing: number; readonly hidden?: boolean; readonly open?: true }[];
   /** The encounter generator's state. Absent in saves made before encounters, and for projects without tables. */
   readonly encounterRng?: number;
   /** The party, storage and species knowledge (src/rules/party.ts). Absent in saves made before the party; they load with none. */
@@ -116,7 +116,7 @@ export function saveGame(state: GameState, project: Pick<Project, 'id'>): SaveDa
     litBeacons: [...state.litBeacons].sort((a, b) => a - b),
     ...(state.deeds.length > 0 ? { deeds: state.deeds.map(d => ({ ...d })) } : {}),
     entities: [
-      ...state.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing })),
+      ...state.entities.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, ...(e.open === true ? { open: true as const } : {}) })),
       ...state.progress.hidden.map(e => ({ id: e.id, x: e.x, y: e.y, facing: e.facing, hidden: true })),
     ],
     ...(state.encounters.tables.length > 0 || state.encounters.rng !== state.encounters.seed ? { encounterRng: state.encounters.rng } : {}),
@@ -185,6 +185,7 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
         if (!live) return void why.push(`entities[${i}] names '${s.id}', which this world does not have`);
         if (s.x < 0 || s.y < 0 || s.x >= map.width || s.y >= map.height) return void why.push(`entities[${i}] is outside the world`);
         Object.assign(live, { x: s.x, y: s.y, facing: s.facing });
+        if (s.open === true && live.opens === true) Object.assign(live, { open: true, swing: 1 }); // a door left open stands open
         if (s.hidden === true) hiding.push(s.id);
       });
     }

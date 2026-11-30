@@ -23,7 +23,7 @@ export interface PointerLook {
   readonly locked: boolean;
   /** Radians per pixel of mouse movement. */
   sensitivity: number;
-  /** Turn accumulated since the last read, as an intent. Zero when unlocked. */
+  /** Turn and pitch accumulated since the last read, as an intent (`look`, and `pitch` when the mouse moved up or down). Zero when unlocked. */
   read(): Intent;
   dispose(): void;
 }
@@ -32,12 +32,18 @@ export const DEFAULT_SENSITIVITY = 0.0025;
 
 export function createPointerLook(target: PointerTarget, doc: PointerDocument, sensitivity = DEFAULT_SENSITIVITY): PointerLook {
   let pixels = 0;
+  let rows = 0; // vertical movement since the last read: looking up and down
   const isLocked = () => doc.pointerLockElement === target;
-  const onMove = (e: { movementX?: number }) => {
-    if (isLocked() && Number.isFinite(e.movementX)) pixels += e.movementX!;
+  const onMove = (e: { movementX?: number; movementY?: number }) => {
+    if (!isLocked()) return;
+    if (Number.isFinite(e.movementX)) pixels += e.movementX!;
+    if (Number.isFinite(e.movementY)) rows += e.movementY!;
   };
   const onLockChange = () => {
-    if (!isLocked()) pixels = 0;
+    if (!isLocked()) {
+      pixels = 0;
+      rows = 0;
+    }
   };
   doc.addEventListener('mousemove', onMove);
   doc.addEventListener('pointerlockchange', onLockChange);
@@ -52,11 +58,14 @@ export function createPointerLook(target: PointerTarget, doc: PointerDocument, s
     release() {
       if (isLocked()) doc.exitPointerLock();
       pixels = 0;
+      rows = 0;
     },
     read() {
       const look = isLocked() ? pixels * self.sensitivity : 0;
+      const pitch = isLocked() ? -rows * self.sensitivity : 0; // the mouse moving up looks up
       pixels = 0;
-      return { ...IDLE, look };
+      rows = 0;
+      return { ...IDLE, look, ...(pitch === 0 ? {} : { pitch }) };
     },
     dispose() {
       doc.removeEventListener('mousemove', onMove);

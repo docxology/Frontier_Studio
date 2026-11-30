@@ -44,6 +44,19 @@ const FILLS: Readonly<Record<string, Rgb>> = {
   creature: [0.45, 0.7, 0.45],
   door: [0.5, 0.35, 0.22],
 };
+/** How much of its width a door that opens loses when it is fully open: it is seen edge-on, a sliver by its hinge. */
+const DOOR_TURN = 0.88;
+
+/** The default picture of a door that opens, with no art: a framed wooden leaf with a latch, standing the whole height of its board. */
+function doorPanel(state: GameState, entity: Entity, u: number, v: number): Rgb {
+  const edge = u < 0.06 || u > 0.94 || v < 0.03;
+  if (edge) return entity === facedEntity(state) ? PAPER : INK;
+  const plank = Math.floor(u * 4) % 2 === 0 ? 1 : 0.88;
+  if (Math.abs(u - 0.8) < 0.04 && Math.abs(v - 0.55) < 0.04) return PAPER; // the latch
+  const [r, g, b] = FILLS.door!;
+  return [r * plank, g * plank, b * plank];
+}
+
 /** Boards at this depth or nearer are not drawn: the camera is inside them. */
 const NEAREST = 0.1;
 const OTHER: Rgb = [0.6, 0.6, 0.7];
@@ -59,6 +72,13 @@ export type BoardTexel = (state: GameState, entity: Entity, u: number, v: number
  */
 export const boardTexel: BoardTexel = (state, entity, u, v, from) => {
   const art = spritesFor(state.map)?.sprites.get(entity.sprite);
+  if (entity.opens === true) {
+    // A door that opens swings toward its hinge, on the board's left as the camera sees it: its picture narrows as it opens and leaves the doorway clear.
+    const wide = 1 - DOOR_TURN * (entity.swing ?? 0);
+    if (u >= wide) return null;
+    u /= wide;
+    if (!art) return doorPanel(state, entity, u, v);
+  }
   if (art) {
     const sprite = figureSprite(art, shownFacing(state, entity, from), 0);
     const at = (Math.min(sprite.height - 1, Math.floor(v * sprite.height)) * sprite.width + Math.min(sprite.width - 1, Math.floor(u * sprite.width))) * 4;

@@ -8,6 +8,7 @@ import { drawBattle } from '../render/battle.ts';
 import { drawStagedBattle } from '../render/battle3d.ts';
 import type { Frame } from '../render/frame.ts';
 import { IDLE, type GameState, type Intent } from '../sim/state.ts';
+import { viewInfo } from '../sim/view.ts';
 import { battleScene, feedBattle, openBattleScreen, stepBattleScreen, type BattleScreen } from './battle.ts';
 import { MENU_BUTTONS, MENU_KEYS, NO_MENU_INPUT, type MenuButton, type MenuInput } from './menu.ts';
 
@@ -94,7 +95,7 @@ export function createBattleSession(state: () => GameState | null): BattleSessio
       const open = ensure(s);
       if (!open || !s) return;
       const scene = battleScene(open, s, frame.width, frame.height);
-      if (s.view !== 'topdown') drawStagedBattle(frame, scene, s, options);
+      if (viewInfo(s.view).family === 'eyes' || viewInfo(s.view).family === 'behind') drawStagedBattle(frame, scene, s, options);
       else drawBattle(frame, scene);
     },
   };

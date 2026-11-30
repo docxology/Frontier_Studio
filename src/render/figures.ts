@@ -82,9 +82,9 @@ export function drawFiguresTopDown(state: GameState, frame: Frame, tilePx = 16):
   const { left, top } = cameraOrigin(state, frame.width, frame.height, tilePx);
 
   // Entities with no figure keep their marker, drawn first.
-  const figured = state.entities.filter(e => art.sprites.has(e.sprite));
+  const figured = state.entities.filter(e => art.sprites.has(e.sprite) && e.open !== true); // a door standing open is its frame, drawn with the markers
   if (figured.length === 0) drawEntitiesTopDown(state, frame, tilePx);
-  else if (figured.length < state.entities.length) drawEntitiesTopDown({ ...state, entities: state.entities.filter(e => !art.sprites.has(e.sprite)) }, frame, tilePx);
+  else if (figured.length < state.entities.length) drawEntitiesTopDown({ ...state, entities: state.entities.filter(e => !figured.includes(e)) }, frame, tilePx);
 
   const items: Item[] = figured.map(e => ({ sprite: figureSprite(art.sprites.get(e.sprite)!, facingOf(e.facing), 0), x: e.x, y: e.y, player: false }));
   const hero = art.player === undefined ? undefined : art.sprites.get(art.player);

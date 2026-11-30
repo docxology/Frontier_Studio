@@ -116,10 +116,23 @@ function underfoot(state: GameState): Target | null {
 /** The entity the player would interact with now, or null. Views use this to mark it. */
 export const facedEntity = (state: GameState): Entity | null => target(state)?.entity ?? null;
 
-/** Interact with the target: for an entity, queue an `entity-interacted` event and return it; null when the target is not an entity with something to say. */
+/**
+ * Open a door that opens, or close it. A door is never shut on someone standing in its doorway: the press that would
+ * has no effect. True when the door is open afterwards.
+ */
+export function toggleDoor(state: GameState, door: Entity): boolean {
+  if (door.opens !== true) throw new Error(`The entity '${door.id}' is not a door that opens.`);
+  const inDoorway = Math.floor(state.player.x) === Math.floor(door.x) && Math.floor(state.player.y) === Math.floor(door.y);
+  if (door.open === true && !inDoorway) door.open = false;
+  else if (door.open !== true) door.open = true;
+  return door.open === true;
+}
+
+/** Interact with the target: for an entity, queue an `entity-interacted` event and return it; null when the target is not an entity with something to say. A door that opens is opened (or closed) first. */
 export function interact(state: GameState): Entity | null {
   const entity = target(state)?.entity;
   if (!entity) return null;
+  if (entity.opens === true) toggleDoor(state, entity);
   state.events.push({ type: 'entity-interacted', id: entity.id, kind: entity.kind, x: Math.floor(entity.x), y: Math.floor(entity.y), text: entity.interact?.text ?? '' });
   interactWith(state, entity);
   return entity;

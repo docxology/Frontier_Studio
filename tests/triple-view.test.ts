@@ -9,7 +9,7 @@ import { createSettingsStore } from '../src/settings/store.ts';
 import { accessOptions, grayscale, isMarkLuma } from '../src/reveal/access.ts';
 import { ACTIONS, DEFAULT_BINDINGS, RESERVED_KEYS, VIEW_IDS, axesFor, parseBindings, rebind, schemeOf } from '../src/input/bindings.ts';
 import { createGamepad, type PadLike } from '../src/input/gamepad.ts';
-import { VIEW_KEYS, createKeyboard } from '../src/input/keyboard.ts';
+import { viewKeys, createKeyboard } from '../src/input/keyboard.ts';
 import { mergeIntents } from '../src/input/merge.ts';
 import { createTouchState } from '../src/input/touch.ts';
 import { viewFromSettings } from '../src/player/language.ts';
@@ -25,7 +25,7 @@ import { drawMoments } from '../src/render/moments.ts';
 import { createCreature } from '../src/rules/creature.ts';
 import { legalActions } from '../src/rules/battle.ts';
 import { beginBattle } from '../src/sim/battles.ts';
-import { CHECKPOINT_EVERY, OLDEST_FORMAT, RECORDING_FORMAT, ReplayError, VIEW_CODE, checkRecording, digest, newGame as makeGame, record, replay as playBack, stepCount, viewBit, type Recording, type Run } from '../src/sim/replay.ts';
+import { CHECKPOINT_EVERY, OLDEST_FORMAT, RECORDING_FORMAT, ReplayError, viewCode, checkRecording, digest, newGame as makeGame, record, replay as playBack, stepCount, viewBit, type Recording, type Run } from '../src/sim/replay.ts';
 import { SaveError, loadGame, saveGame } from '../src/sim/save.ts';
 import { IDLE, VIEW_ORDER, nextView, viewNamed, walksOnGround, type GameState, type Intent, type SimEvent, type ViewMode } from '../src/sim/state.ts';
 import { requestedView } from '../src/sim/view.ts';
@@ -116,7 +116,7 @@ test('the digest tells the three views apart, with top-down and first person as 
 /** A walk with turns, strafing and sprinting: movement only, in whatever view is chosen first. */
 const WALK: Run[] = [[90, 0, -1, 0, 0], [30, 1, -1, 0.5, 0, 0, 1], [60, 0, 0, 1, 0], [40, -1, -1, -1, 0], [50, 0, -1, 0, 0, 0, 1], [20, 0, 0, 0, 0]];
 const recordingOf = (runs: Run[], format = RECORDING_FORMAT): Recording => ({ format, project: 'starter', seed: 20261124, runs, digest: '' });
-const inView = (view: ViewMode, runs: Run[]): Recording => recordingOf([[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, VIEW_CODE[view]], ...runs]);
+const inView = (view: ViewMode, runs: Run[]): Recording => recordingOf([[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, viewCode(view)], ...runs]);
 
 test('a recorded walk replays to the same simulation digest in chase and first person, apart from the view bits', () => {
   const chase = replay(inView('chase', WALK));
@@ -149,7 +149,7 @@ test('direct choice of view is recorded only when used, and a recording that use
   const recording = recorder.stop();
   const wide = recording.runs.filter(r => r.length === 11);
   assert.equal(wide.length, 3, 'one run for each direct choice, and equal choices in a row are one run');
-  assert.deepEqual(wide.map(r => r[10]), [VIEW_CODE.chase, VIEW_CODE.firstperson, VIEW_CODE.topdown]);
+  assert.deepEqual(wide.map(r => r[10]), [viewCode('chase'), viewCode('firstperson'), viewCode('topdown')]);
   assert.ok(recording.runs.filter(r => r.length !== 11).every(r => r.length <= 5), 'every other run is as short as it ever was');
   assert.deepEqual(checkRecording(JSON.parse(JSON.stringify(recording))), []);
   const result = replay(JSON.parse(JSON.stringify(recording)));
@@ -325,7 +325,7 @@ test('the number keys choose a view directly, once per press, and V steps throug
   const window = { addEventListener: (t: string, l: (e: unknown) => void) => void listeners.set(t, l), removeEventListener: () => undefined };
   const keyboard = createKeyboard(window as unknown as Window);
   const press = (code: string, repeat = false) => listeners.get('keydown')!({ code, repeat, target: null, preventDefault: () => undefined });
-  assert.deepEqual(VIEW_KEYS, { Digit1: 'topdown', Numpad1: 'topdown', Digit2: 'chase', Numpad2: 'chase', Digit3: 'firstperson', Numpad3: 'firstperson' });
+  assert.deepEqual(viewKeys(), { Digit1: 'topdown', Numpad1: 'topdown', Digit2: 'chase', Numpad2: 'chase', Digit3: 'firstperson', Numpad3: 'firstperson' });
   assert.equal(keyboard.read('topdown').setView, undefined, 'nothing is chosen unless a key is pressed');
   assert.equal('setView' in keyboard.read('topdown'), false, 'and no field is written then');
   press('Digit2');

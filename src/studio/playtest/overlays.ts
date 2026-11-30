@@ -13,6 +13,7 @@ import { drawText, fillRect, lineWidth } from '../../render/text.ts';
 import type { Rgb } from '../../core/color.ts';
 import { TUNING } from '../../sim/step.ts';
 import type { GameState, ViewMode } from '../../sim/state.ts';
+import { viewInfo } from '../../sim/view.ts';
 import { valueAt } from '../../world/exploration.ts';
 import { inBounds, kindAt, solidAt } from '../../world/map.ts';
 import { eyeVisibleTiles } from '../../world/sight.ts';
@@ -32,7 +33,7 @@ export const OVERLAY_LABELS: Readonly<Record<OverlayName, string>> = {
 export const isOverlayName = (name: string): name is OverlayName => (OVERLAY_NAMES as readonly string[]).includes(name);
 
 export interface OverlayOptions {
-  /** The view the frame shows. Default: the state's own view. Overlays draw only for 'topdown'. */
+  /** The view the frame shows. Default: the state's own view. Overlays draw only for a view of the `map` family (the top-down view). */
   readonly view?: ViewMode;
   /** Pixels to a tile in the frame. Default: the top-down view's. Numbers appear on tiles of 16 pixels or more. */
   readonly tilePx?: number;
@@ -277,7 +278,7 @@ const DRAWERS: Readonly<Record<OverlayName, (frame: Frame, state: GameState, g: 
  * false when the frame shows first person, where overlays are not drawn. Reads the state, never changes it.
  */
 export function drawOverlay(frame: Frame, state: GameState, which: OverlayName, options: OverlayOptions = {}): boolean {
-  if ((options.view ?? state.view) !== 'topdown') return false;
+  if (viewInfo(options.view ?? state.view).family !== 'map') return false;
   DRAWERS[which](frame, state, geometry(state, frame, options.tilePx ?? TILE_PX));
   return true;
 }

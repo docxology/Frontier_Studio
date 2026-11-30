@@ -15,13 +15,9 @@ import { createTouchControls } from '../input/touch.ts';
 import { mergeIntents } from '../input/merge.ts';
 import { createPointerLook } from '../input/pointer.ts';
 import { installAudio } from '../audio/hookup.ts';
-import { drawChase } from '../render/chase.ts';
-import { drawFirstPerson } from '../render/firstperson.ts';
-import { createFrame, type Frame, type View } from '../render/frame.ts';
-import { drawChaseHud, drawHud } from '../render/hud.ts';
+import { createViewSet } from '../render/views.ts';
 import { createMomentsOverlay } from '../render/moments.ts';
-import { drawPrompt, promptText } from '../render/prompt.ts';
-import { drawTopDown } from '../render/topdown.ts';
+import { promptText } from '../render/prompt.ts';
 import { comfortViewOptions, scaleTurn } from '../render/comfort.ts';
 import { createTransitionController, drawTransition } from '../render/transition.ts';
 import { languageNames } from '../content/strings.ts';
@@ -48,16 +44,13 @@ import { HINTS, createHints, drawHint, hintText, createNotices } from '../ui/not
 import { createSpeaker } from '../ui/speech.ts';
 import { createPauseMenu } from '../ui/screens/pause.ts';
 import { getLanguage, localizeSpeech, onLanguage, setLanguage, setProjectStrings, t, tr, viewLabel } from '../ui/strings.ts';
-import { IDLE, VIEW_ORDER, walksOnGround, type GameState, type ViewMode } from '../sim/state.ts';
+import { IDLE, type GameState, type ViewMode } from '../sim/state.ts';
+import { VIEW_ORDER, walksOnGround } from '../sim/view.ts';
+import { setLook } from '../ui/look.ts';
 import { isBusy } from '../sim/script.ts';
 import { step } from '../sim/step.ts';
 
 const STEP = 1 / 60;
-const VIEWS: Record<ViewMode, { draw: View; frame: Frame }> = {
-  topdown: { draw: drawTopDown, frame: createFrame(240, 160) },
-  chase: { draw: drawChase, frame: createFrame(320, 200) },
-  firstperson: { draw: drawFirstPerson, frame: createFrame(320, 200) },
-};
 
 function showFailure(error: unknown): void {
   const box = document.getElementById('failure');
@@ -102,6 +95,8 @@ async function main(): Promise<void> {
   // The game being played. Continuing a saved game replaces `game.state`, so everything reads it through here.
   const game: { readonly project: typeof project; state: GameState } = { project, state: booted.state };
   setProjectStrings(strings);
+  setLook(project.presentation?.palette); // X-10: the game's own menu and dialogue colours, if it has them
+  const views = createViewSet(project.presentation?.frames); // the frame and drawing of each view, at the size the game sets or the view's own
 
   // This game's settings, kept in this browser under its own key, so two games on one origin do not share them.
   const settingsKey = playerSettingsKey(project.id);
@@ -208,7 +203,7 @@ async function main(): Promise<void> {
   window.addEventListener('keyup', e => { if (advanceKey(e.code)) advanceHeld = false; });
   bus.on('dialogue-requested', e => {
     const said = localizeSpeech(e);
-    speaker.say(said.pages, VIEWS[game.state.view].frame.width, said.speaker);
+    speaker.say(said.pages, views.slot(game.state.view).frame.width, said.speaker);
   });
   // A battle takes the keys, replaces the intent and is drawn over the view (src/ui/battle.ts).
   const battle = createBattleSession(() => game.state);
@@ -283,7 +278,7 @@ async function main(): Promise<void> {
   const transitions = createTransitionController();
   const draw = () => {
     const state = game.state;
-    const v = VIEWS[state.view];
+    const v = views.slot(state.view);
     if (canvas.width !== v.frame.width || canvas.height !== v.frame.height) {
       canvas.width = v.frame.width;
       canvas.height = v.frame.height;
@@ -297,9 +292,7 @@ async function main(): Promise<void> {
     moments.draw(state, v.frame, comfortViewOptions(chosen, state, v.frame)); // R-10
     // The heads-up display and the prompt, each behind its Settings row (src/render/hud.ts); the prompt names the button of the device in use.
     const hudOptions = { reducedMotion, regionName: (id: number, name: string) => tr(regionKey(state.story.map, id), name), prompt: chosen.prompt, display: chosen.groundDisplay, interactKey: interactLabel(device.device, chosen.bindings, state.view) };
-    if (state.view === 'firstperson') drawHud(v.frame, state, hudOptions);
-    else if (state.view === 'chase') drawChaseHud(v.frame, state, hudOptions);
-    else if (chosen.prompt) drawPrompt(v.frame, state, { key: hudOptions.interactKey });
+    v.hud?.(v.frame, state, hudOptions);
     battle.draw(v.frame, { reducedMotion, fixedHorizon });
     const hint = hintNow();
     if (hint !== null && gate.running) drawHint(v.frame, hint);
@@ -354,11 +347,11 @@ async function main(): Promise<void> {
           continue;
         }
         counts.menu = pause.open;
-        if (view === 'topdown') pointer.release();
+        if (!walksOnGround(view)) pointer.release();
         const faced = target(state) !== null;
         step(state, battle.shape(speaker.takeConfirm() ? { ...intent, confirm: true } : intent, STEP), STEP);
         speaker.step(advanceHeld || ui.advance, STEP);
-        notices.release(!speaker.open && !pause.open && !isBusy(state) && state.battle === null, lines => speaker.say(lines, VIEWS[state.view].frame.width, null));
+        notices.release(!speaker.open && !pause.open && !isBusy(state) && state.battle === null, lines => speaker.say(lines, views.slot(state.view).frame.width, null));
         saves.tick(STEP);
         // What the hints watch: time played, tiles walked, view changes, things used and the pause menu.
         counts.played += STEP;

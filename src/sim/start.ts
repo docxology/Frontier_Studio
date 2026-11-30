@@ -7,6 +7,7 @@ import { createCreature, type MoveData, type SpeciesData } from '../rules/creatu
 import { addCreature, EMPTY_ROSTER, noteHeld } from '../rules/party.ts';
 import { battleKitOf } from './battles.ts';
 import type { GameState } from './state.ts';
+import { viewNamed } from './view.ts';
 
 /** Seed for a starting creature's variation: its place in the list, so the same project always starts the same. */
 export const startSeed = (index: number): number => 0x5747 + index;
@@ -15,6 +16,7 @@ export const startSeed = (index: number): number => 0x5747 + index;
 export function applyStart(state: GameState, project: Project): GameState {
   // What a battle needs comes from the project, whether or not it starts with creatures.
   state.battleData = battleKitOf(project);
+  if (project.presentation?.startView !== undefined && viewNamed(project.presentation.startView) !== null) state.view = project.presentation.startView; // X-10; the boot refuses a name that is no view
   const wanted = project.start?.party ?? [];
   if (wanted.length === 0) return state;
   const moves: Record<string, MoveData> = Object.fromEntries(project.moves.map(m => [m.id, m]));

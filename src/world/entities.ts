@@ -58,6 +58,8 @@ export interface EntityDef {
   readonly sprite?: string;
   /** Absent means nothing happens when the player interacts with it. */
   readonly interact?: EntityInteraction;
+  /** True for a door that opens: interacting with it opens it, and again closes it; open, it no longer blocks. Absent means it is as it always was. */
+  readonly opens?: boolean;
   /** The entity's script as the map file lists it (cases of steps, see src/content/script.ts); opaque here, run by src/sim. */
   readonly script?: unknown;
   /** Absent means the entity does not battle on sight. */
@@ -77,6 +79,12 @@ export interface Entity {
   readonly interact: EntityInteraction | null;
   /** True when the map gives it a script, so it can be interacted with even without text. */
   readonly scripted?: boolean;
+  /** A door that opens (the map's `opens`). Absent means the thing is not a door of this kind. */
+  readonly opens?: true;
+  /** True while an `opens` door stands open, which is a fact of the world: an open door does not block walking or sight. Absent means shut. */
+  open?: boolean;
+  /** How far the door has swung, 0 shut to 1 open, eased by the step toward `open`. Only the views read it; it is not part of any digest or save. Absent means 0. */
+  swing?: number;
 }
 
 /** Kinds that do not block walking unless the map says they do. */
@@ -96,6 +104,7 @@ export function createEntity(def: EntityDef): Entity {
     sprite: def.sprite ?? def.kind,
     interact: def.interact ? { text: def.interact.text } : null,
     ...(def.script !== undefined || def.challenger !== undefined ? { scripted: true } : {}),
+    ...(def.opens === true ? { opens: true as const } : {}),
   };
 }
 
@@ -103,7 +112,7 @@ export const createEntities = (defs: readonly EntityDef[] = []): Entity[] => def
 
 /** True when a blocking entity stands on the tile (tx, ty). */
 export const blockedByEntity = (entities: readonly Entity[], tx: number, ty: number): boolean =>
-  entities.some(e => e.blocks && Math.floor(e.x) === tx && Math.floor(e.y) === ty);
+  entities.some(e => e.blocks && e.open !== true && Math.floor(e.x) === tx && Math.floor(e.y) === ty);
 
 /** True when a body of radius r centred on (x, y) overlaps a blocking entity's tile. The same corner test the walls use. */
 export const entityBlocks = (entities: readonly Entity[], x: number, y: number, r: number): boolean =>
@@ -113,7 +122,7 @@ export const entityBlocks = (entities: readonly Entity[], x: number, y: number, 
   blockedByEntity(entities, Math.floor(x + r), Math.floor(y + r));
 
 /** Whether the player can interact with an entity. The one place later fields (scripts, visibility) plug in. */
-export const isInteractable = (e: Entity): boolean => e.interact !== null || e.scripted === true;
+export const isInteractable = (e: Entity): boolean => e.interact !== null || e.scripted === true || e.opens === true;
 
 /** How far from the player's middle to an entity's middle an interaction reaches, in tiles. A player standing against a tile is 0.8 from its middle. */
 export const INTERACT_REACH = 1.5;

@@ -6,6 +6,7 @@ import { MAX_LEVEL } from '../rules/creature.ts';
 import { PARTY_SIZE } from '../rules/party.ts';
 import { MUSIC_JSON } from '../core/music.ts';
 import { STORY_DEFS, STORY_FIELDS } from './script.ts';
+import { PRESENTATION_JSON } from './presentation.ts';
 
 export type Node =
   /** A field checked by its own code (the story fields in script.ts); `json` is its JSON Schema. */
@@ -215,6 +216,8 @@ export function projectSchema(version: number): Node {
       },
     },
     reveal: revealTuning,
+    // Optional frame sizes, interface palette and starting view; checked by `presentationProblems` in presentation.ts.
+    presentation: { kind: 'optional', of: { kind: 'custom', json: PRESENTATION_JSON, message: 'a presentation is an object' } },
     // Optional; absent means the player begins with no creatures (docs/RULES.md, Party).
     start: {
       kind: 'optional',

@@ -10,6 +10,7 @@ import { chooseOpponentAction } from '../../src/rules/opponent.ts';
 import { newGame, record } from '../../src/sim/replay.ts';
 import { IDLE } from '../../src/sim/state.ts';
 import { onCentre } from '../../src/sim/walk.ts';
+import { startView, walksOnGround } from '../../src/sim/view.ts';
 import { blockedByEntity } from '../../src/world/entities.ts';
 import { zoneAt } from '../../src/world/encounters.ts';
 import { canStepTo } from '../../src/world/heights.ts';
@@ -73,7 +74,7 @@ export class StuckError extends Error {}
 
 export class Driver {
   /** `view` is 'topdown', 'chase' or 'firstperson': the view the whole game is played in (chase and first person walk freely on the ground). `maxSteps` bounds the whole session. */
-  constructor(project, maps, { view = 'topdown', maxSteps = 400000, label = () => '' } = {}) {
+  constructor(project, maps, { view = startView(), maxSteps = 400000, label = () => '' } = {}) {
     this.project = project;
     this.state = newGame(project, maps);
     this.rec = record(project, this.state);
@@ -88,7 +89,7 @@ export class Driver {
     this.itemIndex = Object.fromEntries((project.items ?? []).map((item, i) => [item.id, i]));
     // The game's own healing items (kind 'tonic'), the stronger first; the driver names no item of any game.
     this.tonics = (project.items ?? []).filter(item => item.kind === 'tonic').sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0)).map(item => item.id);
-    if (view !== 'topdown') this.tick({ setView: view });
+    if (view !== startView()) this.tick({ setView: view });
   }
 
   // ---- Stepping ----------------------------------------------------------------------------
@@ -134,7 +135,7 @@ export class Driver {
   /** True when the player stands still on a tile centre (from above) or within a hair of it (on the ground). */
   atRest() {
     const p = this.state.player;
-    if (this.view === 'topdown') return !p.stepTo && onCentre(p);
+    if (!walksOnGround(this.view)) return !p.stepTo && onCentre(p);
     return Math.hypot(p.x - Math.floor(p.x) - 0.5, p.y - Math.floor(p.y) - 0.5) < 0.12;
   }
 
@@ -316,14 +317,14 @@ export class Driver {
 
   /** On the last tile of a walk: from above the walk ends on its own; on the ground, step onto the middle of the tile and stop. */
   settle(x, y) {
-    if (this.view === 'topdown' || this.atRest()) return void this.tick();
+    if (!walksOnGround(this.view) || this.atRest()) return void this.tick();
     const p = this.state.player;
     this.tick({ look: turnBy(p.angle, Math.atan2(y + 0.5 - p.y, x + 0.5 - p.x)), axisY: -1 });
   }
 
   /** One step of walking toward the neighbouring tile `next`, direction (dx, dy). */
   move(dx, dy, next) {
-    if (this.view === 'topdown') return void this.tick({ axisX: dx, axisY: dy, sprint: true });
+    if (!walksOnGround(this.view)) return void this.tick({ axisX: dx, axisY: dy, sprint: true });
     const p = this.state.player;
     const want = Math.atan2(next[1] + 0.5 - p.y, next[0] + 0.5 - p.x);
     this.tick({ look: turnBy(p.angle, want), axisY: -1, sprint: true });
@@ -332,7 +333,7 @@ export class Driver {
   /** Face the tile (tx, ty) from where the player stands and press interact, in one step. */
   interactToward(tx, ty) {
     const p = this.state.player;
-    if (this.view === 'topdown') {
+    if (!walksOnGround(this.view)) {
       const [px, py] = [Math.floor(p.x), Math.floor(p.y)];
       this.tick({ axisX: Math.sign(tx - px), axisY: Math.sign(ty - py), interact: true });
     } else {

@@ -60,6 +60,7 @@ export const INTERFACE_FR = {
   'verb.person': 'Parler',
   'verb.item': 'Prendre',
   'verb.door': 'Ouvrir',
+  'verb.doorShut': 'Fermer',
   'verb.creature': 'Regarder',
   'verb.beacon': 'Regarder',
   'verb.use': 'Utiliser',

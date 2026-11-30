@@ -18,6 +18,7 @@ import { lookup, pageKey, type StringTable, speakerKey } from '../core/textkeys.
 import { setVerbText } from '../render/prompt.ts';
 import type { Dialogue } from './dialogue.ts';
 import type { ViewMode } from '../sim/state.ts';
+import { viewInfo } from '../sim/view.ts';
 
 /** The interface text of one language: keys to text, with `{name}` marking a value filled in at use. */
 export type InterfaceTable = Readonly<Record<string, string>>;
@@ -78,6 +79,7 @@ const EN: InterfaceTable = {
   'verb.person': 'Talk',
   'verb.item': 'Take',
   'verb.door': 'Open',
+  'verb.doorShut': 'Close',
   'verb.creature': 'Look',
   'verb.beacon': 'Look',
   'verb.use': 'Use',
@@ -238,6 +240,7 @@ const ES: InterfaceTable = {
   'verb.person': 'Hablar',
   'verb.item': 'Tomar',
   'verb.door': 'Abrir',
+  'verb.doorShut': 'Cerrar',
   'verb.creature': 'Mirar',
   'verb.beacon': 'Mirar',
   'verb.use': 'Usar',
@@ -395,8 +398,8 @@ const LANGUAGE_LABELS: Readonly<Record<string, string>> = { en: 'English', es: '
 /** A language's own name for a menu of languages; the code itself when it is not one of the common ones. */
 export const languageLabel = (code: string): string => LANGUAGE_LABELS[code] ?? code;
 
-/** The name of a view in the active language: `view.topdown`, `view.chase` or `view.firstperson` in the interface table. */
-export const viewLabel = (view: ViewMode): string => t(`view.${view}`);
+/** The name of a view in the active language: `view.<name>` in the interface table, and the view's own English label when a registered view has no such line. */
+export const viewLabel = (view: ViewMode): string => (EN[`view.${view}`] === undefined ? viewInfo(view).label : t(`view.${view}`));
 
 /** The text of a button that moves to `view`, in the active language. */
 export const switchViewLabel = (view: ViewMode): string => t('view.switchTo', { view: viewLabel(view).toLowerCase() });

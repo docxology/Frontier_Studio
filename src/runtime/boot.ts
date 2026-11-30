@@ -6,6 +6,7 @@ import { checkStrings, languageProblems } from '../content/strings.ts';
 import { checkTuning } from '../reveal/reveal.ts';
 import { encounterSetup } from '../sim/encounters.ts';
 import type { GameState } from '../sim/state.ts';
+import { VIEW_ORDER, viewNamed } from '../sim/view.ts';
 import { type MapFiles, loadWorld } from '../sim/load.ts';
 import { mapsOf } from '../sim/maps.ts';
 import { createGame } from '../sim/step.ts';
@@ -59,6 +60,17 @@ export function mapNames(stored: unknown): string[] {
   return Array.isArray(maps) ? maps.filter((m): m is string => typeof m === 'string') : [];
 }
 
+/** The names `presentation` gives that no registered view has (the content layer checks the shape and bounds, never the names). */
+export function viewProblems(project: Project): { path: string; message: string }[] {
+  const p = project.presentation;
+  if (!p) return [];
+  const known = `the views are ${VIEW_ORDER.join(', ')}`;
+  return [
+    ...Object.keys(p.frames ?? {}).filter(name => viewNamed(name) === null).map(name => ({ path: `presentation.frames.${name}`, message: `no view is named '${name}'; ${known}` })),
+    ...(p.startView !== undefined && viewNamed(p.startView) === null ? [{ path: 'presentation.startView', message: `no view is named '${p.startView}'; ${known}` }] : []),
+  ];
+}
+
 export function bootProject(stored: unknown, files: ProjectFiles = { maps: {} }): { project: Project; state: GameState } {
   let value: unknown;
   try {
@@ -76,6 +88,8 @@ export function bootProject(stored: unknown, files: ProjectFiles = { maps: {} })
     const broken = checkTuning(project.reveal);
     if (broken.length > 0) throw new ProjectError(broken.map(message => ({ path: 'reveal', message })));
   }
+  const unknownViews = viewProblems(project);
+  if (unknownViews.length > 0) throw new ProjectError(unknownViews);
   const map = loadWorld(project, files.maps);
   const images = files.atlases ?? pageAtlases;
   if (!isGenerated(project.world)) {

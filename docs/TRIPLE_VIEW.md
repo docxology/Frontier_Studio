@@ -9,14 +9,14 @@ The game is drawn three ways from one simulation. Every constant named below liv
 | Name in code | `topdown` | `chase` | `firstperson` |
 | Picture | the world from above, one tile a square of `TILE_PX` pixels | the world from a camera behind and above the player, looking the way they face; the player is in the picture | the world from the player's own eyes |
 | Drawn by | `drawTopDown` (`src/render/topdown.ts`) | `drawChase` (`src/render/chase.ts`) | `drawFirstPerson` (`src/render/firstperson.ts`) |
-| Frame size as shipped | the `VIEWS` table of `src/player/main.ts` and of `src/studio/playtest/index.ts` | the same tables | the same tables |
+| Frame size as shipped | the `size` of its entry in the view registry (`src/sim/view.ts`): 240 by 160 | 320 by 200 | 320 by 200 |
 | Steered by | tile steps (D-03) | turn and walk forward, strafe | turn and walk forward, strafe |
 | Heads-up display | the prompt only | compass, corner map, region and attunement, prompt; no held tool, no reticle (`drawChaseHud`) | the whole display (`drawHud`) |
 | Staged battle | the flat screen | the staging seen from the chase camera | the staging seen from the player's eyes |
 | Comfort settings | none | field of view, turn speed, fixed horizon (no head bob) | field of view, turn speed, head bob, fixed horizon |
 | Playtest overlays | drawn | not drawn | not drawn |
 
-`ViewMode` in `src/sim/state.ts` is `'topdown' | 'chase' | 'firstperson'`. `VIEW_ORDER` lists them from far to near, `nextView` is the cycle, and `viewNamed` turns a name into a view or null. Nothing in the simulation depends on which view is showing except how the player is steered: `walksOnGround(view)` is true for chase and first person.
+`ViewMode` in `src/sim/state.ts` is a view's name. The views are a registry (`src/sim/view.ts` for what the simulation and the inputs need, `src/render/views.ts` for what draws them; [COMPOSING.md](COMPOSING.md#a-new-view) adds one), and the shipped three come first: top-down, chase, first person. `VIEW_ORDER` lists them in the order of the cycle (far to near for the shipped three), `nextView` is the cycle, and `viewNamed` turns a name into a view or null. A game may set the size of each frame and the view a new game starts in (`presentation`, [PROJECT_FORMAT.md](PROJECT_FORMAT.md#presentation)). Nothing in the simulation depends on which view is showing except how the player is steered: `walksOnGround(view)` is true for chase and first person.
 
 The command line draws any of them: `node tools/frontier.mjs render <game> --view topdown|chase|firstperson` ([CLI.md](CLI.md)).
 
@@ -101,6 +101,8 @@ Sight is taken from the player's tile and never from the camera: exploration is 
 ## Steering and comfort
 
 Chase uses the first-person control scheme: forward and back, strafe, turn (keys, the pad's right stick, the right half of the touch surface, and mouse look with the pointer locked by a click on the canvas). `ControlScheme` (`'topdown' | 'firstperson'`) is what the bindings are keyed by; `schemeOf(view)` maps a view to it, so one table of keys serves both ground views, and the settings panel lists "Chase and first person keys". `axesFor`, the gamepad's turn, the touch stick's sprint and look all use `walksOnGround`.
+
+**Looking up and down.** In first person the mouse, moved up or down with the pointer locked, and the pad's right stick pushed up or down, tilt the view by up to `PITCH_LIMIT` (0.45 radians, about 26 degrees) either way. It moves the horizon, by the tangent of the angle times the frame's height in rows, and everything drawn from the horizon moves with it: the ground, the walls at their heights, the low strips of a fence, the boards and the stage pulse. Looking up at a tall wall (a heights map's `walls`, up to ten tiles) shows more of it and the sky above; looking down shows more ground. A low wall is still seen over, and a tall one is still not: what blocks is the same at any pitch. Pitch is `Player.pitch`, view state like the walk cycle: the step adds `Intent.pitch` to it in the ground views, nothing in the simulation reads it, and no recording, save or digest holds it. The chase view has its own tilt and the fixed-horizon setting holds the horizon still, so neither takes pitch. Touch has no vertical look yet.
 
 Comfort (`src/render/comfort.ts`, `comfortViewOptions`): the field of view applies to both ground views; turn speed scales every view's intent (`scaleTurn`); head bob is first person only and never reaches the chase view; the fixed-horizon setting reaches the chase view as `fixedHorizon` (see Reduced motion and fixed horizon).
 

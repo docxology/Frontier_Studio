@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mergeIntents, MAX_LOOK } from '../src/input/merge.ts';
-import { LONG_PRESS_SECONDS, TOUCH_DEFAULTS, TOUCH_VIEW_CHOICES, createTouchState, zoneAt } from '../src/input/touch.ts';
+import { LONG_PRESS_SECONDS, TOUCH_DEFAULTS, touchViewChoices, createTouchState, zoneAt } from '../src/input/touch.ts';
 import { IDLE, type ViewMode } from '../src/sim/state.ts';
 
 const W = 400;
@@ -137,7 +137,7 @@ test('a quick press of Switch view is a tap and steps once; the press is not a c
 });
 
 test('holding Switch view opens three choices, and each view is one gesture away', () => {
-  for (const { view } of TOUCH_VIEW_CHOICES) {
+  for (const { view } of touchViewChoices()) {
     // Hold, slide onto the choice, lift: one gesture.
     const slid = createTouchState();
     slid.viewDown();
@@ -162,7 +162,7 @@ test('holding Switch view opens three choices, and each view is one gesture away
     assert.equal(tapped.choosing, false);
     assert.equal(tapped.read('chase').setView, view);
   }
-  assert.deepEqual(TOUCH_VIEW_CHOICES.map(c => c.view), ['topdown', 'chase', 'firstperson']);
+  assert.deepEqual(touchViewChoices().map(c => c.view), ['topdown', 'chase', 'firstperson']);
 });
 
 test('the choices can be closed without choosing, and an unknown view is refused', () => {

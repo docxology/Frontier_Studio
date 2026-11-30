@@ -10,6 +10,7 @@
 // notices: a hint never opens a box (a box takes the keys and would stop the pause menu from opening), it is a line
 // drawn over the picture while play goes on, shown once for each of four moments and remembered by name.
 
+import { look } from './look.ts';
 import { GLYPH_H, LINE_HEIGHT } from '../render/font.ts';
 import type { Frame } from '../render/frame.ts';
 import { drawLines, fillRect, wrapText } from '../render/text.ts';
@@ -143,10 +144,6 @@ export interface HintWords {
 /** The text of a hint, in the active language and the terms of `device` (`hint.<id>.<device>` in src/ui/strings.ts). */
 export const hintText = (id: HintId, device: HintDevice, words: HintWords): string => t(`hint.${id}.${device}`, { ...words });
 
-const HINT_PANEL: readonly [number, number, number] = [0.07, 0.08, 0.12];
-const HINT_EDGE: readonly [number, number, number] = [0.85, 0.87, 0.92];
-const HINT_INK: readonly [number, number, number] = [0.96, 0.96, 0.92];
-
 /** Draw a hint over a finished frame: a small panel above the bottom edge, so it covers neither the prompt nor a dialogue box. Interface, not world: it is not passed through the reveal. */
 export function drawHint(frame: Frame, text: string): void {
   const margin = 4;
@@ -154,6 +151,7 @@ export function drawHint(frame: Frame, text: string): void {
   const lines = wrapText(text, frame.width - 2 * (margin + pad)).slice(0, 4);
   const height = (lines.length - 1) * LINE_HEIGHT + GLYPH_H + 2 * pad;
   const y = frame.height - margin - 34 - height;
+  const { edge: HINT_EDGE, panel: HINT_PANEL, ink: HINT_INK } = look();
   fillRect(frame, margin, y, frame.width - 2 * margin, height, HINT_EDGE);
   fillRect(frame, margin + 1, y + 1, frame.width - 2 * margin - 2, height - 2, HINT_PANEL);
   drawLines(frame, lines, margin + pad, y + pad, HINT_INK);

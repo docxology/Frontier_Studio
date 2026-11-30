@@ -68,7 +68,7 @@ function validateProject(value: unknown, generators?: readonly string[], maps?: 
 No comment in the source. (stable)
 
 ```ts
-interface Project { format, id, name, world, reveal, tilesets, player, moves, species, items, encounters, start, flags, tasks, … (16 members) }
+interface Project { format, id, name, world, reveal, presentation, tilesets, player, moves, species, items, encounters, start, flags, … (17 members) }
 ```
 
 ## migrate
@@ -198,15 +198,15 @@ interface GameState { map, field, player, view, time, litBeacons, deeds, entitie
 What the player asks for this step, already translated from keys, pad or touch. (stable)
 
 ```ts
-interface Intent { axisX, axisY, turn, toggleView, setView, look, sprint, interact, confirm, battle, menu }
+interface Intent { axisX, axisY, turn, toggleView, setView, look, pitch, sprint, interact, confirm, battle, menu }
 ```
 
 ## ViewMode
 
-The three ways of looking at the one world (Triple View, docs/TRIPLE_VIEW.md): from above, from a camera behind and above the player (`chase`), and from the player's own eyes. (stable)
+A way of looking at the one world, by name (Triple View, docs/TRIPLE_VIEW.md): the three shipped views are from above, from a camera behind and above the player (`chase`), and from the player's own … (stable)
 
 ```ts
-type ViewMode = ViewMode
+type ViewMode = string
 ```
 
 ## step

@@ -30,12 +30,12 @@ import { languageNames } from '../src/content/strings.ts';
 import { createFrame } from '../src/render/frame.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
 import { ACTIONS, DEFAULT_BINDINGS } from '../src/input/bindings.ts';
-import { VIEW_KEYS } from '../src/input/keyboard.ts';
-import { LONG_PRESS_SECONDS, TOUCH_UI_BUTTONS, TOUCH_VIEW_CHOICES } from '../src/input/touch.ts';
-import { PAD, PAD_NAMES, PAD_VIEW_CHOICE } from '../src/input/gamepad.ts';
+import { viewKeys } from '../src/input/keyboard.ts';
+import { LONG_PRESS_SECONDS, TOUCH_UI_BUTTONS, touchViewChoices } from '../src/input/touch.ts';
+import { PAD, PAD_NAMES, padViewChoice } from '../src/input/gamepad.ts';
 import { PAD_UI } from '../src/input/interface.ts';
 import { MENU_KEYS, MENU_OPEN_KEYS } from '../src/ui/menu.ts';
-import { VIEW_ORDER } from '../src/sim/state.ts';
+import { VIEW_ORDER, viewInfo } from '../src/sim/view.ts';
 
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
 
@@ -321,18 +321,18 @@ export function controls() {
     { what: 'Run', groups: [['Shift']] },
     { what: 'Interact', groups: keyGroups('topdown', ['interact']) },
     { what: 'Switch view', groups: [['V']] },
-    ...VIEW_ORDER.map((view, n) => ({ what: `Go to the ${VIEW_WORDS[view]} view`, groups: [Object.entries(VIEW_KEYS).filter(([code, v]) => v === view && code.startsWith('Digit')).map(([code]) => keyLabel(code))], n })),
+    ...VIEW_ORDER.map((view, n) => ({ what: `Go to the ${viewWords(view)} view`, groups: [Object.entries(viewKeys()).filter(([code, v]) => v === view && code.startsWith('Digit')).map(([code]) => keyLabel(code))], n })),
     { what: 'Pause menu and settings', groups: MENU_OPEN_KEYS.map(code => [keyLabel(code)]) },
     { what: 'Confirm, in a battle or a text box', groups: codesOf('confirm').map(code => [keyLabel(code)]) },
     { what: 'Go back, in a battle', groups: codesOf('cancel').map(code => [keyLabel(code)]) },
   ];
   // The pad and touch sentences are made from the same tables the input layer reads, so they change when the game's controls do.
   const padName = index => PAD_NAMES[index];
-  const touch = { buttons: TOUCH_UI_BUTTONS.map(b => b.label), holdSeconds: LONG_PRESS_SECONDS, views: TOUCH_VIEW_CHOICES.map(c => c.label) };
+  const touch = { buttons: TOUCH_UI_BUTTONS.map(b => b.label), holdSeconds: LONG_PRESS_SECONDS, views: touchViewChoices().map(c => c.label) };
   const pad = {
     accept: padName(PAD_UI.accept), back: padName(PAD_UI.back), menu: padName(PAD_UI.menu), switchView: padName(PAD.toggle),
     run: PAD.sprint.map(padName),
-    choose: Object.entries(PAD_VIEW_CHOICE).map(([index, view]) => ({ button: padName(Number(index)), view: VIEW_WORDS[view] })),
+    choose: Object.entries(padViewChoice()).map(([index, view]) => ({ button: padName(Number(index)), view: viewWords(view) })),
   };
   return { rows, touchButtons: touch.buttons, touch, pad };
 }
@@ -341,7 +341,7 @@ export function controls() {
 
 const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const kbd = list => list.map(k => `<kbd>${esc(k)}</kbd>`).join(' ');
-const VIEW_WORDS = { topdown: 'top-down', chase: 'chase', firstperson: 'first person' };
+const viewWords = view => viewInfo(view).label.toLowerCase(); // the registry's own words for each view
 
 /** A small, deterministic hash of two integers, 0 to 255. */
 const cell = (x, y) => (Math.imul(x * 73856093 ^ y * 19349663, 2654435761) >>> 24) & 255;

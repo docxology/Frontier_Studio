@@ -20,8 +20,8 @@ import { challengerStep } from './challengers.ts';
 import { applyGrowth } from './growth.ts';
 import { enteredTile, isBusy, noteFlag, runScripts, startScripts, storyOf } from './script.ts';
 import { createProgress } from './flags.ts';
-import type { GameState, Intent } from './state.ts';
-import { switchView } from './view.ts';
+import { PITCH_LIMIT, type GameState, type Intent } from './state.ts';
+import { startView, switchView, walksOnGround } from './view.ts';
 import * as trig from '../core/trig.ts';
 
 export const TUNING = {
@@ -37,6 +37,12 @@ export const TUNING = {
   beaconRate: 0.6,
 } as const;
 
+/** How long a door takes to swing open or shut, in seconds. */
+export const DOOR_SECONDS = 0.35;
+
+/** `swing` moved toward `goal` (0 or 1) by `dt` seconds of a swing that takes `DOOR_SECONDS`. */
+const swingToward = (swing: number, goal: number, dt: number): number => (goal > swing ? Math.min(goal, swing + dt / DOOR_SECONDS) : Math.max(goal, swing - dt / DOOR_SECONDS));
+
 export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING, encounters: EncounterSetup = { tables: [], seed: 0 }): GameState {
   const field = createField(map.width, map.height);
   const player = { x: map.spawn.x, y: map.spawn.y, angle: 0 };
@@ -48,7 +54,7 @@ export function createGame(map: WorldMap, tuning: RevealTuning = DEFAULT_TUNING,
     map,
     field,
     player,
-    view: 'topdown',
+    view: startView(),
     time: 0,
     litBeacons,
     deeds: [],
@@ -84,16 +90,17 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   const startedAt = state.events.length;
   const { map, player, field } = state;
   // While a script runs the player stands still; the view may still be switched.
-  if (isBusy(state)) intent = { ...intent, axisX: 0, axisY: 0, turn: 0, look: 0, sprint: false, interact: false };
+  if (isBusy(state)) intent = { ...intent, axisX: 0, axisY: 0, turn: 0, look: 0, pitch: 0, sprint: false, interact: false };
   switchView(state, intent);
 
   let dx = 0;
   let dy = 0;
-  if (state.view === 'topdown') {
+  if (!walksOnGround(state.view)) {
     walkTopdown(state, intent, dt, TUNING.walkSpeed * (intent.sprint ? TUNING.sprintFactor : 1), TUNING.bodyRadius);
   } else {
     endWalk(player);
     player.angle += intent.turn * TUNING.turnSpeed * dt + (intent.look ?? 0);
+    if (intent.pitch) player.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, (player.pitch ?? 0) + intent.pitch)); // view state: no recording holds it
     const forward = -intent.axisY;
     const cos = trig.cos(player.angle);
     const sin = trig.sin(player.angle);
@@ -113,6 +120,9 @@ export function step(state: GameState, intent: Intent, dt: number): void {
   if (!blocked(map, nx, player.y, TUNING.bodyRadius) && !entityBlocks(state.entities, nx, player.y, TUNING.bodyRadius) && canStepTo(map, player.x, player.y, nx, player.y)) player.x = nx;
   const ny = player.y + dy * speed * dt;
   if (!blocked(map, player.x, ny, TUNING.bodyRadius) && !entityBlocks(state.entities, player.x, ny, TUNING.bodyRadius) && canStepTo(map, player.x, player.y, player.x, ny)) player.y = ny;
+
+  // A door that opens swings toward where it is going: presentation only, nothing reads it but the views.
+  for (const e of state.entities) if (e.opens === true) e.swing = swingToward(e.swing ?? 0, e.open === true ? 1 : 0, dt);
 
   // Distance walked drives the walk cycle. A player who has not moved keeps the field as it was (absent before the first step).
   const walked = trig.length(player.x - fromX, player.y - fromY);

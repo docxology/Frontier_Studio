@@ -53,7 +53,7 @@ Each folder of `src/` is a layer. A layer may import only from the layers listed
 | `rules` | Creature, battle, capture, item and growth rules as pure functions | core | yes |
 | `content` | The project and map formats and their validation | core, rules | yes |
 | `sim` | Game state, intents, events, the fixed step, battles, scripts, saves, replay | core, reveal, world, rules, content | yes |
-| `render` | Frames, textures, the three views, overlays drawn into a frame, the battle pictures | core, reveal, world, sim | yes |
+| `render` | Frames, textures, the views (three shipped, more by registration), overlays drawn into a frame, the battle pictures | core, reveal, world, sim | yes |
 | `ui` | Interface drawn over a finished frame, the same in every view: dialogue, menus, the battle screen, interface text | core, reveal, sim, render | yes |
 | `input` | Keyboard, pointer, gamepad and touch turned into intents and interface actions | sim | no |
 | `settings` | The settings store: key bindings, reduced motion, contrast, stage marks, volume, language, the view a new game starts in and comfort, kept in storage the page passes in; one store for the studio page and for an exported game | core, content, sim, render, input | yes |
@@ -79,7 +79,7 @@ Each layer folder has its own guide, indexed in [../src/README.md](../src/README
 | `rules` | `creature`, `elements`, `battle`, `battle-items`, `capture`, `opponent`, `items`, `growth`, `party` |
 | `content` | `project`, `schema`, `map`, `script`, `strings`, `challenger`, `warps`, `warp-targets`, `migrate` |
 | `sim` | `state`, `step`, `view`, `walk`, `events`, `interact`, `maps`, `load`, `start`, `battles`, `battle-bag`, `capture`, `challengers`, `challenge-scripts`, `encounters`, `deeds`, `flags`, `script`, `rest`, `growth`, `menu-actions` (the pause menu's changes to the party and bag), `save`, `worldsave`, `replay` |
-| `render` | Views: `topdown`, `chase`, `firstperson`, `frame`, `camera`, `eye` (where a ground view looks from). Tile pictures: `textures`, `atlas`, `sample`. First person parts: `atmosphere`, `billboard`, `lowwall`. Pictures of things: `sprite`, `figures`, `entities`. Top-down relief: `relief`. Overlays: `hud`, `prompt`, `moments`, `transition`, `worldmap`. Settings: `comfort`. Battle: `battle`, `battle3d`. Text: `text`, `font`. Checking: `visible` |
+| `render` | Views: `topdown`, `chase`, `firstperson`, `views` (the registry's drawing half: a view is one entry that names its facts in `sim/view.ts` and its drawing here), `frame`, `camera`, `eye` (where a ground view looks from). Tile pictures: `textures`, `atlas`, `sample`. First person parts: `atmosphere`, `billboard`, `lowwall`. Pictures of things: `sprite`, `figures`, `entities`. Top-down relief: `relief`. Overlays: `hud`, `prompt`, `moments`, `transition`, `worldmap`. Settings: `comfort`. Battle: `battle`, `battle3d`. Text: `text`, `font`. Checking: `visible` |
 | `ui` | `dialogue`, `speech`, `menu`, `screens/` (`pause`, `party`, `bag`, `index`, `settings`, `save`, `blob`), `battle`, `battle-session`, `growth`, `notices` (and the first minute's hints), `announce` (the text a screen reader is given), `strings` |
 | `input` | `bindings`, `keyboard`, `gamepad`, `pointer`, `touch`, `merge`, `interface` |
 | `settings` | `store` |

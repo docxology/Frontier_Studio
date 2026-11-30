@@ -34,7 +34,7 @@ entries.
 | Area | Files |
 |------|-------|
 | The reveal | `reveal`, `reveal-order`, `reveal-project`, `knowledge`, `detail`, `mist`, `metal`, `moments`, `regions`, `access`, `field`, `sight`, `deeds`, `world` |
-| The views and what they draw | `views`, `parity`, `render-fast`, `golden`, `bench`, `camera`, `chase`, `triple-view`, `transition`, `billboard`, `figures`, `atlas`, `heights`, `hud`, `worldmap`, `comfort`, `text`, `menu`, `single-writer` |
+| The views and what they draw | `views`, `parity`, `render-fast`, `golden`, `bench`, `camera`, `chase`, `triple-view`, `view-registry`, `pitch`, `door`, `presentation`, `transition`, `billboard`, `figures`, `atlas`, `heights`, `hud`, `worldmap`, `comfort`, `text`, `menu`, `single-writer` |
 | The simulation | `walk`, `interact`, `entities`, `events`, `script`, `script-maps`, `rest`, `warps`, `map`, `map-model`, `generators`, `replay`, `recording-state`, `determinism`, `save`, `storage` |
 | Creatures and battles | `creature`, `creature-art`, `creature-sprites`, `party`, `growth`, `growth-play`, `battle`, `battles`, `battle-items`, `battle-screen`, `battle3d`, `capture`, `opponent`, `challengers`, `encounters` |
 | Input | `input`, `interface-input`, `touch`, `settings`, `player-settings` |

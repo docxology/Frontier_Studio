@@ -20,6 +20,7 @@ export const AREAS = {
   encounters: { title: 'Encounters', doc: 'PROJECT_FORMAT.md#encounters' },
   start: { title: 'The starting party', doc: 'PROJECT_FORMAT.md#starting-party' },
   reveal: { title: 'Reveal tuning', doc: 'PROJECT_FORMAT.md#reveal-tuning' },
+  presentation: { title: 'Presentation', doc: 'PROJECT_FORMAT.md#presentation' },
   flags: { title: 'Flags and counters', doc: 'SCRIPTS.md#flags-and-counters' },
   tasks: { title: 'Tasks', doc: 'SCRIPTS.md#tasks' },
   events: { title: 'Events and steps', doc: 'SCRIPTS.md#steps' },
@@ -70,6 +71,7 @@ export const WARNINGS = {
   'warn-event-stuck': { area: 'events', test: /^The event '[^']*' can never run/, remedy: 'Make what the event waits for possible (the message says what is missing), or delete the event.' },
   'warn-beacon-stuck': { area: 'map', test: /^The beacon at \(\d+, \d+\) of '[^']*' has no walkable route/, remedy: 'Open a way to the beacon: move or unlock the thing the message names that shuts it in, or paint a path; or paint the beacon somewhere the player can walk.' },
   'warn-map-sealed': { area: 'world', test: /^The map '[^']*' has no walkable route in/, remedy: 'Open a way to the warp that leads to the map (see what the message says shuts it in), or add another warp or a warp step that does not depend on it.' },
+  'warn-contrast': { area: 'presentation', test: /has a contrast of .* against the panel/, remedy: 'Make the ink lighter or darker than the panel, or move the accent further from it, until the ratio the message names is reached.' },
   'warn-hue-clash': { area: 'map-regions', test: /hard to tell apart/, remedy: 'Move one of the two hues further round the wheel, as the message suggests.' },
 } as const;
 export type WarningRule = keyof typeof WARNINGS;
@@ -113,7 +115,7 @@ export function areaOf(path: string): Area {
   switch (root) {
     case 'languages': return 'languages';
     case 'world': return second === 'regions' ? 'regions' : 'world';
-    case 'tilesets': case 'moves': case 'species': case 'items': case 'encounters': case 'start': case 'reveal': case 'flags': case 'tasks': case 'events': return root;
+    case 'tilesets': case 'moves': case 'species': case 'items': case 'encounters': case 'start': case 'reveal': case 'presentation': case 'flags': case 'tasks': case 'events': return root;
     default: return path.startsWith('strings/') ? 'strings' : 'project';
   }
 }

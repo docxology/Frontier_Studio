@@ -9,7 +9,8 @@
 // Three more buttons, OK, Back and Menu, make the interface actions (src/input/interface.ts) that drive
 // battles, dialogue and the pause menu; the same stick gives the four directions there.
 
-import { IDLE, VIEW_ORDER, walksOnGround, type Intent, type ViewMode } from '../sim/state.ts';
+import { IDLE, type Intent, type ViewMode } from '../sim/state.ts';
+import { VIEW_ORDER, startView, tileView, viewInfo, walksOnGround } from '../sim/view.ts';
 import { MAX_LOOK, applyStickDeadZone } from './merge.ts';
 import { NO_DIRECTIONS, NO_UI, UI_ACTIONS, createUiPulses, stickDirections, type UiAction, type UiHeld } from './interface.ts';
 
@@ -177,7 +178,7 @@ export function createTouchState(options: TouchOptions = TOUCH_DEFAULTS): TouchS
         heldFor += dt;
         if (heldFor >= LONG_PRESS_SECONDS) open = true;
       }
-      const stick = touchIntent([...touches.values()], 'topdown', options);
+      const stick = touchIntent([...touches.values()], tileView() ?? startView(), options); // the menus are steered like a tile view: no sprint, no look
       leaning = stickDirections(stick.axisX, stick.axisY, leaning);
       const level: Record<UiAction, boolean> = { ...NO_UI, ...leaning };
       for (const a of UI_ACTIONS) if (down.has(a) || tapped.has(a)) level[a] = true;
@@ -196,11 +197,7 @@ export function createTouchState(options: TouchOptions = TOUCH_DEFAULTS): TouchS
 }
 
 /** What the Switch view button's choices say, one for each view in `VIEW_ORDER`. The page may put its own words on them (`TouchControls.label`). */
-export const TOUCH_VIEW_CHOICES: readonly { readonly view: ViewMode; readonly label: string }[] = [
-  { view: 'topdown', label: 'Top-down' },
-  { view: 'chase', label: 'Chase' },
-  { view: 'firstperson', label: 'First person' },
-];
+export const touchViewChoices = (): readonly { readonly view: ViewMode; readonly label: string }[] => VIEW_ORDER.map(view => ({ view, label: viewInfo(view).label }));
 
 export interface TouchControls {
   read(view: ViewMode): Intent;
@@ -238,12 +235,12 @@ export function createTouchControls(surface: HTMLElement, mount: HTMLElement, op
   overlay.append(ring, knob, button);
   // The three choices a long press opens are made the first time they are needed, so a game that never uses them carries no extra buttons.
   let choices: { view: ViewMode; b: HTMLButtonElement }[] | null = null;
-  const words: Record<ViewMode, string> = Object.fromEntries(TOUCH_VIEW_CHOICES.map(c => [c.view, c.label])) as Record<ViewMode, string>;
+  const words: Record<ViewMode, string> = Object.fromEntries(touchViewChoices().map(c => [c.view, c.label])) as Record<ViewMode, string>;
   const makeChoices = () => {
-    choices = TOUCH_VIEW_CHOICES.map(({ view }, i) => {
+    choices = touchViewChoices().map(({ view }, i) => {
       const b = node('button', `touch-view touch-view-${view}`);
       b.type = 'button';
-      b.textContent = words[view];
+      b.textContent = words[view] ?? viewInfo(view).label;
       b.hidden = true;
       b.style.cssText = `position:absolute;right:96px;bottom:${24 + i * 64}px;min-width:112px;min-height:56px;padding:8px 14px;border-radius:28px;pointer-events:auto;touch-action:none;`;
       b.addEventListener('pointerdown', e => {
@@ -369,7 +366,7 @@ export function createTouchControls(surface: HTMLElement, mount: HTMLElement, op
     label(next) {
       button.textContent = next.switchView;
       Object.assign(words, next.views);
-      for (const c of choices ?? []) c.b.textContent = words[c.view];
+      for (const c of choices ?? []) c.b.textContent = words[c.view] ?? viewInfo(c.view).label;
     },
     show() { overlay.hidden = false; },
     dispose() {

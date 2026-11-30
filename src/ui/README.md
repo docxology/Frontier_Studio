@@ -6,6 +6,7 @@ The in-game interface, drawn over a finished frame and the same in all three vie
 
 | File | What it holds |
 |------|---------------|
+| `look.ts` | The colours of the dialogue box, the menus and the hints: `DEFAULT_LOOK`, `setLook` (a host calls it with a game's `presentation.palette` when the game opens) and `look()`. |
 | `dialogue.ts` | The dialogue box: pages typed out one character at a time, `stepDialogue`, `drawDialogue`. |
 | `speech.ts` | A script's `say` as a dialogue box: pages wrapped to the frame and split to fit; `createSpeaker`. |
 | `menu.ts` | The menu framework: a stack of screens, each a titled list with a cursor, `stepMenu`, `drawMenu`, held-key repeat. |

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PAD, PAD_VIEW_CHOICE, createGamepad, type PadLike } from '../src/input/gamepad.ts';
+import { PAD, padViewChoice, createGamepad, type PadLike } from '../src/input/gamepad.ts';
 import { MAX_LOOK, applyDeadZone, applyStickDeadZone, mergeIntents } from '../src/input/merge.ts';
 import { createPointerLook, type PointerDocument } from '../src/input/pointer.ts';
 import { IDLE, VIEW_ORDER, type ViewMode } from '../src/sim/state.ts';
@@ -93,7 +93,7 @@ test('with the view button held, a bumper or the right trigger chooses a view in
   let current: PadLike | null = pad([0, 0, 0, 0]);
   const g = createGamepad(() => [current]);
   const want: Array<[number, ViewMode]> = [[4, 'topdown'], [5, 'chase'], [7, 'firstperson']];
-  assert.deepEqual(Object.fromEntries(Object.entries(PAD_VIEW_CHOICE)), { 4: 'topdown', 5: 'chase', 7: 'firstperson' });
+  assert.deepEqual(Object.fromEntries(Object.entries(padViewChoice())), { 4: 'topdown', 5: 'chase', 7: 'firstperson' });
   for (const [button, view] of want) {
     current = pad([0, 0, 0, 0], [PAD.toggle]);
     assert.equal(g.read('chase').setView, undefined, 'holding the view button alone chooses nothing');
@@ -114,7 +114,7 @@ test('with the view button held, a bumper or the right trigger chooses a view in
   current = pad([0, 0, 0, 0], [4, PAD.toggle]);
   assert.equal(g.read('chase').setView, undefined);
   // Every view is reachable: the three buttons name the three views, once each.
-  assert.deepEqual(Object.values(PAD_VIEW_CHOICE).sort(), [...VIEW_ORDER].sort());
+  assert.deepEqual(Object.values(padViewChoice()).sort(), [...VIEW_ORDER].sort());
 });
 
 test('look turns the player and sprint is faster, in the simulation', () => {
