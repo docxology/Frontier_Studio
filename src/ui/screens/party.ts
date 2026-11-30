@@ -5,6 +5,8 @@
 
 import { hslToRgb, type Rgb } from '../../core/color.ts';
 import { LINE_HEIGHT } from '../../render/font.ts';
+import { creatureSprite } from '../../render/creature.ts';
+import { drawSprite } from '../../render/sprite.ts';
 import { fillRect } from '../../render/text.ts';
 import type { GameState } from '../../sim/state.ts';
 import { createScreen, POP, push, STAY, type MenuAction, type MenuItem, type MenuPanel, type MenuScreen } from '../menu.ts';
@@ -46,6 +48,8 @@ const SWATCH_EDGE: Rgb = [0.85, 0.87, 0.92];
 export const swatchColor = (hue: number | null): Rgb => (hue === null ? GRAY : hslToRgb([hue, 0.7, 0.5]));
 
 const BAR_W = 28;
+/** The side of a species' own picture in a row of the list: what fits between the longest name and level and the swatch. */
+export const ROW_SPRITE = 6;
 const SWATCH = 6;
 
 /** The color of a vigor bar: green while healthy, amber when low, red when nearly gone. */
@@ -64,6 +68,9 @@ export function drawRowGauge(frame: Parameters<typeof fillRect>[0], panel: MenuP
   const filled = Math.round(BAR_W * fraction);
   if (filled > 0) fillRect(frame, barX, y + 2, filled, 4, barColor(fraction));
 }
+
+/** The column where a row's small picture starts: just left of the swatch and its edge, in the gap the longest name and level leave. */
+export const rowPictureAt = (panel: MenuPanel): number => panel.x + panel.width - 12 - BAR_W - 3 - SWATCH - 1 - 1 - ROW_SPRITE;
 
 const short = (name: string): string => (name.length > 9 ? name.slice(0, 8) + '.' : name);
 
@@ -133,7 +140,12 @@ export function createPartyScreen(env: PartyEnv): MenuScreen {
       const state = env.state();
       for (let row = 0; row < s.rows; row++) {
         const creature = state.party[s.scroll + row];
-        if (creature) drawRowGauge(frame, panel, panel.listTop + row * LINE_HEIGHT, env.card(creature));
+        if (!creature) continue;
+        const y = panel.listTop + row * LINE_HEIGHT;
+        drawRowGauge(frame, panel, y, env.card(creature));
+        // A species with a sprite of its own shows it left of the swatch, at what the player knows of the species; one without shows none, as before.
+        const picture = creatureSprite(state.map, creature.species, 'front', ROW_SPRITE);
+        if (picture) drawSprite(frame, picture, rowPictureAt(panel), y, state.knowledge[creature.species]?.value ?? 1, env.card(creature).hue ?? 0);
       }
     },
   });

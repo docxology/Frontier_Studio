@@ -148,7 +148,7 @@ A view is `(state, frame, options?) => void`, where a frame is a width, a height
 
 - **Input** (`src/input`). `bindings` holds the key table for each control scheme (top-down, and chase with first person) and the pure lookup from held keys to axes; `keyboard`, `gamepad`, `pointer` (mouse look while the pointer is locked) and `touch` read their devices and `merge` combines them into one intent. `interface` defines seven interface actions (up, down, left, right, accept, back, menu) that every device can make, and `routeUi` sends them to whichever of the battle screen, the pause menu or the dialogue box is open.
 - **Interface** (`src/ui`). `dialogue` and `speech` type text into a box, splitting a long page; `menu` is a stack of screens with a cursor, and `screens/` holds the pause menu, party, bag and index; `battle` is the battle screen as a presentation state machine that plays a `battle-turn` event's events back one at a time, and `battle-session` is the glue a page uses; `strings` holds the engine's own words in English and Spanish and looks up a project's translated text by key. Text is translated when it is about to be shown, never in the simulation, so recordings and digests are the same in every language ([PROJECT_FORMAT.md](PROJECT_FORMAT.md), "Text in more than one language").
-- **Sound** (`src/audio`). `score` holds cues and music as data and expands them to scheduled notes; `mapping` says which event makes which cue; `reveal` maps the exploration under the player to filter cutoff, voice count and shimmer ([REVEAL.md](REVEAL.md), "Sound"); `engine` plays them on a Web Audio context passed in as a parameter; `hookup` creates the engine on the first key or pointer input, since browsers hold sound until a gesture; `check` renders a cue offline and measures it.
+- **Sound** (`src/audio`). `score` holds cues and music as data and expands them to scheduled notes; `mapping` says which event makes which cue; `reveal` maps the exploration under the player to filter cutoff, voice count and shimmer ([REVEAL.md](REVEAL.md), "Sound"); `engine` plays them on a Web Audio context passed in as a parameter; `hookup` creates the engine on the first key or pointer input, since browsers hold sound until a gesture; `check` renders a cue offline and measures it; `render` renders a tune to samples and a WAV file with no audio context, for checking music in Node and without speakers.
 - **Saved games** (`src/runtime/storage.ts`). Four slots per project (`auto`, `1`, `2`, `3`) in browser storage, an autosave every `AUTOSAVE_SECONDS` of play and when the page is hidden, export and import of a slot as text. A save that cannot be read is never overwritten or removed on its own.
 - **Settings** (`src/settings/store.ts`, a layer of its own so that the studio page and the exported player can both use it). One store of key bindings, reduced motion, high contrast, stage marks, volume, mute, language and the comfort values. They are presentation only: none enters the state, a save or the digest, except that the turn speed scales the turn in the intent before the step, so a recording made at another speed stores the scaled turns (`scaleTurn` in `src/render/comfort.ts`).
 
@@ -166,11 +166,12 @@ The studio is a shell around one open project. `src/app/main.ts` picks the game 
 | Playtest | `playtest` | `src/studio/playtest/` | nothing: it runs the open project |
 | Maps | `map` | `src/studio/map/` | map files: tiles, collision, regions, encounter zones, the start |
 | Regions and reveal | `palette` | `src/studio/reveal/` | regions (name, hue, colour order, mist tint, sky) and the reveal tuning |
-| Creatures | `creatures` | `src/studio/creatures/` | species |
+| Creatures | `creatures` | `src/studio/creatures/` | species, and the sprite each is drawn with (the atlas cells of its front and back) |
 | Moves | `moves` | `src/studio/moves/` | moves and their effects |
 | Dialogue and events | `story` | `src/studio/story/` | flags, tasks, events and entity scripts |
 | Encounters | `encounters` | `src/studio/encounters/` | encounter tables |
 | Art | `art` | `src/studio/art/` | tile art and its provenance records |
+| Sound | `sound` | `src/studio/sound/` | the music of each region, in the project or in a map file |
 | Export | `export` | `src/studio/export/` | nothing: it writes the open game's saved folder out through the studio's local server |
 
 Every workshop with a model keeps its edits in a headless `model.ts` and its page in `index.ts`, so tests drive every edit in Node.

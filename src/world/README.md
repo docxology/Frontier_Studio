@@ -9,7 +9,7 @@ The world as data and pure queries: tiles, maps, regions, the exploration field,
 | `map.ts` | `WorldMap` (tiles, regions, spawn, optional collision, encounter zones, entities, warps, heights and levels), `Region`, `Sky`, and `inBounds`, `kindAt`, `solidAt`, `regionAt`. |
 | `tiles.ts` | `TileKind`, the built-in kinds `TILES` and `DEFAULT_TILESET_ID`. |
 | `authored.ts` | Turns the plain arrays a map file decodes to into a `WorldMap` and back (`worldFromMap`, `mapFromWorld`); it knows nothing of files. |
-| `art.ts` | Binds a decoded atlas image to the tile kinds of a map (`bindArt`), with sprites for things; it only binds and validates, `render/atlas.ts` samples. |
+| `art.ts` | Binds a decoded atlas image to the tile kinds of a map (`bindArt`), with sprites for things, and `bindCreatureArt` for the sprites species name (`creatureArt`); it only binds and validates, `render/atlas.ts` samples. |
 | `regions.ts` | Soft region borders: a continuous position gets a hue that slides toward the neighbouring region's hue across `BLEND_TILES` tiles. |
 | `exploration.ts` | `ExplorationField`, one value in [0, 1] per tile (the only input the reveal reads), `observe`, `observeSight`, `bloom`, `coverage`. |
 | `sight.ts` | Symmetric shadow casting: `visibleTiles`, the tiles seen from a tile, and `eyeVisibleTiles`, the wider set an eye anywhere in the tile could see, which first person draws from; the last result is cached on the field. |

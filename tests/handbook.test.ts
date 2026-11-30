@@ -31,7 +31,7 @@ import { kindAt } from '../src/world/map.ts';
 const ROOT = new URL('../', import.meta.url).pathname;
 const HANDBOOK = join(ROOT, 'docs', 'handbook');
 const TEMPLATE = skeletonDir('first-route');
-const PAGES = ['README.md', 'tutorial.md', 'playtest.md', 'maps.md', 'regions.md', 'creatures.md', 'moves.md', 'story.md', 'encounters.md', 'art.md', 'export.md', 'settings.md', 'designing-for-the-reveal.md', 'starter-game.md'];
+const PAGES = ['README.md', 'tutorial.md', 'playtest.md', 'maps.md', 'regions.md', 'creatures.md', 'moves.md', 'story.md', 'encounters.md', 'art.md', 'sound.md', 'export.md', 'settings.md', 'designing-for-the-reveal.md', 'starter-game.md'];
 const read = (...parts: string[]): string => readFileSync(join(...parts), 'utf8');
 const page = (name: string): string => read(HANDBOOK, name);
 const temp = (): string => mkdtempSync(join(tmpdir(), 'frontier-handbook-'));
@@ -280,7 +280,7 @@ test('the handbook has every page it promises, and the top-level README and its 
 });
 
 test('every live workshop has a handbook page headed with the title the studio shows', () => {
-  const pages: Record<string, string> = { playtest: 'playtest.md', map: 'maps.md', palette: 'regions.md', creatures: 'creatures.md', moves: 'moves.md', story: 'story.md', encounters: 'encounters.md', art: 'art.md', export: 'export.md' };
+  const pages: Record<string, string> = { playtest: 'playtest.md', map: 'maps.md', palette: 'regions.md', creatures: 'creatures.md', moves: 'moves.md', story: 'story.md', encounters: 'encounters.md', art: 'art.md', sound: 'sound.md', export: 'export.md' };
   // Every workshop that runs has a page: a new live workshop fails here until it gets one.
   assert.deepEqual(WORKSHOPS.filter(w => w.status === 'live').map(w => w.id).sort(), Object.keys(pages).sort());
   for (const [id, file] of Object.entries(pages)) {

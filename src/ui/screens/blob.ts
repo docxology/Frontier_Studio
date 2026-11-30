@@ -1,11 +1,13 @@
-// A placeholder picture of a species, until creatures have drawn art. It is NOT art:
-// it is a deterministic blob made from the species id, so each species has a stable
-// shape of its own and the gray-to-colour ramp of the reveal has something to act on.
-// Draw it with `drawSprite` and the species' knowledge value.
+// The picture of a species the screens draw. A species with a sprite of its own (`species[].sprite`, cut from the atlas by
+// src/render/creature.ts) is drawn from that; any other gets a placeholder. The placeholder is NOT art: it is a deterministic
+// blob made from the species id, so each species has a stable shape of its own and the gray-to-colour ramp of the reveal has
+// something to act on. Draw either with `drawSprite` and the species' knowledge value.
 
 import { hslToRgb } from '../../core/color.ts';
 import { createRng } from '../../core/rng.ts';
+import { creatureSprite, type CreatureSide } from '../../render/creature.ts';
 import { createSprite, type Sprite } from '../../render/sprite.ts';
+import type { GameState } from '../../sim/state.ts';
 
 const seedOf = (id: string): number => {
   let h = 2166136261;
@@ -47,4 +49,13 @@ export function placeholderBlob(id: string, hue: number | null, size: number): S
     }
   }
   return sprite;
+}
+
+/**
+ * What a screen draws for a species: its own picture from the atlas, `size` pixels square, when the open game gave it a sprite, else
+ * the placeholder blob. `known` false (the species has not been met) takes colour out of either, so no hue shows before it should.
+ * `frame` counts from 0 and wraps over the sprite's frames; a screen picks it from its own clock, never from the state.
+ */
+export function speciesPicture(map: GameState['map'], id: string, hue: number | null, size: number, known: boolean, side: CreatureSide = 'front', frame = 0): Sprite {
+  return creatureSprite(map, id, side, size, frame, known) ?? placeholderBlob(id, known ? hue : null, size);
 }

@@ -16,6 +16,7 @@ Frames and everything drawn into them: the three views (top-down, chase and firs
 | `sample.ts` | Smooth exploration between tile centres, so mist, saturation and hue fade across an edge instead of stepping, and the parameters for a sampled value found by index. |
 | `camera.ts` | The top-down camera, clamped to the map and centred on a small one, and `fitFrame`, the whole-pixel window scale. |
 | `figures.ts` | The player and the things on the map drawn from the atlas's sprites with a facing and a walk frame (`drawFiguresTopDown`); `figureSprite` and `walkFrame` also pick the sprite the chase view draws for the player. |
+| `creature.ts` | A species' own picture, cut from the atlas sprite its `sprite` field names (`creatureSprite`: front is the south cells, back the north cells) and scaled to the size a screen asks for; `scaleSprite` and `grayOut`. A species with no sprite has none here, and the screen keeps its placeholder. |
 | `entities.ts` | Plain markers for things: `drawEntitiesTopDown`, which `figures.ts` uses for a thing whose sprite the atlas does not supply, and `drawEntitiesFirstPerson`, a flat board on the ground. |
 | `billboard.ts` | The ground views: each entity as a board on the ground, drawn far to near and clipped against the wall depths and the depth of the low strips, revealed as the ground under it is (region palette, blended detail). |
 | `atmosphere.ts` | What fills the ground views where there is no wall: the distance haze, the region's sky, the ceiling over a roofed tile. |

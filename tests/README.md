@@ -9,6 +9,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `art-folder.test.ts` | Art in a project folder: the files a project needs, opening them, what Save writes, a round trip. |
 | `art.test.ts` | The art workshop's model: cell-limited pixel operations, palettes, atlases, the reveal preview. |
 | `atlas.test.ts` | Drawn tile art: PNG reading and writing, auto-tiling, the sampler, the starter tileset. |
+| `audio-render.test.ts` | Music rendered to samples and a WAV file without a Web Audio context: the pitch and level of a voice, the notes where the score puts them, the voices and low-pass the reveal asks for at an exploration value, the shimmer, the same bytes every time, clipping counted. |
 | `audio.reveal.test.ts` | Sound never falls as exploration rises; the ends of the sound ramp. |
 | `audio.test.ts` | Notes and cues expand to scheduled notes; the engine on a fake context (mute, region cross-fade, rate limits); offline cue measurement; the hookup. |
 | `battle-items.test.ts` | Bag items as a battle action: the rule, the resolver, spending the item, the recording code, the Bag entry. |
@@ -29,6 +30,8 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `composing.test.ts` | `docs/COMPOSING.md`: every runnable example is run, the supported surface listed there is what `src/engine/index.ts` exports, and the files its extension points name exist. |
 | `coverage.test.ts` | `tools/coverage.mjs`: the feature list follows the story definitions and the schema, each detector finds what it names in a game folder, and the command prints one game, every game and JSON. |
 | `creature.test.ts` | The creature fields of the project format, derived stats, experience and levelling, variation from the seed. |
+| `creature-art.test.ts` | The Creatures workshop's sprite slot: the atlas sprites, choosing one for a species, starting one (room, four cells, the sprite, its first pixels, the provenance note) as one undo step, drawing it with the Art workshop's pencil, and that a creature drawn here is the picture in the index, the party list, a battle and the three views. |
+| `creature-sprites.test.ts` | A species' own sprite: the field and its check, the binding to every map, the picture cut from the atlas at each size, and the index, the party list and the battle (in all three views) drawing it while a species without one still draws its placeholder. |
 | `creatures.test.ts` | The Creatures workshop's model and placeholder picture. |
 | `determinism.test.ts` | The step's own sine, cosine, arctangent and length stay within their stated error; a gate check that no file under `src/core`, `src/sim`, `src/world` or `src/rules` calls a transcendental `Math` function; every game's whole-game recordings replay to their stored digests with the engine's built-in maths swapped for slightly wrong ones. |
 | `deeds.test.ts` | Deeds: a beacon, a capture and a task through the one path that raises exploration. |
@@ -112,6 +115,7 @@ The test suite, run by `npm test` (`node --test "tests/*.test.ts"`) and as one c
 | `site.test.ts` | The public site: the output folder's refusals, a one-game build (static, relative, deterministic, with the licence, a picture and the back link), the landing page listing every game, the check finding each kind of fault, and the publishing commands. |
 | `starter.test.ts` | What the starter is made of: the files on disk are what `games/starter/build/build.mjs` writes, the hand-made core is kept, every place can be walked to. |
 | `storage.test.ts` | Saved games in storage: slots, autosave, export and import, migration, every failure. |
+| `sound-workshop.test.ts` | The Sound workshop's model and page: regions and their music in the project and in map files, every edit one undoable command the music validator has accepted, notes as text, what is heard at an exploration value, the cues, the check without speakers, and the page driven in a stand-in page. |
 | `story-graph.test.ts` | S-21: the story as a graph: every flag, task and event of each shipped game once with an edge for each place it is set or read, what the doctor finds marked, and the drawing driven through the stand-in page (a box is a button, choosing it opens its editor). |
 | `story-workshop.test.ts` | The Dialogue and events workshop's model, cross-references and step forms, and the map of a task, a deed step and a beacon condition. |
 | `strings.test.ts` | Languages: keys, tables, stale and missing keys, interface words, accented letters, a Spanish game. |

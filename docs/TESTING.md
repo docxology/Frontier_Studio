@@ -36,10 +36,10 @@ entries.
 | The reveal | `reveal`, `reveal-order`, `reveal-project`, `knowledge`, `detail`, `mist`, `metal`, `moments`, `regions`, `access`, `field`, `sight`, `deeds`, `world` |
 | The views and what they draw | `views`, `parity`, `render-fast`, `golden`, `bench`, `camera`, `chase`, `triple-view`, `transition`, `billboard`, `figures`, `atlas`, `heights`, `hud`, `worldmap`, `comfort`, `text`, `menu`, `single-writer` |
 | The simulation | `walk`, `interact`, `entities`, `events`, `script`, `script-maps`, `rest`, `warps`, `map`, `map-model`, `generators`, `replay`, `recording-state`, `determinism`, `save`, `storage` |
-| Creatures and battles | `creature`, `party`, `growth`, `growth-play`, `battle`, `battles`, `battle-items`, `battle-screen`, `battle3d`, `capture`, `opponent`, `challengers`, `encounters` |
+| Creatures and battles | `creature`, `creature-art`, `creature-sprites`, `party`, `growth`, `growth-play`, `battle`, `battles`, `battle-items`, `battle-screen`, `battle3d`, `capture`, `opponent`, `challengers`, `encounters` |
 | Input | `input`, `interface-input`, `touch`, `settings`, `player-settings` |
 | The exported player | `player-page`, `player-saves`, `player-screens`, `player-hints`, `player-access` |
-| Sound | `audio`, `audio.reveal`, `region-music` |
+| Sound | `audio`, `audio.reveal`, `audio-render`, `region-music`, `sound-workshop` |
 | Languages | `strings`, `interface-strings`, `completions` |
 | The studio | `studio`, `app-games`, `commands`, `problems`, `meetable`, `map-workshop`, `map-view`, `creatures`, `moves-workshop`, `story-workshop`, `encounters-workshop`, `reveal-workshop`, `art`, `art-folder`, `project-folder`, `playtest-tools`, `playtest-story`, `diagnostics`, `export-workshop`, `studio-api`, `new-game-wizard`, `doctor`, `story-graph`, `guide` |
 | Projects and the format | `project`, `new-game`, `handbook`, `manuscripts` |

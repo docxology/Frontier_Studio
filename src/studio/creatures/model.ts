@@ -28,6 +28,8 @@ export interface RosterEntry {
   /** The experience weight, or the default when the project leaves it out. */
   readonly yieldWeight: number;
   readonly hasYield: boolean;
+  /** The atlas sprite that draws the species, or null for the generated placeholder. */
+  readonly sprite: string | null;
 }
 
 const statOf = (stats: unknown, key: StatName): number => (isObject(stats) && typeof stats[key] === 'number' ? (stats[key] as number) : 1);
@@ -50,6 +52,7 @@ export function readRoster(value: unknown): RosterEntry[] {
       learnset,
       yieldWeight: typeof s.yield === 'number' ? s.yield : DEFAULT_YIELD,
       hasYield: typeof s.yield === 'number',
+      sprite: typeof s.sprite === 'string' ? s.sprite : null,
     };
   });
 }
