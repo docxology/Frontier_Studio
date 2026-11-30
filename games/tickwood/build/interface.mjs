@@ -163,6 +163,8 @@ export const INTERFACE_FR = {
   'action.strafeRight': 'Pas à droite',
   'action.turnLeft': 'Tourner à gauche',
   'action.turnRight': 'Tourner à droite',
+  'action.lookUp': 'Regarder en haut',
+  'action.lookDown': 'Regarder en bas',
   'save.title': 'Sauvegarde',
   'save.now': 'Sauvegarder maintenant',
   'save.nowDetail': 'Garde la partie dans ce navigateur',

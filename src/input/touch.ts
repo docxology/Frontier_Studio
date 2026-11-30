@@ -4,7 +4,7 @@
 //
 // From above: the left half is a floating directional pad centred where the thumb landed.
 // On the ground (chase and first person alike): the left half is the move stick (forward/back, strafe), the right half is
-// look (drag to turn), and pushing the stick to its edge sprints. A button steps through the views: top-down, chase, first person, top-down; held for half a second it opens one
+// look (drag sideways to turn, up and down to look up and down), and pushing the stick to its edge sprints. A button steps through the views: top-down, chase, first person, top-down; held for half a second it opens one
 // button for each view, so any of them is one gesture away.
 // Three more buttons, OK, Back and Menu, make the interface actions (src/input/interface.ts) that drive
 // battles, dialogue and the pause menu; the same stick gives the four directions there.
@@ -37,6 +37,8 @@ export interface TouchPoint {
   y: number;
   /** Where the finger was when the look turn was last read. */
   prevX: number;
+  /** The same for the look up and down. */
+  prevY: number;
 }
 
 export interface TouchOptions {
@@ -73,11 +75,13 @@ export function touchIntent(touches: readonly TouchPoint[], view: ViewMode, opti
     sprint = walksOnGround(view) && Math.min(m, 1) >= options.sprintAt;
   }
   let look = 0;
+  let pitch = 0;
   if (walksOnGround(view)) {
-    for (const t of touches) if (t.zone === 'look') look += (t.x - t.prevX) * options.lookSensitivity;
+    for (const t of touches) if (t.zone === 'look') { look += (t.x - t.prevX) * options.lookSensitivity; pitch -= (t.y - t.prevY) * options.lookSensitivity; } // dragged up looks up, as the mouse moved up does
     look = Math.max(-MAX_LOOK, Math.min(MAX_LOOK, look));
+    pitch = Math.max(-MAX_LOOK, Math.min(MAX_LOOK, pitch));
   }
-  return { ...IDLE, axisX: axisX + 0, axisY: axisY + 0, look, sprint };
+  return { ...IDLE, axisX: axisX + 0, axisY: axisY + 0, look, ...(pitch === 0 ? {} : { pitch: pitch + 0 }), sprint };
 }
 
 export interface TouchState {
@@ -130,7 +134,7 @@ export function createTouchState(options: TouchOptions = TOUCH_DEFAULTS): TouchS
       const zone = zoneAt(x, width);
       // One finger per zone; a second finger in a zone that is already held is ignored.
       for (const t of touches.values()) if (t.zone === zone) return;
-      touches.set(id, { id, zone, startX: x, startY: y, x, y, prevX: x });
+      touches.set(id, { id, zone, startX: x, startY: y, x, y, prevX: x, prevY: y });
     },
     move(id, x, y) {
       const t = touches.get(id);
@@ -187,7 +191,7 @@ export function createTouchState(options: TouchOptions = TOUCH_DEFAULTS): TouchS
     },
     read(view) {
       const intent = touchIntent([...touches.values()], view, options);
-      for (const t of touches.values()) t.prevX = t.x;
+      for (const t of touches.values()) { t.prevX = t.x; t.prevY = t.y; }
       const out = { ...intent, ...(toggle ? { toggleView: true } : {}), ...(wanted === null ? {} : { setView: wanted }) };
       toggle = false;
       wanted = null;

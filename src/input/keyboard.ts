@@ -2,10 +2,13 @@
 
 import type { Intent, ViewMode } from '../sim/state.ts';
 import { VIEW_ORDER } from '../sim/view.ts';
-import { axesFor, interactIn, DEFAULT_BINDINGS, type Bindings } from './bindings.ts';
+import { axesFor, interactIn, pitchFor, DEFAULT_BINDINGS, type Bindings } from './bindings.ts';
 
 /** The keys that choose a view directly, in the order of the registry: 1 for the first view, 2 for the next, and so on up to 9 (the number row and the keypad). Read when used, so a view registered later has its key. */
 export const viewKeys = (): Readonly<Record<string, ViewMode>> => Object.fromEntries(VIEW_ORDER.slice(0, 9).flatMap((view, n) => [[`Digit${n + 1}`, view], [`Numpad${n + 1}`, view]]));
+
+/** Radians of pitch one step of a held look key adds (the same as a fully pushed pad stick; the step runs at 60 a second). */
+export const KEY_PITCH_STEP = 0.02;
 
 export interface Keyboard {
   /** The intent for the next simulation step. A requested view switch is reported once. */
@@ -29,7 +32,7 @@ export function createKeyboard(target: Window, bindings: () => Bindings = () => 
     if (e.code === 'KeyV' && !e.repeat) toggle = true;
     const choice = viewKeys()[e.code];
     if (choice !== undefined && !e.repeat) wanted = choice;
-    if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+    if (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'PageUp' || e.code === 'PageDown') e.preventDefault(); // the arrows and the page keys would scroll the page
     if (!e.repeat) pressed.add(e.code);
     down.add(e.code);
     tapped.add(e.code);
@@ -52,7 +55,8 @@ export function createKeyboard(target: Window, bindings: () => Bindings = () => 
       wanted = null;
       const keys = new Set([...down, ...tapped]);
       const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
-      const intent: Intent = { ...axesFor(keys, view, bindings()), toggleView, ...(setView === null ? {} : { setView }), sprint, interact: interactIn(pressed, view, bindings()) };
+      const pitch = pitchFor(keys, view, bindings()) * KEY_PITCH_STEP;
+      const intent: Intent = { ...axesFor(keys, view, bindings()), ...(pitch === 0 ? {} : { pitch }), toggleView, ...(setView === null ? {} : { setView }), sprint, interact: interactIn(pressed, view, bindings()) };
       tapped.clear();
       pressed.clear();
       return intent;
