@@ -361,7 +361,7 @@ test('chase uses the first-person keys: one table steers both, saved bindings st
   assert.deepEqual(parsed.bindings, DEFAULT_BINDINGS);
   for (const key of ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'KeyV']) assert.ok(RESERVED_KEYS.includes(key), key);
   assert.match(rebind(DEFAULT_BINDINGS, 'firstperson', 'forward', 'Digit2').note ?? '', /reserved/);
-  assert.equal(ACTIONS.firstperson.length, 7);
+  assert.equal(ACTIONS.firstperson.length, 9);
 });
 
 test('the pad turns and the touch stick looks and sprints in chase as in first person', () => {

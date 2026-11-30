@@ -6,12 +6,17 @@ import { test } from 'node:test';
 import { comfortViewOptions, pitchShift, scaleTurn } from '../src/render/comfort.ts';
 import { drawFirstPerson } from '../src/render/firstperson.ts';
 import { createFrame, type Frame } from '../src/render/frame.ts';
-import { mergeIntents } from '../src/input/merge.ts';
+import { MAX_LOOK, mergeIntents } from '../src/input/merge.ts';
 import { PAD_PITCH_STEP, createGamepad } from '../src/input/gamepad.ts';
+import { ACTIONS, DEFAULT_BINDINGS, parseBindings, pitchFor, rebind } from '../src/input/bindings.ts';
+import { createKeysScreen, createKeyCapture } from '../src/player/keys-screen.ts';
+import { t } from '../src/ui/strings.ts';
+import { KEY_PITCH_STEP, createKeyboard } from '../src/input/keyboard.ts';
+import { TOUCH_DEFAULTS, createTouchState } from '../src/input/touch.ts';
 import { createPointerLook } from '../src/input/pointer.ts';
-import { digest, record } from '../src/sim/replay.ts';
+import { digest, record, replay } from '../src/sim/replay.ts';
 import { loadGame, saveGame } from '../src/sim/save.ts';
-import { IDLE, PITCH_LIMIT, type GameState } from '../src/sim/state.ts';
+import { IDLE, PITCH_LIMIT, type GameState, type Intent } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
 import { fixtureState } from './support/project.ts';
 import { bootFromDisk, readProject } from './support/project.ts';
@@ -171,4 +176,169 @@ test('the mouse moving up, the right stick pushed up and the turn speed scale pi
   assert.equal(mergeIntents({ ...IDLE, pitch: 0.01 }, { ...IDLE, pitch: 0.02 }).pitch, 0.03);
   assert.equal('pitch' in mergeIntents(IDLE, IDLE), false);
   assert.equal(scaleTurn({ ...IDLE, pitch: 0.1 }, { turnSpeed: 2 }).pitch, 0.2);
+});
+
+// P-12: looking up and down from a touch drag and from two keys.
+
+/** A finger dragged on the right half of a 400-wide surface: down, then each move read as its own step. */
+function dragLook(view: 'firstperson' | 'topdown', ys: readonly number[]): number[] {
+  const s = createTouchState();
+  s.down(1, 300, 200, 400);
+  const out: number[] = [];
+  for (const y of ys) {
+    s.move(1, 300, y);
+    out.push(s.read(view).pitch ?? 0);
+  }
+  return out;
+}
+
+test('a touch drag up and down on the look half of the screen looks up and down, and from above does nothing', () => {
+  const [up] = dragLook('firstperson', [150]);
+  assert.ok(Math.abs(up! - 50 * TOUCH_DEFAULTS.lookSensitivity) < 1e-12, 'dragged up by 50 pixels looks up by that many look units');
+  const [down] = dragLook('firstperson', [260]);
+  assert.ok(down! < 0, 'dragged down looks down');
+  assert.deepEqual(dragLook('firstperson', [150, 150]), [up, 0], 'a drag is consumed as it is read: holding still adds nothing');
+  assert.deepEqual(dragLook('topdown', [150]), [0], 'from above there is no looking up');
+  const huge = dragLook('firstperson', [-1e9]);
+  assert.equal(huge[0], MAX_LOOK, 'one read never exceeds the largest look');
+  // The move half of the screen never looks.
+  const s = createTouchState();
+  s.down(1, 100, 200, 400);
+  s.move(1, 100, 100);
+  assert.equal(s.read('firstperson').pitch, undefined);
+  // A drag steps the stored pitch up to the limit and no further, as the other devices do.
+  const state = lookingAtTree();
+  const t = createTouchState();
+  t.down(1, 300, 400, 400);
+  for (let y = 380; y > 0; y -= 20) {
+    t.move(1, 300, y);
+    step(state, mergeIntents(IDLE, t.read('firstperson')), DT);
+  }
+  assert.equal(state.player.pitch, PITCH_LIMIT);
+});
+
+test('two bindable keys tilt the view, and a held key keeps tilting one step at a time', () => {
+  assert.deepEqual(ACTIONS.firstperson.map(a => a.id).slice(-3), ['lookUp', 'lookDown', 'interact'], 'the key list names them');
+  assert.ok((DEFAULT_BINDINGS.firstperson.lookUp ?? []).length > 0 && (DEFAULT_BINDINGS.firstperson.lookDown ?? []).length > 0);
+  const [upKey] = DEFAULT_BINDINGS.firstperson.lookUp!;
+  const [downKey] = DEFAULT_BINDINGS.firstperson.lookDown!;
+  assert.ok(pitchFor(new Set([upKey!]), 'firstperson') > 0);
+  assert.ok(pitchFor(new Set([downKey!]), 'firstperson') < 0);
+  assert.equal(pitchFor(new Set([upKey!, downKey!]), 'firstperson'), 0, 'both at once cancel');
+  assert.equal(pitchFor(new Set([upKey!]), 'topdown'), 0, 'from above neither key means anything');
+  assert.equal(pitchFor(new Set(), 'chase'), 0);
+  const moved = rebind(DEFAULT_BINDINGS, 'firstperson', 'lookUp', 'KeyU').bindings;
+  assert.ok(pitchFor(new Set(['KeyU']), 'firstperson', moved) > 0, 'rebinding moves the key');
+  assert.equal(pitchFor(new Set([upKey!]), 'firstperson', moved), 0);
+  // Bindings saved before these keys existed parse without a note and take the usual keys.
+  const old = JSON.parse(JSON.stringify(DEFAULT_BINDINGS));
+  delete old.firstperson.lookUp;
+  delete old.firstperson.lookDown;
+  const parsed = parseBindings(old);
+  assert.deepEqual(parsed.notes, []);
+  assert.deepEqual(parsed.bindings, DEFAULT_BINDINGS);
+  // Through the keyboard reader: a tap shorter than one step counts once, a held key every step, and the limits hold.
+  const { keyboard, down, up } = standInKeyboard();
+  assert.equal(keyboard.read('firstperson').pitch, undefined, 'nothing held, nothing added');
+  down(upKey!);
+  up(upKey!);
+  assert.equal(keyboard.read('firstperson').pitch, KEY_PITCH_STEP, 'a tap counts for one step');
+  assert.equal(keyboard.read('firstperson').pitch, undefined);
+  const state = lookingAtTree();
+  down(upKey!);
+  for (let i = 0; i < 60; i++) step(state, keyboard.read('firstperson'), DT);
+  assert.equal(state.player.pitch, PITCH_LIMIT, 'held, it stops at the limit');
+  up(upKey!);
+  down(downKey!);
+  for (let i = 0; i < 120; i++) step(state, keyboard.read('firstperson'), DT);
+  assert.equal(state.player.pitch, -PITCH_LIMIT);
+  up(downKey!);
+  assert.equal(keyboard.read('topdown').pitch, undefined);
+});
+
+/** A keyboard over a stand-in window, as tests/triple-view.test.ts builds one. */
+function standInKeyboard() {
+  const listeners = new Map<string, (e: unknown) => void>();
+  (globalThis as unknown as { HTMLInputElement?: unknown }).HTMLInputElement ??= class {};
+  (globalThis as unknown as { HTMLTextAreaElement?: unknown }).HTMLTextAreaElement ??= class {};
+  const prevented: string[] = [];
+  const window = { addEventListener: (t: string, l: (e: unknown) => void) => void listeners.set(t, l), removeEventListener: () => undefined };
+  return {
+    keyboard: createKeyboard(window as unknown as Window),
+    prevented,
+    down: (code: string) => listeners.get('keydown')!({ code, repeat: false, target: null, preventDefault: () => prevented.push(code) }),
+    up: (code: string) => listeners.get('keyup')!({ code }),
+  };
+}
+
+test('a recording made while looking with the keys and a drag is the recording made without, and replays to the same digest', () => {
+  const disk = readProject();
+  const project = disk.stored as Project;
+  const { keyboard, down, up } = standInKeyboard();
+  const touch = createTouchState();
+  touch.down(1, 300, 400, 400);
+  const live = bootFromDisk().state; // stepped with the looking intents directly, to see that they really tilt the view
+  const run = (look: boolean) => {
+    const booted = bootFromDisk();
+    const recorder = record(project, booted.state);
+    let pitched = 0;
+    for (let i = 0; i < 90; i++) {
+      let intent: Intent = { ...IDLE, setView: i === 0 ? 'firstperson' : undefined, axisY: i < 60 ? -1 : 0 };
+      if (look) {
+        if (i % 30 === 0) down('KeyR'); // R tilts up, then C tilts down
+        if (i % 30 === 10) { up('KeyR'); down('KeyC'); }
+        if (i % 30 === 20) up('KeyC');
+        touch.move(1, 300, 400 - (i % 30) * 6);
+        intent = mergeIntents(intent, keyboard.read('firstperson'), touch.read('firstperson'));
+        if (intent.pitch !== undefined) pitched++;
+        step(live, intent, DT);
+      }
+      recorder.step(intent);
+    }
+    return { recording: recorder.stop(), state: booted.state, pitched };
+  };
+  const without = run(false);
+  const withLook = run(true);
+  assert.ok(withLook.pitched > 60, 'the keys and the drag asked for pitch on most steps');
+  assert.notEqual(live.player.pitch, undefined, 'stepped directly, the same intents tilted the view');
+  assert.ok(withLook.state.player.y !== bootFromDisk().state.player.y || withLook.state.player.x !== bootFromDisk().state.player.x, 'and the player walked while it looked');
+  assert.equal(JSON.stringify(withLook.recording.runs), JSON.stringify(without.recording.runs), 'the recording holds no look');
+  assert.equal(withLook.recording.digest, without.recording.digest);
+  assert.equal(digest(live), withLook.recording.digest, 'live stepping with pitch reaches the digest of the recording');
+  assert.equal(replay(project, withLook.recording, disk.maps).digest, withLook.recording.digest, 'it replays to its own digest');
+});
+
+test('the look keys can be bound in the exported player and in the studio, and are not taken from a key a saved table already uses', () => {
+  let bindings = DEFAULT_BINDINGS;
+  const capture = createKeyCapture();
+  const screen = createKeysScreen({ bindings: () => bindings, rebind: (scheme, action, code) => { bindings = rebind(bindings, scheme, action, code).bindings; }, reset: () => { bindings = DEFAULT_BINDINGS; }, capture });
+  const row = (id: string) => screen.items.find(i => i.label.startsWith(`${t(`action.${id}`)}:`) && i.label !== `${t('action.up')}:`)!;
+  for (const id of ['lookUp', 'lookDown']) assert.ok(row(id), `the key list has a row for ${id}`);
+  assert.match(row('lookUp').label, /^Look up: R \/ Page Up$/);
+  row('lookUp').onConfirm();
+  assert.equal(capture.take('KeyU', screen), true, 'the next key is taken for the binding');
+  assert.deepEqual(bindings.firstperson.lookUp, ['KeyU']);
+  assert.match(row('lookUp').label, /^Look up: U$/);
+  assert.ok(pitchFor(new Set(['KeyU']), 'firstperson', bindings) > 0);
+  assert.ok(ACTIONS.firstperson.some(a => a.id === 'lookDown'), 'the studio drawer lists ACTIONS, so it lists both');
+  for (const id of ['lookUp', 'lookDown']) assert.ok(t(`action.${id}`) !== `action.${id}`, 'a word for it');
+  // A table saved before the keys existed, in which the player had bound R to something else, keeps what it has.
+  const saved = JSON.parse(JSON.stringify(DEFAULT_BINDINGS));
+  delete saved.firstperson.lookUp;
+  delete saved.firstperson.lookDown;
+  saved.firstperson.forward = ['KeyR', 'KeyW'];
+  saved.firstperson.interact = ['PageDown'];
+  const parsed = parseBindings(saved);
+  assert.deepEqual(parsed.notes, []);
+  assert.deepEqual(parsed.bindings.firstperson.forward, ['KeyR', 'KeyW']);
+  assert.deepEqual(parsed.bindings.firstperson.interact, ['PageDown']);
+  assert.deepEqual(parsed.bindings.firstperson.lookUp, ['PageUp']);
+  assert.deepEqual(parsed.bindings.firstperson.lookDown, ['KeyC']);
+});
+
+test('the page keys do not scroll the page while they look', () => {
+  const { down, prevented } = standInKeyboard();
+  down('PageUp');
+  down('KeyR');
+  assert.deepEqual(prevented, ['PageUp']);
 });

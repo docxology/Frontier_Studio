@@ -11,9 +11,9 @@ Two lists, **Top-down keys** and **Chase and first person keys**, one row per ac
 | Steering | Used in | Actions |
 |---|---|---|
 | Top-down | the top-down view | Walk north, Walk south, Walk west, Walk east, Interact |
-| Chase and first person | the chase view, first person | Walk forward, Walk back, Strafe left, Strafe right, Turn left, Turn right, Interact |
+| Chase and first person | the chase view, first person | Walk forward, Walk back, Strafe left, Strafe right, Turn left, Turn right, Look up, Look down, Interact |
 
-The defaults are `DEFAULT_BINDINGS` in `src/input/bindings.ts`: W, A, S, D and the arrow keys from above; W and S (and Up and Down) to walk, A and D to strafe, the Left and Right arrows or Q and E to turn in the chase view and first person; F to interact in both.
+The defaults are `DEFAULT_BINDINGS` in `src/input/bindings.ts`: W, A, S, D and the arrow keys from above; W and S (and Up and Down) to walk, A and D to strafe, the Left and Right arrows or Q and E to turn in the chase view and first person, R or Page Up to look up and C or Page Down to look down (first person only; the chase view has its own tilt); F to interact in both. Keys saved before the two look keys existed take these without a note.
 
 To change a key, click the action's button. It reads **Press a key (Esc to cancel)**; press the key you want. The new key replaces all of that action's keys. A line at the top of the drawer reports what happened:
 
@@ -34,7 +34,7 @@ Some keys are fixed:
 | Enter, Space or E | Confirm in a menu or a battle, and turn the page of a dialogue box. |
 | Escape or Backspace | Go back in a menu or a battle. |
 
-A gamepad and touch controls work without any setting and cannot be remapped. On a standard-mapping pad the left stick and the d-pad walk, the right stick's horizontal axis turns in the chase view and first person, pressing the left stick or the left bumper sprints, the top face button steps through the views, A confirms or interacts, B goes back and Start opens the pause menu. The touch controls are a floating pad on the left half of the picture, a look area on the right half in the chase view and first person (pushing the pad to its edge sprints), a button that steps through the views, and the buttons **OK**, **Back** and **Menu**. Their code is `src/input/gamepad.ts`, `src/input/touch.ts` and `src/input/interface.ts`.
+A gamepad and touch controls work without any setting and cannot be remapped. On a standard-mapping pad the left stick and the d-pad walk, the right stick's horizontal axis turns in the chase view and first person and its vertical axis looks up and down in first person, pressing the left stick or the left bumper sprints, the top face button steps through the views, A confirms or interacts, B goes back and Start opens the pause menu. The touch controls are a floating pad on the left half of the picture, a look area on the right half in the chase view and first person (dragged sideways it turns, dragged up and down it looks up and down in first person; pushing the pad to its edge sprints), a button that steps through the views, and the buttons **OK**, **Back** and **Menu**. Their code is `src/input/gamepad.ts`, `src/input/touch.ts` and `src/input/interface.ts`.
 
 ## Language
 

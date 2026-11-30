@@ -317,6 +317,7 @@ export function controls() {
     { what: 'Walk forward and back, on the ground', groups: keyGroups('firstperson', ['forward', 'back']) },
     { what: 'Step left and right, on the ground', groups: keyGroups('firstperson', ['strafeLeft', 'strafeRight']) },
     { what: 'Turn left and right, on the ground', groups: keyGroups('firstperson', ['turnLeft', 'turnRight']) },
+    { what: 'Look up and down, on the ground', groups: keyGroups('firstperson', ['lookUp', 'lookDown']) },
     { what: 'Look around, on the ground (click the picture first; Esc lets go)', groups: [['Mouse']] },
     { what: 'Run', groups: [['Shift']] },
     { what: 'Interact', groups: keyGroups('topdown', ['interact']) },
@@ -453,7 +454,7 @@ ${c.rows.map(row).join('\n')}
 </div>
 <div>
 <h3 class="sub">Touch</h3>
-<p class="note">On a phone or tablet the controls appear by themselves. Drag on the left half of the screen to walk. On the ground, drag on the right half to look around, and push the stick to its edge to run. The buttons: ${c.touchButtons.map(b => `<strong>${esc(b)}</strong>`).join(', ')} and <strong>Switch view</strong>. <strong>Menu</strong> pauses the game. A tap on <strong>Switch view</strong> steps to the next view; hold it for ${c.touch.holdSeconds} seconds to open ${c.touch.views.length} buttons, ${c.touch.views.map(v => `<strong>${esc(v)}</strong>`).join(', ')}, then slide onto one and lift, or tap one.</p>
+<p class="note">On a phone or tablet the controls appear by themselves. Drag on the left half of the screen to walk. On the ground, drag on the right half to look around (sideways turns, up and down looks up and down), and push the stick to its edge to run. The buttons: ${c.touchButtons.map(b => `<strong>${esc(b)}</strong>`).join(', ')} and <strong>Switch view</strong>. <strong>Menu</strong> pauses the game. A tap on <strong>Switch view</strong> steps to the next view; hold it for ${c.touch.holdSeconds} seconds to open ${c.touch.views.length} buttons, ${c.touch.views.map(v => `<strong>${esc(v)}</strong>`).join(', ')}, then slide onto one and lift, or tap one.</p>
 <h3 class="sub">Gamepad</h3>
 <p class="note">Plug in or pair a standard gamepad: the left stick or the directional pad walks, the right stick turns on the ground, <strong>${esc(c.pad.accept)}</strong> interacts and confirms, <strong>${esc(c.pad.back)}</strong> goes back, <strong>${esc(c.pad.menu)}</strong> pauses, <strong>${esc(c.pad.switchView)}</strong> switches view, and ${c.pad.run.map(b => `<strong>${esc(b)}</strong>`).join(' or ')} runs (L3 is a click of the left stick). To choose a view directly, hold <strong>${esc(c.pad.switchView)}</strong> and press ${c.pad.choose.map(x => `<strong>${esc(x.button)}</strong> for ${esc(x.view)}`).join(', ')}.</p>
 </div>
