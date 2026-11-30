@@ -85,8 +85,8 @@ that turns a press into a walk to the next tile center lives in the simulation, 
 press toward a direction the player is not facing only turns, until {{TURN_DELAY}} seconds of holding it start the walk.
 The player walks at {{WALK_SPEED}} tiles per second, {{SPRINT_FACTOR}} times that when sprinting, with a body of radius
 {{BODY_RADIUS}} tiles; on the ground, in the chase and first-person views, the turn rate is {{TURN_SPEED}} radians per second and each axis is tried on its own
-so walls are slid along. A solid tile, a blocking entity or a climb is refused, and a step down of at most
-{{HEIGHT_MAX_DROP}} levels is allowed.
+so walls are slid along. A solid tile or a blocking entity is refused; a step up of at most {{HEIGHT_MAX_RISE}} level and a step
+down of at most {{HEIGHT_MAX_DROP}} levels are allowed, and a higher climb is refused.
 
 **Target and events.** What the player points at is one function of the state, the nearest interactable thing along the
 facing within {{INTERACT_REACH}} tiles, or, when nothing is faced, an item that does not block on the player's own tile, so the interaction, reticle and prompt cannot disagree. Events are facts the
