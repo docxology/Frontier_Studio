@@ -28,7 +28,9 @@ import { createFrame } from '../src/render/frame.ts';
 import { drawTopDown } from '../src/render/topdown.ts';
 import { ACTIONS, DEFAULT_BINDINGS } from '../src/input/bindings.ts';
 import { VIEW_KEYS } from '../src/input/keyboard.ts';
-import { TOUCH_UI_BUTTONS } from '../src/input/touch.ts';
+import { LONG_PRESS_SECONDS, TOUCH_UI_BUTTONS, TOUCH_VIEW_CHOICES } from '../src/input/touch.ts';
+import { PAD, PAD_NAMES, PAD_VIEW_CHOICE } from '../src/input/gamepad.ts';
+import { PAD_UI } from '../src/input/interface.ts';
 import { MENU_KEYS, MENU_OPEN_KEYS } from '../src/ui/menu.ts';
 import { VIEW_ORDER } from '../src/sim/state.ts';
 
@@ -258,7 +260,15 @@ export function controls() {
     { what: 'Confirm, in a battle or a text box', groups: codesOf('confirm').map(code => [keyLabel(code)]) },
     { what: 'Go back, in a battle', groups: codesOf('cancel').map(code => [keyLabel(code)]) },
   ];
-  return { rows, touchButtons: TOUCH_UI_BUTTONS.map(b => b.label) };
+  // The pad and touch sentences are made from the same tables the input layer reads, so they change when the game's controls do.
+  const padName = index => PAD_NAMES[index];
+  const touch = { buttons: TOUCH_UI_BUTTONS.map(b => b.label), holdSeconds: LONG_PRESS_SECONDS, views: TOUCH_VIEW_CHOICES.map(c => c.label) };
+  const pad = {
+    accept: padName(PAD_UI.accept), back: padName(PAD_UI.back), menu: padName(PAD_UI.menu), switchView: padName(PAD.toggle),
+    run: PAD.sprint.map(padName),
+    choose: Object.entries(PAD_VIEW_CHOICE).map(([index, view]) => ({ button: padName(Number(index)), view: VIEW_WORDS[view] })),
+  };
+  return { rows, touchButtons: touch.buttons, touch, pad };
 }
 
 // ---- Pages ---------------------------------------------------------------------------------------------------------
@@ -376,9 +386,9 @@ ${c.rows.map(row).join('\n')}
 </div>
 <div>
 <h3 class="sub">Touch</h3>
-<p class="note">On a phone or tablet the controls appear by themselves. Drag on the left half of the screen to walk. On the ground, drag on the right half to look around, and push the stick to its edge to run. The buttons: ${c.touchButtons.map(b => `<strong>${esc(b)}</strong>`).join(', ')} and <strong>Switch view</strong>. <strong>Menu</strong> pauses the game.</p>
+<p class="note">On a phone or tablet the controls appear by themselves. Drag on the left half of the screen to walk. On the ground, drag on the right half to look around, and push the stick to its edge to run. The buttons: ${c.touchButtons.map(b => `<strong>${esc(b)}</strong>`).join(', ')} and <strong>Switch view</strong>. <strong>Menu</strong> pauses the game. A tap on <strong>Switch view</strong> steps to the next view; hold it for ${c.touch.holdSeconds} seconds to open ${c.touch.views.length} buttons, ${c.touch.views.map(v => `<strong>${esc(v)}</strong>`).join(', ')}, then slide onto one and lift, or tap one.</p>
 <h3 class="sub">Gamepad</h3>
-<p class="note">Plug in or pair a standard gamepad: the left stick or the directional pad walks, the right stick turns on the ground, <strong>A</strong> interacts and confirms, <strong>B</strong> goes back, <strong>Start</strong> pauses, <strong>Y</strong> switches view, and the left bumper or a click of the left stick runs.</p>
+<p class="note">Plug in or pair a standard gamepad: the left stick or the directional pad walks, the right stick turns on the ground, <strong>${esc(c.pad.accept)}</strong> interacts and confirms, <strong>${esc(c.pad.back)}</strong> goes back, <strong>${esc(c.pad.menu)}</strong> pauses, <strong>${esc(c.pad.switchView)}</strong> switches view, and ${c.pad.run.map(b => `<strong>${esc(b)}</strong>`).join(' or ')} runs (L3 is a click of the left stick). To choose a view directly, hold <strong>${esc(c.pad.switchView)}</strong> and press ${c.pad.choose.map(x => `<strong>${esc(x.button)}</strong> for ${esc(x.view)}`).join(', ')}.</p>
 </div>
 </div>`;
 }

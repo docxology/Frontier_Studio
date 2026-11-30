@@ -6,7 +6,7 @@ The one settings store that both pages use: the studio page (`app`) and the expo
 
 | File | What it holds |
 |------|---------------|
-| `store.ts` | `createSettingsStore`: key bindings, reduced motion, high contrast, stage marks, volume and mute, language, the view a new game starts in, and the comfort values (field of view, turn speed, head bob, fixed horizon). Where the record is kept is a parameter: `STORAGE_KEY` is the studio's, one record for every game it opens; `playerSettingsKey(projectId)` is an exported game's, one record for each game. |
+| `store.ts` | `createSettingsStore`: key bindings, reduced motion, high contrast, stage marks, volume and mute, language, the view a new game starts in, the comfort values (field of view, turn speed, head bob, fixed horizon), the prompt and the ground display, and which of the first minute's hints were shown. Where the record is kept is a parameter: `STORAGE_KEY` is the studio's, one record for every game it opens; `playerSettingsKey(projectId)` is an exported game's, one record for each game. |
 
 ## Before you change it
 

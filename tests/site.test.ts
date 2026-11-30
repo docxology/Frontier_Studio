@@ -183,6 +183,18 @@ describe('the landing page', () => {
     assert.deepEqual(c.touchButtons, ['OK', 'Back', 'Menu']);
   });
 
+  it('describes the pad and touch ways of choosing a view from the input tables, and the page says them', () => {
+    const c = controls();
+    assert.deepEqual(c.pad.choose, [{ button: 'LB', view: 'top-down' }, { button: 'RB', view: 'chase' }, { button: 'RT', view: 'first person' }]);
+    assert.equal(c.pad.switchView, 'Y');
+    assert.deepEqual(c.pad.run, ['L3', 'LB'], 'the page glosses L3 as a click of the left stick');
+    assert.deepEqual(c.touch.views, ['Top-down', 'Chase', 'First person']);
+    assert.equal(c.touch.holdSeconds, 0.5);
+    const html: string = landingPage([], { repo: null });
+    assert.match(html, /hold <strong>Y<\/strong> and press <strong>LB<\/strong> for top-down, <strong>RB<\/strong> for chase, <strong>RT<\/strong> for first person/);
+    assert.match(html, /hold it for 0\.5 seconds to open 3 buttons, <strong>Top-down<\/strong>, <strong>Chase<\/strong>, <strong>First person<\/strong>/);
+  });
+
   it('carries the first paragraph of a README without the sentences that point elsewhere', () => {
     const md = '# Title\n\n[badge]\n\nA small game about [tides](docs/x.md) and `salt`. It has **three** maps. Everything is below. This page says how to run it. See games/other/ for more.\n\nSecond.';
     assert.equal(firstParagraph('# Only a title'), null);

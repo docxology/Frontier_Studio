@@ -30,7 +30,7 @@ The workshops that edit a project, and what they share: the store that holds the
 | `playtest/panel.ts` | The Tools panel: overlays, click tools, time scale, second view, recording, Story (flags) and Battle. |
 | `playtest/tools.ts` | The tools as pure functions: carry a game across an edit, teleport, paint exploration, light beacons, set a flag, start a test battle, check a recording. |
 | `playtest/overlays.ts` | Overlays drawn over a finished top-down frame (collision, regions, exploration, sight, entities, encounters); never part of the game. |
-| `playtest/pause-env.ts` | Gives the pause menu's party, bag and index screens the rules and the open project. |
+| `playtest/pause-env.ts` | Gives the pause menu's party, bag and index screens the rules and the open project: binds the words to `runtime/pause-env.ts`, which the exported player uses too. |
 | `playtest/fit.ts`, `playtest/guard.ts` | Whole-pixel canvas size for the stage; one tick of the loop that stops it once on an error instead of every frame. |
 
 ## Before you change it

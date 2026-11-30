@@ -4,11 +4,12 @@
 //
 // From above: the left half is a floating directional pad centred where the thumb landed.
 // On the ground (chase and first person alike): the left half is the move stick (forward/back, strafe), the right half is
-// look (drag to turn), and pushing the stick to its edge sprints. A button steps through the views: top-down, chase, first person, top-down.
+// look (drag to turn), and pushing the stick to its edge sprints. A button steps through the views: top-down, chase, first person, top-down; held for half a second it opens one
+// button for each view, so any of them is one gesture away.
 // Three more buttons, OK, Back and Menu, make the interface actions (src/input/interface.ts) that drive
 // battles, dialogue and the pause menu; the same stick gives the four directions there.
 
-import { IDLE, walksOnGround, type Intent, type ViewMode } from '../sim/state.ts';
+import { IDLE, VIEW_ORDER, walksOnGround, type Intent, type ViewMode } from '../sim/state.ts';
 import { MAX_LOOK, applyStickDeadZone } from './merge.ts';
 import { NO_DIRECTIONS, NO_UI, UI_ACTIONS, createUiPulses, stickDirections, type UiAction, type UiHeld } from './interface.ts';
 
@@ -18,6 +19,9 @@ export const TOUCH_UI_BUTTONS: readonly { readonly action: UiAction; readonly la
   { action: 'back', label: 'Back' },
   { action: 'menu', label: 'Menu' },
 ];
+
+/** The Switch view button: a tap steps to the next view; held this many seconds it opens one button for each view (`VIEW_ORDER`), and a finger that slides onto one and lifts, or a tap on one, goes straight to that view. */
+export const LONG_PRESS_SECONDS = 0.5;
 
 export type TouchZone = 'move' | 'look';
 
@@ -82,6 +86,20 @@ export interface TouchState {
   up(id: number): void;
   /** The view button was tapped; the next read carries one toggleView. */
   tapToggle(): void;
+  /** The Switch view button went down: a hold of `LONG_PRESS_SECONDS` (counted by `readUi`) opens the three choices. */
+  viewDown(): void;
+  /** The button was let go. A short press is a tap (one toggleView); after the choices opened, a finger resting on one chooses it and the choices close, otherwise they stay open for a tap. */
+  viewUp(): void;
+  /** The finger holding the button is over this choice now, or over none (null). */
+  viewOver(view: ViewMode | null): void;
+  /** A tap on a choice: the next read carries `setView`, and the choices close. */
+  chooseView(view: ViewMode): void;
+  /** Close the choices without choosing. */
+  closeChoices(): void;
+  /** True while the three choices are showing. */
+  readonly choosing: boolean;
+  /** The choice under the holding finger, for drawing. */
+  readonly over: ViewMode | null;
   /** An interface button went down or up (a tap shorter than one read still counts once). */
   pressUi(action: UiAction): void;
   releaseUi(action: UiAction): void;
@@ -96,6 +114,11 @@ export interface TouchState {
 export function createTouchState(options: TouchOptions = TOUCH_DEFAULTS): TouchState {
   const touches = new Map<number, TouchPoint>();
   let toggle = false;
+  let wanted: ViewMode | null = null;
+  let pressing = false;
+  let heldFor = 0;
+  let open = false;
+  let over: ViewMode | null = null;
   const down = new Set<UiAction>();
   const tapped = new Set<UiAction>();
   const pulses = createUiPulses();
@@ -114,9 +137,46 @@ export function createTouchState(options: TouchOptions = TOUCH_DEFAULTS): TouchS
     },
     up(id) { touches.delete(id); },
     tapToggle() { toggle = true; },
+    get choosing() { return open; },
+    get over() { return over; },
+    viewDown() {
+      pressing = true;
+      heldFor = 0;
+      over = null;
+    },
+    viewUp() {
+      if (!pressing) return;
+      pressing = false;
+      if (!open) {
+        if (heldFor < LONG_PRESS_SECONDS) toggle = true;
+        return;
+      }
+      if (over !== null) {
+        wanted = over;
+        open = false;
+      }
+      over = null;
+    },
+    viewOver(view) { if (open && pressing) over = view; },
+    chooseView(view) {
+      if (!VIEW_ORDER.includes(view)) throw new RangeError(`'${view}' is not a view.`);
+      wanted = view;
+      open = false;
+      pressing = false; // a second finger chose while the first still held: the hold is over, or the choices would open again
+      over = null;
+    },
+    closeChoices() {
+      open = false;
+      pressing = false;
+      over = null;
+    },
     pressUi(action) { down.add(action); tapped.add(action); },
     releaseUi(action) { down.delete(action); },
     readUi(dt) {
+      if (pressing && !open) {
+        heldFor += dt;
+        if (heldFor >= LONG_PRESS_SECONDS) open = true;
+      }
       const stick = touchIntent([...touches.values()], 'topdown', options);
       leaning = stickDirections(stick.axisX, stick.axisY, leaning);
       const level: Record<UiAction, boolean> = { ...NO_UI, ...leaning };
@@ -127,17 +187,27 @@ export function createTouchState(options: TouchOptions = TOUCH_DEFAULTS): TouchS
     read(view) {
       const intent = touchIntent([...touches.values()], view, options);
       for (const t of touches.values()) t.prevX = t.x;
-      const out = toggle ? { ...intent, toggleView: true } : intent;
+      const out = { ...intent, ...(toggle ? { toggleView: true } : {}), ...(wanted === null ? {} : { setView: wanted }) };
       toggle = false;
+      wanted = null;
       return out;
     },
   };
 }
 
+/** What the Switch view button's choices say, one for each view in `VIEW_ORDER`. The page may put its own words on them (`TouchControls.label`). */
+export const TOUCH_VIEW_CHOICES: readonly { readonly view: ViewMode; readonly label: string }[] = [
+  { view: 'topdown', label: 'Top-down' },
+  { view: 'chase', label: 'Chase' },
+  { view: 'firstperson', label: 'First person' },
+];
+
 export interface TouchControls {
   read(view: ViewMode): Intent;
   /** The interface actions for one step; see `TouchState.readUi`. */
   readUi(dt: number): UiHeld;
+  /** Put words on the Switch view button and its three choices (`view` in `VIEW_ORDER`); they are English until this is called. */
+  label(words: { readonly switchView: string; readonly views: Readonly<Record<ViewMode, string>> }): void;
   /** Show the controls now, for a page that knows it runs on a touch screen; otherwise they appear with the first touch. */
   show(): void;
   dispose(): void;
@@ -166,6 +236,33 @@ export function createTouchControls(surface: HTMLElement, mount: HTMLElement, op
   button.type = 'button';
   button.textContent = 'Switch view';
   overlay.append(ring, knob, button);
+  // The three choices a long press opens are made the first time they are needed, so a game that never uses them carries no extra buttons.
+  let choices: { view: ViewMode; b: HTMLButtonElement }[] | null = null;
+  const words: Record<ViewMode, string> = Object.fromEntries(TOUCH_VIEW_CHOICES.map(c => [c.view, c.label])) as Record<ViewMode, string>;
+  const makeChoices = () => {
+    choices = TOUCH_VIEW_CHOICES.map(({ view }, i) => {
+      const b = node('button', `touch-view touch-view-${view}`);
+      b.type = 'button';
+      b.textContent = words[view];
+      b.hidden = true;
+      b.style.cssText = `position:absolute;right:96px;bottom:${24 + i * 64}px;min-width:112px;min-height:56px;padding:8px 14px;border-radius:28px;pointer-events:auto;touch-action:none;`;
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        state.chooseView(view);
+        syncChoices();
+      });
+      overlay.append(b);
+      return { view, b };
+    });
+  };
+  const syncChoices = () => {
+    if (state.choosing && choices === null) makeChoices();
+    if (choices === null) return;
+    for (const c of choices) {
+      c.b.hidden = !state.choosing;
+      c.b.style.outline = state.over === c.view ? '3px solid #f3d58a' : '';
+    }
+  };
   // The interface buttons are styled here, so the page's stylesheet needs no change.
   const uiButtons = TOUCH_UI_BUTTONS.map(({ action, label }, i) => {
     const b = node('button', `touch-ui touch-${action}`);
@@ -220,7 +317,25 @@ export function createTouchControls(surface: HTMLElement, mount: HTMLElement, op
   // A button that can be seen answers whatever presses it: a finger, a pen, or a mouse on a touch-screen laptop.
   const onButton = (e: PointerEvent) => {
     e.preventDefault();
-    state.tapToggle();
+    button.setPointerCapture(e.pointerId); // a mouse or a pen keeps the press too, so its release and its slide reach the button
+    state.viewDown();
+  };
+  const onButtonMove = (e: PointerEvent) => {
+    // The finger that holds the button keeps this pointer, so what it is over is found by position.
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const hit = choices?.find(c => c.b === under);
+    state.viewOver(hit?.view ?? null);
+    syncChoices();
+  };
+  const onButtonUp = () => {
+    state.viewUp();
+    syncChoices();
+  };
+  const onSurfaceDown = () => {
+    if (state.choosing) {
+      state.closeChoices(); // a touch anywhere else closes the choices
+      syncChoices();
+    }
   };
   const uiDown = (action: UiAction) => (e: PointerEvent) => {
     e.preventDefault();
@@ -235,14 +350,27 @@ export function createTouchControls(surface: HTMLElement, mount: HTMLElement, op
     h.b.addEventListener('pointerup', h.up);
     h.b.addEventListener('pointercancel', h.up);
   }
+  surface.addEventListener('pointerdown', onSurfaceDown);
   surface.addEventListener('pointerdown', onDown);
   surface.addEventListener('pointermove', onMove);
   surface.addEventListener('pointerup', onEnd);
   surface.addEventListener('pointercancel', onEnd);
   button.addEventListener('pointerdown', onButton);
+  button.addEventListener('pointermove', onButtonMove);
+  button.addEventListener('pointerup', onButtonUp);
+  button.addEventListener('pointercancel', onButtonUp);
   return {
     read: view => state.read(view),
-    readUi: dt => state.readUi(dt),
+    readUi: dt => {
+      const held = state.readUi(dt);
+      syncChoices();
+      return held;
+    },
+    label(next) {
+      button.textContent = next.switchView;
+      Object.assign(words, next.views);
+      for (const c of choices ?? []) c.b.textContent = words[c.view];
+    },
     show() { overlay.hidden = false; },
     dispose() {
       surface.removeEventListener('pointerdown', onDown);
@@ -250,6 +378,10 @@ export function createTouchControls(surface: HTMLElement, mount: HTMLElement, op
       surface.removeEventListener('pointerup', onEnd);
       surface.removeEventListener('pointercancel', onEnd);
       button.removeEventListener('pointerdown', onButton);
+      button.removeEventListener('pointermove', onButtonMove);
+      button.removeEventListener('pointerup', onButtonUp);
+      button.removeEventListener('pointercancel', onButtonUp);
+      surface.removeEventListener('pointerdown', onSurfaceDown);
       for (const h of uiHandlers) {
         h.b.removeEventListener('pointerdown', h.down);
         h.b.removeEventListener('pointerup', h.up);

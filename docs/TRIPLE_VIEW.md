@@ -27,10 +27,10 @@ The switch moves one step along the order and, from first person, goes back out 
 | Device | One step along the order | Direct choice |
 |---|---|---|
 | Keyboard | `V` | `1` top-down, `2` chase, `3` first person (the number row and the keypad) |
-| Gamepad | the toggle button (`PAD.toggle` in `src/input/gamepad.ts`) | none |
-| Touch | the on-screen Switch view button | none |
+| Gamepad | the toggle button (`PAD.toggle` in `src/input/gamepad.ts`), when it is let go | the toggle button held with a button of `PAD_VIEW_CHOICE`: the left bumper for top-down, the right bumper for chase, the right trigger for first person |
+| Touch | the on-screen Switch view button, tapped | the same button held for `LONG_PRESS_SECONDS` (`src/input/touch.ts`) opens a button for each view; slide onto one and lift, or tap one |
 | Console in the Playtest | `__frontier.toggle()` | `__frontier.setView('chase')` (also `'topdown'`, `'firstperson'`; any other name throws a sentence) |
-| Exported player | `V`, the pad's toggle button and the Switch view button | the number keys; `?view=chase` in the address starts there |
+| Exported player | `V`, the pad's toggle button and the Switch view button | the number keys, the pad's chord and touch's long press above; `?view=chase` in the address starts there |
 
 `V`, `Escape` and the digits `1`, `2`, `3` (and the keypad digits) are reserved (`RESERVED_KEYS` in `src/input/bindings.ts`): they cannot be bound to an action. `parseBindings` replaces a saved binding that used one with the action's default and says so in a note.
 

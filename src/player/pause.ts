@@ -25,8 +25,12 @@ export interface PauseController {
   rebuild(): void;
 }
 
-/** `build` makes the root screen; `canOpen` says whether the game may be paused now (not in a battle or a box). */
-export function createPauseController(build: () => MenuScreen, canOpen: () => boolean = () => true): PauseController {
+/**
+ * `build` makes the root screen; `canOpen` says whether the game may be paused now (not in a battle or a box).
+ * `intercept` is offered each key that goes down while the menu is open, before the menu: true means it was taken
+ * for something else (the keys screen waiting for a new key), so the menu does not act on it.
+ */
+export function createPauseController(build: () => MenuScreen, canOpen: () => boolean = () => true, intercept: (code: string) => boolean = () => false): PauseController {
   let menu: MenuStack | null = null;
   const held = new Set<string>();
   // Keys that went down since the last step, even if they are up again by now: a tap shorter than a frame still counts once.
@@ -55,6 +59,7 @@ export function createPauseController(build: () => MenuScreen, canOpen: () => bo
         return false;
       }
       if (menu !== null) {
+        if (intercept(code)) return true;
         if (MENU_KEYS[code] === undefined) return false;
         held.add(code);
         tapped.add(code);

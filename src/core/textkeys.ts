@@ -64,7 +64,7 @@ export const speakerKey = (key: string): string | null => (isText(key) ? null : 
  * `tasks`, `events`, `maps` or `world`, so the two never meet. A project's string table may hold keys of
  * both kinds: the interface ones override the built-in words of that language, key by key.
  */
-export const INTERFACE_NAMESPACES: readonly string[] = ['common', 'view', 'pause', 'party', 'stat', 'index', 'level', 'verb', 'battle', 'playtest', 'rest', 'settings', 'growth', 'player'];
+export const INTERFACE_NAMESPACES: readonly string[] = ['common', 'view', 'pause', 'party', 'stat', 'index', 'level', 'verb', 'battle', 'playtest', 'rest', 'settings', 'growth', 'player', 'keys', 'action', 'save', 'hint', 'touch', 'live'];
 
 /** True when `key` is in a namespace of the engine's interface text (whether or not the interface has that exact key). */
 export function isInterfaceKey(key: string): boolean {

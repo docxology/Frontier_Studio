@@ -62,6 +62,16 @@ export interface PlayerPageOptions {
   /** Whether the primary pointer is coarse, as a phone's is. */
   readonly coarse?: boolean;
   readonly query?: string;
+  /** The browser's storage, kept by the caller so a second page opened later sees what the first stored (closing and reopening the page). Default: a new, empty one. */
+  readonly storage?: Map<string, string>;
+  /** The languages the browser offers, in order. Default `['en-US']`. */
+  readonly languages?: readonly string[];
+}
+
+/** A gamepad as the browser reports it: axes and buttons. */
+export interface StandInPad {
+  readonly axes: readonly number[];
+  readonly buttons: readonly { readonly pressed: boolean }[];
 }
 
 export interface PlayerPage {
@@ -71,6 +81,18 @@ export interface PlayerPage {
   readonly start: FakeElement;
   readonly credits: FakeElement;
   readonly failure: FakeElement;
+  /** The "New game" button of the start card. */
+  readonly newGame: FakeElement;
+  /** The page's root element (`<html>`): its `lang` and `data-contrast` attributes are what a reader and the stylesheet see. */
+  readonly root: FakeElement;
+  /** The page's live text region, for a screen reader: what the game said, as text. */
+  readonly live: FakeElement;
+  /** What the live region says, one entry per message, oldest first. */
+  liveLines(): string[];
+  /** The browser's storage: the keys and values the page wrote. */
+  readonly storage: Map<string, string>;
+  /** The pads the browser reports now (none at first). */
+  setPads(pads: readonly (StandInPad | null)[]): void;
   /** Every address the page asked `fetch` for, as the player wrote it. */
   readonly fetched: string[];
   /** Addresses that resolve outside the served folder or to another host, each with the reason. */
@@ -81,9 +103,13 @@ export interface PlayerPage {
   run(count: number, ms?: number): void;
   /** Send an event of `type` to the window (keydown, keyup, blur). */
   key(type: 'keydown' | 'keyup', code: string, extra?: Record<string, unknown>): void;
+  /** Send an event to the window that is not a key (pagehide, blur). */
+  window(type: string, extra?: Record<string, unknown>): void;
   /** Send an event to the document (visibilitychange). */
   document(type: string, extra?: Record<string, unknown>): void;
   setHidden(hidden: boolean): void;
+  /** What `document.elementFromPoint` answers from now on (the element under a sliding finger). */
+  setUnderFinger(element: FakeElement | null): void;
   /** The window's size and pixel ratio, changed as turning a phone would. */
   resize(width: number, height: number, pixelRatio?: number): void;
   /** Wait until the page has drawn something or shown a failure. */
@@ -110,6 +136,8 @@ export async function withPlayerPage<T>(options: PlayerPageOptions, body: (page:
   const escapes: string[] = [];
   const frames: ((now: number) => void)[] = [];
   let clock = 1000;
+  let under: FakeElement | null = null;
+  const hit = (_x: number, _y: number): FakeElement | null => under;
   const state = { width: options.width ?? 960, height: options.height ?? 640 };
   const windowListeners = new Map<string, Listener[]>();
   const documentListeners = new Map<string, Listener[]>();
@@ -126,6 +154,10 @@ export async function withPlayerPage<T>(options: PlayerPageOptions, body: (page:
   const pad = new FakeElement('div');
   const start = new FakeElement('button');
   const credits = new FakeElement('a');
+  const newGame = new FakeElement('button');
+  newGame.hidden = true;
+  const live = new FakeElement('div');
+  const root = new FakeElement('html');
   const failure = new FakeElement('pre');
   failure.hidden = true;
   const sizeStage = () => {
@@ -133,11 +165,14 @@ export async function withPlayerPage<T>(options: PlayerPageOptions, body: (page:
     stage.clientHeight = state.height;
   };
   sizeStage();
-  const byId: Record<string, FakeElement> = { view: canvas, stage, pad, start, credits, failure };
+  const byId: Record<string, FakeElement> = { view: canvas, stage, pad, start, credits, failure, newgame: newGame, live };
+  let pads: readonly (StandInPad | null)[] = [];
   const documentState = { hidden: false };
   const doc = {
     ...hub(documentListeners),
     getElementById: (id: string) => byId[id] ?? null,
+    documentElement: root,
+    elementFromPoint: (x: number, y: number) => hit(x, y),
     createElement: (tag: string) => new FakeElement(tag),
     get hidden() { return documentState.hidden; },
     pointerLockElement: null,
@@ -162,15 +197,15 @@ export async function withPlayerPage<T>(options: PlayerPageOptions, body: (page:
     return new Response(bytes as BodyInit, { status: 200 });
   };
 
-  const stored = new Map<string, string>();
+  const stored = options.storage ?? new Map<string, string>();
   define('window', globalThis);
   define('document', doc);
-  define('navigator', { getGamepads: () => [], languages: ['en-US'], maxTouchPoints: options.coarse ? 5 : 0 });
+  define('navigator', { getGamepads: () => pads, languages: options.languages ?? ['en-US'], maxTouchPoints: options.coarse ? 5 : 0 });
   define('location', { search: options.query ?? '', href: pageUrl.href });
   define('performance', { now: () => clock });
   define('fetch', fakeFetch);
   define('matchMedia', (query: string) => ({ matches: /pointer:\s*coarse/.test(query) ? options.coarse === true : false }));
-  define('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => { stored.set(k, v); } });
+  define('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => { stored.set(k, v); }, removeItem: (k: string) => { stored.delete(k); } });
   define('innerWidth', state.width);
   define('innerHeight', state.height);
   define('devicePixelRatio', options.pixelRatio ?? 1);
@@ -191,7 +226,11 @@ export async function withPlayerPage<T>(options: PlayerPageOptions, body: (page:
   define('removeEventListener', windowHub.removeEventListener);
 
   const page: PlayerPage = {
-    canvas, stage, pad, start, credits, failure, fetched, escapes, frames,
+    canvas, stage, pad, start, credits, failure, newGame, live, root, storage: stored, fetched, escapes, frames,
+    liveLines: () => live.children.map(c => (typeof c === 'string' ? c : c.textContent)),
+    setPads(next) { pads = next; },
+    setUnderFinger(element) { under = element; },
+    window: (type, extra = {}) => fire(windowListeners, type, extra),
     run(count, ms = 1000 / 60) {
       for (let i = 0; i < count; i++) {
         clock += ms;

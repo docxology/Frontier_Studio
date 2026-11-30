@@ -26,6 +26,12 @@ export interface Settings {
   readonly turnSpeed: number;
   readonly headBob: boolean;
   readonly fixedHorizon: boolean;
+  /** The interaction prompt ("F  Read") the exported player draws when something can be used; on unless turned off. */
+  readonly prompt: boolean;
+  /** The ground-view display the exported player draws: compass, corner map and the region's name (the held tool and reticle belong to the picture and are not switched off); on unless turned off. */
+  readonly groundDisplay: boolean;
+  /** The first-minute hints already shown (`HINTS` in src/ui/notices.ts), so each is shown once. Kept with the game's settings, so "show them again" is an empty list. */
+  readonly hintsSeen: readonly string[];
 }
 
 export interface KeyValueStorage {
@@ -88,6 +94,9 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
     turnSpeed: 1,
     headBob: false,
     fixedHorizon: false,
+    prompt: true,
+    groundDisplay: true,
+    hintsSeen: [],
   };
   settings = { ...settings, fixedHorizon: settings.reducedMotion };
 
@@ -122,7 +131,8 @@ export function createSettingsStore(openStorage: () => KeyValueStorage, prefers:
       const volume = patch.volume === undefined ? settings.volume : clamp01(patch.volume);
       const fov = patch.fov === undefined ? settings.fov : clampFov(patch.fov);
       const turnSpeed = patch.turnSpeed === undefined ? settings.turnSpeed : clampTurnSpeed(patch.turnSpeed);
-      settings = { ...settings, ...patch, volume, fov, turnSpeed };
+      const hintsSeen = patch.hintsSeen === undefined ? settings.hintsSeen : [...new Set(patch.hintsSeen)];
+      settings = { ...settings, ...patch, volume, fov, turnSpeed, hintsSeen };
       changed();
     },
     rebind(view, action, code) {
@@ -164,7 +174,7 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     return base;
   }
   const r = raw as Record<string, unknown>;
-  const flag = (name: 'reducedMotion' | 'highContrast' | 'stageCues' | 'muted' | 'headBob' | 'fixedHorizon', fallback: boolean): boolean => {
+  const flag = (name: 'reducedMotion' | 'highContrast' | 'stageCues' | 'muted' | 'headBob' | 'fixedHorizon' | 'prompt' | 'groundDisplay', fallback: boolean): boolean => {
     if (r[name] === undefined) return fallback;
     if (typeof r[name] === 'boolean') return r[name] as boolean;
     notes.push(`Saved '${name}' was not true or false; using the default.`);
@@ -193,6 +203,11 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     notes.push(`Saved '${name}' was not a number from ${lo} to ${hi}; using the default.`);
     return fallback;
   };
+  let hintsSeen = base.hintsSeen;
+  if (r.hintsSeen !== undefined) {
+    if (Array.isArray(r.hintsSeen) && r.hintsSeen.every(h => typeof h === 'string')) hintsSeen = [...new Set(r.hintsSeen as string[])];
+    else notes.push("Saved 'hintsSeen' was not a list of names; the hints will show again.");
+  }
   const parsed = parseBindings(r.bindings);
   notes.push(...parsed.notes);
   return {
@@ -208,5 +223,8 @@ function merge(base: Settings, text: string, notes: string[]): Settings {
     turnSpeed: ranged('turnSpeed', TURN_MIN, TURN_MAX, base.turnSpeed),
     headBob: flag('headBob', base.headBob),
     fixedHorizon: flag('fixedHorizon', base.fixedHorizon),
+    prompt: flag('prompt', base.prompt),
+    groundDisplay: flag('groundDisplay', base.groundDisplay),
+    hintsSeen,
   };
 }
