@@ -127,6 +127,7 @@ export function mountSettingsPanel(root: HTMLElement, store: SettingsStore, targ
     root.append(
       check('Reduce motion', () => s.reducedMotion, (v) => store.update({ reducedMotion: v })),
       check('High contrast', () => s.highContrast, (v) => store.update({ highContrast: v })),
+      check('Draw the top-down ground with WebGL2 (falls back to the CPU view, and says why in the pause menu)', () => s.gpuGround, (v) => store.update({ gpuGround: v })),
       check('Stage marks (a pattern for each stage, readable without colour)', () => s.stageCues, (v) => store.update({ stageCues: v })),
       volumeRow,
       check('Mute', () => s.muted, (v) => store.update({ muted: v })),

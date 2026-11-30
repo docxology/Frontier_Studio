@@ -64,7 +64,13 @@ export interface ViewSet {
   slot(name: string): ViewSlot;
 }
 
-export function createViewSet(sizes: FrameSizes = {}): ViewSet {
+/**
+ * A host may draw a view another way than the registered one (the opt-in GPU ground, src/gl/switch.ts): `draws` names the view and
+ * the function to draw it with. The registered drawing stays the default and the reference; nothing else in the slot changes.
+ */
+export type DrawOverrides = Readonly<Record<string, View>>;
+
+export function createViewSet(sizes: FrameSizes = {}, draws: DrawOverrides = {}): ViewSet {
   const made = new Map<string, ViewSlot>();
   return {
     slot(name) {
@@ -72,7 +78,7 @@ export function createViewSet(sizes: FrameSizes = {}): ViewSet {
       if (!s) {
         const facts = viewInfo(name);
         const size = sizes[name] ?? facts.size;
-        s = { ...drawingOf(name), facts, frame: createFrame(size.width, size.height) };
+        s = { ...drawingOf(name), draw: draws[name] ?? drawingOf(name).draw, facts, frame: createFrame(size.width, size.height) };
         made.set(name, s);
       }
       return s;

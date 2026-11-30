@@ -15,6 +15,8 @@ import { createTouchControls } from '../input/touch.ts';
 import { mergeIntents } from '../input/merge.ts';
 import { createPointerLook } from '../input/pointer.ts';
 import { installAudio } from '../audio/hookup.ts';
+import { createGroundSwitch } from '../gl/switch.ts';
+import { createGlTopDownFor } from '../gl/webgl.ts';
 import { createViewSet } from '../render/views.ts';
 import { createMomentsOverlay } from '../render/moments.ts';
 import { promptText } from '../render/prompt.ts';
@@ -46,7 +48,7 @@ import { createSpeaker } from '../ui/speech.ts';
 import { createPauseMenu } from '../ui/screens/pause.ts';
 import { getLanguage, localizeSpeech, onLanguage, setLanguage, setProjectStrings, t, tr, viewLabel } from '../ui/strings.ts';
 import { IDLE, type GameState, type ViewMode } from '../sim/state.ts';
-import { VIEW_ORDER, walksOnGround } from '../sim/view.ts';
+import { TOPDOWN, VIEW_ORDER, walksOnGround } from '../sim/view.ts';
 import { setLook } from '../ui/look.ts';
 import { isBusy } from '../sim/script.ts';
 import { step } from '../sim/step.ts';
@@ -97,11 +99,13 @@ async function main(): Promise<void> {
   const game: { readonly project: typeof project; state: GameState } = { project, state: booted.state };
   setProjectStrings(strings);
   setLook(project.presentation?.palette); // X-10: the game's own menu and dialogue colours, if it has them
-  const views = createViewSet(project.presentation?.frames); // the frame and drawing of each view, at the size the game sets or the view's own
 
   // This game's settings, kept in this browser under its own key, so two games on one origin do not share them.
   const settingsKey = playerSettingsKey(project.id);
   const settings = createSettingsStore(() => window.localStorage, query => window.matchMedia(query).matches, settingsKey);
+  // The frame and drawing of each view, at the size the game sets or the view's own. The top-down ground is the GPU's only when the player turned that on (R-08).
+  const ground = createGroundSwitch(() => settings.get().gpuGround, () => createGlTopDownFor(document.createElement('canvas')));
+  const views = createViewSet(project.presentation?.frames, { [TOPDOWN]: ground.view });
   // The language and the view to start in (src/player/language.ts): the address (`?lang=es`, `?view=chase`), else what was chosen in Settings.
   const address = new URLSearchParams(window.location.search);
   const start = chooseStart({ query: { lang: address.get('lang'), view: address.get('view') }, gameSettings: readStored(settingsKey), rememberedLanguage: readStored(PLAYER_LANGUAGE_KEY), studioSettings: readStored(SETTINGS_KEY), preferred: navigator.languages ?? [] }, project);
@@ -221,7 +225,7 @@ async function main(): Promise<void> {
   const capture = createKeyCapture();
   const keysScreen = () => createKeysScreen({ bindings: () => settings.get().bindings, rebind: (scheme, action, code) => settings.rebind(scheme, action, code), reset: () => settings.resetBindings(), capture });
   const pause = createPauseController(
-    () => createPauseMenu({ ...pauseEnv(project, () => game.state, tr), onlyReal: true, settings: playerSettingsEnv(settings, project, keysScreen, { state: () => game.state, act: action => applyMenuAction(game.state, action) }), save: saves }),
+    () => createPauseMenu({ ...pauseEnv(project, () => game.state, tr), onlyReal: true, settings: playerSettingsEnv(settings, project, keysScreen, { state: () => game.state, act: action => applyMenuAction(game.state, action) }, ground.status), save: saves }),
     () => !battle.active && !speaker.open,
     code => capture.take(code, pause.screen),
   );

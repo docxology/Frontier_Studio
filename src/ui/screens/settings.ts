@@ -27,6 +27,8 @@ export interface SettingsValues {
   /** The interaction prompt, and the ground-view display (compass, corner map, region name). */
   readonly prompt: boolean;
   readonly groundDisplay: boolean;
+  /** Draw the top-down ground with WebGL2 (off unless turned on; the CPU view is the fallback). */
+  readonly gpuGround: boolean;
   /** The hints already shown (`HINTS` in src/ui/notices.ts); an empty list shows them again. */
   readonly hintsSeen: readonly string[];
 }
@@ -48,6 +50,8 @@ export interface SettingsEnv {
   readonly difficulties?: () => readonly string[];
   readonly difficulty?: () => number;
   readonly chooseDifficulty?: (position: number) => void;
+  /** Why the ground the GPU was asked for is drawn by the CPU view right now, or null (the row says the reason in its detail). Absent on a page with no GPU view. */
+  readonly gpuStatus?: () => string | null;
   /** Why settings are not behaving normally (storage blocked, saved data damaged); shown above the rows when there is something to say. */
   readonly notes?: () => readonly string[];
   /** Builds the screen that lists the keys and changes them. Without it there is no Keys row (a page whose keys cannot be changed). */
@@ -76,7 +80,7 @@ export function createSettingsScreen(env: SettingsEnv): MenuScreen {
     onConfirm: () => { adjust(1); return STAY; },
     onAdjust: adjust,
   });
-  const toggle = (name: string, detail: string, key: 'reducedMotion' | 'stageCues' | 'muted' | 'headBob' | 'fixedHorizon' | 'highContrast' | 'prompt' | 'groundDisplay'): MenuItem =>
+  const toggle = (name: string, detail: string, key: 'reducedMotion' | 'stageCues' | 'muted' | 'headBob' | 'fixedHorizon' | 'highContrast' | 'prompt' | 'groundDisplay' | 'gpuGround'): MenuItem =>
     row(name, () => onOff(env.values()[key]), detail, () => env.change({ [key]: !env.values()[key] }));
   const cycle = <T,>(list: readonly T[], current: T, direction: -1 | 1): T => list[(list.indexOf(current) + direction + list.length) % list.length]!;
 
@@ -91,6 +95,12 @@ export function createSettingsScreen(env: SettingsEnv): MenuScreen {
     toggle('settings.contrast', 'settings.contrastDetail', 'highContrast'),
     toggle('settings.prompt', 'settings.promptDetail', 'prompt'),
     toggle('settings.display', 'settings.displayDetail', 'groundDisplay'),
+    { // the one row whose detail can be a reason: why the CPU view is drawing the ground the player asked the GPU for
+      get label() { return `${t('settings.gpu')}: ${onOff(env.values().gpuGround)}`; },
+      get detail() { const why = env.values().gpuGround ? env.gpuStatus?.() ?? null : null; return why === null ? t('settings.gpuDetail') : t('settings.gpuFallback', { reason: why }); },
+      onConfirm: () => { env.change({ gpuGround: !env.values().gpuGround }); return STAY; },
+      onAdjust: () => env.change({ gpuGround: !env.values().gpuGround }),
+    },
     { // confirm shows the hints again; left and right do nothing, so a stray press cannot
       get label() { return `${t('settings.hints')}: ${t('settings.hintsValue', { seen: HINTS.filter(h => env.values().hintsSeen.includes(h)).length, total: HINTS.length })}`; },
       get detail() { return t('settings.hintsDetail'); },

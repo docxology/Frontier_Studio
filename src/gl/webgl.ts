@@ -13,6 +13,8 @@ import { type GlTopDown, type GroundPainter, GlUnavailable, createGlTopDown } fr
 /** The part of a canvas this needs: a context of the kind WebGL2 gives, asked for with the attributes that keep pixels exact. */
 export interface GlCanvas {
   getContext(id: 'webgl2', attributes: Record<string, boolean>): WebGL2RenderingContext | null;
+  /** A real canvas has it: the page must cancel a lost context's default so the browser may restore it. A stand-in may leave it out. */
+  addEventListener?(type: 'webglcontextlost', listener: (event: { preventDefault(): void }) => void): void;
 }
 
 /** The context attributes: no antialiasing and no alpha blend with the page, so every pixel is the shader's own. */
@@ -29,32 +31,45 @@ const SAMPLERS = ['uField', 'uTile', 'uPatch', 'uAtlas'] as const;
 export function createWebGlPainter(gl: WebGL2RenderingContext): GroundPainter {
   const programs = new Map<string, Compiled>();
   const textures = new Map<string, WebGLTexture>();
+  const refused = new Map<string, GlUnavailable>(); // a tuning's shader the driver refused: said again each frame, never compiled again
+  let lost = false; // seen lost: whatever was made before is gone, so a restored context starts again
 
   const shader = (type: number, source: string, what: string): WebGLShader => {
     const s = gl.createShader(type);
     if (s === null) throw new GlUnavailable('WebGL2 gave no shader object.');
     gl.shaderSource(s, source);
     gl.compileShader(s);
-    if (gl.getShaderParameter(s, gl.COMPILE_STATUS) !== true) throw new Error(`The ${what} shader did not compile: ${gl.getShaderInfoLog(s) ?? '(no log)'}`);
+    if (gl.getShaderParameter(s, gl.COMPILE_STATUS) !== true) throw new GlUnavailable(`This GPU did not accept the ${what} shader: ${gl.getShaderInfoLog(s) ?? '(no log)'}`);
     return s;
   };
 
   const compiled = (tuning: RevealTuning): Compiled => {
     const key = JSON.stringify(tuning);
+    const no = refused.get(key);
+    if (no !== undefined) throw no;
     let c = programs.get(key);
     if (c === undefined) {
-      const program = gl.createProgram();
-      if (program === null) throw new GlUnavailable('WebGL2 gave no program object.');
-      gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX_SOURCE, 'vertex'));
-      gl.attachShader(program, shader(gl.FRAGMENT_SHADER, topDownFragment(tuning), 'fragment'));
-      gl.linkProgram(program);
-      if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true) throw new Error(`The shader program did not link: ${gl.getProgramInfoLog(program) ?? '(no log)'}`);
-      const uniforms: Record<string, WebGLUniformLocation | null> = {};
-      for (const name of [...SAMPLERS, 'uOrigin', 'uTile0', 'uTime', 'uMistScale', 'uAtlasSize', 'uDither']) uniforms[name] = gl.getUniformLocation(program, name);
-      c = { program, uniforms };
+      try {
+        c = build(tuning);
+      } catch (error) {
+        if (error instanceof GlUnavailable && !gl.isContextLost()) refused.set(key, error); // a context lost mid-compile is not the driver's refusal
+        throw error;
+      }
       programs.set(key, c);
     }
     return c;
+  };
+
+  const build = (tuning: RevealTuning): Compiled => {
+    const program = gl.createProgram();
+    if (program === null) throw new GlUnavailable('WebGL2 gave no program object.');
+    gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX_SOURCE, 'vertex'));
+    gl.attachShader(program, shader(gl.FRAGMENT_SHADER, topDownFragment(tuning), 'fragment'));
+    gl.linkProgram(program);
+    if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true) throw new GlUnavailable(`This GPU did not link the shader program: ${gl.getProgramInfoLog(program) ?? '(no log)'}`);
+    const uniforms: Record<string, WebGLUniformLocation | null> = {};
+    for (const name of [...SAMPLERS, 'uOrigin', 'uTile0', 'uTime', 'uMistScale', 'uAtlasSize', 'uDither']) uniforms[name] = gl.getUniformLocation(program, name);
+    return { program, uniforms };
   };
 
   const upload = (unit: number, name: string, t: Texture): void => {
@@ -84,7 +99,16 @@ export function createWebGlPainter(gl: WebGL2RenderingContext): GroundPainter {
   };
 
   return (input, state, frame) => {
-    if (gl.isContextLost()) throw new GlUnavailable('The WebGL2 context was lost.');
+    if (gl.isContextLost()) {
+      lost = true;
+      throw new GlUnavailable('The WebGL2 context was lost.');
+    }
+    if (lost) { // restored: the programs and textures made before belong to the lost context
+      programs.clear();
+      textures.clear();
+      refused.clear();
+      lost = false;
+    }
     const canvas = gl.canvas as { width: number; height: number };
     if (canvas.width !== input.width || canvas.height !== input.height) {
       canvas.width = input.width;
@@ -119,5 +143,6 @@ export function createWebGlPainter(gl: WebGL2RenderingContext): GroundPainter {
 export function createGlTopDownFor(canvas: GlCanvas, onChange?: Parameters<typeof createGlTopDown>[2]): GlTopDown {
   const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
   if (gl === null) return createGlTopDown(null, 'This browser gave no WebGL2 context.', onChange);
+  canvas.addEventListener?.('webglcontextlost', event => event.preventDefault()); // without this the browser never restores it
   return createGlTopDown(createWebGlPainter(gl), undefined, onChange);
 }

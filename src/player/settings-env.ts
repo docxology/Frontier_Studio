@@ -16,7 +16,7 @@ import type { GameState } from '../sim/state.ts';
 export const settingsValues = (s: Settings): SettingsValues => ({
   defaultView: s.defaultView, reducedMotion: s.reducedMotion, stageCues: s.stageCues, volume: s.volume, muted: s.muted,
   fov: s.fov, turnSpeed: s.turnSpeed, headBob: s.headBob, fixedHorizon: s.fixedHorizon,
-  highContrast: s.highContrast, prompt: s.prompt, groundDisplay: s.groundDisplay, hintsSeen: s.hintsSeen,
+  highContrast: s.highContrast, prompt: s.prompt, groundDisplay: s.groundDisplay, gpuGround: s.gpuGround, hintsSeen: s.hintsSeen,
 });
 
 /**
@@ -24,7 +24,7 @@ export const settingsValues = (s: Settings): SettingsValues => ({
  * language is kept in the store (so the next visit starts in it) and shown at once; the other rows go through
  * `store.update`, which clamps them and keeps them.
  */
-export function playerSettingsEnv(store: SettingsStore, project: Pick<Project, 'languages' | 'difficulties'>, keys?: () => MenuScreen, game?: { readonly state: () => GameState; readonly act: (action: MenuAction) => MenuPlan }): SettingsEnv {
+export function playerSettingsEnv(store: SettingsStore, project: Pick<Project, 'languages' | 'difficulties'>, keys?: () => MenuScreen, game?: { readonly state: () => GameState; readonly act: (action: MenuAction) => MenuPlan }, gpuStatus?: () => string | null): SettingsEnv {
   return {
     values: () => settingsValues(store.get()),
     change: patch => store.update(patch),
@@ -35,6 +35,7 @@ export function playerSettingsEnv(store: SettingsStore, project: Pick<Project, '
       setLanguage(resolveLanguage(code, project));
     },
     notes: () => store.notes(),
+    ...(gpuStatus === undefined ? {} : { gpuStatus }),
     ...(keys === undefined ? {} : { keys }),
     ...(game ? difficultyChoices(project, game.state, tr, () => t('settings.difficultyStandard'), game.act, id => store.update({ difficulty: id })) ?? {} : {}),
   };

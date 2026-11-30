@@ -7,7 +7,7 @@ Frames and everything drawn into them: the three views (top-down, chase and firs
 | File | What it holds |
 |------|---------------|
 | `frame.ts` | `Frame` (width, height, RGBA bytes), `createFrame`, `put`, and the `View` and `ViewOptions` types. |
-| `views.ts` | The drawing half of the view registry (the facts half is `src/sim/view.ts`): `registerView` adds a view's facts and its drawing in one call, `drawingOf` finds the drawing, and `createViewSet(frames)` makes the frame of each view at the registered size or the one a game sets (`presentation.frames`). The player, the Playtest, the transition and the tools ask it; none names a view. |
+| `views.ts` | The drawing half of the view registry (the facts half is `src/sim/view.ts`): `registerView` adds a view's facts and its drawing in one call, `drawingOf` finds the drawing, and `createViewSet(frames, draws)` makes the frame of each view at the registered size or the one a game sets (`presentation.frames`); `draws` names a view a host draws another way (the opt-in GPU ground, [src/gl](../gl/README.md)), and the registered drawing stays the default. The player, the Playtest, the transition and the tools ask it; none names a view. |
 | `topdown.ts` | The top-down view, `TILE_PX` pixels to a tile. |
 | `firstperson.ts` | The first-person view: a CPU grid raycaster, the reference any faster renderer must match. `drawFromEye` draws from any `Eye`; `drawFirstPerson` passes the player's own. |
 | `eye.ts` | `Eye`: where a ground view looks from (position, facing, height above the ground), and `eyeAt`, the eye of someone standing at a point. |
