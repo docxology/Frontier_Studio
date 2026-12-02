@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import * as engine from '../src/engine/index.ts';
 import { IDLE, REPLAY_DT, bootProject, digest, step } from '../src/engine/index.ts';
 import { readProject } from './support/project.ts';
@@ -21,6 +21,16 @@ import { ROOT } from '../tools/lib.mjs';
 import { buildSite } from '../tools/site.mjs';
 
 const temp = (): string => mkdtempSync(join(tmpdir(), 'frontier-engine-test-'));
+
+type EngineBundle = { js: string; dts: string };
+
+// The read-only consumers share the first real determinism build. The second
+// build, the CLI, and the site still build independently at their own paths.
+const bundleDir = temp();
+const bundleOut = join(bundleDir, 'one');
+let firstBuild: EngineBundle | undefined;
+const engineFixture = (): EngineBundle => firstBuild ??= buildEngine(bundleOut) as EngineBundle;
+after(() => rmSync(bundleDir, { recursive: true, force: true }));
 
 /** Steps a game 120 times east and then north, and prints the state's digest, from whatever engine the script imports. */
 const SCRIPT = (from: string): string => `
@@ -47,13 +57,13 @@ console.log(JSON.stringify({ digest: final, lit }));
 test('negative control: a script outside the repository boots a game folder, steps it and draws all three views from the one file', () => {
   const dir = temp();
   try {
-    const built = buildEngine(join(dir, 'engine')) as { js: string; dts: string };
-    assert.equal(built.js, join(dir, 'engine', BUNDLE_JS));
-    assert.equal(built.dts, join(dir, 'engine', BUNDLE_DTS));
+    const built = engineFixture();
+    assert.equal(built.js, join(bundleOut, BUNDLE_JS));
+    assert.equal(built.dts, join(bundleOut, BUNDLE_DTS));
     // A world of its own: the bundle, the game's files and a script, and nothing else. No path of the repository is in reach.
     const world = join(dir, 'elsewhere');
     mkdirSync(world);
-    cpSync(join(dir, 'engine', BUNDLE_JS), join(world, BUNDLE_JS));
+    cpSync(built.js, join(world, BUNDLE_JS));
     cpSync(join(ROOT, 'games', 'starter'), join(world, 'game'), { recursive: true, filter: src => !/[\\/]build$/.test(src) });
     writeFileSync(join(world, 'use.mjs'), SCRIPT(`./${BUNDLE_JS}`));
     const run = spawnSync(process.execPath, ['use.mjs', 'game'], { cwd: world, encoding: 'utf8' });
@@ -78,11 +88,11 @@ test('negative control: a script outside the repository boots a game folder, ste
 test('two builds are byte for byte the same, wherever they are written', () => {
   const dir = temp();
   try {
-    const a = buildEngine(join(dir, 'one')) as { js: string; dts: string };
-    const b = buildEngine(join(dir, 'two', 'deeper')) as { js: string; dts: string };
+    const a = engineFixture();
+    const b = buildEngine(join(dir, 'two', 'deeper')) as EngineBundle;
     assert.ok(readFileSync(a.js).equals(readFileSync(b.js)));
     assert.ok(readFileSync(a.dts).equals(readFileSync(b.dts)));
-    assert.deepEqual(readdirSync(join(dir, 'one')).sort(), [BUNDLE_DTS, BUNDLE_JS]);
+    assert.deepEqual(readdirSync(bundleOut).sort(), [BUNDLE_DTS, BUNDLE_JS]);
     const text = readFileSync(a.js, 'utf8');
     assert.ok(!/\bimport\s*\(|from\s+['"]\./.test(text.replace(/\/\/[^\n]*/g, '')), 'one file: no import of another');
     assert.ok(!text.includes(ROOT), 'no absolute path of this machine');
@@ -93,21 +103,17 @@ test('two builds are byte for byte the same, wherever they are written', () => {
 });
 
 test('the bundle exports exactly the values of src/engine/index.ts', async () => {
-  const dir = temp();
-  try {
-    const built = buildEngine(dir) as { js: string };
-    const bundle = await import(built.js);
-    assert.deepEqual(Object.keys(bundle).sort(), Object.keys(engine).sort());
-    for (const name of Object.keys(engine)) assert.equal(typeof bundle[name], typeof (engine as Record<string, unknown>)[name], name);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const bundle = await import(engineFixture().js);
+  assert.deepEqual(Object.keys(bundle).sort(), Object.keys(engine).sort());
+  for (const name of Object.keys(engine)) assert.equal(typeof bundle[name], typeof (engine as Record<string, unknown>)[name], name);
 });
 
 test('the declaration file compiles for a strict consumer, and a wrong use of it does not', () => {
   const dir = temp();
   try {
-    buildEngine(dir);
+    const built = engineFixture();
+    cpSync(built.js, join(dir, BUNDLE_JS));
+    cpSync(built.dts, join(dir, BUNDLE_DTS));
     writeFileSync(join(dir, 'good.ts'), [
       `import { IDLE, REPLAY_DT, bootProject, createFrame, drawTopDown, step, type GameState, type Intent, type Project, type ProjectFiles } from './${BUNDLE_JS}';`,
       'declare const stored: unknown;',
@@ -228,7 +234,7 @@ test('the public site carries the bundle beside the studio, the same bytes as a 
   try {
     const one = { games: ['starter'], repo: null, manuscripts: false };
     buildSite(join(dir, 'site'), one);
-    const built = buildEngine(join(dir, 'own')) as { js: string; dts: string };
+    const built = engineFixture();
     for (const [file, own] of [[BUNDLE_JS, built.js], [BUNDLE_DTS, built.dts]] as const) {
       assert.ok(readFileSync(join(dir, 'site', 'engine', file)).equals(readFileSync(own)), `engine/${file} on the site is the bundle`);
     }

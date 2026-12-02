@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -271,7 +271,9 @@ test('the figures are drawn, are real pictures, and come out the same bytes twic
     const png = decodePng(bytes);
     assert.ok(png.width >= 400 && png.height >= 300, `${name} is ${png.width} by ${png.height}`);
     const colours = new Set<number>();
-    for (let i = 0; i < png.data.length; i += 4) colours.add((png.data[i]! << 16) | (png.data[i + 1]! << 8) | png.data[i + 2]!);
+    for (let i = 0; i < png.data.length && colours.size <= 20; i += 4) {
+      colours.add((png.data[i]! << 16) | (png.data[i + 1]! << 8) | png.data[i + 2]!);
+    }
     assert.ok(colours.size > 20, `${name} is not blank`);
   }
 });
@@ -325,17 +327,23 @@ test('hydration replaces every token, including the version in the config, and r
 });
 
 test('the digest needs no earlier build: it is the same with and without files in output/figures', () => {
-  const project = projectDir('architecture');
-  const dir = join(project, 'output', 'figures');
-  const before = sourceDigest('architecture').digest;
-  const existed = readdirSync(project).includes('output');
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'fig_views.png'), 'not a picture');
+  const project = temp();
   try {
-    assert.equal(sourceDigest('architecture').digest, before);
+    const source = join(project, 'manuscript');
+    cpSync(sourceDir('architecture'), source, { recursive: true });
+    const digest = () => sourceDigest('architecture', T, source);
+    const before = sourceDigest('architecture', T);
+    assert.deepEqual(digest(), before);
+
+    const figures = join(project, 'output', 'figures');
+    mkdirSync(figures, { recursive: true });
+    writeFileSync(join(figures, 'fig_views.png'), 'not a picture');
+    assert.deepEqual(digest(), before);
+
+    writeFileSync(join(source, '00_digest_probe.md'), '# New source\n');
+    assert.notEqual(digest().digest, before.digest);
   } finally {
-    rmSync(join(dir, 'fig_views.png'));
-    if (!existed) rmSync(join(project, 'output'), { recursive: true, force: true });
+    rmSync(project, { recursive: true, force: true });
   }
 });
 
