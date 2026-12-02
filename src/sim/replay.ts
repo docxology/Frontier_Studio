@@ -298,6 +298,15 @@ export interface ReplayResult {
 
 /** Play a recording from the start of its project. Throws a ReplayError if it does not belong to the project. */
 export function replay(project: Project, recording: Recording, maps: MapFiles = {}): ReplayResult {
+  return playRecording(project, recording, maps, true);
+}
+
+/** The same simulation and final digest, for callers that have no use for intermediate checkpoints. */
+export function replayDigest(project: Project, recording: Recording, maps: MapFiles = {}): string {
+  return playRecording(project, recording, maps, false).digest;
+}
+
+function playRecording(project: Project, recording: Recording, maps: MapFiles, withCheckpoints: boolean): ReplayResult {
   const problems = checkRecording(recording);
   if (problems.length > 0) throw new ReplayError('The recording is not valid:\n' + problems.map(p => `  ${p}`).join('\n'));
   if (recording.project !== project.id) throw new ReplayError(`The recording was made in project '${recording.project}', not '${project.id}'.`);
@@ -324,7 +333,7 @@ export function replay(project: Project, recording: Recording, maps: MapFiles = 
       for (let k = 0; k < count; k++) {
         // A format-1 toggle is the old two-view flip, whichever view is showing: chase is never reached.
         step(state, legacy && intent.toggleView ? { ...intent, toggleView: false, setView: legacyMate(state.view) } : intent, REPLAY_DT);
-        if (++n % CHECKPOINT_EVERY === 0) checkpoints.push(digest(state, recording.format));
+        if (withCheckpoints && ++n % CHECKPOINT_EVERY === 0) checkpoints.push(digest(state, recording.format));
       }
     }
     return { state, digest: digest(state, recording.format), checkpoints };
