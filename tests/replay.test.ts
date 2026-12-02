@@ -19,19 +19,11 @@ test('the committed recording replays to its stored digest', () => {
   const recording = committed();
   const result = replay(project(), recording);
   assert.equal(result.digest, recording.digest);
+  assert.equal(replayDigest(project(), recording, maps()), recording.digest, 'legacy final-only replay');
+  assert.throws(() => replayDigest(project(), { ...recording, project: 'another-project' }, maps()), ReplayError);
   assert.ok(stepCount(recording) > 0);
   assert.ok(result.state.player.x !== newGame(project()).player.x, 'the session moved the player');
   assert.equal(result.state.view, 'topdown', 'the session switched view twice (format 1: top-down, first person, top-down)');
-});
-
-test('final-only replay retains the stored digest and validates both legacy and current recordings', () => {
-  const { stored, maps: world } = readProject();
-  const project = stored as Project;
-  for (const file of ['recordings/walk.json', 'recordings/playthrough.json']) {
-    const recording = load<Recording>(gameFile(file));
-    assert.equal(replayDigest(project, recording, world), recording.digest, file);
-    assert.throws(() => replayDigest(project, { ...recording, project: 'another-project' }, world), ReplayError);
-  }
 });
 
 test('two replays give equal digests at every hundredth step', () => {
@@ -69,6 +61,7 @@ test('recording a live game and replaying it agree, and negative zero is made ex
   const recording = recorder.stop();
   assert.deepEqual(recording.runs.map(r => r[0]), [50, 1, 50], 'equal intents are one run');
   assert.equal(replay(p, JSON.parse(JSON.stringify(recording))).digest, recording.digest);
+  assert.equal(replayDigest(p, recording, maps()), recording.digest, 'current final-only replay');
   assert.throws(() => recorder.step(IDLE), ReplayError);
 });
 
