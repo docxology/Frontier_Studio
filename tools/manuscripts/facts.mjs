@@ -529,19 +529,17 @@ export function hydrate(dir, outDir, T = tokens()) {
 }
 
 /** The tokens the rendered files of a manuscript use, with their values. */
-function usedTokens(name, T) {
-  const dir = sourceDir(name);
+function usedTokens(dir, T) {
   const used = new Set();
   for (const f of readdirSync(dir)) if ((f.endsWith('.md') && !NOT_PROSE.has(f)) || f === 'config.yaml') for (const m of readFileSync(join(dir, f), 'utf8').matchAll(TOKEN)) used.add(m[1]);
   return [...used].sort().map(k => `${k}=${T[k]}`);
 }
 
 /** Everything a render of `name` depends on that this repository holds, as one digest and a count of files. */
-export function sourceDigest(name, T = tokens()) {
-  const dir = sourceDir(name);
+export function sourceDigest(name, T = tokens(), dir = sourceDir(name)) {
   const files = readdirSync(dir).filter(f => !NOT_PROSE.has(f) || f === 'preamble.md').filter(f => /\.(md|yaml|bib)$/.test(f)).sort();
   const parts = files.map(f => `${f}\0${sha256(readFileSync(join(dir, f)))}\n`);
-  parts.push(`tokens\0${sha256(usedTokens(name, T).join('\n'))}\n`);
+  parts.push(`tokens\0${sha256(usedTokens(dir, T).join('\n'))}\n`);
   // The figures are hashed as drawn (their pixels), never read from output/, which a clean checkout does not have.
   const drawn = Object.entries(figureDigests()).sort(([x], [y]) => (x < y ? -1 : 1));
   for (const [f, digest] of drawn) parts.push(`figure ${f}\0${digest}\n`);
