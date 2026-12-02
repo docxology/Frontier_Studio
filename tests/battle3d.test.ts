@@ -139,10 +139,8 @@ const boxes = (w: number, h: number): { name: string; x: number; y: number; widt
 };
 
 /** The pixels a creature covers in the staged world alone (no plates, message or menu): where the frame differs from the same world without it. */
-const creaturePixels = (state: GameState, scene: ReturnType<typeof battleScene>, w: number, h: number, side: 'foe' | 'own'): number[] => {
-  const both = createFrame(w, h);
-  const without = createFrame(w, h);
-  drawStagedWorld(both, scene, state);
+const creaturePixels = (state: GameState, scene: ReturnType<typeof battleScene>, both: ReturnType<typeof createFrame>, side: 'foe' | 'own'): number[] => {
+  const without = createFrame(both.width, both.height);
   drawStagedWorld(without, { ...scene, [side]: scene[side] && { ...scene[side]!, vigor: 0 } }, state);
   const out: number[] = [];
   for (let i = 0; i < both.data.length; i += 4) if (both.data[i] !== without.data[i] || both.data[i + 1] !== without.data[i + 1] || both.data[i + 2] !== without.data[i + 2]) out.push(i / 4);
@@ -165,8 +163,10 @@ test('no box of the battle covers a creature, at the frames the views draw, in t
         Object.assign(player, { x: tx + 0.5, y: ty + 0.5, angle });
         const lookingAt = staging(state, w, h).state.player.angle;
         if (lookingAt !== angle) wallsNear++;
+        const both = createFrame(w, h);
+        drawStagedWorld(both, scene, state);
         for (const side of ['foe', 'own'] as const) {
-          const pixels = creaturePixels(state, scene, w, h, side);
+          const pixels = creaturePixels(state, scene, both, side);
           assert.ok(pixels.length > 40, `${view}: the ${side} creature shows at (${tx}, ${ty}) facing ${angle} (${pixels.length} pixels)`);
           for (const i of pixels) {
             const x = i % w;
