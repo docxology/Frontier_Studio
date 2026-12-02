@@ -167,3 +167,20 @@ Seen in Chrome 156 on macOS (desktop, a mouse and keyboard; the studio from `nod
 | The built-in browser of the Claude desktop app does not register service workers | noted | an embedded-browser limit, not a defect of the site |
 
 Defects found and fixed in this pass: the landing page called every game a creature-collecting adventure, and it and the about page used British spelling.
+
+### Linux Chromium, December 2, 2026
+
+The starter export and studio at `e5c0a48` ran on loopback in headless Chromium
+156.0.8078.79 at 1280 × 800. A browser-driven mouse click dismissed the start
+card. Pressing P opened the pause menu and the live region announced “Paused.
+Party, 1 of 8. Opens party.” After returning to play and switching views, a
+mouse click acquired pointer lock on the game canvas. Chromium reported that
+canvas as `document.pointerLockElement`, then cleared it on release.
+
+A separate run exercised the studio fallback for browsers without the File
+System Access pickers. The test disabled the three native picker methods in
+that browser context. Open selected Cairnpost's `project.json` in the browser
+file chooser. Save downloaded `project.json` with the same complete parsed
+content. Open folder selected the Saltwrack directory and the studio displayed
+“Saltwrack” as the active project. The native operating-system picker still
+needs a desktop walkthrough. The hardware checks in the table remain open.
