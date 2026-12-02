@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Project } from '../src/content/project.ts';
 import { withBuiltinMath } from '../src/core/trig.ts';
-import { CHECKPOINT_EVERY, ReplayError, digest, newGame as makeGame, record, replay as playBack, restart, stepCount, type Recording } from '../src/sim/replay.ts';
+import { CHECKPOINT_EVERY, ReplayError, digest, newGame as makeGame, record, replay as playBack, replayDigest, restart, stepCount, type Recording } from '../src/sim/replay.ts';
 import { IDLE } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
 import { gameFile, generatedStarter, readProject } from './support/project.ts';
@@ -22,6 +22,16 @@ test('the committed recording replays to its stored digest', () => {
   assert.ok(stepCount(recording) > 0);
   assert.ok(result.state.player.x !== newGame(project()).player.x, 'the session moved the player');
   assert.equal(result.state.view, 'topdown', 'the session switched view twice (format 1: top-down, first person, top-down)');
+});
+
+test('final-only replay retains the stored digest and validates both legacy and current recordings', () => {
+  const { stored, maps: world } = readProject();
+  const project = stored as Project;
+  for (const file of ['recordings/walk.json', 'recordings/playthrough.json']) {
+    const recording = load<Recording>(gameFile(file));
+    assert.equal(replayDigest(project, recording, world), recording.digest, file);
+    assert.throws(() => replayDigest(project, { ...recording, project: 'another-project' }, world), ReplayError);
+  }
 });
 
 test('two replays give equal digests at every hundredth step', () => {
