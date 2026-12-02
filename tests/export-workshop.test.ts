@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { Readable } from 'node:stream';
 import { after, test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { exportGame } from '../tools/export.mjs';
@@ -17,6 +18,7 @@ import { playerHandler, studioHandler } from '../tools/serve.mjs';
 import { walk } from '../tools/lib.mjs';
 import { type FakeElement, installFakeDom } from './support/fakedom.ts';
 import { coreStarter, projectDir } from './support/project.ts';
+import { waitForText } from './support/wait.ts';
 import { exportWorkshop } from '../src/studio/export/index.ts';
 import { EXPORT_KINDS, KIND_INFO, NO_SERVER, createExportClient, formatBytes, gameOfAddress, groupFiles, parseCheck, summary, writtenText } from '../src/studio/export/model.ts';
 import { createProjectStore } from '../src/studio/store.ts';
@@ -145,10 +147,6 @@ test('a game that does not validate is refused with the validator\'s own sentenc
 
 // ---- The page ----
 
-async function settle(): Promise<void> {
-  for (let i = 0; i < 40; i++) await new Promise(resolve => setImmediate(resolve));
-}
-
 function mountPage(options: { handler: Handler; search?: string; dirty?: boolean }) {
   const dom = installFakeDom();
   const g = globalThis as Record<string, unknown>;
@@ -173,7 +171,7 @@ test('the page checks the game on opening and shows the contents, the credits an
   const page = mountPage({ handler: studioHandler(ROOT, { outRoot: join(scratch, 'page-out') }) });
   try {
     assert.match(page.text(), /Checking…/);
-    await settle();
+    await waitForText(page.text, /Ready: \d+ files, /);
     const text = page.text();
     assert.match(text, /Game: starter/);
     assert.match(text, /Ready: \d+ files, /);
@@ -193,10 +191,10 @@ test('the page writes a standalone game when asked, and the folder is the comman
   const out = join(scratch, 'page-write-out');
   const page = mountPage({ handler: studioHandler(ROOT, { outRoot: out }), search: '?game=starter' });
   try {
-    await settle();
+    await waitForText(page.text, /Ready: \d+ files, /);
     const button = page.host.byText(KIND_INFO.standalone.button);
     button.click();
-    await settle();
+    await waitForText(page.text, /Wrote \d+ files \(/);
     assert.match(page.text(), /Wrote \d+ files \(/);
     assert.match(page.text(), /Serve that folder/);
     const direct = join(scratch, 'page-direct');
@@ -211,7 +209,7 @@ test('the page writes a standalone game when asked, and the folder is the comman
 test('the page says when the open project has unsaved changes, and that the export is of the saved files', async () => {
   const page = mountPage({ handler: studioHandler(ROOT, { outRoot: join(scratch, 'dirty-out') }), dirty: true });
   try {
-    await settle();
+    await waitForText(page.text, /Ready: \d+ files, /);
     assert.match(page.text(), /changes that are not saved/);
     assert.match(page.text(), /made from the saved files/);
   } finally {
@@ -223,7 +221,7 @@ test('the page shows the validator\'s sentences and offers no way to write when 
   const root = brokenRoot();
   const page = mountPage({ handler: studioHandler(root, { outRoot: join(root, 'out') }) });
   try {
-    await settle();
+    await waitForText(page.text, 'problems stop the export');
     const text = page.text();
     assert.match(text, /problems stop the export/);
     assert.match(text, /no-such-move/);
@@ -238,9 +236,14 @@ test('the page shows the validator\'s sentences and offers no way to write when 
 test('the page on a studio with no local server says so, instead of failing', async () => {
   const staticHost = join(scratch, 'static-host-page');
   mkdirSync(staticHost, { recursive: true });
-  const page = mountPage({ handler: playerHandler(staticHost) });
+  const handle: Handler = playerHandler(staticHost);
+  // A static host may take longer than a handful of event-loop turns to read the path.
+  const page = mountPage({ handler: async (request, response) => {
+    await delay(25);
+    await handle(request, response);
+  } });
   try {
-    await settle();
+    await waitForText(page.text, NO_SERVER);
     assert.ok(page.text().includes(NO_SERVER));
     assert.deepEqual(page.failures, []);
   } finally {
