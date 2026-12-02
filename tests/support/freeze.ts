@@ -36,9 +36,12 @@ export function frozen<T extends object>(value: T): T {
   const seen = wrapped.get(value);
   if (seen) return seen as T;
   const inert = Object.isFrozen(value);
+  const array = Array.isArray(value);
+  const ownThis = needsOwnThis(value);
   const proxy = new Proxy(value, {
     get(target, prop) {
-      const got: unknown = Reflect.get(target, prop, target);
+      // Direct indexing has the same receiver as Reflect.get(target, prop, target).
+      const got: unknown = (target as Record<PropertyKey, unknown>)[prop];
       // A number, a string or a boolean is its own answer, and the proxy invariant holds for it: this is nearly every read of a typed array's elements.
       if (got === null || (typeof got !== 'object' && typeof got !== 'function')) return got;
       // A property that is neither writable nor configurable must be answered with its own value. Only a frozen object (or one
@@ -46,10 +49,8 @@ export function frozen<T extends object>(value: T): T {
       // made for the frozen ones alone: it was the dearest part of every read.
       if (inert && Reflect.getOwnPropertyDescriptor(target, prop)?.writable === false) return got;
       if (typeof got === 'function') {
-        if (MUTATORS.has(prop)) {
-          if (Array.isArray(target) || needsOwnThis(target)) return (..._args: unknown[]) => refuse(`${String(prop)}() on ${Array.isArray(target) ? 'an array' : target.constructor.name}`);
-        }
-        return needsOwnThis(target) ? (got as (...args: unknown[]) => unknown).bind(target) : got;
+        if ((array || ownThis) && MUTATORS.has(prop)) return (..._args: unknown[]) => refuse(`${String(prop)}() on ${array ? 'an array' : target.constructor.name}`);
+        return ownThis ? (got as (...args: unknown[]) => unknown).bind(target) : got;
       }
       if (got !== null && typeof got === 'object' && !(got instanceof ArrayBuffer) && !(got instanceof SharedArrayBuffer)) return frozen(got);
       return got;

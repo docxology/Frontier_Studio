@@ -50,13 +50,14 @@ interface Case {
 }
 
 /** The states a game is drawn in: begun, partly explored and played for a while, and in a battle. */
-function casesOf(id: string, project: Project, state: GameState): Case[] {
+function casesOf(id: string, project: Project, maps: ReturnType<typeof readProject>['maps']): Case[] {
+  const state = newGame(project, maps as never);
   const kit = state.battleData!;
   const species = Object.keys(kit.species);
   const begun: Case = { name: 'just begun', state };
 
   // Played: the first stretch of the game's own whole-game session, so the party, the story, entities and exploration have all moved.
-  const played = newGame(project, readProject(id).maps as never);
+  const played = newGame(project, maps as never);
   const recording: Recording = JSON.parse(readFileSync(gameFile('recordings/playthrough.json', id), 'utf8'));
   let n = 0;
   walk: for (const run of recording.runs) {
@@ -74,7 +75,7 @@ function casesOf(id: string, project: Project, state: GameState): Case[] {
   if (species.length === 0) return [begun, { name: 'played for a while', state: played }];
 
   // In a battle: two creatures of the game's own, a wild opponent, the whole field seen so the boards are drawn.
-  const fighting = newGame(project, readProject(id).maps as never);
+  const fighting = newGame(project, maps as never);
   fighting.party = [createCreature(kit.species[species[0]!]!, 6, 3, kit.moves)];
   fighting.field.values.fill(0.7);
   assert.ok(beginBattle(fighting, { species: species[species.length - 1]!, level: 6 }, 'wild'), `${id}: a battle can begin`);
@@ -98,13 +99,17 @@ function drawEverything(state: GameState, project: Project): string[] {
     if (view !== 'topdown') (opts as { wallDepth?: Float32Array }).wallDepth = new Float32Array(width);
     draw(state, frame, opts);
     mark(`${view} view`);
-    drawPrompt(frame, state, { key: 'F' });
-    mark('prompt');
-    drawOverlays(frame, state, new Set(OVERLAY_NAMES));
-    mark('overlays');
-    for (const name of OVERLAY_NAMES) drawOverlays(createFrame(width, height), state, new Set([name]));
-    if (view === 'firstperson') drawHud(frame, state, { regionName: () => 'Region', reducedMotion: opts !== options[0] });
-    if (view === 'chase') drawChaseHud(frame, state, { regionName: () => 'Region', reducedMotion: opts !== options[0] });
+    const reducedMotion = opts !== options[0];
+    // The prompt and playtest overlays read the same state and geometry in both variants.
+    if (!reducedMotion) {
+      drawPrompt(frame, state, { key: 'F' });
+      mark('prompt');
+      drawOverlays(frame, state, new Set(OVERLAY_NAMES));
+      mark('overlays');
+      for (const name of OVERLAY_NAMES) drawOverlays(createFrame(width, height), state, new Set([name]));
+    }
+    if (view === 'firstperson') drawHud(frame, state, { regionName: () => 'Region', reducedMotion });
+    if (view === 'chase') drawChaseHud(frame, state, { regionName: () => 'Region', reducedMotion });
     mark('heads-up display');
     // A pulse overlay with a few moments alive, in this view.
     const pulses = createMomentsOverlay();
@@ -194,9 +199,9 @@ function drawViewFree(state: GameState, project: Project): string[] {
 
 /** The cases of each game, built once and shared by the three views' tests: the played case replays a stretch of the game's own session, which is the dearest part of building them. */
 const casesCache = new Map<string, Case[]>();
-const casesFor = (id: string, project: Project, maps: unknown): Case[] => {
+const casesFor = (id: string, project: Project, maps: ReturnType<typeof readProject>['maps']): Case[] => {
   let cases = casesCache.get(id);
-  if (!cases) casesCache.set(id, (cases = casesOf(id, project, newGame(project, maps as never))));
+  if (!cases) casesCache.set(id, (cases = casesOf(id, project, maps)));
   return cases;
 };
 
@@ -207,10 +212,11 @@ for (const id of gameIds() as string[]) {
     test(`${id}: every view, overlay, menu and heads-up display draws from a frozen state, in the ${view} view`, () => {
       for (const { name, state } of casesFor(id, project, maps)) {
         state.view = view;
-        const drawn = drawEverything(frozen(state), project);
-        if (view === VIEW_ORDER[0]) drawn.push(...drawViewFree(frozen(state), project));
+        const guarded = frozen(state);
+        const drawn = drawEverything(guarded, project);
+        if (view === VIEW_ORDER[0]) drawn.push(...drawViewFree(guarded, project));
         const need = view === VIEW_ORDER[0] ? ['transitions', 'menu', 'world map', 'dialogue', 'reveal workshop'] : [];
-        assert.ok(['heads-up display', ...need].every(what => drawn.includes(what)), `${id} ${view} ${name}: drew ${drawn.join(', ')}`);
+        assert.ok([`${view} view`, 'prompt', 'overlays', 'heads-up display', 'moments', ...(state.battle === null ? [] : ['battle']), ...need].every(what => drawn.includes(what)), `${id} ${view} ${name}: drew ${drawn.join(', ')}`);
       }
     });
   }
