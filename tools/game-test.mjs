@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { warnings } from '../src/studio/problems.ts';
-import { ReplayError, replay, stepCount } from '../src/sim/replay.ts';
+import { ReplayError, replayDigest, stepCount } from '../src/sim/replay.ts';
 import { ProjectError, bootProject } from '../src/runtime/boot.ts';
 import { MigrationError, migrate } from '../src/content/migrate.ts';
 import { validateProject } from '../src/content/project.ts';
@@ -70,8 +70,8 @@ export function replayProblems(game, file) {
     return [`cannot read the recording: ${error.code ?? error.message}`];
   }
   try {
-    const result = replay(game.booted.project, recording, game.maps);
-    return result.digest === recording.digest ? [] : [`the final digest ${result.digest} differs from the stored ${recording.digest} (${stepCount(recording)} steps)`];
+    const final = replayDigest(game.booted.project, recording, game.maps);
+    return final === recording.digest ? [] : [`the final digest ${final} differs from the stored ${recording.digest} (${stepCount(recording)} steps)`];
   } catch (error) {
     if (error instanceof ReplayError) return error.message.split('\n').map(s => s.trim()).filter(Boolean);
     throw error;

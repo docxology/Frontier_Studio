@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Project } from '../src/content/project.ts';
 import { withBuiltinMath } from '../src/core/trig.ts';
-import { CHECKPOINT_EVERY, ReplayError, digest, newGame as makeGame, record, replay as playBack, restart, stepCount, type Recording } from '../src/sim/replay.ts';
+import { CHECKPOINT_EVERY, ReplayError, digest, newGame as makeGame, record, replay as playBack, replayDigest, restart, stepCount, type Recording } from '../src/sim/replay.ts';
 import { IDLE } from '../src/sim/state.ts';
 import { step } from '../src/sim/step.ts';
 import { gameFile, generatedStarter, readProject } from './support/project.ts';
@@ -19,6 +19,8 @@ test('the committed recording replays to its stored digest', () => {
   const recording = committed();
   const result = replay(project(), recording);
   assert.equal(result.digest, recording.digest);
+  assert.equal(replayDigest(project(), recording, maps()), recording.digest, 'legacy final-only replay');
+  assert.throws(() => replayDigest(project(), { ...recording, project: 'another-project' }, maps()), ReplayError);
   assert.ok(stepCount(recording) > 0);
   assert.ok(result.state.player.x !== newGame(project()).player.x, 'the session moved the player');
   assert.equal(result.state.view, 'topdown', 'the session switched view twice (format 1: top-down, first person, top-down)');
@@ -59,6 +61,7 @@ test('recording a live game and replaying it agree, and negative zero is made ex
   const recording = recorder.stop();
   assert.deepEqual(recording.runs.map(r => r[0]), [50, 1, 50], 'equal intents are one run');
   assert.equal(replay(p, JSON.parse(JSON.stringify(recording))).digest, recording.digest);
+  assert.equal(replayDigest(p, recording, maps()), recording.digest, 'current final-only replay');
   assert.throws(() => recorder.step(IDLE), ReplayError);
 });
 
