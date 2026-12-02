@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { Readable } from 'node:stream';
 import { after, test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { checkFolder } from '../tools/new-game.mjs';
@@ -14,6 +15,7 @@ import { checkFolder } from '../tools/new-game.mjs';
 import { playerHandler, studioHandler } from '../tools/serve.mjs';
 import { type FakeElement, installFakeDom } from './support/fakedom.ts';
 import { projectDir } from './support/project.ts';
+import { waitFor, waitForText } from './support/wait.ts';
 import { chooseGame, gameHref } from '../src/app/games.ts';
 import { MAX_ID, NEW_GAME_VALUE, createNewGameClient, formProblems, idFromName, idOf, parseLanguages, parseOptions, requestOf, startChoices, type StartOptions, type WizardForm } from '../src/app/newGame.ts';
 import { mountNewGame } from '../src/app/newGamePanel.ts';
@@ -125,10 +127,6 @@ test('a studio with no local server says so when the wizard asks: a static host 
 
 // ---- The page ----
 
-async function settle(): Promise<void> {
-  for (let i = 0; i < 40; i++) await new Promise(resolve => setImmediate(resolve));
-}
-
 const field = (panel: FakeElement, label: string): FakeElement => {
   const hit = panel.find(e => e.attributes.get('aria-label') === label)[0];
   if (!hit) throw new Error(`no control labelled '${label}'`);
@@ -145,7 +143,8 @@ function mountPage(handler: Handler) {
   panel.hidden = true;
   const opened: string[] = [];
   const wizard = mountNewGame(panel as unknown as HTMLElement, href => void opened.push(href));
-  return { panel, opened, wizard, done() { g.fetch = saved; dom.restore(); } };
+  const ready = () => waitFor(() => panel.find(e => e.attributes.get('aria-label') === 'Name of the game').length > 0, 'the new-game form');
+  return { panel, opened, wizard, ready, done() { g.fetch = saved; dom.restore(); } };
 }
 
 test('four choices make a valid game folder and open it', async () => {
@@ -155,7 +154,7 @@ test('four choices make a valid game folder and open it', async () => {
     assert.equal(page.panel.hidden, true);
     page.wizard.open();
     assert.equal(page.panel.hidden, false);
-    await settle();
+    await page.ready();
     assert.match(page.panel.textContent, /New game/);
     // The four choices: a name, what to start from, other languages, a signature hue.
     type(field(page.panel, 'Name of the game'), 'Salt Marsh');
@@ -169,7 +168,7 @@ test('four choices make a valid game folder and open it', async () => {
     on.dispatch('change');
     type(field(page.panel, 'Signature hue'), '300');
     page.panel.byText('Create and open').click();
-    await settle();
+    await waitFor(() => page.opened.length > 0, 'the created game to open');
     assert.deepEqual(page.opened, ['?game=salt-marsh']);
     assert.equal(page.panel.hidden, true, 'the wizard closes when the game is open');
     const dir = join(root, 'games', 'salt-marsh');
@@ -189,12 +188,12 @@ test('the page keeps the form and lists the problems when a choice is wrong, and
   const page = mountPage(studioHandler(root));
   try {
     page.wizard.open();
-    await settle();
+    await page.ready();
     type(field(page.panel, 'Name of the game'), 'Taken');
     type(field(page.panel, 'Folder name (id)'), 'starter');
     type(field(page.panel, 'Other languages'), 'es, nope1');
     page.panel.byText('Create and open').click();
-    await settle();
+    await waitForText(() => page.panel.textContent, /already a game 'starter'/);
     assert.match(page.panel.textContent, /already a game 'starter'/);
     assert.match(page.panel.textContent, /not a language code/);
     assert.deepEqual(page.opened, []);
@@ -217,10 +216,10 @@ test('the page shows the server\'s own sentence when it refuses, and the form st
   const page = mountPage(racing);
   try {
     page.wizard.open();
-    await settle();
+    await page.ready();
     type(field(page.panel, 'Name of the game'), 'Quick');
     page.panel.byText('Create and open').click();
-    await settle();
+    await waitForText(() => page.panel.textContent, /already exists/);
     assert.match(page.panel.textContent, /games\/quick already exists|quick already exists|already exists/);
     assert.deepEqual(page.opened, []);
     assert.equal(page.panel.hidden, false);
@@ -232,10 +231,14 @@ test('the page shows the server\'s own sentence when it refuses, and the form st
 test('a studio with no local server says so in the wizard, with nothing to fill in', async () => {
   const staticHost = join(scratch, 'static-host-page');
   mkdirSync(staticHost, { recursive: true });
-  const page = mountPage(playerHandler(staticHost));
+  const handle: Handler = playerHandler(staticHost);
+  const page = mountPage(async (request, response) => {
+    await delay(25);
+    await handle(request, response);
+  });
   try {
     page.wizard.open();
-    await settle();
+    await waitForText(() => page.panel.textContent, NO_SERVER);
     assert.ok(page.panel.textContent.includes(NO_SERVER));
     assert.equal(page.panel.find(e => e.tag === 'input').length, 0);
   } finally {
