@@ -224,9 +224,10 @@ export function computeFacts() {
   fact('testFiles', s(testFiles.length), 'tests/*.test.ts');
   fact('testCases', s(testFiles.reduce((n, f) => n + declaredTests(read(`tests/${f}`)), 0)), 'it( and test( declarations in those files');
 
-  // Documents.
-  const docs = readdirSync(join(ROOT, 'docs')).filter(f => f.endsWith('.md'));
-  const handbook = existsSync(join(ROOT, 'docs', 'handbook')) ? readdirSync(join(ROOT, 'docs', 'handbook')).filter(f => f.endsWith('.md')) : [];
+  // Reader pages. Contributor guides do not contribute to the published counts.
+  const isReaderPage = file => file.endsWith('.md') && file !== 'AGENTS.md';
+  const docs = readdirSync(join(ROOT, 'docs')).filter(isReaderPage);
+  const handbook = existsSync(join(ROOT, 'docs', 'handbook')) ? readdirSync(join(ROOT, 'docs', 'handbook')).filter(isReaderPage) : [];
   fact('docPages', s(docs.length), 'docs/*.md');
   fact('handbookPages', s(handbook.length), 'docs/handbook/*.md');
 
