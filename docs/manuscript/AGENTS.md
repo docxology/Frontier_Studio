@@ -1,0 +1,7 @@
+# Working in the Frontier Studio manuscripts
+
+The repository companion follows Starter from project data through the shared simulation to its three views. Maintain the numbered sections and `config.yaml` here. Follow the documentation rules and use the companion instructions for its figure, PDF and HTML. [Documentation guide](../AGENTS.md) · [Repository companion](README.md#repository-companion) · [Shared simulation and views](02_state_and_views.md)
+
+- Render a committed Frontier Studio snapshot in the sparse `projects/working/frontier-studio` worktree. Follow the README for the sparse paths and Template stages 03 and 04. Read the combined PDF, web index and validation report in that worktree. [Render and validation commands](README.md#repository-companion) · [Pinned Template checkout](https://github.com/docxology/template/tree/87704feae0a4490ef7dad9c931d268e8c30273c2)
+- Keep verification claims tied to the evidence and use the native Starter commands and checks when editing descriptions of the software. [Companion verification and figure reproduction](03_verification.md) · [Testing guide](../TESTING.md)
+- For changes explicitly scoped to a published book, follow its guide and lane-specific build. Preserve the historical review PDFs and records as archived. [Architecture guide](Frontier_Studio_Architecture/AGENTS.md) · [Player handbook guide](Frontier_Studio_Handbook/AGENTS.md) · [Historical review archive](historical-review-pdfs/README.md)
