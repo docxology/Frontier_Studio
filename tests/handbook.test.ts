@@ -272,9 +272,15 @@ test('the link checker sees a missing file, an anchor in a good file, and ignore
 });
 
 test('the handbook has every page it promises, and the top-level README and its own README list them', () => {
-  const onDisk = readdirSync(HANDBOOK).filter(f => f.endsWith('.md')).sort();
-  assert.deepEqual(onDisk, [...PAGES].sort());
+  const contributorGuide = 'AGENTS.md';
+  const markdown = readdirSync(HANDBOOK).filter(file => file.endsWith('.md'));
+  assert.ok(markdown.includes(contributorGuide), 'the handbook has a scoped contributor guide');
+  // The published handbookPages fact counts reader pages and excludes the contributor guide.
+  const readerPages = markdown.filter(file => file !== contributorGuide).sort();
+  assert.deepEqual(readerPages, [...PAGES].sort());
   const contents = page('README.md');
+  const listedPages = (linkTargets(contents) as string[]).map(target => join(HANDBOOK, target.replace(/#.*$/, '')));
+  assert.ok(!listedPages.includes(join(HANDBOOK, contributorGuide)), 'the handbook index lists only reader pages from its folder');
   for (const name of PAGES.filter(p => p !== 'README.md')) assert.ok(contents.includes(`](${name})`), `docs/handbook/README.md does not link ${name}`);
   assert.ok(read(ROOT, 'README.md').includes('](docs/handbook/README.md)'));
 });
