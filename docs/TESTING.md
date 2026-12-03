@@ -184,3 +184,23 @@ file chooser. Save downloaded `project.json` with the same complete parsed
 content. Open folder selected the Saltwrack directory and the studio displayed
 “Saltwrack” as the active project. The native operating-system picker still
 needs a desktop walkthrough. The hardware checks in the table remain open.
+
+### Linux Chromium, December 3, 2026
+
+Chromium 156.0.8078.79 on Debian 13 runs the Starter Frontier Player and
+the bundled Studio from the `node tools/frontier.mjs site` build of commit
+`9dec247` on loopback. Desktop automation uses a 1280 × 800 viewport.
+
+| What | Observed |
+|---|---|
+| Player start, pause and settings | The start card dismisses on click. P opens the pause menu and its live region announces all eight entries. Settings exposes all 17 rows. A field-of-view change writes the player's settings key. |
+| Player and Studio pointer lock | A mouse click on the first-person picture locks the canvas in both pages. P releases it in the Player. |
+| Sound after the start click | An analyser connected to the Player's output reports a running Web Audio context and nonzero samples after the click. There is no context before the click. A listening check and the region cross-fade still need a listener. |
+| Staged battle | Start a wild battle from Studio Playtest, then press 1, 2 and 3. Three distinct canvas frames draw the same battle on the same turn. |
+| Starter maps | Walk west onto the Meadow warp after the Playtest teleport tool puts the player next to it. The player arrives in Reedway. Loading the checked-in `playthrough.json` in the Studio replays to Glasswell and reports a matching digest. The loaded project contains all six maps. |
+| Studio fallback Open, Open folder and Save | With the native picker methods disabled, Open loads Cairnpost's tracked `project.json` through the file input. Save downloads parsed content equal to that file. Open folder loads the tracked Saltwrack directory and reports a valid project. |
+| Studio native file pickers | A headed run reaches the native Open API from a trusted click. Managed Chromium blocks file-system reads and writes and returns `NotAllowedError` without presenting a dialog. Open, Open folder and Save need a desktop browser that permits those APIs. |
+| Emulated touch and scaling | At 390 × 844 with device pixel ratio 3, tapping Menu opens pause and tapping Back leaves it. Holding Switch view shows all three views. Dragging to First person changes the canvas size, and a later vertical drag changes the frame without locking the pointer. The frame fits the stage in portrait and after resizing to 844 × 390. |
+
+The physical phone, home-screen installation, gamepad, and audible playback
+check remain open.
