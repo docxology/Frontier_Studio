@@ -6,6 +6,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,7 +26,7 @@ import { threeGames } from '../tools/manuscripts/art-handbook-chapters-plates.mj
 import { drawPlate3 } from '../tools/manuscripts/art-architecture-plate3.mjs';
 import { gameIds } from '../tools/games.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { drawFigures, writeFigures } from '../tools/manuscripts/figures.mjs';
+import { drawFigures, figureDigests, writeFigures } from '../tools/manuscripts/figures.mjs';
 import { decodePng } from '../tools/png.mjs';
 import { DEFAULT_TUNING, REVEAL_STAGES, stageOf } from '../src/reveal/reveal.ts';
 import { TILE_PX } from '../src/render/topdown.ts';
@@ -266,9 +267,12 @@ test('the figures are drawn, are real pictures, and come out the same bytes twic
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+  const digests: Record<string, string> = figureDigests();
   for (const [name, bytes] of a) {
     assert.ok(bytes.equals(b.get(name)!), `${name} is byte-identical on a second run`);
     const png = decodePng(bytes);
+    const digest = createHash('sha256').update(`${png.width}x${png.height}\0`).update(png.data).digest('hex');
+    assert.equal(digests[name], digest, `${name}: the pixel fingerprint matches the encoded figure`);
     assert.ok(png.width >= 400 && png.height >= 300, `${name} is ${png.width} by ${png.height}`);
     const colours = new Set<number>();
     for (let i = 0; i < png.data.length && colours.size <= 20; i += 4) {

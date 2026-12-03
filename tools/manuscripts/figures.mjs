@@ -443,17 +443,27 @@ function drawnPixels() {
 export function drawFigures({ fresh = false } = {}) {
   if (!fresh && drawnOnce) return new Map(drawnOnce);
   checkListed();
-  const source = fresh ? new Map(Object.keys(DRAW).map(name => [name, DRAW[name]()])) : drawnPixels();
-  const all = new Map([...source].map(([name, pixels]) => [name, encodePng(pixels)]));
-  if (!fresh) drawnOnce = all;
+  const all = new Map();
+  const digests = {};
+  for (const name of Object.keys(DRAW)) {
+    const pixels = (fresh ? undefined : pixelsOnce?.get(name)) ?? DRAW[name]();
+    all.set(name, encodePng(pixels));
+    if (!fresh && !digestsOnce) digests[name] = pixelDigest(pixels);
+  }
+  if (fresh) return all;
+  drawnOnce = all;
+  digestsOnce ??= digests;
+  pixelsOnce = null; // The PNG and pixel digest cache each keep the information their callers need.
   return new Map(all);
 }
+
+const pixelDigest = png => createHash('sha256').update(`${png.width}x${png.height}\0`).update(png.data).digest('hex');
 
 /** SHA-256 of each figure's size and pixels, by file name: what the figure shows, independent of how the PNG is compressed. Computed once per process, from the shared drawing's pixels (no PNG is encoded and read back just to be hashed). */
 export function figureDigests() {
   if (digestsOnce) return { ...digestsOnce };
   const out = {};
-  for (const [name, png] of drawnPixels()) out[name] = createHash('sha256').update(`${png.width}x${png.height}\0`).update(png.data).digest('hex');
+  for (const [name, png] of drawnPixels()) out[name] = pixelDigest(png);
   digestsOnce = out;
   return { ...out };
 }
