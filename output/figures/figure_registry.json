@@ -1,0 +1,12 @@
+[
+  {
+    "label": "fig:frontier-three-views",
+    "filename": "frontier-three-views.png",
+    "caption": "Top-down, chase and first-person frames of the same Starter scene, drawn headlessly from one state.",
+    "generated_by": "tools/manuscripts/figures.mjs",
+    "metadata": {
+      "alt_text": "Three side-by-side frames show the same tile scene from above, from behind the player, and from the player's eye level.",
+      "source": "fig_triple.png generated from the architecture lane"
+    }
+  }
+]
