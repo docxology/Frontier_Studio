@@ -11,6 +11,30 @@ Two manuscripts about Frontier Studio render to PDF through the
 The prose of both is written by the authors. What lives here is the machinery that keeps their numbers, figures and PDFs
 bound to the code.
 
+## Repository companion
+
+[Frontier Studio: One Simulation, Three Views](01_project_to_player.md) follows the Starter project from the studio to a CPU drawing and shows how to reproduce the figure. [Config](config.yaml) declares the PDF and HTML editions. The accompanying [verification notes](03_verification.md) link the headless evidence to the current testing guide.
+
+Use a separate [Template checkout](https://github.com/docxology/template/tree/87704feae0a4490ef7dad9c931d268e8c30273c2), at commit `87704feae0a4490ef7dad9c931d268e8c30273c2`. Install Template's declared Python version and rendering tools, including Pandoc with pandoc-crossref and XeLaTeX. Run this from your Frontier Studio checkout with the companion files committed and replace the example Template path with its location.
+
+```sh
+template=/absolute/path/to/template
+git -C "$template" checkout --detach 87704feae0a4490ef7dad9c931d268e8c30273c2
+(cd "$template" && uv sync --locked --no-dev)
+mkdir -p "$template/projects/working"
+lane="$template/projects/working/frontier-studio"
+git worktree add --detach --no-checkout "$lane" HEAD
+git -C "$lane" sparse-checkout set --no-cone '/docs/manuscript/*.md' '/docs/manuscript/config.yaml' '/output/figures/*'
+git -C "$lane" checkout --detach HEAD
+(
+  cd "$template"
+  .venv/bin/python scripts/pipeline/stage_03_render.py --project working/frontier-studio
+  .venv/bin/python scripts/pipeline/stage_04_validate.py --project working/frontier-studio
+)
+```
+
+The sparse worktree includes the committed companion inputs and its figure registry. It keeps the two published books in their own build lanes. Read `output/pdf/frontier-studio_combined.pdf`, `output/web/index.html` and `output/reports/validation_report.json` inside that worktree. The two books use the lane-specific build below.
+
 ## Layout
 
 ```
@@ -128,8 +152,7 @@ The current review PDFs and records live in each lane's `output/pdf/`, and the r
 
 ## The figures
 
-All seven are drawn by `tools/manuscripts/figures.mjs` and encoded by the [shared PNG helper](../TESTING.md). Both manuscripts get all seven in their
-own `output/figures/`, and each places the ones it needs; no manuscript places `fig_views.png` now. The real views draw the pictures of the game from the starter project; the chart is computed from
+The shared and lane-specific figures are drawn by `tools/manuscripts/figures.mjs` and encoded by the [shared PNG helper](../TESTING.md). The inventory and lane assignments live in [`figure-files.mjs`](../../tools/manuscripts/figure-files.mjs). The table below describes the shared figures. The real views draw the pictures of the game from the starter project; the chart is computed from
 `reveal()`; the layer diagram is read from `tools/boundaries.mjs`; the wheel is read from the starter project's data. The
 same code gives the same figure bytes (`tests/manuscripts.test.ts` runs it twice and compares).
 
