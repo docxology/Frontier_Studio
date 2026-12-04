@@ -7,6 +7,11 @@ pointer at [`tools/manuscripts/hydrate.py`](../../../tools/manuscripts/hydrate.p
 
 Build: `python3 tools/manuscripts/build.py handbook`. Check without rendering:
 `node tools/manuscripts/facts.mjs --check handbook`, and for a stale PDF
-`python3 tools/manuscripts/build.py --check handbook`. Everything under `output/` is generated;
-only `output/pdf/handbook.pdf` and `output/pdf/handbook.json` are tracked. See
-[`../README.md`](../README.md).
+`python3 tools/manuscripts/build.py --check handbook`.
+
+The tracked [build output](output/) is generated from the manuscript sources. It contains
+[hydrated sections](output/manuscript/), combined Markdown in the
+[PDF](output/pdf/_combined_manuscript.md) and [web](output/web/_combined_manuscript.md) build folders,
+the [review PDF](output/pdf/handbook.pdf), and its [fingerprint record](output/pdf/handbook.json).
+The [shared manuscript guide](../README.md#pdf-fingerprint-gate) describes the tracked outputs,
+fingerprint checks, and earlier review editions.
