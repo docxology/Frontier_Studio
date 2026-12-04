@@ -7,6 +7,11 @@ pointer at [`tools/manuscripts/hydrate.py`](../../../tools/manuscripts/hydrate.p
 
 The paper is a normal systems paper about the architecture: one simulation, three views, and the reveal contract. Build: `python3 tools/manuscripts/build.py architecture`. Check without rendering:
 `node tools/manuscripts/facts.mjs --check architecture`, and for a stale PDF
-`python3 tools/manuscripts/build.py --check architecture`. Everything under `output/` is generated;
-only `output/pdf/architecture.pdf` and `output/pdf/architecture.json` are tracked. See
-[`../README.md`](../README.md).
+`python3 tools/manuscripts/build.py --check architecture`.
+
+The tracked [build output](output/) is generated from the manuscript sources. It contains
+[hydrated sections](output/manuscript/), combined Markdown in the
+[PDF](output/pdf/_combined_manuscript.md) and [web](output/web/_combined_manuscript.md) build folders,
+the [review PDF](output/pdf/architecture.pdf), and its [fingerprint record](output/pdf/architecture.json).
+The [shared manuscript guide](../README.md#pdf-fingerprint-gate) describes the tracked outputs,
+fingerprint checks, and earlier review editions.
