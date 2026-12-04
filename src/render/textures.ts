@@ -21,9 +21,12 @@ export function tileColor(kind: TileKind, u: number, v: number, tx: number, ty: 
 }
 
 const mixInto = (out: { [i: number]: number }, a: Rgb, b: Rgb, t: number): void => {
-  out[0] = a[0] + (b[0] - a[0]) * t;
-  out[1] = a[1] + (b[1] - a[1]) * t;
-  out[2] = a[2] + (b[2] - a[2]) * t;
+  const red = a[0];
+  out[0] = red + (b[0] - red) * t;
+  const green = a[1];
+  out[1] = green + (b[1] - green) * t;
+  const blue = a[2];
+  out[2] = blue + (b[2] - blue) * t;
 };
 const copyInto = (out: { [i: number]: number }, a: Rgb): void => {
   out[0] = a[0];
