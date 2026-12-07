@@ -182,8 +182,12 @@ describe('every game and skeleton, played from a link, opens the screens of its 
           page.key('keydown', 'KeyD');
           page.run(40);
           page.key('keyup', 'KeyD');
-          for (let i = 0; i < 8; i++) tapKey(page, 'Enter', 40); // a game that opens with a box (a script's page) is read through first
-          hands.menu(page);
+          for (let i = 0; i < 8; i++) { // a game that opens with a box (a script's page) is read through first
+            hands.menu(page);
+            if (/^Paused\./.test(page.liveLines().at(-1) ?? '')) break;
+            tapKey(page, 'Enter', 40);
+          }
+          if (!/^Paused\./.test(page.liveLines().at(-1) ?? '')) hands.menu(page);
           for (const title of ['Party', 'Bag', 'Index', 'Save']) {
             goTo(page, hands, new RegExp(`^Paused\\. ${title}, `));
             hands.accept(page);
