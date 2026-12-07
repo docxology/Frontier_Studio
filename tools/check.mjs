@@ -10,7 +10,7 @@
 // the lines does not depend on which finishes first. docs/TESTING.md holds the total time as a budget.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkBoundaries } from './boundaries.mjs';
@@ -25,7 +25,7 @@ import { checkDocLinks } from './doc-links.mjs';
 import { apiProblems } from './api-docs.mjs';
 import { checkEngine } from './engine-bundle.mjs';
 import { manuscriptProblems, names as manuscriptNames } from './manuscripts/facts.mjs';
-import { ROOT, checkTestIndex, checkToolchain, gateBudgetSeconds, requireNode, walk } from './lib.mjs';
+import { ROOT, checkTestIndex, checkToolchain, gateBudgetSeconds, isMain, requireNode, walk } from './lib.mjs';
 
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
 
@@ -81,9 +81,31 @@ async function gamesCheck() {
   return problems;
 }
 
-/** The test suite: `node --test` on every file, which runs the files side by side itself. */
+/** Test files that sit on the critical path of the gate, started first so shorter files pack beside them. */
+export const SLOW_TEST_FILES = [
+  'manuscripts.test.ts',
+  'cli.test.ts',
+  'player-screens.test.ts',
+  'engine.test.ts',
+  'player-hints.test.ts',
+  'player-page.test.ts',
+  'parity.test.ts',
+  'site.test.ts',
+  'player-access.test.ts',
+  'chase.test.ts',
+  'single-writer.test.ts',
+];
+
+/** Every top-level test file under `tests/`, slowest first and the rest sorted by name. */
+export function orderedTestFiles(root = ROOT) {
+  const all = readdirSync(join(root, 'tests')).filter(f => f.endsWith('.test.ts')).sort();
+  const rank = new Map(SLOW_TEST_FILES.map((f, i) => [f, i]));
+  return [...all].sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity) || a.localeCompare(b)).map(f => `tests/${f}`);
+}
+
+/** The test suite: `node --test` on every file, slowest first so the critical path starts immediately. */
 function testsCheck() {
-  const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'tests/*.test.ts'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...orderedTestFiles()], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
   const count = name => Number((t.stdout.match(new RegExp(`^# ${name} (\\d+)`, 'm')) || [])[1] ?? NaN);
   const pass = count('pass');
   const fail = count('fail');
@@ -204,4 +226,4 @@ async function main(argv) {
 }
 
 // Not process.exit: a worker's result is written to a pipe, and exiting at once could cut it short.
-process.exitCode = await main(process.argv.slice(2));
+if (isMain(import.meta.url)) process.exitCode = await main(process.argv.slice(2));
