@@ -13,6 +13,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { run } from 'node:test';
+import { tap } from 'node:test/reporters';
 import { checkBoundaries } from './boundaries.mjs';
 import { build } from './build.mjs';
 import { checkExport } from './export.mjs';
@@ -103,14 +105,19 @@ export function orderedTestFiles(root = ROOT) {
   return [...all].sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity) || a.localeCompare(b)).map(f => `tests/${f}`);
 }
 
-/** The test suite: `node --test` on every file, slowest first so the critical path starts immediately. */
-function testsCheck() {
-  const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...orderedTestFiles()], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
-  const count = name => Number((t.stdout.match(new RegExp(`^# ${name} (\\d+)`, 'm')) || [])[1] ?? NaN);
-  const pass = count('pass');
-  const fail = count('fail');
-  const good = t.status === 0 && pass > 0 && fail === 0;
-  return { name: `tests: ${pass} passed, ${fail} failed`, problems: good ? [] : [t.stdout + t.stderr] };
+/** Run the suite in priority order. The CLI sorts explicit paths before running them. */
+export async function testsCheck(root = ROOT, concurrency = true) {
+  const files = orderedTestFiles(root).map(file => join(root, file));
+  const suite = run({ files, concurrency });
+  let summary;
+  suite.on('test:summary', result => {
+    if (!result.file) summary = result;
+  });
+  let report = '';
+  for await (const chunk of suite.compose(tap)) report += chunk;
+  const { passed = 0, failed = 0 } = summary?.counts ?? {};
+  const good = summary?.success && passed > 0;
+  return { name: `tests: ${passed} passed, ${failed} failed`, problems: good ? [] : [report] };
 }
 
 function buildCheck() {

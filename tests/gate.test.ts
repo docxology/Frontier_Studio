@@ -112,3 +112,31 @@ test('the gate orders the slowest test files first and covers every top-level te
   const expectedPrefix = (SLOW_TEST_FILES as string[]).filter(f => existsSync(join(ROOT, 'tests', f))).map(f => `tests/${f}`);
   assert.deepEqual(ordered.slice(0, expectedPrefix.length), expectedPrefix, 'slowest files start first');
 });
+
+test('the gate starts a priority file before an alphabetically earlier file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'frontier-test-order-'));
+  try {
+    const log = join(dir, 'order.txt');
+    mkdirSync(join(dir, 'tests'));
+    for (const name of ['alphabetical', 'manuscripts']) {
+      writeFileSync(join(dir, 'tests', `${name}.test.ts`), [
+        "import { appendFileSync } from 'node:fs';",
+        "import { test } from 'node:test';",
+        `test('${name}', () => appendFileSync(${JSON.stringify(log)}, '${name}\\n'));`,
+      ].join('\n'));
+    }
+    const runner = join(dir, 'runner.mjs');
+    writeFileSync(runner, [
+      `import { testsCheck } from ${JSON.stringify(new URL('../tools/check.mjs', import.meta.url).href)};`,
+      `console.log(JSON.stringify(await testsCheck(${JSON.stringify(dir)}, 1)));`,
+    ].join('\n'));
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const result = spawnSync(process.execPath, [runner], { encoding: 'utf8', env });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), { name: 'tests: 2 passed, 0 failed', problems: [] });
+    assert.equal(readFileSync(log, 'utf8'), 'manuscripts\nalphabetical\n');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
