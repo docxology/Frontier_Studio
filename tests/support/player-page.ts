@@ -31,8 +31,9 @@ export class FakeCanvas extends FakeElement {
       putImageData: (image: { width: number; height: number; data: Uint8ClampedArray }) => {
         let hash = 2166136261;
         let lit = 0;
-        for (let i = 0; i < image.data.length; i++) {
-          const v = image.data[i]!;
+        const words = new Uint32Array(image.data.buffer, image.data.byteOffset, image.data.byteLength >>> 2);
+        for (let i = 0; i < words.length; i++) {
+          const v = words[i]!;
           if (v) lit++;
           hash = Math.imul(hash ^ v, 16777619) >>> 0;
         }
@@ -249,7 +250,7 @@ export async function withPlayerPage<T>(options: PlayerPageOptions, body: (page:
       sizeStage();
     },
     async ready() {
-      for (let i = 0; i < 1000 && canvas.drawn.length === 0 && failure.textContent === ''; i++) await new Promise(r => setTimeout(r, 5));
+      for (let i = 0; i < 5000 && canvas.drawn.length === 0 && failure.textContent === ''; i++) await new Promise(r => setTimeout(r, 1));
     },
   };
 

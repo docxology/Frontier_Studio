@@ -11,6 +11,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writ
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { Worker } from 'node:worker_threads';
 import ts from 'typescript';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { BUDGET_MS, FAIL_FACTOR } from '../tools/bench.mjs';
@@ -248,9 +249,21 @@ test('the bibliography reader finds every entry key and ignores comments and str
   assert.deepEqual(bibKeys('% c\n@comment{x,}\n@string{s = "t"}\n@article{one, title={A}}\n@book { two ,\n}\n'), ['one', 'two']);
 });
 
-test('the figures are drawn, are real pictures, and come out the same bytes twice', () => {
+test('the figures are drawn, are real pictures, and come out the same bytes twice', async () => {
+  // Run the second independent drawing in a worker thread while this thread draws and caches the shared copy.
+  const freshPromise = new Promise<Map<string, Buffer>>((resolve, reject) => {
+    const worker = new Worker(
+      "import { parentPort, workerData } from 'node:worker_threads';\n" +
+      "const { drawFigures } = await import(workerData.url);\n" +
+      "const drawn = drawFigures({ fresh: true });\n" +
+      "parentPort.postMessage([...drawn.entries()]);",
+      { eval: true, workerData: { url: new URL('../tools/manuscripts/figures.mjs', import.meta.url).href } },
+    );
+    worker.once('message', (entries: [string, Uint8Array][]) => resolve(new Map(entries.map(([k, v]) => [k, Buffer.from(v)]))));
+    worker.once('error', reject);
+    worker.once('exit', code => { if (code !== 0) reject(new Error('figure worker exited ' + code)); });
+  });
   const a: Map<string, Buffer> = drawFigures();
-  const b: Map<string, Buffer> = drawFigures({ fresh: true }); // a second, independent drawing: the first is the one every digest shares
   const shared: Map<string, Buffer> = drawFigures();
   for (const [name, bytes] of a) assert.equal(shared.get(name), bytes, `${name} is drawn once per process and shared, not drawn again`);
   assert.deepEqual([...a.keys()].sort(), Object.keys(FIGURES).sort());
@@ -268,6 +281,7 @@ test('the figures are drawn, are real pictures, and come out the same bytes twic
     rmSync(dir, { recursive: true, force: true });
   }
   const digests: Record<string, string> = figureDigests();
+  const b: Map<string, Buffer> = await freshPromise;
   for (const [name, bytes] of a) {
     assert.ok(bytes.equals(b.get(name)!), `${name} is byte-identical on a second run`);
     const png = decodePng(bytes);

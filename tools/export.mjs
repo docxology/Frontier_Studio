@@ -128,6 +128,16 @@ export function creditsMarkdown(c) {
 }
 
 /** Writes the game into `outDir` (emptied first). Returns the sorted list of files written, relative to it. */
+let playerModulesCache = null;
+
+/** Stripped player modules under ROOT, cached per process so repeated exports do not re-strip unchanged source. */
+function exportedPlayerModules() {
+  if (!playerModulesCache) {
+    playerModulesCache = reachable().map(rel => [rel.replace(/\.ts$/, '.js'), toJs(strip(readFileSync(join(ROOT, rel), 'utf8')))]);
+  }
+  return playerModulesCache;
+}
+
 export function exportGame(projectDir, outDir) {
   const dir = resolve(projectDir);
   const projectFile = join(dir, 'project.json');
@@ -143,7 +153,7 @@ export function exportGame(projectDir, outDir) {
   };
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
-  for (const rel of reachable()) write(rel.replace(/\.ts$/, '.js'), toJs(strip(readFileSync(join(ROOT, rel), 'utf8'))));
+  for (const [rel, code] of exportedPlayerModules()) write(rel, code);
   write('index.html', readFileSync(join(ROOT, 'player.html'), 'utf8').replace('./src/player/main.ts', './src/player/main.js'));
   write('project.json', projectText);
   const c = credits(dir);
