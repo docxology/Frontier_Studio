@@ -10,6 +10,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { ROOT, gateBudgetSeconds, requiredNode } from '../tools/lib.mjs';
+// @ts-expect-error plain JavaScript tool module without declarations
+import { SLOW_TEST_FILES, orderedTestFiles } from '../tools/check.mjs';
 
 const gate = (...args: string[]) => spawnSync(process.execPath, [join(ROOT, 'tools', 'check.mjs'), ...args], { cwd: ROOT, encoding: 'utf8' });
 const read = (file: string): string => readFileSync(join(ROOT, file), 'utf8');
@@ -101,4 +103,40 @@ test('docs/TESTING.md names every top-level test file in its area table exactly 
   const files = readdirSync(join(ROOT, 'tests')).filter(f => f.endsWith('.test.ts')).map(f => f.slice(0, -'.test.ts'.length));
   for (const f of files) assert.equal(named.filter(n => n === f).length, 1, `${f} is named once`);
   for (const n of named) assert.ok(files.includes(n), `${n} is a test file`);
+});
+
+test('the gate orders the slowest test files first and covers every top-level test file once', () => {
+  const ordered: string[] = orderedTestFiles();
+  const actual = readdirSync(join(ROOT, 'tests')).filter(f => f.endsWith('.test.ts')).sort().map(f => `tests/${f}`);
+  assert.deepEqual([...ordered].sort(), actual, 'every top-level test file is scheduled exactly once');
+  const expectedPrefix = (SLOW_TEST_FILES as string[]).filter(f => existsSync(join(ROOT, 'tests', f))).map(f => `tests/${f}`);
+  assert.deepEqual(ordered.slice(0, expectedPrefix.length), expectedPrefix, 'slowest files start first');
+});
+
+test('the gate starts a priority file before an alphabetically earlier file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'frontier-test-order-'));
+  try {
+    const log = join(dir, 'order.txt');
+    mkdirSync(join(dir, 'tests'));
+    for (const name of ['alphabetical', 'manuscripts']) {
+      writeFileSync(join(dir, 'tests', `${name}.test.ts`), [
+        "import { appendFileSync } from 'node:fs';",
+        "import { test } from 'node:test';",
+        `test('${name}', () => appendFileSync(${JSON.stringify(log)}, '${name}\\n'));`,
+      ].join('\n'));
+    }
+    const runner = join(dir, 'runner.mjs');
+    writeFileSync(runner, [
+      `import { testsCheck } from ${JSON.stringify(new URL('../tools/check.mjs', import.meta.url).href)};`,
+      `console.log(JSON.stringify(await testsCheck(${JSON.stringify(dir)}, 1)));`,
+    ].join('\n'));
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const result = spawnSync(process.execPath, [runner], { encoding: 'utf8', env });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), { name: 'tests: 2 passed, 0 failed', problems: [] });
+    assert.equal(readFileSync(log, 'utf8'), 'manuscripts\nalphabetical\n');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
