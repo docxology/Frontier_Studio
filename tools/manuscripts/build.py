@@ -29,7 +29,7 @@ exits 2 for a missing or stale PDF, so a gate can tell without LaTeX. The digest
 files, the tokens they use, and the figures as drawn (their pixels), so it needs no earlier build.
 
 The template checkout is ``--template-root``, else ``$TEMPLATE_ROOT``, else ``Public/template`` beside
-``Private/`` in the GitVault. A step that fails stops the build with its own output and exit code 2;
+``Private/`` in a split workspace. A step that fails stops the build with its own output and exit code 2;
 nothing is swallowed.
 
 Exit codes: 0 every step passed (or, with ``--check``, every PDF is current); 2 a step failed, a
