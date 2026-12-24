@@ -130,8 +130,22 @@
 
 \IfFileExists{seqsplit.sty}{\usepackage{seqsplit}}{}
 \providecommand{\seqsplit}[1]{#1}
-\protected\def\breakseq#1{\seqsplit{#1}}
-\protected\def\breaktt#1{\begingroup\ttfamily\seqsplit{#1}\endgroup}
+\ExplSyntaxOn
+\tl_new:N \l_tpl_brk_tl
+\cs_new_protected:Npn \tpl_break_punct:n #1
+  {
+    \tl_set:Nn \l_tpl_brk_tl {#1}
+    \regex_replace_all:nnN { ([A-Za-z0-9]{27,}) } { \c{seqsplit}\cB\{\1\cE\} } \l_tpl_brk_tl
+    \tl_replace_all:Nnn \l_tpl_brk_tl { / } { / \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { \_ } { \_ \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { . } { . \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { - } { - \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { : } { : \allowbreak }
+    \tl_use:N \l_tpl_brk_tl
+  }
+\protected\def\breakseq#1{\tpl_break_punct:n {#1}}
+\protected\def\breaktt#1{\begingroup\ttfamily\tpl_break_punct:n {#1}\endgroup}
+\ExplSyntaxOff
 \title{Frontier Studio}
 \author{Daniel Ari Friedman\\\footnotesize{FractiAI}\\\footnotesize{Active Inference Institute}\\\footnotesize{\href{https://orcid.org/0000-0001-6232-9096}{ORCID: 0000-0001-6232-9096}} \\and Pru Mendez\\\footnotesize{FractiAI} \\ \footnotesize{DOI: \href{https://doi.org/10.5281/zenodo.24690125}{10.5281/zenodo.24690125}}}
 \date{\today}
@@ -476,21 +490,21 @@ The notation is in tbl.~\ref{tbl:notation}.
 symbol.}\label{tbl:notation}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}y\allowbreak{}m\allowbreak{}b\allowbreak{}o\allowbreak{}l
+S\penalty1000{}y\penalty1000{}m\penalty1000{}b\penalty1000{}o\penalty1000{}l
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-M\allowbreak{}e\allowbreak{}a\allowbreak{}n\allowbreak{}i\allowbreak{}n\allowbreak{}g
+M\penalty1000{}e\penalty1000{}a\penalty1000{}n\penalty1000{}i\penalty1000{}n\penalty1000{}g
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}t\allowbreak{}a\allowbreak{}t\allowbreak{}e\allowbreak{}m\allowbreak{}e\allowbreak{}n\allowbreak{}t
+S\penalty1000{}t\penalty1000{}a\penalty1000{}t\penalty1000{}e\penalty1000{}m\penalty1000{}e\penalty1000{}n\penalty1000{}t
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}y\allowbreak{}m\allowbreak{}b\allowbreak{}o\allowbreak{}l
+S\penalty1000{}y\penalty1000{}m\penalty1000{}b\penalty1000{}o\penalty1000{}l
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-M\allowbreak{}e\allowbreak{}a\allowbreak{}n\allowbreak{}i\allowbreak{}n\allowbreak{}g
+M\penalty1000{}e\penalty1000{}a\penalty1000{}n\penalty1000{}i\penalty1000{}n\penalty1000{}g
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}t\allowbreak{}a\allowbreak{}t\allowbreak{}e\allowbreak{}m\allowbreak{}e\allowbreak{}n\allowbreak{}t
+S\penalty1000{}t\penalty1000{}a\penalty1000{}t\penalty1000{}e\penalty1000{}m\penalty1000{}e\penalty1000{}n\penalty1000{}t
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -566,29 +580,29 @@ notice a break; test names omit the \protect\texttt{tests/} folder and
 the \protect\texttt{.test.ts} ending.}\label{tbl:goals}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-G\allowbreak{}o\allowbreak{}a\allowbreak{}l
+G\penalty1000{}o\penalty1000{}a\penalty1000{}l
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-M\allowbreak{}e\allowbreak{}c\allowbreak{}h\allowbreak{}a\allowbreak{}n\allowbreak{}i\allowbreak{}s\allowbreak{}m
+M\penalty1000{}e\penalty1000{}c\penalty1000{}h\penalty1000{}a\penalty1000{}n\penalty1000{}i\penalty1000{}s\penalty1000{}m
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}h\allowbreak{}a\allowbreak{}t
-n\allowbreak{}o\allowbreak{}t\allowbreak{}i\allowbreak{}c\allowbreak{}e\allowbreak{}s
-a b\allowbreak{}r\allowbreak{}e\allowbreak{}a\allowbreak{}k
+W\penalty1000{}h\penalty1000{}a\penalty1000{}t
+n\penalty1000{}o\penalty1000{}t\penalty1000{}i\penalty1000{}c\penalty1000{}e\penalty1000{}s
+a b\penalty1000{}r\penalty1000{}e\penalty1000{}a\penalty1000{}k
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}t\allowbreak{}a\allowbreak{}t\allowbreak{}e\allowbreak{}d
+S\penalty1000{}t\penalty1000{}a\penalty1000{}t\penalty1000{}e\penalty1000{}d
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-G\allowbreak{}o\allowbreak{}a\allowbreak{}l
+G\penalty1000{}o\penalty1000{}a\penalty1000{}l
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-M\allowbreak{}e\allowbreak{}c\allowbreak{}h\allowbreak{}a\allowbreak{}n\allowbreak{}i\allowbreak{}s\allowbreak{}m
+M\penalty1000{}e\penalty1000{}c\penalty1000{}h\penalty1000{}a\penalty1000{}n\penalty1000{}i\penalty1000{}s\penalty1000{}m
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}h\allowbreak{}a\allowbreak{}t
-n\allowbreak{}o\allowbreak{}t\allowbreak{}i\allowbreak{}c\allowbreak{}e\allowbreak{}s
-a b\allowbreak{}r\allowbreak{}e\allowbreak{}a\allowbreak{}k
+W\penalty1000{}h\penalty1000{}a\penalty1000{}t
+n\penalty1000{}o\penalty1000{}t\penalty1000{}i\penalty1000{}c\penalty1000{}e\penalty1000{}s
+a b\penalty1000{}r\penalty1000{}e\penalty1000{}a\penalty1000{}k
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}t\allowbreak{}a\allowbreak{}t\allowbreak{}e\allowbreak{}d
+S\penalty1000{}t\penalty1000{}a\penalty1000{}t\penalty1000{}e\penalty1000{}d
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -663,7 +677,7 @@ pictures.}\label{fig:frame}
 
 \subsection{Layers and their import rules}\label{sec:layers}
 
-The source under \texttt{src/} is 228 files, about 39619 lines, in 18
+The source under \texttt{src/} is 228 files, about 39666 lines, in 18
 layers, one for each folder. The layers and the imports each may make
 are the data of one table, and the claim about structure is a claim
 about that table (tbl.~\ref{tbl:layers}; fig.~\ref{fig:layers}).
@@ -679,31 +693,31 @@ layers each may import, and whether each is
 headless.}\label{tbl:layers}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-L\allowbreak{}a\allowbreak{}y\allowbreak{}e\allowbreak{}r
+L\penalty1000{}a\penalty1000{}y\penalty1000{}e\penalty1000{}r
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-F\allowbreak{}i\allowbreak{}l\allowbreak{}e\allowbreak{}s
+F\penalty1000{}i\penalty1000{}l\penalty1000{}e\penalty1000{}s
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-M\allowbreak{}a\allowbreak{}y
-i\allowbreak{}m\allowbreak{}p\allowbreak{}o\allowbreak{}r\allowbreak{}t
+M\penalty1000{}a\penalty1000{}y
+i\penalty1000{}m\penalty1000{}p\penalty1000{}o\penalty1000{}r\penalty1000{}t
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-H\allowbreak{}e\allowbreak{}a\allowbreak{}d\allowbreak{}l\allowbreak{}e\allowbreak{}s\allowbreak{}s
+H\penalty1000{}e\penalty1000{}a\penalty1000{}d\penalty1000{}l\penalty1000{}e\penalty1000{}s\penalty1000{}s
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-H\allowbreak{}o\allowbreak{}l\allowbreak{}d\allowbreak{}s
+H\penalty1000{}o\penalty1000{}l\penalty1000{}d\penalty1000{}s
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-L\allowbreak{}a\allowbreak{}y\allowbreak{}e\allowbreak{}r
+L\penalty1000{}a\penalty1000{}y\penalty1000{}e\penalty1000{}r
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-F\allowbreak{}i\allowbreak{}l\allowbreak{}e\allowbreak{}s
+F\penalty1000{}i\penalty1000{}l\penalty1000{}e\penalty1000{}s
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-M\allowbreak{}a\allowbreak{}y
-i\allowbreak{}m\allowbreak{}p\allowbreak{}o\allowbreak{}r\allowbreak{}t
+M\penalty1000{}a\penalty1000{}y
+i\penalty1000{}m\penalty1000{}p\penalty1000{}o\penalty1000{}r\penalty1000{}t
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-H\allowbreak{}e\allowbreak{}a\allowbreak{}d\allowbreak{}l\allowbreak{}e\allowbreak{}s\allowbreak{}s
+H\penalty1000{}e\penalty1000{}a\penalty1000{}d\penalty1000{}l\penalty1000{}e\penalty1000{}s\penalty1000{}s
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-H\allowbreak{}o\allowbreak{}l\allowbreak{}d\allowbreak{}s
+H\penalty1000{}o\penalty1000{}l\penalty1000{}d\penalty1000{}s
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -873,25 +887,25 @@ Each seam is a small typed interface with tests, where new work plugs in
 tests hold it.}\label{tbl:seams}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}e\allowbreak{}a\allowbreak{}m
+S\penalty1000{}e\penalty1000{}a\penalty1000{}m
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}h\allowbreak{}e\allowbreak{}r\allowbreak{}e
+W\penalty1000{}h\penalty1000{}e\penalty1000{}r\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-P\allowbreak{}r\allowbreak{}o\allowbreak{}m\allowbreak{}i\allowbreak{}s\allowbreak{}e
+P\penalty1000{}r\penalty1000{}o\penalty1000{}m\penalty1000{}i\penalty1000{}s\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-H\allowbreak{}e\allowbreak{}l\allowbreak{}d by
+H\penalty1000{}e\penalty1000{}l\penalty1000{}d by
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}e\allowbreak{}a\allowbreak{}m
+S\penalty1000{}e\penalty1000{}a\penalty1000{}m
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}h\allowbreak{}e\allowbreak{}r\allowbreak{}e
+W\penalty1000{}h\penalty1000{}e\penalty1000{}r\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-P\allowbreak{}r\allowbreak{}o\allowbreak{}m\allowbreak{}i\allowbreak{}s\allowbreak{}e
+P\penalty1000{}r\penalty1000{}o\penalty1000{}m\penalty1000{}i\penalty1000{}s\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-H\allowbreak{}e\allowbreak{}l\allowbreak{}d by
+H\penalty1000{}e\penalty1000{}l\penalty1000{}d by
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -1027,23 +1041,23 @@ demonstrate different things (tbl.~\ref{tbl:games}).
 include the default; features are of the 172 that the coverage command
 lists.}\label{tbl:games}\tabularnewline
 \toprule\noalign{}
-G\allowbreak{}a\allowbreak{}m\allowbreak{}e &
-M\allowbreak{}a\allowbreak{}p\allowbreak{}s &
-S\allowbreak{}p\allowbreak{}e\allowbreak{}c\allowbreak{}i\allowbreak{}e\allowbreak{}s
-& T\allowbreak{}a\allowbreak{}s\allowbreak{}k\allowbreak{}s &
-L\allowbreak{}a\allowbreak{}n\allowbreak{}g\allowbreak{}u\allowbreak{}a\allowbreak{}g\allowbreak{}e\allowbreak{}s
+G\penalty1000{}a\penalty1000{}m\penalty1000{}e &
+M\penalty1000{}a\penalty1000{}p\penalty1000{}s &
+S\penalty1000{}p\penalty1000{}e\penalty1000{}c\penalty1000{}i\penalty1000{}e\penalty1000{}s
+& T\penalty1000{}a\penalty1000{}s\penalty1000{}k\penalty1000{}s &
+L\penalty1000{}a\penalty1000{}n\penalty1000{}g\penalty1000{}u\penalty1000{}a\penalty1000{}g\penalty1000{}e\penalty1000{}s
 &
-F\allowbreak{}e\allowbreak{}a\allowbreak{}t\allowbreak{}u\allowbreak{}r\allowbreak{}e\allowbreak{}s \\
+F\penalty1000{}e\penalty1000{}a\penalty1000{}t\penalty1000{}u\penalty1000{}r\penalty1000{}e\penalty1000{}s \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
-G\allowbreak{}a\allowbreak{}m\allowbreak{}e &
-M\allowbreak{}a\allowbreak{}p\allowbreak{}s &
-S\allowbreak{}p\allowbreak{}e\allowbreak{}c\allowbreak{}i\allowbreak{}e\allowbreak{}s
-& T\allowbreak{}a\allowbreak{}s\allowbreak{}k\allowbreak{}s &
-L\allowbreak{}a\allowbreak{}n\allowbreak{}g\allowbreak{}u\allowbreak{}a\allowbreak{}g\allowbreak{}e\allowbreak{}s
+G\penalty1000{}a\penalty1000{}m\penalty1000{}e &
+M\penalty1000{}a\penalty1000{}p\penalty1000{}s &
+S\penalty1000{}p\penalty1000{}e\penalty1000{}c\penalty1000{}i\penalty1000{}e\penalty1000{}s
+& T\penalty1000{}a\penalty1000{}s\penalty1000{}k\penalty1000{}s &
+L\penalty1000{}a\penalty1000{}n\penalty1000{}g\penalty1000{}u\penalty1000{}a\penalty1000{}g\penalty1000{}e\penalty1000{}s
 &
-F\allowbreak{}e\allowbreak{}a\allowbreak{}t\allowbreak{}u\allowbreak{}r\allowbreak{}e\allowbreak{}s \\
+F\penalty1000{}e\penalty1000{}a\penalty1000{}t\penalty1000{}u\penalty1000{}r\penalty1000{}e\penalty1000{}s \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
@@ -1244,31 +1258,31 @@ under the default tuning, and what the player
 sees.}\label{tbl:stages}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}t\allowbreak{}a\allowbreak{}g\allowbreak{}e
+S\penalty1000{}t\penalty1000{}a\penalty1000{}g\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}t\allowbreak{}a\allowbreak{}r\allowbreak{}t\allowbreak{}s
+S\penalty1000{}t\penalty1000{}a\penalty1000{}r\penalty1000{}t\penalty1000{}s
 at
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}h\allowbreak{}a\allowbreak{}t is
-s\allowbreak{}e\allowbreak{}e\allowbreak{}n
+W\penalty1000{}h\penalty1000{}a\penalty1000{}t is
+s\penalty1000{}e\penalty1000{}e\penalty1000{}n
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-H\allowbreak{}o\allowbreak{}w it is
-r\allowbreak{}e\allowbreak{}a\allowbreak{}c\allowbreak{}h\allowbreak{}e\allowbreak{}d
+H\penalty1000{}o\penalty1000{}w it is
+r\penalty1000{}e\penalty1000{}a\penalty1000{}c\penalty1000{}h\penalty1000{}e\penalty1000{}d
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}t\allowbreak{}a\allowbreak{}g\allowbreak{}e
+S\penalty1000{}t\penalty1000{}a\penalty1000{}g\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-S\allowbreak{}t\allowbreak{}a\allowbreak{}r\allowbreak{}t\allowbreak{}s
+S\penalty1000{}t\penalty1000{}a\penalty1000{}r\penalty1000{}t\penalty1000{}s
 at
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}h\allowbreak{}a\allowbreak{}t is
-s\allowbreak{}e\allowbreak{}e\allowbreak{}n
+W\penalty1000{}h\penalty1000{}a\penalty1000{}t is
+s\penalty1000{}e\penalty1000{}e\penalty1000{}n
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-H\allowbreak{}o\allowbreak{}w it is
-r\allowbreak{}e\allowbreak{}a\allowbreak{}c\allowbreak{}h\allowbreak{}e\allowbreak{}d
+H\penalty1000{}o\penalty1000{}w it is
+r\penalty1000{}e\penalty1000{}a\penalty1000{}c\penalty1000{}h\penalty1000{}e\penalty1000{}d
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -1360,33 +1374,33 @@ first value at and below the start and at its last value at and above
 the end.}\label{tbl:ramps}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-P\allowbreak{}a\allowbreak{}r\allowbreak{}a\allowbreak{}m\allowbreak{}e\allowbreak{}t\allowbreak{}e\allowbreak{}r
+P\penalty1000{}a\penalty1000{}r\penalty1000{}a\penalty1000{}m\penalty1000{}e\penalty1000{}t\penalty1000{}e\penalty1000{}r
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-R\allowbreak{}u\allowbreak{}n\allowbreak{}s
-f\allowbreak{}r\allowbreak{}o\allowbreak{}m
+R\penalty1000{}u\penalty1000{}n\penalty1000{}s
+f\penalty1000{}r\penalty1000{}o\penalty1000{}m
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-R\allowbreak{}a\allowbreak{}m\allowbreak{}p
-s\allowbreak{}t\allowbreak{}a\allowbreak{}r\allowbreak{}t\allowbreak{}s
+R\penalty1000{}a\penalty1000{}m\penalty1000{}p
+s\penalty1000{}t\penalty1000{}a\penalty1000{}r\penalty1000{}t\penalty1000{}s
 at
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-R\allowbreak{}a\allowbreak{}m\allowbreak{}p
-e\allowbreak{}n\allowbreak{}d\allowbreak{}s at
+R\penalty1000{}a\penalty1000{}m\penalty1000{}p
+e\penalty1000{}n\penalty1000{}d\penalty1000{}s at
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-P\allowbreak{}a\allowbreak{}r\allowbreak{}a\allowbreak{}m\allowbreak{}e\allowbreak{}t\allowbreak{}e\allowbreak{}r
+P\penalty1000{}a\penalty1000{}r\penalty1000{}a\penalty1000{}m\penalty1000{}e\penalty1000{}t\penalty1000{}e\penalty1000{}r
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-R\allowbreak{}u\allowbreak{}n\allowbreak{}s
-f\allowbreak{}r\allowbreak{}o\allowbreak{}m
+R\penalty1000{}u\penalty1000{}n\penalty1000{}s
+f\penalty1000{}r\penalty1000{}o\penalty1000{}m
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-R\allowbreak{}a\allowbreak{}m\allowbreak{}p
-s\allowbreak{}t\allowbreak{}a\allowbreak{}r\allowbreak{}t\allowbreak{}s
+R\penalty1000{}a\penalty1000{}m\penalty1000{}p
+s\penalty1000{}t\penalty1000{}a\penalty1000{}r\penalty1000{}t\penalty1000{}s
 at
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-R\allowbreak{}a\allowbreak{}m\allowbreak{}p
-e\allowbreak{}n\allowbreak{}d\allowbreak{}s at
+R\penalty1000{}a\penalty1000{}m\penalty1000{}p
+e\penalty1000{}n\penalty1000{}d\penalty1000{}s at
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -2267,24 +2281,24 @@ steered.}\label{tbl:views}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-T\allowbreak{}o\allowbreak{}p\allowbreak{}-\allowbreak{}d\allowbreak{}o\allowbreak{}w\allowbreak{}n
+T\penalty1000{}o\penalty1000{}p\penalty1000{}-\penalty1000{}d\penalty1000{}o\penalty1000{}w\penalty1000{}n
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-C\allowbreak{}h\allowbreak{}a\allowbreak{}s\allowbreak{}e
+C\penalty1000{}h\penalty1000{}a\penalty1000{}s\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-F\allowbreak{}i\allowbreak{}r\allowbreak{}s\allowbreak{}t
-p\allowbreak{}e\allowbreak{}r\allowbreak{}s\allowbreak{}o\allowbreak{}n
+F\penalty1000{}i\penalty1000{}r\penalty1000{}s\penalty1000{}t
+p\penalty1000{}e\penalty1000{}r\penalty1000{}s\penalty1000{}o\penalty1000{}n
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-T\allowbreak{}o\allowbreak{}p\allowbreak{}-\allowbreak{}d\allowbreak{}o\allowbreak{}w\allowbreak{}n
+T\penalty1000{}o\penalty1000{}p\penalty1000{}-\penalty1000{}d\penalty1000{}o\penalty1000{}w\penalty1000{}n
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-C\allowbreak{}h\allowbreak{}a\allowbreak{}s\allowbreak{}e
+C\penalty1000{}h\penalty1000{}a\penalty1000{}s\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-F\allowbreak{}i\allowbreak{}r\allowbreak{}s\allowbreak{}t
-p\allowbreak{}e\allowbreak{}r\allowbreak{}s\allowbreak{}o\allowbreak{}n
+F\penalty1000{}i\penalty1000{}r\penalty1000{}s\penalty1000{}t
+p\penalty1000{}e\penalty1000{}r\penalty1000{}s\penalty1000{}o\penalty1000{}n
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -2533,17 +2547,17 @@ that builds it.
 \caption{The workshops.}\label{tbl:workshops}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}o\allowbreak{}r\allowbreak{}k\allowbreak{}s\allowbreak{}h\allowbreak{}o\allowbreak{}p
+W\penalty1000{}o\penalty1000{}r\penalty1000{}k\penalty1000{}s\penalty1000{}h\penalty1000{}o\penalty1000{}p
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-E\allowbreak{}d\allowbreak{}i\allowbreak{}t\allowbreak{}s
+E\penalty1000{}d\penalty1000{}i\penalty1000{}t\penalty1000{}s
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}o\allowbreak{}r\allowbreak{}k\allowbreak{}s\allowbreak{}h\allowbreak{}o\allowbreak{}p
+W\penalty1000{}o\penalty1000{}r\penalty1000{}k\penalty1000{}s\penalty1000{}h\penalty1000{}o\penalty1000{}p
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-E\allowbreak{}d\allowbreak{}i\allowbreak{}t\allowbreak{}s
+E\penalty1000{}d\penalty1000{}i\penalty1000{}t\penalty1000{}s
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -2942,7 +2956,7 @@ of the games runs the command-line test on each folder under
 \texttt{games/}, and the export check exports every game and every
 skeleton twice and requires the two to be identical and to hold no
 studio code. A check that cannot run prints a skip, and a skip is never
-a pass. The suite declares 1675 tests in 143 files, a static count of
+a pass. The suite declares 1686 tests in 143 files, a static count of
 declarations; the runner's count is higher.
 
 Continuous integration is local, a recorded decision. A second command
@@ -3012,11 +3026,11 @@ exploration rising from none at one edge of the map to full at the
 other.}\label{tbl:frames}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-V\allowbreak{}i\allowbreak{}e\allowbreak{}w
+V\penalty1000{}i\penalty1000{}e\penalty1000{}w
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-F\allowbreak{}r\allowbreak{}a\allowbreak{}m\allowbreak{}e
+F\penalty1000{}r\penalty1000{}a\penalty1000{}m\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-F\allowbreak{}u\allowbreak{}l\allowbreak{}l exploration, ms
+F\penalty1000{}u\penalty1000{}l\penalty1000{}l exploration, ms
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Gradient, ms
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -3026,11 +3040,11 @@ Budget, ms
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-V\allowbreak{}i\allowbreak{}e\allowbreak{}w
+V\penalty1000{}i\penalty1000{}e\penalty1000{}w
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-F\allowbreak{}r\allowbreak{}a\allowbreak{}m\allowbreak{}e
+F\penalty1000{}r\penalty1000{}a\penalty1000{}m\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-F\allowbreak{}u\allowbreak{}l\allowbreak{}l exploration, ms
+F\penalty1000{}u\penalty1000{}l\penalty1000{}l exploration, ms
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Gradient, ms
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -3459,16 +3473,17 @@ games to the person holding the controls, and is archived at
 a browser, with nothing to install, at
 \url{https://docxology.github.io/Frontier_Studio/}: the page lists every
 game and each plays from its link on a computer or a phone. The source
-repository is private; the source is available from the author. All of
-it is under the Apache License 2.0: the studio, the engine, the tools,
-the documents, and the games, art, text and data under \texttt{games/}
-and \texttt{templates/}. The license text is in \texttt{LICENSE} and the
-notice in \texttt{NOTICE} at the root, and every export, desktop folder
-and site carries both. The license was chosen because it allows forks,
-including proprietary ones, grants patent rights explicitly, and asks
-only that the license and notice travel with what is passed on. A game
-made with the studio belongs to its maker; only the engine files it
-ships carry these terms.
+repository is public at
+\url{https://github.com/docxology/Frontier_Studio}; the source, tests
+and tools are there. All of it is under the Apache License 2.0: the
+studio, the engine, the tools, the documents, and the games, art, text
+and data under \texttt{games/} and \texttt{templates/}. The license text
+is in \texttt{LICENSE} and the notice in \texttt{NOTICE} at the root,
+and every export, desktop folder and site carries both. The license was
+chosen because it allows forks, including proprietary ones, grants
+patent rights explicitly, and asks only that the license and notice
+travel with what is passed on. A game made with the studio belongs to
+its maker; only the engine files it ships carry these terms.
 
 A person with the source can check the claims directly. Every statement
 of the paper names the file that holds it and the test or gate that

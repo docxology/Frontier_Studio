@@ -170,7 +170,9 @@ export function pressGame(gameDir, outDir, { url, studioCommit } = {}) {
     if (existsSync(join(out, PRESS_INDEX))) {
       const earlier = JSON.parse(readFileSync(join(out, PRESS_INDEX), 'utf8'));
       const listed = [...(Array.isArray(earlier.files) ? earlier.files.map(f => f.path) : []), PRESS_INDEX];
-      for (const path of listed) rmSync(join(out, path), { force: true });
+      const escaped = listed.filter(path => typeof path !== 'string' || resolve(out, path) === out || !inside(resolve(out, path), out));
+      if (escaped.length > 0) throw new PressError(`${join(out, PRESS_INDEX)} lists ${escaped.map(p => `'${String(p)}'`).join(', ')}, which would write outside ${outDir}; fix the index by hand.`);
+      for (const path of listed) rmSync(resolve(out, path), { force: true });
       for (const path of [...new Set(listed.map(p => dirname(p)).filter(d => d !== '.'))].sort((a, b) => b.length - a.length)) removeEmpty(out, path);
     }
     const written = walk(root);
@@ -184,10 +186,11 @@ export function pressGame(gameDir, outDir, { url, studioCommit } = {}) {
   }
 }
 
-/** Removes the folder `rel` of `base` and each parent above it while they are empty. */
+/** Removes the folder `rel` of `base` and each parent above it while they are empty, never above `base`. */
 function removeEmpty(base, rel) {
   for (let path = rel; path !== '.' && path !== ''; path = dirname(path)) {
-    const full = join(base, path);
+    const full = resolve(base, path);
+    if (full === base || !inside(full, base)) return;
     if (!existsSync(full) || readdirSync(full).length > 0) return;
     rmdirSync(full);
   }

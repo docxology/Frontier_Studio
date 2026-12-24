@@ -210,7 +210,7 @@ simulation.
 
 ## Layers and their import rules {#sec:layers}
 
-The source under `src/` is 228 files, about 39619 lines, in 18 layers, one for each
+The source under `src/` is 228 files, about 39666 lines, in 18 layers, one for each
 folder. The layers and the imports each may make are the data of one table, and the claim about structure is a claim about
 that table ([@tbl:layers]; [@fig:layers]).
 
@@ -1570,7 +1570,7 @@ come out in a fixed order. The
 check of the games runs the command-line test on each folder under `games/`, and the export check exports every game and
 every skeleton twice and requires the two to be identical and to hold no studio code. A check that cannot run prints a
 skip, and a skip is never a pass.
-The suite declares 1675 tests in 143 files, a static count of declarations; the runner's count is
+The suite declares 1686 tests in 143 files, a static count of declarations; the runner's count is
 higher.
 
 Continuous integration is local, a recorded decision. A second command exports the committed tree of one revision into a
@@ -1850,7 +1850,7 @@ that, the GPU drawing of the two ground views, and the comparison of all three a
 
 This paper describes version 0.1.0 of Frontier Studio. It is archived at <https://doi.org/10.5281/zenodo.24690126>, and <https://doi.org/10.5281/zenodo.24690125> always leads to its newest version. Its companion, *The Frontier Handbook*, tells the same games to the person holding the controls, and is archived at <https://doi.org/10.5281/zenodo.24690127>. The games are playable in a browser, with
 nothing to install, at <https://docxology.github.io/Frontier_Studio/>: the page lists every game and each plays from its link
-on a computer or a phone. The source repository is private; the source is available from the author. All of it is under the
+on a computer or a phone. The source repository is public at <https://github.com/docxology/Frontier_Studio>; the source, tests and tools are there. All of it is under the
 Apache License 2.0: the studio, the engine, the tools, the documents, and the games, art, text and data under `games/` and
 `templates/`. The license text is in `LICENSE` and the notice in `NOTICE` at the root, and every export, desktop folder and
 site carries both. The license was chosen because it allows forks, including proprietary ones, grants patent rights

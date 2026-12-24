@@ -36,13 +36,20 @@ export interface BattleKit extends BattleData {
   readonly moveNames: Readonly<Record<string, string>>;
 }
 
+/** A lookup table that does not inherit from `Object.prototype`, so an id such as `constructor` is missing rather than found. */
+const keyed = <V>(pairs: readonly (readonly [string, V])[]): Readonly<Record<string, V>> => {
+  const out: Record<string, V> = Object.create(null);
+  for (const [key, value] of pairs) out[key] = value;
+  return out;
+};
+
 export const battleKitOf = (project: Pick<Project, 'species' | 'moves'> & { readonly items?: Project['items'] }, rules?: Rules): BattleKit => ({
   ...(project.items ? { items: project.items } : {}),
   ...(rules ? { rules } : {}),
-  species: Object.fromEntries(project.species.map(s => [s.id, s])),
-  moves: Object.fromEntries(project.moves.map(m => [m.id, m])),
-  speciesNames: Object.fromEntries(project.species.map(s => [s.id, s.name])),
-  moveNames: Object.fromEntries(project.moves.map(m => [m.id, m.name])),
+  species: keyed(project.species.map(s => [s.id, s] as const)),
+  moves: keyed(project.moves.map(m => [m.id, m] as const)),
+  speciesNames: keyed(project.species.map(s => [s.id, s.name] as const)),
+  moveNames: keyed(project.moves.map(m => [m.id, m.name] as const)),
 });
 
 export interface Opponent {
@@ -324,8 +331,8 @@ export function battleProblems(value: unknown, kit: BattleKit | null): string[] 
       const found = creatureProblems(c, `${at}.party[${k}]`);
       why.push(...found);
       if (found.length > 0 || !isObj(c)) return;
-      if (!kit.species[c.species as string]) why.push(`${at}.party[${k}] is a '${String(c.species)}', which this project does not have`);
-      for (const m of c.moves as { id: string }[]) if (!kit.moves[m.id]) why.push(`${at}.party[${k}] knows '${m.id}', which this project does not have`);
+      if (!Object.hasOwn(kit.species, c.species as string)) why.push(`${at}.party[${k}] is a '${String(c.species)}', which this project does not have`);
+      for (const m of c.moves as { id: string }[]) if (!Object.hasOwn(kit.moves, m.id)) why.push(`${at}.party[${k}] knows '${m.id}', which this project does not have`);
     });
     if (!isInt(s.active, 0, party.length - 1)) why.push(`${at}.active must be a position in the party`);
     if (!isInt(s.runAttempts, 0)) why.push(`${at}.runAttempts must be zero or more`);
