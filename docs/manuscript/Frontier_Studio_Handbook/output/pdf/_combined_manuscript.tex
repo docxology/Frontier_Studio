@@ -168,8 +168,22 @@
 
 \IfFileExists{seqsplit.sty}{\usepackage{seqsplit}}{}
 \providecommand{\seqsplit}[1]{#1}
-\protected\def\breakseq#1{\seqsplit{#1}}
-\protected\def\breaktt#1{\begingroup\ttfamily\seqsplit{#1}\endgroup}
+\ExplSyntaxOn
+\tl_new:N \l_tpl_brk_tl
+\cs_new_protected:Npn \tpl_break_punct:n #1
+  {
+    \tl_set:Nn \l_tpl_brk_tl {#1}
+    \regex_replace_all:nnN { ([A-Za-z0-9]{27,}) } { \c{seqsplit}\cB\{\1\cE\} } \l_tpl_brk_tl
+    \tl_replace_all:Nnn \l_tpl_brk_tl { / } { / \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { \_ } { \_ \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { . } { . \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { - } { - \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { : } { : \allowbreak }
+    \tl_use:N \l_tpl_brk_tl
+  }
+\protected\def\breakseq#1{\tpl_break_punct:n {#1}}
+\protected\def\breaktt#1{\begingroup\ttfamily\tpl_break_punct:n {#1}\endgroup}
+\ExplSyntaxOff
 \title{The Frontier Handbook}
 \author{Daniel Ari Friedman\\\footnotesize{FractiAI}\\\footnotesize{Active Inference Institute}\\\footnotesize{\href{https://orcid.org/0000-0001-6232-9096}{ORCID: 0000-0001-6232-9096}} \\and Pru Mendez\\\footnotesize{FractiAI} \\ \footnotesize{DOI: \href{https://doi.org/10.5281/zenodo.24690127}{10.5281/zenodo.24690127}}}
 \date{\today}
@@ -784,17 +798,17 @@ way, but only as far as one color. The later stages are earned by deeds.
 zero to one. Notice that color does not appear until the third
 row.}\label{tbl:stages}\tabularnewline
 \toprule\noalign{}
-S\allowbreak{}t\allowbreak{}a\allowbreak{}g\allowbreak{}e &
-B\allowbreak{}e\allowbreak{}g\allowbreak{}i\allowbreak{}n\allowbreak{}s
-at & W\allowbreak{}h\allowbreak{}a\allowbreak{}t
-y\allowbreak{}o\allowbreak{}u s\allowbreak{}e\allowbreak{}e \\
+S\penalty1000{}t\penalty1000{}a\penalty1000{}g\penalty1000{}e &
+B\penalty1000{}e\penalty1000{}g\penalty1000{}i\penalty1000{}n\penalty1000{}s
+at & W\penalty1000{}h\penalty1000{}a\penalty1000{}t
+y\penalty1000{}o\penalty1000{}u s\penalty1000{}e\penalty1000{}e \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
-S\allowbreak{}t\allowbreak{}a\allowbreak{}g\allowbreak{}e &
-B\allowbreak{}e\allowbreak{}g\allowbreak{}i\allowbreak{}n\allowbreak{}s
-at & W\allowbreak{}h\allowbreak{}a\allowbreak{}t
-y\allowbreak{}o\allowbreak{}u s\allowbreak{}e\allowbreak{}e \\
+S\penalty1000{}t\penalty1000{}a\penalty1000{}g\penalty1000{}e &
+B\penalty1000{}e\penalty1000{}g\penalty1000{}i\penalty1000{}n\penalty1000{}s
+at & W\penalty1000{}h\penalty1000{}a\penalty1000{}t
+y\penalty1000{}o\penalty1000{}u s\penalty1000{}e\penalty1000{}e \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
@@ -1636,19 +1650,19 @@ played from a link leaves out the one that is only a note.
 does.}\label{tbl:pause}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-E\allowbreak{}n\allowbreak{}t\allowbreak{}r\allowbreak{}y
+E\penalty1000{}n\penalty1000{}t\penalty1000{}r\penalty1000{}y
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}h\allowbreak{}a\allowbreak{}t it
-d\allowbreak{}o\allowbreak{}e\allowbreak{}s
+W\penalty1000{}h\penalty1000{}a\penalty1000{}t it
+d\penalty1000{}o\penalty1000{}e\penalty1000{}s
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-E\allowbreak{}n\allowbreak{}t\allowbreak{}r\allowbreak{}y
+E\penalty1000{}n\penalty1000{}t\penalty1000{}r\penalty1000{}y
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}h\allowbreak{}a\allowbreak{}t it
-d\allowbreak{}o\allowbreak{}e\allowbreak{}s
+W\penalty1000{}h\penalty1000{}a\penalty1000{}t it
+d\penalty1000{}o\penalty1000{}e\penalty1000{}s
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -1714,31 +1728,31 @@ two differ (tbl.~\ref{tbl:where}).
 from a link has.}\label{tbl:where}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-F\allowbreak{}e\allowbreak{}a\allowbreak{}t\allowbreak{}u\allowbreak{}r\allowbreak{}e
+F\penalty1000{}e\penalty1000{}a\penalty1000{}t\penalty1000{}u\penalty1000{}r\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-T\allowbreak{}h\allowbreak{}e
-P\allowbreak{}l\allowbreak{}a\allowbreak{}y\allowbreak{}t\allowbreak{}e\allowbreak{}s\allowbreak{}t
-w\allowbreak{}i\allowbreak{}n\allowbreak{}d\allowbreak{}o\allowbreak{}w
+T\penalty1000{}h\penalty1000{}e
+P\penalty1000{}l\penalty1000{}a\penalty1000{}y\penalty1000{}t\penalty1000{}e\penalty1000{}s\penalty1000{}t
+w\penalty1000{}i\penalty1000{}n\penalty1000{}d\penalty1000{}o\penalty1000{}w
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-A g\allowbreak{}a\allowbreak{}m\allowbreak{}e
-p\allowbreak{}l\allowbreak{}a\allowbreak{}y\allowbreak{}e\allowbreak{}d
-f\allowbreak{}r\allowbreak{}o\allowbreak{}m a
-l\allowbreak{}i\allowbreak{}n\allowbreak{}k
+A g\penalty1000{}a\penalty1000{}m\penalty1000{}e
+p\penalty1000{}l\penalty1000{}a\penalty1000{}y\penalty1000{}e\penalty1000{}d
+f\penalty1000{}r\penalty1000{}o\penalty1000{}m a
+l\penalty1000{}i\penalty1000{}n\penalty1000{}k
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-F\allowbreak{}e\allowbreak{}a\allowbreak{}t\allowbreak{}u\allowbreak{}r\allowbreak{}e
+F\penalty1000{}e\penalty1000{}a\penalty1000{}t\penalty1000{}u\penalty1000{}r\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-T\allowbreak{}h\allowbreak{}e
-P\allowbreak{}l\allowbreak{}a\allowbreak{}y\allowbreak{}t\allowbreak{}e\allowbreak{}s\allowbreak{}t
-w\allowbreak{}i\allowbreak{}n\allowbreak{}d\allowbreak{}o\allowbreak{}w
+T\penalty1000{}h\penalty1000{}e
+P\penalty1000{}l\penalty1000{}a\penalty1000{}y\penalty1000{}t\penalty1000{}e\penalty1000{}s\penalty1000{}t
+w\penalty1000{}i\penalty1000{}n\penalty1000{}d\penalty1000{}o\penalty1000{}w
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-A g\allowbreak{}a\allowbreak{}m\allowbreak{}e
-p\allowbreak{}l\allowbreak{}a\allowbreak{}y\allowbreak{}e\allowbreak{}d
-f\allowbreak{}r\allowbreak{}o\allowbreak{}m a
-l\allowbreak{}i\allowbreak{}n\allowbreak{}k
+A g\penalty1000{}a\penalty1000{}m\penalty1000{}e
+p\penalty1000{}l\penalty1000{}a\penalty1000{}y\penalty1000{}e\penalty1000{}d
+f\penalty1000{}r\penalty1000{}o\penalty1000{}m a
+l\penalty1000{}i\penalty1000{}n\penalty1000{}k
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -1814,29 +1828,29 @@ the view button and then picking, where the keyboard has a key for
 each.}\label{tbl:controls}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-To do t\allowbreak{}h\allowbreak{}i\allowbreak{}s
+To do t\penalty1000{}h\penalty1000{}i\penalty1000{}s
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-K\allowbreak{}e\allowbreak{}y\allowbreak{}b\allowbreak{}o\allowbreak{}a\allowbreak{}r\allowbreak{}d
-a\allowbreak{}n\allowbreak{}d
-m\allowbreak{}o\allowbreak{}u\allowbreak{}s\allowbreak{}e
+K\penalty1000{}e\penalty1000{}y\penalty1000{}b\penalty1000{}o\penalty1000{}a\penalty1000{}r\penalty1000{}d
+a\penalty1000{}n\penalty1000{}d
+m\penalty1000{}o\penalty1000{}u\penalty1000{}s\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-G\allowbreak{}a\allowbreak{}m\allowbreak{}e\allowbreak{}p\allowbreak{}a\allowbreak{}d
+G\penalty1000{}a\penalty1000{}m\penalty1000{}e\penalty1000{}p\penalty1000{}a\penalty1000{}d
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-T\allowbreak{}o\allowbreak{}u\allowbreak{}c\allowbreak{}h
+T\penalty1000{}o\penalty1000{}u\penalty1000{}c\penalty1000{}h
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-To do t\allowbreak{}h\allowbreak{}i\allowbreak{}s
+To do t\penalty1000{}h\penalty1000{}i\penalty1000{}s
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-K\allowbreak{}e\allowbreak{}y\allowbreak{}b\allowbreak{}o\allowbreak{}a\allowbreak{}r\allowbreak{}d
-a\allowbreak{}n\allowbreak{}d
-m\allowbreak{}o\allowbreak{}u\allowbreak{}s\allowbreak{}e
+K\penalty1000{}e\penalty1000{}y\penalty1000{}b\penalty1000{}o\penalty1000{}a\penalty1000{}r\penalty1000{}d
+a\penalty1000{}n\penalty1000{}d
+m\penalty1000{}o\penalty1000{}u\penalty1000{}s\penalty1000{}e
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-G\allowbreak{}a\allowbreak{}m\allowbreak{}e\allowbreak{}p\allowbreak{}a\allowbreak{}d
+G\penalty1000{}a\penalty1000{}m\penalty1000{}e\penalty1000{}p\penalty1000{}a\penalty1000{}d
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-T\allowbreak{}o\allowbreak{}u\allowbreak{}c\allowbreak{}h
+T\penalty1000{}o\penalty1000{}u\penalty1000{}c\penalty1000{}h
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -2370,19 +2384,19 @@ first, and that it is the window the rest of this book
 describes.}\label{tbl:workshops}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}o\allowbreak{}r\allowbreak{}k\allowbreak{}s\allowbreak{}h\allowbreak{}o\allowbreak{}p
+W\penalty1000{}o\penalty1000{}r\penalty1000{}k\penalty1000{}s\penalty1000{}h\penalty1000{}o\penalty1000{}p
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}h\allowbreak{}a\allowbreak{}t it is
-f\allowbreak{}o\allowbreak{}r
+W\penalty1000{}h\penalty1000{}a\penalty1000{}t it is
+f\penalty1000{}o\penalty1000{}r
 \end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}o\allowbreak{}r\allowbreak{}k\allowbreak{}s\allowbreak{}h\allowbreak{}o\allowbreak{}p
+W\penalty1000{}o\penalty1000{}r\penalty1000{}k\penalty1000{}s\penalty1000{}h\penalty1000{}o\penalty1000{}p
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-W\allowbreak{}h\allowbreak{}a\allowbreak{}t it is
-f\allowbreak{}o\allowbreak{}r
+W\penalty1000{}h\penalty1000{}a\penalty1000{}t it is
+f\penalty1000{}o\penalty1000{}r
 \end{minipage} \\
 \midrule\noalign{}
 \endhead

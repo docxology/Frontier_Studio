@@ -371,6 +371,26 @@ test('a save with a battle that cannot be resumed is refused, with every reason'
   assert.match(battleProblems(data.battle, null)[0]!, /no species or moves/);
 });
 
+test('a saved battle naming a species or move after an Object.prototype property is refused', () => {
+  const booted = bootFromDisk();
+  const { state } = booted;
+  beginBattle(state, { species: 'brookit', level: 4 });
+  const data = JSON.parse(JSON.stringify(saveGame(state, booted.project)));
+  for (const key of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']) {
+    const copy = structuredClone(data);
+    copy.battle.sides[1].party[0].species = key;
+    copy.battle.sides[1].party[0].moves[0].id = key;
+    const reasons = battleProblems(copy.battle, booted.state.battleData);
+    assert.ok(reasons.some(r => r.includes(`is a '${key}', which this project does not have`)), key);
+    assert.ok(reasons.some(r => r.includes(`knows '${key}', which this project does not have`)), key);
+    assert.throws(() => loadGame(copy, booted.project, state.map, state.tuning), (e: unknown) => {
+      assert.ok(e instanceof SaveError);
+      assert.match(e.message, new RegExp(`which this project does not have`));
+      return true;
+    }, key);
+  }
+});
+
 test('a restart leaves the battle; a battle in the summary, the digest and the party are all plain data', () => {
   const booted = bootFromDisk();
   const { state, project } = booted;

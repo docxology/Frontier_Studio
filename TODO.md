@@ -4,9 +4,9 @@ Keys refer to [docs/BACKLOG.md](docs/BACKLOG.md); [docs/ISSUES.md](docs/ISSUES.m
 
 ## Do next
 
-1. **Q-11** The desktop part of the real-browser checklist is done ([docs/TESTING.md](docs/TESTING.md), "In a real browser"); left are sound by ear, a gamepad, a phone, a screen reader speaking the live region, and the WebGL2 ground on a GPU.
-2. **F-21** The gate inside its budget.
-3. **R-08** The WebGL2 drawing covers the top-down ground only (`src/gl/`, [docs/GL.md](docs/GL.md)). A Settings row turns it on in the player and the Playtest, falling back to the CPU view with a reason. Left: compare it on a real GPU with `tools/gl-compare.html` and its checklist, and draw the chase and first-person ground.
+No backlog entry is claimed as open here. What remains is work that needs a person or hardware: the real-browser checks below, the GPU comparison and the chase/first-person ground of [R-08](docs/BACKLOG.md), and the sound checks. Add an entry to [docs/BACKLOG.md](docs/BACKLOG.md) if one of them is to be tracked on its own.
+
+The desktop part of the real-browser checklist is done ([docs/TESTING.md](docs/TESTING.md), "In a real browser"); left are sound by ear, a gamepad, a phone, a screen reader speaking the live region, and the WebGL2 ground on a GPU. The WebGL2 drawing covers the top-down ground only (`src/gl/`, [docs/GL.md](docs/GL.md)); a Settings row turns it on in the player and the Playtest, falling back to the CPU view with a reason. Left: compare it on a real GPU with `tools/gl-compare.html` and its checklist, and draw the chase and first-person ground.
 
 ## To see in a real browser (Q-11)
 
@@ -20,7 +20,7 @@ Keys refer to [docs/BACKLOG.md](docs/BACKLOG.md); [docs/ISSUES.md](docs/ISSUES.m
 - The GPU drawing is top-down only and has not run on a GPU; a Settings row turns it on ([R-08](docs/BACKLOG.md)).
 - The eye moves to a new ground level at once rather than gliding (a decision, [docs/DECISIONS.md](docs/DECISIONS.md)).
 - Touch looks up and down with the turn's sensitivity, which may be too quick on a phone.
-- The gate takes two minutes or more on a busy machine, against its 60-second budget line ([F-21](docs/BACKLOG.md)).
+- The gate prints an `OVER BUDGET` report when a machine is busy, but it never fails on time ([F-21](docs/BACKLOG.md), done).
 - The frame times in the architecture paper were measured before the view registry. A run of `node tools/manuscripts/measure.mjs` on a loaded machine (load average above ten) gave times up to a fifth higher, which would break a bound the paper states, so it was not kept; measure again on a quiet machine.
 
 ## Waiting on a decision

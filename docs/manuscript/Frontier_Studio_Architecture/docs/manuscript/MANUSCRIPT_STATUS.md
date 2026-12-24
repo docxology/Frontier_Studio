@@ -34,11 +34,10 @@
 - **Unverified at render:** the raw LaTeX environments, the reference macros and the longtable of notation compile only when the
   paper is rendered; the checks here read the sources and run the sections through pandoc to LaTeX, not through a LaTeX engine.
 - **Availability:** the public site is at `https://docxology.github.io/Frontier_Studio/` and the paper gives it. The source repository
-  is private, so the paper says the source is available from the author and gives no source link. The whole repository is under the
+  is public at `https://github.com/docxology/Frontier_Studio`, and the paper points there. The whole repository is under the
   Apache License 2.0 (`LICENSE`, `NOTICE`); `config.yaml` carries the SPDX identifier and the availability section names the license
   by token.
 - **Layout:** `config.yaml` turns off the page break after each section; tables name tests and files in short forms; a figure is
   never placed straight after a table.
-- **Render:** not rendered after this revision; run `python3 tools/manuscripts/build.py architecture` outside the sandbox. The
-  recorded PDF is older than these sources.
+- **Render:** current with these sources; `python3 tools/manuscripts/build.py --check architecture` passes and the recorded PDF matches.
 - **Release:** `release_status` is unreleased.

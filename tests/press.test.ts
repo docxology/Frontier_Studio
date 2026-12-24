@@ -172,6 +172,26 @@ describe('the folder pressed into', () => {
     assert.equal(existsSync(out), false, 'nothing was written');
   });
 
+  it('refuses a press index that lists files outside the folder and leaves them in place', () => {
+    const parent = temp();
+    const out = join(parent, 'out');
+    const sentinel = join(parent, 'sentinel.txt');
+    try {
+      mkdirSync(out);
+      writeFileSync(sentinel, 'keep');
+      writeFileSync(join(out, PRESS_INDEX), JSON.stringify({ files: [{ path: '../sentinel.txt' }] }));
+      assert.throws(() => pressGame(game, out, { studioCommit: COMMIT }), (e: unknown) => e instanceof PressError && /outside/.test((e as Error).message));
+      assert.equal(readFileSync(sentinel, 'utf8'), 'keep');
+      for (const path of ['/etc/hosts', join(parent, 'sentinel.txt')]) {
+        writeFileSync(join(out, PRESS_INDEX), JSON.stringify({ files: [{ path }] }));
+        assert.throws(() => pressGame(game, out, { studioCommit: COMMIT }), PressError, path);
+      }
+      assert.equal(readFileSync(sentinel, 'utf8'), 'keep');
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
   it('refuses a game whose assets have no record, naming each, and writes nothing', () => {
     const copy = elsewhere();
     const out = join(temp(), 'o');

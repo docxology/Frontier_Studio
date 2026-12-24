@@ -76,6 +76,23 @@ test('a save whose party, storage or knowledge names a species or move the proje
   assert.throws(() => loadGame({ ...data, party: [before] }, removed, map), new RegExp(`party\\[0\\] is a '${species.id}', which this project does not have`));
 });
 
+test('a save naming a species or move after an Object.prototype property is refused, not found on the prototype', () => {
+  const { project, state } = played();
+  const data = saveGame(state, project);
+  const map = state.map;
+  for (const key of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']) {
+    const creature = { species: key, level: 5, experience: 0, vigor: 10, moves: [{ id: key, uses: 3 }], variation: { vigor: 0, force: 0, guard: 0, pace: 0 } };
+    assert.throws(() => loadGame({ ...data, party: [creature] }, project, map), (e: unknown) => {
+      assert.ok(e instanceof SaveError);
+      assert.match(e.message, new RegExp(`party\\[0\\] is a '${key}', which this project does not have`));
+      assert.match(e.message, new RegExp(`party\\[0\\] knows '${key}', which this project does not have`));
+      return true;
+    }, key);
+    assert.throws(() => loadGame({ ...data, storage: [creature] }, project, map), /which this project does not have/, `storage ${key}`);
+    assert.throws(() => loadGame({ ...data, knowledge: { [key]: { level: 'seen', value: 0.5 } } }, project, map), new RegExp(`knowledge names '${key}', which this project does not have`), `knowledge ${key}`);
+  }
+});
+
 test('malformed saves are refused, not repaired', () => {
   const { project, state } = played();
   const data = saveGame(state, project);

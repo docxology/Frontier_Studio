@@ -155,15 +155,15 @@ function rosterReferenceProblems(data: Record<string, unknown>, kit: BattleKit):
     list.forEach((creature, i) => {
       if (!isObject(creature)) return;
       const at = `${name}[${i}]`;
-      if (typeof creature.species === 'string' && kit.species[creature.species] === undefined) why.push(`${at} is a '${creature.species}', which this project does not have`);
+      if (typeof creature.species === 'string' && !Object.hasOwn(kit.species, creature.species)) why.push(`${at} is a '${creature.species}', which this project does not have`);
       if (!Array.isArray(creature.moves)) return;
       for (const move of creature.moves) {
-        if (isObject(move) && typeof move.id === 'string' && kit.moves[move.id] === undefined) why.push(`${at} knows '${move.id}', which this project does not have`);
+        if (isObject(move) && typeof move.id === 'string' && !Object.hasOwn(kit.moves, move.id)) why.push(`${at} knows '${move.id}', which this project does not have`);
       }
     });
   }
   if (isObject(data.knowledge)) {
-    for (const id of Object.keys(data.knowledge)) if (kit.species[id] === undefined) why.push(`knowledge names '${id}', which this project does not have`);
+    for (const id of Object.keys(data.knowledge)) if (!Object.hasOwn(kit.species, id)) why.push(`knowledge names '${id}', which this project does not have`);
   }
   return why;
 }
