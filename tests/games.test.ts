@@ -221,6 +221,21 @@ test('the index of games lists every game with its name, and the static build wr
   }
 });
 
+test('the static build refuses the repository, a tracked folder and a folder it did not build, and empties its own', () => {
+  const scratch = temp();
+  try {
+    writeFileSync(join(scratch, 'precious.txt'), 'mine');
+    for (const bad of [ROOT, join(ROOT, 'src'), join(ROOT, 'docs'), scratch]) assert.throws(() => build(bad), /is the repository|overlaps|not empty/, bad);
+    assert.deepEqual(readdirSync(scratch), ['precious.txt']);
+    const out = join(scratch, 'built');
+    build(out);
+    build(out); // a build this tool wrote is emptied and written again
+    assert.ok(existsSync(join(out, 'index.html')));
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
 test('every game folder is complete: a README with the commands for its id, a project, its art records', () => {
   for (const id of gameIds()) {
     const dir = gameDir(id);

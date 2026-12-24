@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
 import { scanImports } from './imports.mjs';
 import { ROOT, isMain, requireNode, walk } from './lib.mjs';
+import { emptyOutDir, markerText } from './outdir.mjs';
 import { toJs } from './build.mjs';
 import { atlasNames } from '../src/runtime/boot.ts';
 import { resolveGame } from './games.mjs';
@@ -69,6 +70,10 @@ export class ExportError extends Error {
     this.problems = problems;
   }
 }
+
+/** The file at the root of an export that says an earlier export wrote the folder, so a later one may empty it. */
+export const EXPORT_MARKER = '.frontier-export.json';
+const EXPORT_MARKER_TEXT = markerText('frontier-studio export');
 
 /** The project folders that ship, besides maps/: those the game names, whether or not they hold a file. */
 function exportFolders(dir, stored) {
@@ -151,8 +156,9 @@ export function exportGame(projectDir, outDir) {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, data);
   };
-  rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(outDir, { recursive: true });
+  const emptied = emptyOutDir(outDir, { marker: EXPORT_MARKER, what: 'export', markerText: EXPORT_MARKER_TEXT });
+  if (emptied.problems.length > 0) throw new ExportError(emptied.problems);
+  mkdirSync(emptied.out, { recursive: true });
   for (const [rel, code] of exportedPlayerModules()) write(rel, code);
   write('index.html', readFileSync(join(ROOT, 'player.html'), 'utf8').replace('./src/player/main.ts', './src/player/main.js'));
   write('project.json', projectText);

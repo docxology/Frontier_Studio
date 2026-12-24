@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 // @ts-expect-error the tools are plain .mjs without types
-import { ENTRY, checkExport, exportGame, reachable } from '../tools/export.mjs';
+import { ENTRY, ExportError, checkExport, exportGame, reachable } from '../tools/export.mjs';
 import { mapNames } from '../src/runtime/boot.ts';
 import { projectDir } from './support/project.ts';
 
 const temp = () => mkdtempSync(join(tmpdir(), 'frontier-export-test-'));
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 test('the reachable walk starts at the player and never touches the studio or the app', () => {
   const modules: string[] = reachable();
@@ -21,6 +22,23 @@ test('the reachable walk starts at the player and never touches the studio or th
 
 test('the gate check finds no problem with the starter export', () => {
   assert.deepEqual(checkExport(projectDir()), []);
+});
+
+test('an output folder is refused when it is the repository, a tracked folder or another folder\'s content, and nothing is deleted', () => {
+  const stranger = temp();
+  try {
+    writeFileSync(join(stranger, 'precious.txt'), 'mine');
+    for (const bad of [ROOT, join(ROOT, 'src'), join(ROOT, 'games', 'starter'), join(ROOT, 'docs'), stranger]) {
+      assert.throws(() => exportGame(projectDir(), bad), (e: unknown) => e instanceof ExportError && /is the repository|overlaps|not empty/.test((e as Error).message), bad);
+    }
+    assert.deepEqual(readdirSync(stranger), ['precious.txt'], 'the folder that was not an export is untouched');
+    const out = join(stranger, 'previous');
+    exportGame(projectDir(), out);
+    exportGame(projectDir(), out); // an export this tool wrote is emptied and written again
+    assert.ok(existsSync(join(out, 'project.json')));
+  } finally {
+    rmSync(stranger, { recursive: true, force: true });
+  }
 });
 
 test('two exports are byte-identical and contain the project, its maps and the page', () => {

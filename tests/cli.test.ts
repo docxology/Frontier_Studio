@@ -356,7 +356,7 @@ describe('frontier export and package', { concurrency: true }, () => {
 });
 
 /** Asks a request handler for a path without a socket: a stand-in request and response, so the test needs no open port. */
-async function ask(handler: (req: unknown, res: unknown) => Promise<void>, path: string): Promise<{ status: number; type: string | undefined; body: string }> {
+async function ask(handler: (req: unknown, res: unknown) => Promise<void>, path: string, headers: Record<string, string> = {}): Promise<{ status: number; type: string | undefined; body: string }> {
   let out = { status: 0, type: undefined as string | undefined, body: '' };
   const res = {
     writeHead(status: number, headers: Record<string, string>) {
@@ -366,7 +366,7 @@ async function ask(handler: (req: unknown, res: unknown) => Promise<void>, path:
       out = { ...out, body: Buffer.from(body).toString('utf8') };
     },
   };
-  await handler({ url: path }, res);
+  await handler({ url: path, headers }, res);
   return out;
 }
 
@@ -403,6 +403,20 @@ describe('frontier serve and studio', { concurrency: true }, () => {
   it('the studio answers 404 for the names every object inherits', async () => {
     const studio = studioHandler();
     for (const path of ['/constructor', '/toString', '/hasOwnProperty', '/__proto__']) assert.equal((await ask(studio, path)).status, 404, path);
+  });
+
+  it('serves a static file only to a loopback Host, and never .git/ or node_modules/', async () => {
+    const studio = studioHandler();
+    assert.equal((await ask(studio, '/package.json')).status, 200, 'a test request with no Host at all');
+    for (const host of ['127.0.0.1:5173', 'localhost:5173', '[::1]:5173']) assert.equal((await ask(studio, '/package.json', { host })).status, 200, host);
+    for (const host of ['evil.example', 'evil.example:5173', '192.168.1.5:5173']) assert.equal((await ask(studio, '/package.json', { host })).status, 403, host);
+    assert.equal((await ask(studio, '/package.json', { host: '127.0.0.1:5173', origin: 'https://evil.example' })).status, 403);
+    for (const path of ['/.git/config', '/.git/HEAD', '/node_modules/pako/package.json', '/games/starter/.git/config']) assert.equal((await ask(studio, path, { host: '127.0.0.1:5173' })).status, 403, path);
+    const out = join(scratch, 'served-host');
+    exportGame(STARTER, out);
+    const player = playerHandler(out);
+    assert.equal((await ask(player, '/', { host: '127.0.0.1:5174' })).status, 200);
+    assert.equal((await ask(player, '/', { host: 'evil.example' })).status, 403);
   });
 
   it('the studio command refuses a folder outside games/, before any port is opened', async () => {

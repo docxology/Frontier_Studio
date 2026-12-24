@@ -26,6 +26,26 @@ export function walk(dir, prefix = '') {
   return out.sort();
 }
 
+// ---- Loopback requests ---------------------------------------------------------------------
+
+const LOOPBACK_ADDRESS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const LOOPBACK_HOST = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/;
+
+/**
+ * Why a request to a local server is refused, or null when it is a request from this machine to this address. A page
+ * on another site cannot reach the server through a name that resolves to 127.0.0.1, and a page the server did not
+ * serve cannot send a write.
+ */
+export function refusal(req) {
+  const remote = req.socket?.remoteAddress;
+  if (remote !== undefined && !LOOPBACK_ADDRESS.has(remote)) return 'The studio answers only this machine.';
+  const host = req.headers?.host;
+  if (host === undefined ? req.socket !== undefined : !LOOPBACK_HOST.test(host)) return 'The studio answers only a request addressed to 127.0.0.1 or localhost.';
+  const origin = req.headers?.origin;
+  if (origin !== undefined && host !== undefined && origin !== `http://${host}`) return 'The studio answers only the page it served.';
+  return null;
+}
+
 // ---- Toolchain pin ----------------------------------------------------------
 
 const VERSION = /^v?(\d+)\.(\d+)\.(\d+)$/;

@@ -53,6 +53,29 @@ test('a save for another project or world size is refused with a message naming 
   assert.throws(() => loadGame({ ...data, format: 99 }, project, map), /format 99/);
 });
 
+test('a save whose party, storage or knowledge names a species or move the project no longer has is refused', () => {
+  const { project, state } = played();
+  const data = saveGame(state, project);
+  const map = state.map;
+  const ghost = { species: 'ghost-species', level: 5, experience: 0, vigor: 10, moves: [{ id: 'no-such-move', uses: 3 }], variation: { vigor: 0, force: 0, guard: 0, pace: 0 } };
+  for (const name of ['party', 'storage']) {
+    const saved = name === 'party' ? { ...data, party: [ghost] } : { ...data, storage: [ghost] };
+    assert.throws(() => loadGame(saved, project, map), (e: unknown) => {
+      assert.ok(e instanceof SaveError);
+      assert.match(e.message, new RegExp(`${name}\\[0\\] is a 'ghost-species', which this project does not have`));
+      assert.match(e.message, new RegExp(`${name}\\[0\\] knows 'no-such-move', which this project does not have`));
+      return true;
+    }, name);
+  }
+  assert.throws(() => loadGame({ ...data, knowledge: { 'ghost-species': { level: 'seen', value: 0.5 } } }, project, map), /knowledge names 'ghost-species', which this project does not have/);
+  // A species the project had when the save was written and has since removed: the save is unreadable, not a crash later.
+  const species = project.species[0]!;
+  const move = project.moves[0]!;
+  const before = { species: species.id, level: 3, experience: 0, vigor: 10, moves: [{ id: move.id, uses: 1 }], variation: { vigor: 0, force: 0, guard: 0, pace: 0 } };
+  const removed = { ...project, species: project.species.filter(s => s.id !== species.id) };
+  assert.throws(() => loadGame({ ...data, party: [before] }, removed, map), new RegExp(`party\\[0\\] is a '${species.id}', which this project does not have`));
+});
+
 test('malformed saves are refused, not repaired', () => {
   const { project, state } = played();
   const data = saveGame(state, project);

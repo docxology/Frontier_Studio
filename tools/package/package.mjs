@@ -5,10 +5,11 @@
 //   node tools/export.mjs starter out/starter
 //   node tools/package/package.mjs out/starter out/starter-desktop
 
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMain, requireNode, walk } from '../lib.mjs';
+import { emptyOutDir, markerText, outDirProblems } from '../outdir.mjs';
 import { BundleError, bundleScript } from './bundle.mjs';
 import { PLAY_BAT, PLAY_MAC, PLAY_SH, readme } from './launchers.mjs';
 
@@ -29,6 +30,12 @@ export class PackageError extends Error {
   }
 }
 
+/** The file at the root of a desktop folder that says an earlier package wrote the folder, so a later one may empty it. */
+export const PACKAGE_MARKER = '.frontier-package.json';
+const PACKAGE_MARKER_TEXT = markerText('frontier-studio package');
+/** The marker an export writes; it is the exporter's, so it stays out of the page and the folder. */
+const EXPORT_MARKER = '.frontier-export.json';
+
 const escapeHtml = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** The single HTML file for the exported game in `exportDir`: its contents as a string. Throws PackageError. */
@@ -43,7 +50,7 @@ export function singleFile(exportDir) {
   for (const rel of walk(dir)) {
     if (rel.startsWith('src/')) {
       if (rel.endsWith('.js')) modules[rel] = readFileSync(join(dir, rel), 'utf8');
-    } else if (rel !== 'index.html' && !KEPT.includes(rel) && !rel.endsWith('PROVENANCE.json')) files[rel] = readFileSync(join(dir, rel));
+    } else if (rel !== 'index.html' && rel !== EXPORT_MARKER && !KEPT.includes(rel) && !rel.endsWith('PROVENANCE.json')) files[rel] = readFileSync(join(dir, rel));
   }
   let script;
   try {
@@ -66,6 +73,8 @@ export function packageGame(exportDir, outDir) {
   const to = resolve(outDir);
   const inside = (a, b) => a === b || a.startsWith(b + sep);
   if (inside(from, to) || inside(to, from)) throw new PackageError([`The output folder ${to} and the export ${from} must be separate folders: the output is emptied first.`]);
+  const outProblems = outDirProblems(to, { marker: PACKAGE_MARKER, what: 'desktop folder' });
+  if (outProblems.length > 0) throw new PackageError(outProblems);
   const html = singleFile(from);
   const name = String(JSON.parse(readFileSync(join(from, 'project.json'), 'utf8')).name ?? '');
   // What stays beside game.html. An export made before the licence travelled with it carries no LICENSE or NOTICE: the repository's own are
@@ -76,8 +85,9 @@ export function packageGame(exportDir, outDir) {
     if (source) kept.push([f, readFileSync(source)]);
     else if (f === 'LICENSE' || f === 'NOTICE') throw new PackageError([`${f} is neither in the export ${from} nor in the repository, so the desktop folder could not carry the licence.`]);
   }
-  rmSync(to, { recursive: true, force: true });
-  mkdirSync(to, { recursive: true });
+  const emptied = emptyOutDir(to, { marker: PACKAGE_MARKER, what: 'desktop folder', markerText: PACKAGE_MARKER_TEXT });
+  if (emptied.problems.length > 0) throw new PackageError(emptied.problems);
+  mkdirSync(emptied.out, { recursive: true });
   const write = (rel, data, mode) => {
     writeFileSync(join(to, rel), data);
     if (mode !== undefined) chmodSync(join(to, rel), mode);

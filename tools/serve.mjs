@@ -14,9 +14,12 @@ import nodeModule from 'node:module';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { INDEX_PATH, gamesIndex } from './games.mjs';
-import { ROOT, isMain, requireNode } from './lib.mjs';
+import { ROOT, isMain, refusal, requireNode } from './lib.mjs';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.ts': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/markdown; charset=utf-8' };
+
+/** True when a request path names a dot-directory (.git and the like) or node_modules, which no server here serves. */
+const privatePath = path => path.split('/').some(segment => segment === 'node_modules' || (segment.startsWith('.') && segment !== '.'));
 
 /** A request handler `(req, res) => Promise` that serves files under `root`; `.ts` files are stripped of types when `strip` is set, and `dynamic` maps a path to a body to send instead. */
 function createHandler(root, { strip = false, dynamic = {}, api } = {}) {
@@ -26,7 +29,10 @@ function createHandler(root, { strip = false, dynamic = {}, api } = {}) {
       res.end(body);
     };
     try {
+      const refused = refusal(req);
+      if (refused !== null) return send(403, 'text/plain', refused);
       let path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+      if (privatePath(path)) return send(403, 'text/plain', 'This path is not served: dot-directories and node_modules are left out.');
       if (api && path.startsWith('/_studio/')) return await api(req, res);
       if (path.endsWith('/')) path += 'index.html';
       if (Object.hasOwn(dynamic, path.slice(1))) return send(200, TYPES['.json'], dynamic[path.slice(1)]());

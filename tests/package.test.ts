@@ -2,7 +2,7 @@
 // browser calls the player makes, so "the single file starts the game" is checked without a browser.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInThisContext } from 'node:vm';
@@ -124,7 +124,7 @@ describe('the desktop folder', () => {
     const other = temp();
     try {
       const files: string[] = packageGame(exported, out);
-      assert.deepEqual(files, ['CREDITS.md', 'LICENSE', 'NOTICE', 'README.txt', 'credits.json', 'game.html', 'play.bat', 'play.command', 'play.sh', 'serve.mjs']);
+      assert.deepEqual(files, ['.frontier-package.json', 'CREDITS.md', 'LICENSE', 'NOTICE', 'README.txt', 'credits.json', 'game.html', 'play.bat', 'play.command', 'play.sh', 'serve.mjs']);
       for (const f of ['LICENSE', 'NOTICE']) assert.ok(readFileSync(join(out, f)).equals(readFileSync(join(ROOT, f))), `${f} is the repository's`);
       assert.match(readFileSync(join(out, 'README.txt'), 'utf8'), /Apache\s+License 2\.0/);
       assert.ok(!readFileSync(join(out, 'game.html'), 'utf8').includes('Apache License, Version 2.0'), 'the licence text sits beside the page, not inside it');
@@ -170,6 +170,18 @@ describe('the desktop folder', () => {
     } finally {
       rmSync(empty, { recursive: true, force: true });
     }
+  }));
+
+  it('refuses the repository, a tracked folder and a folder it did not package, and deletes nothing', sandbox(({ exported, out }) => {
+    writeFileSync(join(out, 'precious.txt'), 'mine');
+    for (const bad of [ROOT, join(ROOT, 'src'), join(ROOT, 'docs'), out]) {
+      assert.throws(() => packageGame(exported, bad), (e: unknown) => e instanceof PackageError && /is the repository|overlaps|not empty/.test((e as Error).message), bad);
+    }
+    assert.deepEqual(readdirSync(out), ['precious.txt']);
+    rmSync(join(out, 'precious.txt'));
+    packageGame(exported, out);
+    packageGame(exported, out); // a desktop folder this tool wrote is emptied and written again
+    assert.ok(existsSync(join(out, 'game.html')));
   }));
 
   it('writes launchers that parse, are executable where it matters, and say what they do', sandbox(({ exported, out }) => {
@@ -229,7 +241,7 @@ describe('the desktop folder', () => {
     assert.equal(run.status, 0, run.stderr);
     const body = JSON.parse(run.stdout);
     assert.equal(body.ok, true);
-    assert.equal(body.files, 10);
+    assert.equal(body.files, 11);
     assert.equal(statSync(join(out, 'game.html')).isFile(), true);
   }));
 });
