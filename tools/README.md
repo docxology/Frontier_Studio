@@ -32,7 +32,8 @@ The command-line tools: the gate, local CI, the build, export and packaging, the
 | `project.mjs`, `project.d.mts` | Reading a game folder from disk for the tools and tests, with its type declarations. |
 | `png.mjs`, `png.d.mts` | PNG reading and writing, re-exported from `tests/support/png.ts`, and the animated PNG (`encodeApng`, `decodeApng`: a first frame, then the box that changed in each later one), with declarations. |
 | `film.mjs` | Films a recording (`frontier film`, and the cards of the public site): replays it and draws it as it goes into an animated PNG and a strip of stills, deterministically, and refuses a recording that no longer ends in its digest. |
-| `lib.mjs` | Shared by the tools: `ROOT`, `walk`, `isMain`, and the Node and toolchain pin checks. |
+| `lib.mjs` | Shared by the tools: `ROOT`, `walk`, `isMain`, the loopback `refusal` of a local server, and the Node and toolchain pin checks. |
+| `outdir.mjs` | The output folder guard shared by the tools that empty a folder before writing (`export.mjs`, `build.mjs`, `package/package.mjs`, `site.mjs`): refuses the repository, a tracked folder, a file, or a non-empty folder that carries no marker of that tool, before anything is removed; `emptyOutDir` empties and writes the marker. |
 | `bake-map.mjs` | Runs a world generator and writes the result as a map file of a game, keeping hand-authored entities, warps, zones, stamps and heights from an existing file. |
 | `paint-encounters.mjs` | Paints encounter zones onto a map's encounter layer from the ground kind and region. |
 | `gl-compare.html`, `gl-compare.mjs` | The page that draws each scene of `src/gl/compare.ts` with the software view and with the WebGL2 view of a real browser, side by side with their difference and D-02's verdict (`/tools/gl-compare.html?game=<id>` on the studio server). See [docs/GL.md](../docs/GL.md). |

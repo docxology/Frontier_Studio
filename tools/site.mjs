@@ -12,10 +12,12 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, posix, resolve, sep } from 'node:path';
+import { dirname, join, posix, resolve } from 'node:path';
 import { ROOT, isMain, requireNode, walk } from './lib.mjs';
+import { emptyOutDir, outDirProblems as sharedOutDirProblems, trackedFolders } from './outdir.mjs';
+export { trackedFolders };
 import { build } from './build.mjs';
 import { buildEngine } from './engine-bundle.mjs';
 import { credits, exportGame } from './export.mjs';
@@ -65,63 +67,19 @@ export class SiteError extends Error {
 
 // ---- The output folder ---------------------------------------------------------------------------------------------
 
-/** `path` with every symlink resolved as far as the path exists, then the rest appended (macOS temporary folders are links). */
-function realish(path) {
-  let head = resolve(path);
-  const tail = [];
-  while (!existsSync(head)) {
-    tail.unshift(basename(head));
-    const up = dirname(head);
-    if (up === head) break;
-    head = up;
-  }
-  return join(realpathSync(head), ...tail);
-}
-
-const inside = (child, parent) => child === parent || child.startsWith(parent + sep);
-
 /**
- * The top-level folders of the repository whose content is tracked: from git when the root is a git checkout,
- * otherwise (a clean export of a commit has no .git) every top-level folder except the ones git ignores.
+ * The reasons `outDir` cannot be a site build, as sentences; none when it can. The guard is shared with the other
+ * tools that empty a folder (tools/outdir.mjs); a site is marked by MARKER, so only an earlier site build is emptied.
  */
-export function trackedFolders(root = ROOT) {
-  const always = ['.git', 'node_modules'];
-  if (existsSync(join(root, '.git'))) {
-    const listed = execFileSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    const tops = new Set(listed.split('\0').filter(f => f.includes('/')).map(f => f.split('/')[0]));
-    return [...new Set([...always, ...tops])].sort();
-  }
-  const ignored = ['dist', 'out'];
-  const dirs = readdirSync(root, { withFileTypes: true }).filter(e => e.isDirectory() && !ignored.includes(e.name)).map(e => e.name);
-  return [...new Set([...always, ...dirs])].sort();
-}
-
-/** The reasons `outDir` cannot be emptied and written to, as sentences; none when it can. */
 export function outDirProblems(outDir, root = ROOT) {
-  const out = realish(outDir);
-  const base = realpathSync(root);
-  const problems = [];
-  if (inside(base, out)) problems.push(`${outDir} is the repository or a folder that holds it; the output folder is emptied first, so name a folder of its own (the default is ${DEFAULT_OUT}).`);
-  for (const folder of trackedFolders(root)) {
-    const tracked = join(base, folder);
-    if (inside(out, tracked) || inside(tracked, out)) problems.push(`${outDir} overlaps ${folder}/, a tracked folder of the repository; the output folder is emptied first, so name a folder of its own.`);
-  }
-  if (existsSync(out)) {
-    if (!statSync(out).isDirectory()) problems.push(`${outDir} is a file, not a folder.`);
-    else if (readdirSync(out).length > 0 && !existsSync(join(out, MARKER))) problems.push(`${outDir} is not empty and is not a previous site build (it has no ${MARKER}); the output folder is emptied first, so name an empty folder or one this tool built.`);
-  }
-  return problems;
+  return sharedOutDirProblems(outDir, { root, marker: MARKER, what: 'site build', defaultOut: DEFAULT_OUT });
 }
 
 /** Empties `outDir` (making it when it is not there) and writes the marker; refuses with a SiteError, writing nothing, when it should not. */
 function prepareOutDir(outDir, root = ROOT) {
-  const problems = outDirProblems(outDir, root);
-  if (problems.length > 0) throw new SiteError(problems);
-  const out = resolve(outDir);
-  mkdirSync(out, { recursive: true });
-  for (const entry of readdirSync(out)) rmSync(join(out, entry), { recursive: true, force: true });
-  writeFileSync(join(out, MARKER), MARKER_TEXT);
-  return out;
+  const emptied = emptyOutDir(outDir, { root, marker: MARKER, what: 'site build', defaultOut: DEFAULT_OUT, markerText: MARKER_TEXT });
+  if (emptied.problems.length > 0) throw new SiteError(emptied.problems);
+  return emptied.out;
 }
 
 // ---- The repository link -------------------------------------------------------------------------------------------

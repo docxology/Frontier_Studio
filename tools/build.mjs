@@ -5,18 +5,24 @@
 //
 //   node tools/build.mjs [outDir]    default dist/
 
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import nodeModule from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { GAMES, INDEX_PATH, gamesIndex, incubatedGameIds } from './games.mjs';
 import { ROOT, isMain, requireNode, walk } from './lib.mjs';
+import { emptyOutDir, markerText } from './outdir.mjs';
 
 requireNode(); // first: a wrong Node should fail with a sentence, not a syntax error
+
+/** The file at the root of a build that says an earlier build wrote the folder, so a later one may empty it. */
+export const BUILD_MARKER = '.frontier-build.json';
+const BUILD_MARKER_TEXT = markerText('frontier-studio build');
 
 export const toJs = text => text.replace(/((?:from|import)\s*\(?\s*['"])(\.{1,2}\/[^'"]+)\.ts(['"])/g, '$1$2.js$3');
 
 export function build(outDir) {
-  rmSync(outDir, { recursive: true, force: true });
+  const emptied = emptyOutDir(outDir, { marker: BUILD_MARKER, what: 'build', markerText: BUILD_MARKER_TEXT });
+  if (emptied.problems.length > 0) throw new Error(emptied.problems.join('\n'));
   let modules = 0;
   for (const rel of walk(join(ROOT, 'src'))) {
     if (!rel.endsWith('.ts')) continue;
@@ -34,6 +40,11 @@ export function build(outDir) {
 
 if (isMain(import.meta.url)) {
   const outDir = resolve(process.argv[2] || join(ROOT, 'dist'));
-  const { modules } = build(outDir);
-  console.log(`built ${modules} modules into ${outDir}`);
+  try {
+    const { modules } = build(outDir);
+    console.log(`built ${modules} modules into ${outDir}`);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
 }

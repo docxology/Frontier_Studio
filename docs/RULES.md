@@ -92,6 +92,8 @@ The player carries at most `PARTY_SIZE` = 6 creatures, in an order they choose. 
 
 A creature is *able to act* while its vigor is above 0. *Why:* a party of only fainted creatures could not do anything, so the rules never let the player arrange one by hand.
 
+A saved party, storage list or knowledge book is checked against the project when it is loaded: a species or move id the project no longer defines is a `SaveError` reason (`rosterReferenceProblems` in `src/sim/save.ts`), the same way a saved battle's are (`battleProblems` in `src/sim/battles.ts`), so a save made before a species or move was removed is refused with a sentence instead of failing when a screen opens it.
+
 A project may name a starting party with the optional top-level `start` ([PROJECT_FORMAT.md](PROJECT_FORMAT.md#starting-party)). Each entry is created with `createCreature` at its level, and its species starts out captured. Without `start` the player begins with no creatures.
 
 ## Knowledge of species

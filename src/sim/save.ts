@@ -9,7 +9,7 @@ import { rosterProblems } from '../rules/party.ts';
 import { createEntities } from '../world/entities.ts';
 import { type ExplorationField, createField } from '../world/exploration.ts';
 import type { WorldMap } from '../world/map.ts';
-import { battleKitOf, battleProblems } from './battles.ts';
+import { battleKitOf, battleProblems, type BattleKit } from './battles.ts';
 import { encounterSetup } from './encounters.ts';
 import { createWatch } from './events.ts';
 import { rulebookOf, rulesFor } from '../rules/ruleset.ts';
@@ -143,6 +143,32 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /**
+ * Every reason a saved roster or knowledge book names a species or a move this project no longer has, as the battle
+ * check states them; empty when they all exist. A save written before a species or move was renamed or removed is
+ * then refused on loading, with its reason, instead of throwing when a screen opens it.
+ */
+function rosterReferenceProblems(data: Record<string, unknown>, kit: BattleKit): string[] {
+  const why: string[] = [];
+  for (const name of ['party', 'storage'] as const) {
+    const list = data[name];
+    if (!Array.isArray(list)) continue;
+    list.forEach((creature, i) => {
+      if (!isObject(creature)) return;
+      const at = `${name}[${i}]`;
+      if (typeof creature.species === 'string' && kit.species[creature.species] === undefined) why.push(`${at} is a '${creature.species}', which this project does not have`);
+      if (!Array.isArray(creature.moves)) return;
+      for (const move of creature.moves) {
+        if (isObject(move) && typeof move.id === 'string' && kit.moves[move.id] === undefined) why.push(`${at} knows '${move.id}', which this project does not have`);
+      }
+    });
+  }
+  if (isObject(data.knowledge)) {
+    for (const id of Object.keys(data.knowledge)) if (kit.species[id] === undefined) why.push(`knowledge names '${id}', which this project does not have`);
+  }
+  return why;
+}
+
+/**
  * Rebuild a game from a save. `map` is the world the project generates; the
  * save never carries the map, only what the player changed. Throws a SaveError
  * naming every reason the save does not fit.
@@ -207,11 +233,13 @@ export function loadGame(data: unknown, project: Pick<Project, 'id' | 'encounter
     else why.push(`difficulty '${String(data.difficulty)}' is not one of this game's difficulties`);
   }
   const rules = rulesFor(rulebook, difficulty);
-  why.push(...rosterProblems(data, rules.partySize));
+  const roster = rosterProblems(data, rules.partySize);
+  why.push(...roster);
   if (data.rest !== undefined) why.push(...restProblems(data.rest, Object.fromEntries(mapsOf(map).map(m => [m.name, m.map]))));
   const whole = project as Partial<Project>;
   const kit = whole.species !== undefined && whole.moves !== undefined ? battleKitOf(whole as Project, rules) : null;
   if (data.battle !== undefined) why.push(...battleProblems(data.battle, kit));
+  if (kit !== null && roster.length === 0) why.push(...rosterReferenceProblems(data, kit));
   const story = mergedStory(map, storyOf(map));
   const progress = loadStory(data.story, story, why);
   const bytes = typeof data.field === 'string' ? fromBase64(data.field) : null;

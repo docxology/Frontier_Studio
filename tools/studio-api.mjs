@@ -24,7 +24,7 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { LANGUAGE_CODE } from '../src/content/strings.ts';
 import { defaultGame, gameDir, gamesIndex, presentGameIds, templateIds } from './games.mjs';
-import { ROOT, walk } from './lib.mjs';
+import { ROOT, refusal, walk } from './lib.mjs';
 
 /** The kinds of export the workshop offers, and the folder each is written to (in the output folder), by game id. */
 export const EXPORT_KINDS = {
@@ -35,8 +35,9 @@ export const EXPORT_KINDS = {
 
 /** The most a request body may hold. A new game's form is a few hundred bytes. */
 const MAX_BODY = 64 * 1024;
-const LOOPBACK_ADDRESS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
-const LOOPBACK_HOST = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/;
+
+/** The refusal of a request that is not from this machine for this studio (tools/lib.mjs), shared with tools/serve.mjs. */
+export { refusal };
 
 class ApiError extends Error {
   constructor(status, problems) {
@@ -45,17 +46,6 @@ class ApiError extends Error {
     this.status = status;
     this.problems = list;
   }
-}
-
-/** Why a request from this connection is refused, or null when it is a request from this machine for this studio. */
-export function refusal(req) {
-  const remote = req.socket?.remoteAddress;
-  if (remote !== undefined && !LOOPBACK_ADDRESS.has(remote)) return 'The studio answers only this machine.';
-  const host = req.headers?.host;
-  if (host === undefined ? req.socket !== undefined : !LOOPBACK_HOST.test(host)) return 'The studio answers only a request addressed to 127.0.0.1 or localhost.';
-  const origin = req.headers?.origin;
-  if (origin !== undefined && host !== undefined && origin !== `http://${host}`) return 'The studio answers only the page it served.';
-  return null;
 }
 
 async function readJson(req) {
