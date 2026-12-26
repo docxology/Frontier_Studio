@@ -1,8 +1,8 @@
 {
   "note": "Written by tools/manuscripts/measure.mjs. Each figure is the lowest or highest of three medians, in milliseconds per frame, from the benchmark (every tile fully explored) and from the gradient scene (exploration rising across the map).",
-  "measuredOn": "2026-11-25",
+  "measuredOn": "2026-12-26",
   "machine": "Apple M4 Pro, darwin 27.2.0",
-  "node": "v26.13.1",
+  "node": "v26.15.1",
   "runs": 3,
   "warmup": 20,
   "frames": 100,
@@ -12,43 +12,43 @@
     {
       "view": "top-down",
       "size": "240x160",
-      "low": 3.3,
-      "high": 3.4,
+      "low": 3.4,
+      "high": 3.7,
       "budget": 8
     },
     {
       "view": "top-down",
       "size": "480x320",
-      "low": 16.9,
-      "high": 17,
+      "low": 16.2,
+      "high": 16.9,
       "budget": 32
     },
     {
       "view": "first-person",
       "size": "320x200",
-      "low": 4.8,
-      "high": 4.9,
+      "low": 4.9,
+      "high": 5.1,
       "budget": 8
     },
     {
       "view": "first-person",
       "size": "640x400",
-      "low": 18.3,
-      "high": 18.4,
+      "low": 18.7,
+      "high": 19.2,
       "budget": 32
     },
     {
       "view": "chase",
       "size": "320x200",
       "low": 5,
-      "high": 5,
+      "high": 5.3,
       "budget": 8
     },
     {
       "view": "chase",
       "size": "640x400",
-      "low": 18.9,
-      "high": 19,
+      "low": 19.1,
+      "high": 20,
       "budget": 32
     }
   ],
@@ -56,20 +56,20 @@
     {
       "view": "top-down",
       "size": "240x160",
-      "low": 9.4,
-      "high": 9.4
+      "low": 7.5,
+      "high": 7.6
     },
     {
       "view": "first-person",
       "size": "320x200",
-      "low": 10.1,
-      "high": 10.2
+      "low": 9.7,
+      "high": 9.7
     },
     {
       "view": "chase",
       "size": "320x200",
-      "low": 10.6,
-      "high": 10.6
+      "low": 10.1,
+      "high": 10.1
     }
   ]
 }

@@ -21,7 +21,6 @@ The desktop part of the real-browser checklist is done ([docs/TESTING.md](docs/T
 - The eye moves to a new ground level at once rather than gliding (a decision, [docs/DECISIONS.md](docs/DECISIONS.md)).
 - Touch looks up and down with the turn's sensitivity, which may be too quick on a phone.
 - The gate prints an `OVER BUDGET` report when a machine is busy, but it never fails on time ([F-21](docs/BACKLOG.md), done).
-- The frame times in the architecture paper were measured before the view registry. A run of `node tools/manuscripts/measure.mjs` on a loaded machine (load average above ten) gave times up to a fifth higher, which would break a bound the paper states, so it was not kept; measure again on a quiet machine.
 
 ## Waiting on a decision
 
