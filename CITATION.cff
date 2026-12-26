@@ -20,6 +20,7 @@ preferred-citation:
   title: "Frontier Studio: One Simulation, Three Views, and a Reveal That Rewards Exploration"
   version: "0.1.0"
   year: 2026
+  # Version DOI for the archived 0.1.0 edition; url is the concept DOI (all versions).
   doi: "10.5281/zenodo.24690126"
   url: "https://doi.org/10.5281/zenodo.24690125"
   authors:
@@ -33,6 +34,7 @@ references:
     title: "The Frontier Handbook: A Storybook for Playing the Reveal"
     version: "0.1.0"
     year: 2026
+    # Version DOI for the archived 0.1.0 edition; url is the concept DOI (all versions).
     doi: "10.5281/zenodo.24690128"
     url: "https://doi.org/10.5281/zenodo.24690127"
     authors:

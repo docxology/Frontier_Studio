@@ -137,3 +137,17 @@ The documents that matter first:
 ## Licence
 
 Everything here is under the [Apache License 2.0](LICENSE): the studio, the engine, the tools, the documents, and the games, art, text and data under `games/` and `templates/`. You may use, change, fork and sell it, including in closed-source and commercial games, provided you keep the licence and the [NOTICE](NOTICE) with what you pass on and say what you changed. A game you make with the studio is yours: only the engine files it ships carry these terms. Decision D-01 in [docs/DECISIONS.md](docs/DECISIONS.md) gives the reasons.
+
+## Release history and DOI roles
+
+Release history is tracked in [CHANGELOG.md](CHANGELOG.md); the current release is
+version `0.1.0` (`package.json`, `CITATION.cff`, `pyproject.toml`, and the newest
+`CHANGELOG.md` heading).
+
+The two Zenodo records expose both a concept DOI (always resolves to the latest
+archived version) and a version DOI (the exact `0.1.0` edition). The README links
+above use the concept DOIs `10.5281/zenodo.24690125` (architecture paper) and
+`10.5281/zenodo.24690127` (Player Handbook). `CITATION.cff` records the exact
+version DOIs `10.5281/zenodo.24690126` and `10.5281/zenodo.24690128` in `doi`,
+with the matching concept DOIs in `url`; cite the version DOI when you need to
+pin the archived `0.1.0` text and the concept DOI for the latest version.
