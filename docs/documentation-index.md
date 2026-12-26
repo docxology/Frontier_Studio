@@ -17,6 +17,7 @@ Complete index of the repository-standard documentation surfaces and the reposit
 | [manuscript/README.md](manuscript/README.md) | Manuscript build instructions |
 | [api/README.md](api/README.md) | API reference overview |
 | [api/index.md](api/index.md) | API index |
+| [CHANGELOG.md](../CHANGELOG.md) | Changelog and release history |
 | [releases/v0.1.0.md](releases/v0.1.0.md) | Release notes |
 
 ## Repository documents

@@ -16,6 +16,7 @@ This page indexes every document under `docs/`, the handbook in `docs/handbook/`
 | Use the engine from your own program, or extend it | [COMPOSING.md](COMPOSING.md), then [API.md](API.md) |
 | Make a first change | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Change the code | [../AGENTS.md](../AGENTS.md), then [TESTING.md](TESTING.md) |
+| Read version history | [../CHANGELOG.md](../CHANGELOG.md), then [releases/v0.1.0.md](releases/v0.1.0.md) |
 
 ## Design
 
