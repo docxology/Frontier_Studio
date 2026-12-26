@@ -1,5 +1,6 @@
 paper:
   title: "Frontier Studio: One Simulation, Three Views"
+  version: "0.1.0"
   subtitle: "A reproducible companion to the architecture paper and player handbook"
 authors:
   - name: "Daniel Ari Friedman"
@@ -15,3 +16,11 @@ render:
     epub: false
 rendering:
   section_breaks: false
+
+# Canonical ordered section list for the docxology public-repository standard
+# and scripts/render_manuscript.py.
+files:
+  - "00_abstract.md"
+  - "01_project_to_player.md"
+  - "02_state_and_views.md"
+  - "03_verification.md"

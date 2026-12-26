@@ -117,3 +117,11 @@ When a fact changes, change its owner and check the documents that link to it.
 | The path from a clone to a first change | [CONTRIBUTING.md](CONTRIBUTING.md) (the rules it points to are [../AGENTS.md](../AGENTS.md)) |
 | The engine's exports, their signatures and stability | [API.md](API.md), written from the source; which are stable: [COMPOSING.md](COMPOSING.md) |
 | What each workshop's screen offers | the workshop's page in the [handbook](handbook/README.md) |
+
+## Repository standard
+
+- [Documentation index](documentation-index.md) — index of standard and existing documents
+- [Repository standard](repository-standard.md) — the docxology public-repository standard
+- [Verification](verification.md) — reproducible commands and evidence
+- Guides: [getting started](guides/getting-started.md), [testing](guides/testing.md), [manuscript rendering](guides/manuscript-rendering.md), [versioning and releases](guides/versioning-and-releases.md)
+

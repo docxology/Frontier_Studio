@@ -1,0 +1,6 @@
+[project]
+name = "frontier-studio"
+version = "0.1.0"
+description = "A workshop for building creature-collecting adventure games in which the world is not fully there until you have been to it."
+requires-python = ">=3.11"
+dependencies = []

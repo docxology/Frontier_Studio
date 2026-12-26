@@ -201,3 +201,9 @@ record it returns. The keys available:
 - The figures are byte-reproducible for one Node version on one platform; the stale check hashes pixels, so it does not
   depend on PNG compression.
 - The manuscript facts and figures read starter data from `games/starter/`. Changes to those inputs can affect the counts and figure fingerprints.
+
+## Repository-standard render path
+
+`docs/manuscript/config.yaml` lists the canonical ordered section `files` for the docxology public-repository standard. Validate and render an offline Markdown/HTML edition with `python scripts/render_manuscript.py --root . --validate-only` and `python scripts/render_manuscript.py --root . --formats md,html`; rendered output and `render_manifest.json` go to `output/manuscript/` and are regenerable.
+The manuscript sections are plain Markdown listed in `docs/manuscript/config.yaml`; `python scripts/render_manuscript.py --root . --formats md,html` renders them offline with a digest manifest. The richer architecture paper lives under `docs/manuscript/Frontier_Studio_Architecture/`.
+
