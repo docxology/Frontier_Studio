@@ -132,6 +132,7 @@ The documents that matter first:
 - [docs/BACKLOG.md](docs/BACKLOG.md): every planned piece of work, mirrored as GitHub issues ([docs/ISSUES.md](docs/ISSUES.md) maps keys to numbers); [TODO.md](TODO.md) names the next ones.
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): from a clone to a green gate and a first change.
 - [AGENTS.md](AGENTS.md): how to work in this repository.
+- [CHANGELOG.md](CHANGELOG.md): release history and unreleased changes (newest release 0.1.0).
 
 ## Licence
 
