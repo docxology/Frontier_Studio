@@ -44,9 +44,11 @@ not a confidence interval, and the times are those of drawing a frame, with no s
 Every case meets its budget, in the sense of \defref{def:budget}, on the fully explored scene, at the shipped sizes and at twice that. That scene is the cheapest
 field the views meet: with every tile at one value the mist is exactly zero, every tile is at a whole level of detail so
 nothing blends, and no pixel samples the field; the marks and pulses are off. A field in which exploration varies engages
-mist, blending and smoothing at once, and the gradient column shows the result: at the shipped sizes all three views are over
-the budget of {{BENCH_BUDGET_MS}} milliseconds and under the line of {{BENCH_FAIL_MS}} at which the benchmark would fail.
-Real play in partly explored ground can therefore exceed the budget while the benchmark passes. The benchmark has no such
-case, so the gradient measurement is this paper's and not part of the gate, and it was not taken at double size
-([@sec:evidence-gaps]). The consequence for the design is that the CPU reference is within budget on the cheapest scene and
-over it on a ragged one, and a faster renderer would have to match it ([@sec:unfinished]).
+mist, blending and smoothing at once, and the gradient column shows the result: at the shipped sizes the first-person and
+chase views are over the budget of {{BENCH_BUDGET_MS}} milliseconds while the top-down view stays within it, and all three
+views are under the line of {{BENCH_FAIL_MS}} at which the benchmark would fail. Real play in partly explored ground can
+therefore exceed the budget in the first-person and chase views while the benchmark passes; the top-down view stays within
+budget on this gradient scene. The benchmark has no such case, so the gradient measurement is this paper's and not part of
+the gate, and it was not taken at double size ([@sec:evidence-gaps]). The consequence for the design is that the CPU
+reference is within budget on the cheapest scene and over it on a ragged one in two views, and a faster renderer would have
+to match it ([@sec:unfinished]).

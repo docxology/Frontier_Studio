@@ -23,7 +23,8 @@ screen reader, and offline once loaded.
 The evidence is stored beside the code: recordings replayed to state digests, {{GOLDEN_FRAMES}} golden frames, a parity test
 over at least {{PARITY_STATE_FLOOR}} random states, a slow reference renderer that the fast one must match byte for byte,
 and a gate of {{GATE_CHECKS}} checks that runs on a clean export of a commit. We also report what the evidence does not
-show. All three views meet their frame budget on a fully explored scene and exceed it on a partly explored one, parity and
-the reveal's ordering are tested and sampled, not proved, and determinism rests on arithmetic that the language fixes, tested
+show. All three views meet their frame budget on a fully explored scene; on a partly explored gradient the first-person and
+chase views exceed it while the top-down view stays within it, parity and the reveal's ordering are tested and sampled, not
+proved, and determinism rests on arithmetic that the language fixes, tested
 by swapping the engine's own functions for wrong ones but run on only one real engine. Every
 number in the paper is computed from the repository.

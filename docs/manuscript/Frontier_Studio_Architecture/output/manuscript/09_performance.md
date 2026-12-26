@@ -24,7 +24,7 @@ target, not a derived limit, and the factor is a tolerance for the machine, not 
 
 ## Measured {#sec:measured}
 
-Frame times on Apple M4 Pro, darwin 27.2.0 with Node v26.13.1, measured on 2026-11-25, are in [@tbl:frames]; the chase view
+Frame times on Apple M4 Pro, darwin 27.2.0 with Node v26.15.1, measured on 2026-12-26, are in [@tbl:frames]; the chase view
 draws at the first-person size and has its budget. Each cell is the lowest and highest of the medians of 3
 consecutive runs of the benchmark. `tools/manuscripts/measure.mjs` records them in a data file that the paper's tokens read,
 and nothing is timed while the paper is built. The range shows run-to-run spread on one machine, with one Node version; it is
@@ -32,21 +32,23 @@ not a confidence interval, and the times are those of drawing a frame, with no s
 
 | View | Frame | Full exploration, ms | Gradient, ms | Budget, ms |
 |--------------------|----------------------|----------------------|----------------------|--------------|
-| top-down | 240 by 160 | 3.3 to 3.4 | 9.4 to 9.4 | 8 |
-| first person | 320 by 200 | 4.8 to 4.9 | 10.1 to 10.2 | 8 |
-| chase | 320 by 200 | 5.0 to 5.0 | 10.6 to 10.6 | 8 |
-| top-down, double | twice each side | 16.9 to 17.0 | not measured | 32 |
-| first person, double | twice each side | 18.3 to 18.4 | not measured | 32 |
-| chase, double | twice each side | 18.9 to 19.0 | not measured | 32 |
+| top-down | 240 by 160 | 3.4 to 3.7 | 7.5 to 7.6 | 8 |
+| first person | 320 by 200 | 4.9 to 5.1 | 9.7 to 9.7 | 8 |
+| chase | 320 by 200 | 5.0 to 5.3 | 10.1 to 10.1 | 8 |
+| top-down, double | twice each side | 16.2 to 16.9 | not measured | 32 |
+| first person, double | twice each side | 18.7 to 19.2 | not measured | 32 |
+| chase, double | twice each side | 19.1 to 20.0 | not measured | 32 |
 
 : Median milliseconds per frame. The third column is the benchmark's fully explored scene; the fourth is the same scene with exploration rising from none at one edge of the map to full at the other. {#tbl:frames}
 
 Every case meets its budget, in the sense of \defref{def:budget}, on the fully explored scene, at the shipped sizes and at twice that. That scene is the cheapest
 field the views meet: with every tile at one value the mist is exactly zero, every tile is at a whole level of detail so
 nothing blends, and no pixel samples the field; the marks and pulses are off. A field in which exploration varies engages
-mist, blending and smoothing at once, and the gradient column shows the result: at the shipped sizes all three views are over
-the budget of 8 milliseconds and under the line of 12 at which the benchmark would fail.
-Real play in partly explored ground can therefore exceed the budget while the benchmark passes. The benchmark has no such
-case, so the gradient measurement is this paper's and not part of the gate, and it was not taken at double size
-([@sec:evidence-gaps]). The consequence for the design is that the CPU reference is within budget on the cheapest scene and
-over it on a ragged one, and a faster renderer would have to match it ([@sec:unfinished]).
+mist, blending and smoothing at once, and the gradient column shows the result: at the shipped sizes the first-person and
+chase views are over the budget of 8 milliseconds while the top-down view stays within it, and all three
+views are under the line of 12 at which the benchmark would fail. Real play in partly explored ground can
+therefore exceed the budget in the first-person and chase views while the benchmark passes; the top-down view stays within
+budget on this gradient scene. The benchmark has no such case, so the gradient measurement is this paper's and not part of
+the gate, and it was not taken at double size ([@sec:evidence-gaps]). The consequence for the design is that the CPU
+reference is within budget on the cheapest scene and over it on a ragged one in two views, and a faster renderer would have
+to match it ([@sec:unfinished]).

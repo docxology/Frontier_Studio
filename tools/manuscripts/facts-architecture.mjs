@@ -209,16 +209,24 @@ export function architectureFacts(fact) {
     fact(`${key}Low`, one(r.low), `lowest of ${m.runs} medians, ${view} ${size}, in tools/manuscripts/measurements.json`);
     fact(`${key}High`, one(r.high), `highest of ${m.runs} medians, ${view} ${size}, in tools/manuscripts/measurements.json`);
   };
-  // The paper says what these numbers mean, not only what they are: every benchmark case meets its budget, and both gradient
-  // cases are over the shipped-size budget and under the line where the benchmark fails. A re-measure that breaks any of these
-  // would make the prose false while the check stayed green, so it stops here.
+  // The paper says what these numbers mean, not only what they are: every benchmark case meets its budget, all gradient cases
+  // stay under the line where the benchmark fails, the first-person and chase gradient cases are over the shipped-size budget,
+  // and the top-down gradient case stays within it. A re-measure that breaks any of these would make the prose false while the
+  // check stayed green, so it stops here.
   const limit = Number(grab('tools/bench.mjs', /export const BUDGET_MS = (\d+)/));
   const failFactor = Number(grab('tools/bench.mjs', /export const FAIL_FACTOR = ([\d.]+)/));
   for (const r of m.benchmark) {
     if (!(r.high <= r.budget)) throw new Error(`tools/manuscripts/measurements.json: ${r.view} ${r.size} took up to ${r.high} ms, over its budget of ${r.budget} ms; the paper says every benchmark case meets its budget (section 09_performance.md)`);
   }
   for (const r of m.gradient) {
-    if (!(r.low > limit && r.high < limit * failFactor)) throw new Error(`tools/manuscripts/measurements.json: the ${r.view} gradient case took ${r.low} to ${r.high} ms; the paper says it is over the ${limit} ms budget and under ${limit * failFactor} ms (09_performance.md, 11_limitations.md, 00_abstract.md)`);
+    const underFail = r.high < limit * failFactor;
+    const overBudget = r.low > limit;
+    const withinBudget = r.high <= limit;
+    const ok = r.view === 'top-down' ? underFail && withinBudget : underFail && overBudget;
+    if (!ok) {
+      const claim = r.view === 'top-down' ? `within the ${limit} ms budget and under ${limit * failFactor} ms` : `over the ${limit} ms budget and under ${limit * failFactor} ms`;
+      throw new Error(`tools/manuscripts/measurements.json: the ${r.view} gradient case took ${r.low} to ${r.high} ms; the paper says it is ${claim} (09_performance.md, 11_limitations.md, 00_abstract.md, 02_goals.md)`);
+    }
   }
   frame('perfTopdown', m.benchmark, 'top-down', '240x160');
   frame('perfTopdownDouble', m.benchmark, 'top-down', '480x320');

@@ -32,7 +32,8 @@ with a path.
 : The goals, the mechanism that holds each, and the tests that notice a break; test names omit the `tests/` folder and the `.test.ts` ending. {#tbl:goals}
 
 Three constraints shape the work, and each has a price. The CPU renderers are the reference, which keeps pictures testable
-in Node and fixes their cost: frames stay small and a partly explored scene runs over its budget ([@sec:performance]). Export
+in Node and fixes their cost: frames stay small, and on a partly explored gradient the first-person and chase views run over
+their budgets while the top-down view stays within it ([@sec:performance]). Export
 is a static folder that plays offline, and a public site is a static folder too, so the exported player carries the
 playtest's interface but none of its tools, and everything it imports ships in every exported game ([@sec:export]). Continuous integration is local, so no hosted runner is needed and the gate runs only where
 someone runs it ([@sec:gate]).

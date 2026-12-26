@@ -29,7 +29,7 @@ The ragged scene exercises three paths that are idle when every tile is fully ex
 - **Detail blending and dither.** Every tile is at a whole level of detail.
 - **Smoothing between tiles.** Every tile and its neighbours hold one value, so no pixel samples the field.
 
-`node tools/manuscripts/measure.mjs` times a separate exploration gradient, `x / (width - 1)`, using the same method. It records the gradient and full-scene results in `tools/manuscripts/measurements.json` for the manuscripts. On the machine recorded in that file it gave shipped-size medians of about 9.4 ms for top-down, 10.1 to 10.2 ms for first person and 10.6 ms for chase. Those medians show why the output marks nominal budget overruns below the 12 ms failure threshold.
+`node tools/manuscripts/measure.mjs` times a separate exploration gradient, `x / (width - 1)`, using the same method. It records the gradient and full-scene results in `tools/manuscripts/measurements.json` for the manuscripts. On the machine and Node version recorded in that file (Apple M4 Pro, Node v26.15.1, measured 2026-12-26) it gave shipped-size medians of 7.5 to 7.6 ms for top-down, 9.7 ms for first person and 10.1 ms for chase. Those medians show why the output marks nominal budget overruns below the 12 ms failure threshold: the first-person and chase gradients exceed the 8 ms budget, while the top-down gradient stays within it.
 
 ### Cutting the work at a ragged edge
 

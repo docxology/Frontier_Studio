@@ -6,8 +6,9 @@ is done; the gaps below are what is still true, grouped by what they limit.
 
 ## What the evidence does not cover {#sec:evidence-gaps}
 
-**Frame cost in partly explored ground.** Every view is over its budget on the gradient scene of [@sec:measured], which the
-benchmark does not contain and the gate does not run. **Looks that nothing pins.** Golden frames show a ragged edge, a region with its
+**Frame cost in partly explored ground.** The first-person and chase views are over their budgets on the gradient scene of
+[@sec:measured], while the top-down view stays within its budget; the benchmark does not contain this scene and the gate
+does not run it. **Looks that nothing pins.** Golden frames show a ragged edge, a region with its
 own order and mist, heights and the stage marks, but no golden frame shows the heads-up display, a battle, a view tipped up or
 down, a door standing open or a script's fade ([@sec:golden]). **What recordings carry.** Recordings carry the changes the pause menu
 makes, and omit the playtest's tools and the camera's pitch, which is view state (\corref{cor:replay} holds of what they contain), and one made with a turn speed other than the default stores the scaled turns. **Balance.** The

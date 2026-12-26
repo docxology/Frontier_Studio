@@ -23,8 +23,9 @@ screen reader, and offline once loaded.
 The evidence is stored beside the code: recordings replayed to state digests, 60 golden frames, a parity test
 over at least 1000 random states, a slow reference renderer that the fast one must match byte for byte,
 and a gate of 17 checks that runs on a clean export of a commit. We also report what the evidence does not
-show. All three views meet their frame budget on a fully explored scene and exceed it on a partly explored one, parity and
-the reveal's ordering are tested and sampled, not proved, and determinism rests on arithmetic that the language fixes, tested
+show. All three views meet their frame budget on a fully explored scene; on a partly explored gradient the first-person and
+chase views exceed it while the top-down view stays within it, parity and the reveal's ordering are tested and sampled, not
+proved, and determinism rests on arithmetic that the language fixes, tested
 by swapping the engine's own functions for wrong ones but run on only one real engine. Every
 number in the paper is computed from the repository.
 
@@ -183,7 +184,8 @@ with a path.
 : The goals, the mechanism that holds each, and the tests that notice a break; test names omit the `tests/` folder and the `.test.ts` ending. {#tbl:goals}
 
 Three constraints shape the work, and each has a price. The CPU renderers are the reference, which keeps pictures testable
-in Node and fixes their cost: frames stay small and a partly explored scene runs over its budget ([@sec:performance]). Export
+in Node and fixes their cost: frames stay small, and on a partly explored gradient the first-person and chase views run over
+their budgets while the top-down view stays within it ([@sec:performance]). Export
 is a static folder that plays offline, and a public site is a static folder too, so the exported player carries the
 playtest's interface but none of its tools, and everything it imports ships in every exported game ([@sec:export]). Continuous integration is local, so no hosted runner is needed and the gate runs only where
 someone runs it ([@sec:gate]).
@@ -1605,7 +1607,7 @@ target, not a derived limit, and the factor is a tolerance for the machine, not 
 
 ## Measured {#sec:measured}
 
-Frame times on Apple M4 Pro, darwin 27.2.0 with Node v26.13.1, measured on 2026-11-25, are in [@tbl:frames]; the chase view
+Frame times on Apple M4 Pro, darwin 27.2.0 with Node v26.15.1, measured on 2026-12-26, are in [@tbl:frames]; the chase view
 draws at the first-person size and has its budget. Each cell is the lowest and highest of the medians of 3
 consecutive runs of the benchmark. `tools/manuscripts/measure.mjs` records them in a data file that the paper's tokens read,
 and nothing is timed while the paper is built. The range shows run-to-run spread on one machine, with one Node version; it is
@@ -1613,24 +1615,26 @@ not a confidence interval, and the times are those of drawing a frame, with no s
 
 | View | Frame | Full exploration, ms | Gradient, ms | Budget, ms |
 |--------------------|----------------------|----------------------|----------------------|--------------|
-| top-down | 240 by 160 | 3.3 to 3.4 | 9.4 to 9.4 | 8 |
-| first person | 320 by 200 | 4.8 to 4.9 | 10.1 to 10.2 | 8 |
-| chase | 320 by 200 | 5.0 to 5.0 | 10.6 to 10.6 | 8 |
-| top-down, double | twice each side | 16.9 to 17.0 | not measured | 32 |
-| first person, double | twice each side | 18.3 to 18.4 | not measured | 32 |
-| chase, double | twice each side | 18.9 to 19.0 | not measured | 32 |
+| top-down | 240 by 160 | 3.4 to 3.7 | 7.5 to 7.6 | 8 |
+| first person | 320 by 200 | 4.9 to 5.1 | 9.7 to 9.7 | 8 |
+| chase | 320 by 200 | 5.0 to 5.3 | 10.1 to 10.1 | 8 |
+| top-down, double | twice each side | 16.2 to 16.9 | not measured | 32 |
+| first person, double | twice each side | 18.7 to 19.2 | not measured | 32 |
+| chase, double | twice each side | 19.1 to 20.0 | not measured | 32 |
 
 : Median milliseconds per frame. The third column is the benchmark's fully explored scene; the fourth is the same scene with exploration rising from none at one edge of the map to full at the other. {#tbl:frames}
 
 Every case meets its budget, in the sense of \defref{def:budget}, on the fully explored scene, at the shipped sizes and at twice that. That scene is the cheapest
 field the views meet: with every tile at one value the mist is exactly zero, every tile is at a whole level of detail so
 nothing blends, and no pixel samples the field; the marks and pulses are off. A field in which exploration varies engages
-mist, blending and smoothing at once, and the gradient column shows the result: at the shipped sizes all three views are over
-the budget of 8 milliseconds and under the line of 12 at which the benchmark would fail.
-Real play in partly explored ground can therefore exceed the budget while the benchmark passes. The benchmark has no such
-case, so the gradient measurement is this paper's and not part of the gate, and it was not taken at double size
-([@sec:evidence-gaps]). The consequence for the design is that the CPU reference is within budget on the cheapest scene and
-over it on a ragged one, and a faster renderer would have to match it ([@sec:unfinished]).
+mist, blending and smoothing at once, and the gradient column shows the result: at the shipped sizes the first-person and
+chase views are over the budget of 8 milliseconds while the top-down view stays within it, and all three
+views are under the line of 12 at which the benchmark would fail. Real play in partly explored ground can
+therefore exceed the budget in the first-person and chase views while the benchmark passes; the top-down view stays within
+budget on this gradient scene. The benchmark has no such case, so the gradient measurement is this paper's and not part of
+the gate, and it was not taken at double size ([@sec:evidence-gaps]). The consequence for the design is that the CPU
+reference is within budget on the cheapest scene and over it on a ragged one in two views, and a faster renderer would have
+to match it ([@sec:unfinished]).
 
 
 # Export, packaging and the public site {#sec:export}
@@ -1785,8 +1789,9 @@ is done; the gaps below are what is still true, grouped by what they limit.
 
 ## What the evidence does not cover {#sec:evidence-gaps}
 
-**Frame cost in partly explored ground.** Every view is over its budget on the gradient scene of [@sec:measured], which the
-benchmark does not contain and the gate does not run. **Looks that nothing pins.** Golden frames show a ragged edge, a region with its
+**Frame cost in partly explored ground.** The first-person and chase views are over their budgets on the gradient scene of
+[@sec:measured], while the top-down view stays within its budget; the benchmark does not contain this scene and the gate
+does not run it. **Looks that nothing pins.** Golden frames show a ragged edge, a region with its
 own order and mist, heights and the stage marks, but no golden frame shows the heads-up display, a battle, a view tipped up or
 down, a door standing open or a script's fade ([@sec:golden]). **What recordings carry.** Recordings carry the changes the pause menu
 makes, and omit the playtest's tools and the camera's pitch, which is view state (\corref{cor:replay} holds of what they contain), and one made with a turn speed other than the default stores the scaled turns. **Balance.** The
