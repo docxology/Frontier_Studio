@@ -32,7 +32,11 @@ CI runs the commands above in `.github/workflows/`.
 
 ## Expected results
 
-Version 0.1.0 is consistent across `package.json`, `pyproject.toml`, `CITATION.cff`, `docs/manuscript/config.yaml`, and `CHANGELOG.md`. The manuscript validator reports all checks passing;
-the repository-standard tests pass; the repository's own test suite passes as
-recorded in its CI or local run. Do not hand-edit generated artifacts such as
+The software manifests, root lockfile entries, software citation, repository
+companion and newest versioned changelog entry agree on the
+[development version](guides/versioning-and-releases.md). The architecture
+paper and handbook retain the declared `manuscriptVersion` and their own DOIs.
+Verify book fingerprints separately with
+`node tools/manuscripts/facts.mjs --stale all --required`.
+The repository-standard tests and software checks must pass. Do not hand-edit generated artifacts such as
 `docs/api/index.md` or `output/manuscript/render_manifest.json`.

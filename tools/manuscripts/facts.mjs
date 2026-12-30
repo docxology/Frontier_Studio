@@ -113,7 +113,7 @@ export function computeFacts() {
   };
 
   const pkg = readJson('package.json');
-  fact('version', pkg.version, 'package.json version');
+  fact('version', pkg.manuscriptVersion, 'package.json manuscriptVersion');
   fact('nodeMinimum', read('.node-version').trim().split('.')[0], '.node-version (major)');
 
   // A released manuscript's DOIs, from its own config: the one for all versions, and the one of this version.
@@ -466,17 +466,17 @@ export function configProblems(name, dir = sourceDir(name)) {
   const cfg = readFileSync(path, 'utf8');
   // The renderer reads the hydrated copy, so a token is allowed where the version is stated and nowhere else.
   for (const m of cfg.matchAll(TOKEN)) if (m[1] !== 'VERSION') out.push(`${label}: {{${m[1]}}} in the config; only {{VERSION}} is hydrated there`);
-  const version = readJson('package.json').version;
+  const version = readJson('package.json').manuscriptVersion;
   for (const field of ['version', 'intended_version']) {
     const found = [...cfg.matchAll(new RegExp(`^\\s*${field}:\\s*"?([^"\\s#]*)"?`, 'gm'))].map(m => m[1]);
     if (!found.length) out.push(`${label}: ${field} is missing`);
-    for (const v of found) if (v !== '{{VERSION}}' && v !== version) out.push(`${label}: ${field} ${v || '(empty)'} must be {{VERSION}} (or equal package.json ${version})`);
+    for (const v of found) if (v !== '{{VERSION}}' && v !== version) out.push(`${label}: ${field} ${v || '(empty)'} must be {{VERSION}} (or equal package.json manuscriptVersion ${version})`);
   }
   // A release has a record: `released` needs the version it published, both DOIs and the record's address; `unreleased` has none of them.
   const pub = publicationOf(name, dir);
   const DOI = /^10\.\d{4,9}\/\S+$/;
   if (pub.release_status === 'released') {
-    if (pub.last_published_version !== version) out.push(`${label}: release_status is released, but last_published_version is ${pub.last_published_version || '(empty)'} and package.json is ${version}`);
+    if (pub.last_published_version !== version) out.push(`${label}: release_status is released, but last_published_version is ${pub.last_published_version || '(empty)'} and package.json manuscriptVersion is ${version}`);
     for (const key of ['doi', 'version_doi']) if (!DOI.test(pub[key])) out.push(`${label}: release_status is released, so ${key} must be a DOI; it is ${pub[key] || '(empty)'}`);
     const preamble = join(dir, 'preamble.md');
     if (DOI.test(pub.doi) && existsSync(preamble) && !readFileSync(preamble, 'utf8').includes(`doi:${pub.doi}`)) out.push(`${label}: the cover in preamble.md must show doi:${pub.doi}`);
@@ -547,6 +547,11 @@ export function sourceDigest(name, T = tokens(), dir = sourceDir(name)) {
   return { digest: sha256(parts.join('')), files: files.length + drawn.length };
 }
 
+// An edition change requires a fresh render, even if only its title page changes.
+export function wouldRelabel(previous, edition, pdf) {
+  return previous.version !== edition && previous.pdf === pdf;
+}
+
 /** Problems with the recorded PDF of `name`: no PDF is a problem only when `required`; a stale one always is. */
 export function stampProblems(name, { required = false } = {}) {
   const out = [];
@@ -554,6 +559,8 @@ export function stampProblems(name, { required = false } = {}) {
   const pdf = pdfFile(name);
   if (!existsSync(rec) || !existsSync(pdf)) return required ? [`docs/manuscript/${MANUSCRIPTS[name].lane}: no rendered PDF; render with python3 tools/manuscripts/build.py ${name}`] : out;
   const stamp = JSON.parse(readFileSync(rec, 'utf8'));
+  const edition = readJson('package.json').manuscriptVersion;
+  if (stamp.name !== name || stamp.version !== edition) out.push(`${name}: PDF record must identify ${name} edition ${edition}`);
   if (stamp.sources !== sourceDigest(name).digest) out.push(`docs/manuscript/${MANUSCRIPTS[name].lane}: the PDF was rendered from older sources; render again with python3 tools/manuscripts/build.py ${name}`);
   if (stamp.pdf !== sha256(readFileSync(pdf))) out.push(`docs/manuscript/${MANUSCRIPTS[name].lane}: the PDF differs from the file the render recorded`);
   return out;
@@ -616,7 +623,19 @@ function main(argv) {
         console.error(`${relative(ROOT, pdf)}: missing; nothing to stamp`);
         return 1;
       }
-      const record = { name, version: readJson('package.json').version, pdf: sha256(readFileSync(pdf)), sources: sourceDigest(name).digest, template_commit: commit };
+      const issues = names().flatMap(book => configProblems(book));
+      if (issues.length) {
+        console.error(issues.join('\n'));
+        return 1;
+      }
+      const version = readJson('package.json').manuscriptVersion;
+      const digest = sha256(readFileSync(pdf));
+      const path = recordFile(name);
+      if (existsSync(path) && wouldRelabel(JSON.parse(readFileSync(path, 'utf8')), version, digest)) {
+        console.error(`${name}: refusing to assign edition ${version} to the previous PDF. Render the new edition first.`);
+        return 1;
+      }
+      const record = { name, version, pdf: digest, sources: sourceDigest(name).digest, template_commit: commit };
       mkdirSync(dirname(recordFile(name)), { recursive: true });
       writeFileSync(recordFile(name), JSON.stringify(record, null, 2) + '\n');
       console.log(`stamped ${relative(ROOT, recordFile(name))}: pdf ${record.pdf.slice(0, 12)}, sources ${record.sources.slice(0, 12)}`);

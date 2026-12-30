@@ -1,6 +1,18 @@
 # Versioning and releases — Frontier_Studio
 
-Version 0.1.0 is consistent across `package.json`, `pyproject.toml`, `CITATION.cff`, `docs/manuscript/config.yaml`, and `CHANGELOG.md`.
+Use calendar versions for new software development. The first build on
+December 29, 2026 is `2026.12.29`. Use unpadded month and day numbers
+to keep the version valid in both npm and Python. Keep `package.json`,
+the root entries in `package-lock.json`, `pyproject.toml`, `codemeta.json`,
+the software version in `CITATION.cff`, the repository companion in
+`docs/manuscript/config.yaml` and the newest versioned changelog entry
+in agreement. Cite development checkouts by their commit.
+
+The [0.1.0 software release](https://github.com/docxology/Frontier_Studio/releases/tag/v0.1.0)
+dates from November 30, 2026. The [December 26 standards update](../releases/v0.1.0.md)
+retained that version. The paper and handbook have separate version DOIs.
+Their shared edition is `manuscriptVersion` in `package.json`. Change it
+only when preparing a [new edition of both books](../manuscript/README.md#book-editions).
 
 ## Check consistency
 
