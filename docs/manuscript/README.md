@@ -131,7 +131,7 @@ constant. A test in `tests/manuscripts.test.ts` should compare it with its sourc
 - **an unlabelled display equation**, a section that does not start with a level-one heading, and a section file whose
   name is not `NN_name.md`;
 - **a config that disagrees with the repository**: the version fields must be `{{VERSION}}` (or equal
-  `package.json`'s), `release_status` must be `unreleased` with empty publication fields, or `released` with the published version, both DOIs and the record's address, the author must be Daniel Ari Friedman, a title must exist,
+  `package.json`'s `manuscriptVersion`), `release_status` must be `unreleased` with empty publication fields, or `released` with the published version, both DOIs and the record's address, the author must be Daniel Ari Friedman, a title must exist,
   and no other token may appear;
 - **a name the franchise patterns catch** in any text file of a manuscript. The repository names no one else's game, so
   the committed list, `tools/manuscripts/franchise.sha256`, holds only SHA-256 digests of plain one-to-three word
@@ -180,11 +180,31 @@ record it returns. The keys available:
 | architecture | `parnas1972`, `smith1978hsl`, `hunicke2004mda`, `blinn1977`, `machado2009`, `bayer1973`, `krasner1988`, `nystrom2014`, `fiedler2004`, `amanatides1987`, `williams1983` |
 | handbook | `hunicke2004mda` |
 
+## Book editions
+
+`package.json` records the shared paper and handbook edition in
+`manuscriptVersion`. Their `{{VERSION}}` token and PDF receipts read
+this field. Software development and the repository companion use
+`version`. Updating the software leaves both book identities intact.
+
+For an authorized new edition, preserve the previous PDFs, records and tag.
+Update `manuscriptVersion` and both publication configurations together.
+Each released book needs a matching `last_published_version`, its own
+version DOI and record URL, and its concept DOI. Update the corresponding
+citations. Verify the records with the maintainer before publishing.
+An unreleased draft must leave the publication fields empty.
+
+Run `node tools/manuscripts/facts.mjs --check all`, then rebuild both books
+with `python3 tools/manuscripts/build.py all` from the documented environment.
+Stamping checks both publication configurations and rejects assigning a new
+edition to the previous PDF bytes. Verify the regenerated files with
+`node tools/manuscripts/facts.mjs --stale all --required` before review.
+
 ## The template contract
 
 - **Config.** The template reads `config.yaml` literally and rejects a surviving token, so the build resolves the one
   token it allows, `{{VERSION}}`, in the copy the renderer reads (`output/manuscript/config.yaml`). The template keeps a
-  resolved copy whose source still carries a token, so the version has one source, `package.json`.
+  resolved copy whose source still carries a token. See [Book editions](#book-editions).
 - **Preamble.** `preamble.md` holds a fenced `latex` block. It declares the theorem environments and `listings` the template
   looks for, and only packages the template already loads. The handbook sets TeX Gyre Pagella and TeX Gyre Bonum through
   `fontspec` (which `unicode-math` loads under XeLaTeX), restyles headings with the kernel's `\@startsection`, and widens

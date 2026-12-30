@@ -16,7 +16,7 @@ import ts from 'typescript';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { BUDGET_MS, FAIL_FACTOR } from '../tools/bench.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
-import { MANUSCRIPTS, bibKeys, configProblems, directoryProblems, franchiseProblems, hydrate, manuscriptProblems, names, patternDigest, phrases, projectDir, sectionFiles, sourceDigest, sourceDir, table, tokens } from '../tools/manuscripts/facts.mjs';
+import { MANUSCRIPTS, bibKeys, configProblems, directoryProblems, franchiseProblems, hydrate, manuscriptProblems, names, patternDigest, phrases, projectDir, recordFile, sectionFiles, sourceDigest, sourceDir, table, tokens, wouldRelabel } from '../tools/manuscripts/facts.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
 import { FIGURES, GAMES, countWord } from '../tools/manuscripts/figure-files.mjs';
 // @ts-expect-error plain JavaScript tool module without declarations
@@ -68,7 +68,17 @@ test('the token map is a sorted map of non-empty strings with UPPER_SNAKE names'
 });
 
 test('the tokens equal what their sources give', () => {
-  assert.equal(T.VERSION, JSON.parse(read('package.json')).version);
+  const pkg = JSON.parse(read('package.json'));
+  assert.equal(T.VERSION, pkg.manuscriptVersion);
+  for (const book of names()) {
+    const stamp = JSON.parse(readFileSync(recordFile(book), 'utf8'));
+    assert.equal(stamp.name, book);
+    assert.equal(stamp.version, T.VERSION);
+    const next = `${stamp.version}-next`;
+    assert.equal(wouldRelabel(stamp, next, stamp.pdf), true);
+    assert.equal(wouldRelabel(stamp, stamp.version, stamp.pdf), false);
+    assert.equal(wouldRelabel(stamp, next, 'different bytes'), false);
+  }
   assert.equal(T.STAGE_COUNT, String(REVEAL_STAGES.length));
   // Each stage start is where the stage function really changes its answer.
   for (const [token, stage, before] of [['STAGE_SKETCH', 'sketch', 'unseen'], ['STAGE_MONO', 'mono', 'sketch'], ['STAGE_SPECTRUM', 'spectrum', 'mono'], ['STAGE_METALLIC', 'metallic', 'spectrum']] as const) {
@@ -423,6 +433,8 @@ test('a config is released only with a record, and unreleased only without one',
     try {
       const problems = (cfg: string): string[] => { writeFileSync(join(dir, 'config.yaml'), cfg); return configProblems(name, dir); };
       assert.deepEqual(problems(real), [], 'the config as it stands');
+      const drift = real.replace(/^([ \t]*last_published_version:) "[^"]*"/m, '$1 "other-edition"');
+      assert.ok(problems(drift).some(p => p.includes('last_published_version')), name);
       const blank = real.replace(/^(\s*(?:last_published_version|doi|version_doi|version_record):\s*)"[^"]*"/gm, '$1""');
       assert.ok(problems(blank).some(p => /must be a DOI/.test(p)), 'released with no DOI is refused');
       assert.deepEqual(problems(blank.replace('release_status: "released"', 'release_status: "unreleased"')), [], 'unreleased with empty fields is fine');

@@ -1,6 +1,7 @@
 {
   "name": "frontier-studio",
-  "version": "0.1.0",
+  "version": "2026.12.29",
+  "manuscriptVersion": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
   "description": "A workshop for building creature-collecting adventure games whose worlds sharpen and colour as they are explored, playable from above, from behind and in first person.",

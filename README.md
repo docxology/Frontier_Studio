@@ -140,9 +140,11 @@ Everything here is under the [Apache License 2.0](LICENSE): the studio, the engi
 
 ## Release history and DOI roles
 
-Release history is tracked in [CHANGELOG.md](CHANGELOG.md); the current release is
-version `0.1.0` (`package.json`, `CITATION.cff`, `pyproject.toml`, and the newest
-`CHANGELOG.md` heading).
+The latest software release is [v0.1.0](https://github.com/docxology/Frontier_Studio/releases/tag/v0.1.0)
+from 30 November 2026. The [changelog](CHANGELOG.md) lists `2026.12.29` as
+planned. This development version appears in `package.json`, `pyproject.toml`
+and the top-level `version` in `CITATION.cff`. The separate `manuscriptVersion`
+in `package.json` pins both books to their published edition, `0.1.0`.
 
 The two Zenodo records expose both a concept DOI (always resolves to the latest
 archived version) and a version DOI (the exact `0.1.0` edition). The README links
