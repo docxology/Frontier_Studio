@@ -39,7 +39,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
-import { ROOT, isMain, requireNode } from './lib.mjs';
+import { ROOT, isMain, optionValue, requireNode } from './lib.mjs';
 import { GAMES, absentGameIds, absentNote, incubatedGameIds, presentGameIds, recordingFiles, resolveGame, templateIds } from './games.mjs';
 
 /** Thrown for anything an agent should hear about; carries the list of problems. */
@@ -64,8 +64,9 @@ export function parseArgs(argv) {
       const name = a.slice(2);
       if (SWITCHES.has(name)) flags[name] = true;
       else if (VALUE_FLAGS.has(name)) {
-        const value = argv[++i];
+        const value = optionValue(argv, i);
         if (value === undefined) throw new CliError(`--${name} needs a value`);
+        i += 1;
         flags[name] = value;
       } else throw new CliError(`unknown option --${name}`);
     } else positional.push(a);

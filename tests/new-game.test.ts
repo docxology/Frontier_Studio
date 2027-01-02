@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -125,6 +125,20 @@ test('the command line exits non-zero with the message, and zero on success', ()
     assert.equal(run('blank', 'cli-made', '--out', out).status, 1);
   } finally {
     rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('the command line rejects another option as a value and writes nothing', () => {
+  const cwd = temp();
+  try {
+    const run = (...args: string[]) => spawnSync(process.execPath, [join(ROOT, 'tools/new-game.mjs'), ...args], { encoding: 'utf8', cwd });
+    const r = run('blank', 'fresh', '--out', '--json');
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /--out needs a value/);
+    assert.equal(existsSync(join(cwd, '--json')), false);
+    assert.deepEqual(readdirSync(cwd), []);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
   }
 });
 

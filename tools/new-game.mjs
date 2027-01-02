@@ -21,7 +21,7 @@ import { checkInterfaceStrings, interfaceKeys } from '../src/ui/strings.ts';
 import { mapNames } from '../src/runtime/boot.ts';
 import { generatorNames } from '../src/world/generators/index.ts';
 import { GAMES, TEMPLATES, resolveGame, templateIds } from './games.mjs';
-import { ROOT, isMain, requireNode } from './lib.mjs';
+import { ROOT, isMain, optionValue, requireNode } from './lib.mjs';
 
 export const ID_PATTERN = /^[a-z0-9-]+$/;
 /** Top-level names in a game folder that belong to that game alone and are not copied into a fork. */
@@ -239,8 +239,11 @@ function parseArgs(argv) {
   const o = {};
   for (let i = 0; i < argv.length; i++) {
     if (['--name', '--out', '--from', '--languages', '--hue'].includes(argv[i])) {
-      if (argv[i + 1] === undefined) throw new Error(`${argv[i]} needs a value`);
-      o[argv[i].slice(2)] = argv[++i];
+      const flag = argv[i];
+      const value = optionValue(argv, i);
+      if (value === undefined) throw new Error(`${flag} needs a value`);
+      o[flag.slice(2)] = value;
+      i += 1;
     } else if (argv[i].startsWith('--')) throw new Error(`unknown option '${argv[i]}'`);
     else positional.push(argv[i]);
   }

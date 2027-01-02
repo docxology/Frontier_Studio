@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -21,9 +21,9 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'frontier-cli-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
-function run(...args: string[]): Promise<{ code: number | null; out: string; err: string }> {
+function runIn(cwd: string, ...args: string[]): Promise<{ code: number | null; out: string; err: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [TOOL, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [TOOL, ...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     let err = '';
     child.stdout.setEncoding('utf8');
@@ -33,6 +33,10 @@ function run(...args: string[]): Promise<{ code: number | null; out: string; err
     child.on('error', reject);
     child.on('close', code => resolve({ code, out, err }));
   });
+}
+
+function run(...args: string[]): Promise<{ code: number | null; out: string; err: string }> {
+  return runIn(process.cwd(), ...args);
 }
 const json = async (...args: string[]) => {
   const r = await run(...args, '--json');
@@ -332,6 +336,15 @@ describe('frontier new and fork', { concurrency: true }, () => {
     assert.equal((await json('new', 'blank', 'fresh', '--out', out)).code, 1, 'an existing folder is never overwritten');
     assert.equal((await json('new', 'nope', 'x', '--out', out)).code, 1);
     assert.match((await json('new', 'blank')).body.problems[0].message, /usage: new <template> <id>/);
+  });
+
+  it('refuses another option as the value of --out and creates no files', async () => {
+    const cwd = mkdtempSync(join(scratch, 'new-missing-value-'));
+    const r = await runIn(cwd, 'new', 'blank', 'fresh', '--out', '--json');
+    assert.equal(r.code, 1, r.out);
+    assert.equal(JSON.parse(r.out).problems[0].message, '--out needs a value');
+    assert.equal(existsSync(join(cwd, '--json')), false);
+    assert.deepEqual(readdirSync(cwd), []);
   });
 });
 
