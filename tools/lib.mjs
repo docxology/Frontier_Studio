@@ -15,6 +15,12 @@ export function isMain(metaUrl) {
   return realpathSync(fileURLToPath(metaUrl)) === realpathSync(process.argv[1]);
 }
 
+/** The value after an option in `argv`, or undefined when it is absent or is another option token. */
+export function optionValue(argv, index) {
+  const value = argv[index + 1];
+  return value === undefined || value.startsWith('--') ? undefined : value;
+}
+
 /** Every file under `dir`, as paths relative to it, sorted. */
 export function walk(dir, prefix = '') {
   const out = [];
